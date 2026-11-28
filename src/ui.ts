@@ -20,6 +20,7 @@ import { ammoGetCapacity, ammoGetQuantity, weaponAttemptReload } from './weaponA
 import { Combat } from './combat.js'
 import { world } from './state/world.js'
 import { uiState } from './state/uiState.js'
+import { UIMode } from './uiMode.js'
 import { services } from './state/services.js'
 import { dbg } from './logger.js'
 import { Obj, objectIsWeapon } from './object.js'
@@ -216,6 +217,21 @@ export function cycleActiveItemAction(): void {
 
 export function initUI() {
     uiInit()
+
+    // CE game_dialog.cc / barter / message boxes run their own modal window: the interface
+    // bar gets no input meanwhile. DH2 leaves the HUD visible under the dialogue, and a click
+    // on INV there opened the inventory; closing it put uiMode back to none, after which the
+    // dialogue's options did nothing (Rebecca's drink in the Den).
+    const HUD_MODAL = new Set([UIMode.dialogue, UIMode.barter, UIMode.companionControl, UIMode.dialog])
+    const blockModal = (e: Event) => {
+        if (HUD_MODAL.has(uiState.uiMode)) {
+            e.stopPropagation()
+            e.preventDefault()
+        }
+    }
+    for (const type of ['click', 'mousedown', 'mouseup', 'contextmenu']) {
+        $id('bar').addEventListener(type, blockModal, true)
+    }
 
     // calledShot digit divs + cancel button live in uiCalledShot.ts → initCalledShot()
 

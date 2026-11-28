@@ -281,7 +281,13 @@ export async function showDeathScreen(voiceBaseName: string, overlay: HTMLDivEle
     if (Config.ui.subtitles) {
         let text = ''
         try {
-            text = getFileText(`data/text/english/cuts/${voiceBaseName}.txt`).replace(/\r?\n/g, ' ').trim()
+            // CE main.cc _mainDeathGrabTextFile: newlines become spaces; _mainDeathWordWrap
+            // blanks every ':' and the character before it (the "1:" / "2:" line markers)
+            text = getFileText(`data/text/english/cuts/${voiceBaseName}.txt`)
+                .replace(/\r?\n/g, ' ')
+                .replace(/.?:/g, '  ')
+                .replace(/ {2,}/g, ' ')
+                .trim()
         } catch (_e) {
             text = ''
         }

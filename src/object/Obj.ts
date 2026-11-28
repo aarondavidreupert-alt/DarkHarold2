@@ -972,6 +972,11 @@ export class Obj {
             if (mobj._script) {
                 obj._script = Scripting.deserializeScript(mobj._script)
             }
+            // CE critterGetName: scrname.msg's name for the script, also for a map from a save
+            // or the map cache (init() set the proto name: Rebecca in the Den read "Master Trader")
+            if (obj.script) {
+                obj.scriptAttached()
+            }
 
             // TODO: Should we load the script if mobj._script does not exist?
         } else if (Config.engine.doLoadScripts) {
