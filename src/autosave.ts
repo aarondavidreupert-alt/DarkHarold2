@@ -2,7 +2,7 @@
 // Config.engine.autosaveMinutes minutes of play ([dh2] autosave_minutes, default 5; 0 = off), so a
 // browser crash or a closed tab costs at most those minutes. It saves only at a quiet moment — the
 // map in view with no window open, no combat, no map loading, no replay — and only when game time
-// went on since the last one. A save of a large game (35 MB) takes about 0.1 s.
+// went on since the last one. A save of a large game (55 MB) blocks for about 1 s.
 
 import { Config } from './config.js'
 import globalState from './globalState.js'
@@ -35,9 +35,10 @@ async function autosaveNow(): Promise<void> {
     saving = true
     // loaded here, not at the top: main.ts imports this module early, and importing saveload.js
     // that early changed the order the object modules start in ('Obj' before initialization)
-    const { save, saveList } = await import('./saveload.js')
-    // overwrite the AUTOSAVE slot (the newest of that name), else a new one
-    saveList((saves) => {
+    const { save, saveMetaList } = await import('./saveload.js')
+    // overwrite the AUTOSAVE slot (the newest of that name), else a new one — found in the save
+    // index: saveList read every save in full (17 saves of 55 MB stalled the game for seconds)
+    saveMetaList((saves) => {
         const own = saves
             .filter((s) => s.name === AUTOSAVE_NAME && s.id !== undefined)
             .sort((a, b) => b.timestamp - a.timestamp)[0]
