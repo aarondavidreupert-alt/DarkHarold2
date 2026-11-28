@@ -277,6 +277,7 @@ DH2 uses the browser's **IndexedDB API** (`src/saveload.ts:291–308`):
 |----------|-------|
 | Identity, screenshot | `name`, `timestamp`, `version`, `screenshot` |
 | Current map + every visited map (objects with script LVARs, spatials, map script, last visit time) | `savedMaps`, `currentMap`, `currentElevation` |
+| (storage, 2026-11-29) the maps and the automap as JSON text in the database record | `savedMapsJson`, `automapJson` (`saveload.ts packSave` / `readSave`; a left map's text is reused while it is unchanged; older saves have `savedMaps` / `automap` objects and load as before) |
 | Player: position, inventory, stats, skills, traits, perks, hands, armor, active hand, sneaking | `player`, `playerState` |
 | GVARs / MVARs | `playerState.gvars`, `mvars` |
 | Game time | `gameTickTime` |

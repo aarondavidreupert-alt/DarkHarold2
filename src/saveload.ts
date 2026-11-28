@@ -97,6 +97,11 @@ export interface SaveGame {
     party: SerializedObj[]
     partyLevels?: { [memberIndex: number]: import('./party.js').PartyMemberLevelUpInfo }
     savedMaps: { [mapName: string]: SerializedMap }
+    // How the database stores the maps (DH2): each map as JSON text, so a save copies a few
+    // strings instead of millions of small objects. readSave() turns it back into savedMaps;
+    // saves from before 2026-11-29 have savedMaps only.
+    savedMapsJson?: { [mapName: string]: string }
+    automapJson?: string // the automap as JSON text, as savedMapsJson (12 ms instead of a 88 ms copy)
 
     playerState?: {
         stats: ReturnType<StatSet['serialize']>
@@ -246,7 +251,9 @@ export function gatherSaveData(name: string): SaveGame {
         },
         party: world.gParty.serialize(),
         partyLevels: world.gParty.serializeLevels(),
-        savedMaps: { [curMap.name]: curMap, ...world.dirtyMapCache },
+        // the live map wins over its cache entry: a map entered from the cache keeps the entry
+        // (the state when it was left), and spreading the cache last saved that old state
+        savedMaps: { ...world.dirtyMapCache, [curMap.name]: curMap },
         playerState: {
             stats: p!.stats.serialize(),
             skills: p!.skills.serialize(),
@@ -320,6 +327,55 @@ function hasMetaStore(): boolean {
     return db.objectStoreNames.contains(META_STORE)
 }
 
+// The JSON text of each map object a save stored or read, kept with the object: a map left
+// behind does not change until it is entered again (then the cache gets a new object), so a
+// save reuses its text instead of turning 28 maps into structured-clone objects again (1.2 s
+// on a 55 MB game).
+const mapJson = new WeakMap<object, string>()
+function jsonOfMap(map: SerializedMap): string {
+    let text = mapJson.get(map)
+    if (text === undefined) {
+        text = JSON.stringify(map)
+        mapJson.set(map, text)
+    }
+    return text
+}
+
+// The record the database keeps: the maps as JSON text (savedMapsJson), the rest as is.
+function packSave(save: SaveGame): SaveGame {
+    const savedMapsJson: { [mapName: string]: string } = {}
+    for (const [name, map] of Object.entries(save.savedMaps)) {
+        // the map being played changes every frame: never reuse its text
+        savedMapsJson[name] = name === save.currentMap ? JSON.stringify(map) : jsonOfMap(map)
+    }
+    const out: SaveGame = { ...save, savedMaps: {}, savedMapsJson }
+    if (save.automap !== undefined) {
+        out.automapJson = JSON.stringify(save.automap)
+        delete out.automap
+    }
+    return out
+}
+
+// A record as the rest of the game knows it: savedMaps filled from savedMapsJson.
+function readSave(save: SaveGame): SaveGame {
+    if (!save?.savedMapsJson && save?.automapJson === undefined) {
+        return save
+    }
+    const savedMaps: { [mapName: string]: SerializedMap } = { ...save.savedMaps }
+    for (const [name, text] of Object.entries(save.savedMapsJson ?? {})) {
+        const map = JSON.parse(text) as SerializedMap
+        mapJson.set(map, text)
+        savedMaps[name] = map
+    }
+    const out: SaveGame = { ...save, savedMaps }
+    delete out.savedMapsJson
+    if (save.automapJson !== undefined) {
+        out.automap = JSON.parse(save.automapJson)
+        delete out.automapJson
+    }
+    return out
+}
+
 function withTransaction(f: (trans: IDBTransaction) => void, finished?: () => void) {
     const trans = db.transaction(hasMetaStore() ? ['saves', META_STORE] : 'saves', 'readwrite')
     if (finished) {
@@ -347,7 +403,7 @@ function getAll<T>(store: IDBObjectStore, callback?: (result: T[]) => void) {
 
 export function saveList(callback: (saves: SaveGame[]) => void): void {
     withTransaction((trans) => {
-        getAll(trans.objectStore('saves'), callback)
+        getAll<SaveGame>(trans.objectStore('saves'), (saves) => callback(saves.map(readSave)))
     })
 }
 
@@ -424,7 +480,7 @@ export function save(name: string, slot = -1, callback?: (id: number) => void): 
     let savedId = slot
     withTransaction(
         (trans) => {
-            const req = trans.objectStore('saves').put(save)
+            const req = trans.objectStore('saves').put(packSave(save))
             req.onsuccess = () => {
                 savedId = Number(req.result)
                 if (hasMetaStore()) {
@@ -446,7 +502,7 @@ export function putSave(save: SaveGame, callback?: (id: number) => void): void {
     let savedId = -1
     withTransaction(
         (trans) => {
-            const req = trans.objectStore('saves').put(entry)
+            const req = trans.objectStore('saves').put(packSave(readSave(entry)))
             req.onsuccess = () => {
                 savedId = Number(req.result)
                 if (hasMetaStore()) {
@@ -475,7 +531,7 @@ export function load(id: number): void {
 
     withTransaction((trans) => {
         trans.objectStore('saves').get(id).onsuccess = function (e) {
-            const save: SaveGame = (<any>e.target).result
+            const save: SaveGame = readSave((<any>e.target).result)
             const savedMap = save.savedMaps[save.currentMap]
 
             dbg('saveload', "[SaveLoad] Loading save #%d ('%s') from %s", id, save.name, formatSaveDate(save))
