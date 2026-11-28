@@ -149,31 +149,50 @@ export function finishLoadingIfReady(): boolean {
 
 // CE combat.cc _combat_input: the player's turn ends by itself once the AP and the free
 // move points are spent (`ap <= 0 && _combat_free_move <= 0`). CE checks between inputs,
-// after the action's animations have run (they block there); DH2 waits until no
-// combatant animates, no explosion runs and no window is open (tickGame returns early
-// for a window), for a short settle time (an attack's callbacks run just after its
-// animation ends).
+// after the action's animations have run (they block there); DH2 waits until the player
+// stands still, no explosion runs and no window is open (tickGame returns early for a
+// window), and for the other combatants' animations at most 2 s, then a short settle time
+// (an attack's callbacks run just after its animation ends).
 let noApSince = -1
+let othersBusySince = -1
 function endTurnWithoutAP(time: number): void {
     const combat = world.combat
     const ap = world.player?.AP
+    const player = world.player
     const out =
         world.inCombat &&
         !!combat?.inPlayerTurn &&
         uiState.uiMode === UIMode.none &&
         !!ap &&
+        !!player &&
         ap.combat <= 0 &&
         ap.move <= 0 &&
         !explosionRunning() &&
-        !combat.combatants.some((c) => c.inAnim())
+        !player.inAnim()
     if (!out) {
         noApSince = -1
+        othersBusySince = -1
         return
+    }
+    // The other combatants' animations (the defender's hit or death) are waited for, at most
+    // 2 s: CE's actions block until they end, but a critter whose walk or animation never
+    // finishes must not hold the turn forever (the spore plant fight)
+    const busy = combat.combatants.find((c) => c !== player && c.inAnim())
+    if (busy) {
+        if (othersBusySince < 0) {
+            othersBusySince = time
+        }
+        if (time - othersBusySince < 2000) {
+            noApSince = -1
+            return
+        }
+        dbg('combat', `out of AP: not waiting longer for ${busy.name}'s animation`)
     }
     if (noApSince < 0) {
         noApSince = time
     } else if (time - noApSince >= 250) {
         noApSince = -1
+        othersBusySince = -1
         dbg('combat', 'out of AP: the turn ends (combat.cc _combat_input)')
         combat.nextTurn()
     }

@@ -25,6 +25,7 @@ import { Point } from './geometry.js'
 import globalState from './globalState.js'
 import { world } from './state/world.js'
 import { uiState } from './state/uiState.js'
+import { getMapInfoById, mapIndexOf } from './data.js'
 import { services } from './state/services.js'
 import { assets } from './state/assets.js'
 import { heart } from './heart.js'
@@ -715,6 +716,13 @@ export function load(id: number): void {
                 // populate dirty map cache out of non-current saved maps
                 world.dirtyMapCache = { ...save.savedMaps }
                 delete world.dirtyMapCache[savedMap.name]
+                // CE map.cc _map_save_in_game: a random encounter map (maps.txt saved=No) is
+                // never kept once left — older DH2 saves still carry them
+                for (const name of Object.keys(world.dirtyMapCache)) {
+                    if (getMapInfoById(mapIndexOf(name))?.saved === false) {
+                        delete world.dirtyMapCache[name]
+                    }
+                }
 
                 // CE mapLoad during a game load: start / map_enter / map_update with
                 // _loadingGame set (metarule 22), then the map music.
@@ -727,7 +735,11 @@ export function load(id: number): void {
                 drawAC(p.getStat('AC'))
                 uiDrawWeapon()
 
-                // CE loadsave.cc combatLoad: a save made in combat resumes it
+                // CE loadsave.cc: the load ends combat and puts the mouse back in move mode
+                // (combat.cc _combat_end_due_to_load → gameMouseSetMode(MOVE)); a save made in
+                // combat resumes it (combatLoad) with the hex cursor — the crosshair left there
+                // made a click on the ground do nothing
+                uiState.cursorMode = 'move'
                 if (save.combat) Combat.restore(save.combat)
 
                 Scripting.startSfallGlobalScripts() // CE loadsave.cc: sfall_gl_scr_exec_start_proc

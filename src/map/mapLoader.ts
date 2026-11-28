@@ -21,7 +21,7 @@ limitations under the License.
 import { notifyMapReady } from '../actionLog.js'
 import { ensureCycleMask } from '../images.js'
 import { Config } from '../config.js'
-import { lookupMapName, mapDeadBodiesAge, mapIndexOf } from '../data.js'
+import { getMapInfoById, lookupMapName, mapDeadBodiesAge, mapIndexOf } from '../data.js'
 import { itemDropAll } from '../critter.js'
 import * as Events from '../events.js'
 import { Point } from '../geometry.js'
@@ -192,7 +192,14 @@ GameMap.prototype.loadMap = function (
     // procs destroyed must be gone before the snapshot below.
     if (this.objects !== null) this.drainRemovalQueue()
 
-    if (Config.engine.doSaveDirtyMaps && this.name !== null && this.objects !== null) {
+    // CE map.cc _map_save_in_game: a random encounter map (maps.txt saved=No) is not kept
+    // when it is left ("Not saving RANDOM encounter map.") — the next encounter there starts
+    // from the map file, without the critters of the ones before (40 geckos on cave5)
+    const notSaved = this.name !== null && getMapInfoById(mapIndexOf(this.name))?.saved === false
+    if (notSaved) {
+        delete world.dirtyMapCache[this.name!]
+    }
+    if (Config.engine.doSaveDirtyMaps && this.name !== null && this.objects !== null && !notSaved) {
         // if a map is already loaded, save it to the dirty map cache before loading
         dbg('map', `[Main] Serializing map ${this.name} and committing to dirty map cache`)
         Scripting.markMapSaved() // CE mapSaveInGame: MAP_SAVED
