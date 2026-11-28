@@ -636,7 +636,9 @@ function runEndAnimOpenWaiters(): void {
 }
 
 export function uiStartCombat(): void {
-    uiState.cursorMode = 'attack'
+    // CE combat.cc _combat_begin leaves the mouse mode as it is: only the dude's own attack
+    // (interface.cc _intface_use_item, a crosshair click) is in crosshair mode. Forcing it
+    // here left a ground click doing nothing after a fight began or a save made in one loaded.
     // CE ref: interface.cc interfaceBarEndButtonsShow / RenderRedLights:
     // animate end-turn panel open (frames 0→4), then show buttons with red lights.
     // The panel opening sounds iciboxx1.
