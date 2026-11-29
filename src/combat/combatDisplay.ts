@@ -163,7 +163,10 @@ export const combatDisplayMethods = {
     hitLocationName(this: Combat, c: Critter, region: string): string | null {
         const loc = HIT_LOCATIONS.indexOf(region)
         if (loc < 0) return null
-        const entry = getLstJson('art/critters/critters', (c.frmPID ?? 0) & 0xfff)
+        // CE: the critter's own fid; a critter created in play (an encounter's bandit) has no
+        // map frmPID — its proto's art, else the lookup used alias 0 (no combat.msg 1000+) and
+        // the aimed-shot line read only "."
+        const entry = getLstJson('art/critters/critters', (c.frmPID ?? c.pro?.frmPID ?? 0) & 0xfff)
         const alias = typeof entry?.walk === 'number' ? entry.walk : 0
         return this.getCombatMsg(1000 + 10 * alias + loc) || null
     },
