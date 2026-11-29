@@ -116,6 +116,18 @@ function updateLootScrollButtons(): void {
     }
 }
 
+// CE item.cc itemRemove: an item leaving a critter loses OBJECT_EQUIPPED (in a hand, worn) —
+// CE finds hands and armor by those flags; DH2 also keeps the critter's references
+function releaseHeld(owner: Obj, item: Obj): void {
+    const held = owner as unknown as { leftHand?: Obj | null; rightHand?: Obj | null; armor?: Obj | null }
+    for (const slot of ['leftHand', 'rightHand', 'armor'] as const) {
+        if (held[slot] === item) {
+            held[slot] = null
+        }
+    }
+    item.flags = ((item.flags ?? 0) & ~(0x1000000 | 0x2000000 | 0x4000000)) >>> 0
+}
+
 export function uiLoot(object: Obj) {
     // CE inventory.cc inventoryOpenLooting pre-checks: a CRITTER_NO_STEAL critter →
     // inventry.msg 50; then the target's pickup_p_proc (source = the looter), whose
@@ -197,6 +209,9 @@ export function uiLoot(object: Obj) {
             )
             return
         }
+        if (from === object.inventory) {
+            releaseHeld(object, obj)
+        }
         uiSwapItem(from, obj, to, wantedAmount)
         drawLoot()
     }
@@ -274,7 +289,10 @@ export function uiLoot(object: Obj) {
             void showAlert(getMessage('inventry', 31) ?? 'Sorry, you cannot carry that much.')
             return
         }
-        for (const item of object.inventory.slice()) uiSwapItem(object.inventory, item, player.inventory, item.amount)
+        for (const item of object.inventory.slice()) {
+            releaseHeld(object, item)
+            uiSwapItem(object.inventory, item, player.inventory, item.amount)
+        }
         drawLoot()
     }
 
