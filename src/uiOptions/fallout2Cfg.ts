@@ -268,6 +268,11 @@ export function applyCfg(cfg: CfgSections): void {
     if (ld === 'climb' || ld === 'ce') {
         Config.ui.ladderDown = ld
     }
+    //   save_text=center|ce           the save description typed centred (default) or left-aligned (CE)
+    const saveText = (dh2['save_text'] ?? '').trim().toLowerCase()
+    if (saveText === 'center' || saveText === 'ce') {
+        Config.ui.saveText = saveText
+    }
     //   outline_through_walls=1|0     DH2 outlines' colour fill seen through walls (default) or border only
     const otw = int(dh2['outline_through_walls'])
     if (otw !== null) {

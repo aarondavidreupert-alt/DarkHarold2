@@ -232,7 +232,12 @@ export class GameMap {
         // CE ref: scripts.cc:2601 scriptsExecMapUpdateScripts — iterates ALL script lists
         // regardless of elevation, so off-floor critters still tick.
         if (!this.objects) return // no map loaded yet
-        const allObjs: Obj[] = (this.objects as Obj[][]).reduce((acc, level) => acc.concat(level), [])
+        // CE destroy_object removes the object at once: one destroyed and still waiting in the
+        // removal queue gets no map update (Anna's ghost dropped her bones twice)
+        const destroyed = new Set(this._removalQueue)
+        const allObjs: Obj[] = (this.objects as Obj[][])
+            .reduce((acc, level) => acc.concat(level), [])
+            .filter((o) => !destroyed.has(o))
         if (this.spatials) {
             ;(this.spatials as any[][]).forEach((level) => level.forEach((s: any) => allObjs.push(s)))
         }

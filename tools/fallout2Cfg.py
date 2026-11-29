@@ -153,6 +153,8 @@ party_placement=near
 ; climb = after going down a ladder you climb down it at the bottom (DH2, the climb-up animation
 ; backwards), ce = CE: no climb-down animation
 ladder_down=climb
+; center = the save description is written centred while you type it (DH2), ce = left-aligned (CE)
+save_text=center
 ; 1 = the action recorder runs all the time: each save keeps your actions since the load
 ; (or NEW GAME) before it, replayable as a test run (console: replaySave(), saveSize());
 ; the random numbers are reseeded before every action. 0 = CE: no recording, one seed

@@ -102,6 +102,10 @@ export const Config = {
         // [dh2] ladder_down: 'climb' (default, DH2) — after going down a ladder the player comes down
         // the ladder at the bottom (the climb animation backwards); 'ce' — CE's use animation only
         ladderDown: 'climb' as 'ce' | 'climb',
+        // [dh2] save_text: 'center' (default, DH2) — the save description (and the character file
+        // name) is written centred on the box while it is typed, growing both ways; 'ce' — left-
+        // aligned as CE (loadsave.cc _get_input_str2)
+        saveText: 'center' as 'ce' | 'center',
         // [dh2] fullscreen_exit_button: 1 (default) — the Fullscreen button stays in fullscreen as
         // "Exit Fullscreen"; 0 — hidden in fullscreen (Esc leaves it), shown again outside
         fullscreenExitButton: true,
