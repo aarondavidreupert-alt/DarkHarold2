@@ -516,6 +516,8 @@ html, body {
   height: 23px;
   background-size: 100% 100%;
   cursor: pointer;
+  /* above #inventoryBoxChar (left 128px), whose box covered them: the arrows took no clicks */
+  z-index: 2;
 }
 #inventoryScrollUp {
   top: 39px;

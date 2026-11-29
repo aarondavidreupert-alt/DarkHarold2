@@ -23,12 +23,24 @@ export class ScreenTextInput {
     private readonly cursor: HTMLElement
     private readonly renderer: FontRenderer
     private blink: ReturnType<typeof setInterval> | null = null
+    private readonly width: number
+    // DH2 [dh2] save_text=center: the text and its cursor centred in the field (CE: from the left)
+    private readonly center: boolean
 
     constructor(
         renderer: FontRenderer,
-        opts: { value?: string; maxLength: number; color: string; width: number; height?: number },
+        opts: {
+            value?: string
+            maxLength: number
+            color: string
+            width: number
+            height?: number
+            align?: 'left' | 'center'
+        },
     ) {
         this.renderer = renderer
+        this.width = opts.width
+        this.center = opts.align === 'center'
         const height = opts.height ?? 14
         this.elem = document.createElement('div')
         Object.assign(this.elem.style, {
@@ -122,6 +134,9 @@ export class ScreenTextInput {
         const cursorW = Math.max(1, this.renderer.measureText('_') - 4)
         this.cursor.style.width = cursorW + 'px'
         this.cursor.style.height = Math.max(1, this.renderer.lineHeight - 2) + 'px'
-        this.cursor.style.left = this.renderer.measureText(kept + ' ') - cursorW + 'px'
+        const textW = this.renderer.measureText(kept + ' ')
+        const x = this.center ? Math.max(0, Math.round((this.width - textW) / 2)) : 0
+        this.text.elem.style.left = x + 'px'
+        this.cursor.style.left = x + textW - cursorW + 'px'
     }
 }

@@ -577,6 +577,12 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
                 if (!world.inCombat && obj._script) Scripting.noteMissingProc(obj._script, 'talk_p_proc')
                 dbg('map', '[Main] cannot talk to/loot that critter')
             }
+        } else if (obj.type === 'item' && obj.isContainer && (obj.open || obj.frame === 1)) {
+            // CE actions.cc actionPickUp: a container already open (frame 1 — a dug-up grave
+            // opened by its script's ANIMATE_SET_FRAME, or one opened before) gets no
+            // _obj_use_container; scriptsRequestLooting opens it at once (inventoryOpenLooting
+            // runs its pickup_p_proc first, uiLoot does too)
+            uiPort.uiLoot(obj)
         } else {
             obj.use(world.player!)
         }

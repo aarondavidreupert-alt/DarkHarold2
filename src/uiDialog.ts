@@ -18,6 +18,7 @@
 // Keyboard: Enter or Y = first button (YES/OK), Escape or N = last button (NO/Cancel).
 // UIMode.dialog is set while any dialog is open, blocking game key handlers.
 
+import { Config } from './config.js'
 import { makePanelDraggable } from './uiDrag.js'
 import { uiState } from './state/uiState.js'
 import { font1, font3, FoText } from './uiFont.js'
@@ -278,6 +279,7 @@ export function showInput(message: string, defaultValue = '', maxLength?: number
             maxLength: maxLength ?? 255,
             color: CE_COLOR.green,
             width: TEXT_W,
+            align: Config.ui.saveText === 'center' ? 'center' : 'left', // [dh2] save_text
         })
         Object.assign(field.elem.style, { position: 'absolute', left: TEXT_X + 'px', top: TEXT_Y + 36 + 'px' })
         box.appendChild(field.elem)

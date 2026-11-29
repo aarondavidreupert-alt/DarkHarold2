@@ -12,6 +12,7 @@ import { isTalkingHeadActive, startLips } from '../talkingHead.js'
 import { toTileNum } from '../tile.js'
 
 import { uiPort } from '../uiPort.js'
+import { world } from '../state/world.js'
 import {
     Script,
     ScriptableObj,
@@ -84,6 +85,7 @@ export function dialogueExit() {
         // the dialogue first: the code after gsay_end calls end_dialogue.
         scriptingState.currentDialogueObject = null
         lua.resume()
+        afterDialogue()
         return
     }
 
@@ -95,10 +97,22 @@ export function dialogueExit() {
         scriptingState.currentDialogueObject = null
         info('[resuming from gsay_end/gsay_message]')
         vm.resume()
+        afterDialogue()
         return
     }
 
     scriptingState.currentDialogueObject = null
+    afterDialogue()
+}
+
+// CE game_dialog.cc gameDialogEnter: once the talk is over (the dialogue closed, or talk_p_proc
+// opened none) scriptsExecMapUpdateProc runs every script's map_update_p_proc. Anna in the Den
+// takes the locket there and leaves her bones at the next one (a minute later, not minutes).
+function afterDialogue(): void {
+    if (scriptingState.currentDialogueObject) {
+        return // the resumed procedure opened another dialogue
+    }
+    world.gMap?.updateMap()
 }
 
 // Back from Barter / Trade / Combat Control. CE gameDialogTicker mode 1 recreates the
@@ -136,6 +150,10 @@ export function talk(script: Script, obj: Obj): boolean {
     script.cur_map_index = currentMapID
     script._didOverride = false
     script.talk_p_proc()
+    // no dialogue opened (a float, script_overrides): CE's map update right away
+    if (!scriptingState.currentDialogueObject) {
+        afterDialogue()
+    }
     return script._didOverride
 }
 
