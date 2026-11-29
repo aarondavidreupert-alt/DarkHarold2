@@ -477,11 +477,12 @@ export function uiSwapItem(a: Obj[], item: Obj, b: Obj[], amount: number) {
         return
     }
 
-    let idx = -1
-    for (let i = 0; i < a.length; i++) {
+    // the item itself first (CE itemRemove looks for the object): approxEq is the stacking test
+    // and refuses an item held in a hand or worn, also against itself — a dead bandit's gun
+    let idx = a.indexOf(item)
+    for (let i = 0; idx === -1 && i < a.length; i++) {
         if (a[i].approxEq(item)) {
             idx = i
-            break
         }
     }
     if (idx === -1) {
