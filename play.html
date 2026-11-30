@@ -96,7 +96,6 @@ limitations under the License.
 				<div id="companionControlBox"></div>
 				<div id="companionCustomizeBox"></div>
 			</div>
-			<div id="itemContextMenu"></div>
 			<div id="inventoryBox">
 				<div id="inventoryBoxList"></div>
 				<div id="inventoryScrollUp"></div>
@@ -212,6 +211,11 @@ limitations under the License.
 			</div>
 
 </div>
+		<!-- The action menu in its own 800x600 stage after #bar: CE draws it in a window above
+		     the interface bar (gameMouseRenderActionMenuItems), so a menu near the bottom covers the HUD -->
+		<div id="menuStage" class="ui-stage">
+			<div id="itemContextMenu"></div>
+		</div>
 		<div id="combatHoverInfo" style="display:none; position:absolute; pointer-events:none; line-height:0; z-index:200;"></div>
 		<div id="worldMapContainer">
 			<!-- Worldmap is a full-screen black overlay; its own 800×600 stage -->
