@@ -1253,6 +1253,28 @@ export class Obj {
         this.inventory.push(item.clone().setAmount(count))
     }
 
+    // CE item.cc itemAdd for an object the critter already owns (a weapon or armor coming back
+    // from a hand or the body, inventory.cc _inven_pickup / _switch_hand): it joins a stack of
+    // the same item, the object itself when there is none
+    stackInventoryItem(item: Obj): void {
+        const stack = this.inventory.find((s) => s !== item && s.approxEq(item))
+        if (!stack) {
+            if (!this.inventory.includes(item)) {
+                this.inventory.push(item)
+            }
+            return
+        }
+        const i = this.inventory.indexOf(item)
+        if (i !== -1) {
+            this.inventory.splice(i, 1)
+        }
+        if (item.subtype === 'ammo') {
+            ammoMergeInto(stack, item.amount, ammoGetQuantity(item))
+        } else {
+            stack.amount += item.amount
+        }
+    }
+
     // CE item.cc itemGetWeight — the proto weight (0 when hidden); power armors weigh
     // half, a container adds its contents, a loaded weapon its rounds (by the box).
     getWeight(): number {

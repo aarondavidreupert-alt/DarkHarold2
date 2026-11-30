@@ -47,7 +47,7 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
         if (c.isPlayer) {
             const i = c.inventory.indexOf(item)
             if (i !== -1) c.inventory.splice(i, 1)
-            if (isReal(old)) c.inventory.push(old)
+            if (isReal(old)) c.stackInventoryItem(old)
             a.armor = item
             armorPerkSwap(c, old, item)
             uiPort.applyArmorArt(item)
@@ -65,7 +65,7 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
     if (c.isPlayer) {
         const i = c.inventory.indexOf(item)
         if (i !== -1) c.inventory.splice(i, 1)
-        if (isReal(old) && old !== item) c.inventory.push(old)
+        if (isReal(old) && old !== item) c.stackInventoryItem(old)
     } else {
         if (isReal(old)) old.flags = (old.flags ?? 0) & ~OBJECT_IN_ANY_HAND
         if (!c.inventory.includes(item)) c.inventory.push(item)
@@ -154,7 +154,7 @@ export function invenUnwield(c: Critter, hand: Hand, animate = false): void {
     }
     item.flags = (item.flags ?? 0) & ~OBJECT_IN_ANY_HAND
     if (c.isPlayer) {
-        c.inventory.push(item)
+        c.stackInventoryItem(item)
         a[hand] = undefined
     } else {
         a[hand] = (c.constructor as any).makeFist?.() ?? undefined

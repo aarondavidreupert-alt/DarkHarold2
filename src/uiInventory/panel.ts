@@ -667,8 +667,8 @@ export function showInventory(useOn = false) {
                 break
             }
             case 'unequip':
-                world.player!.inventory.push(obj)
                 playerAny[slot] = null
+                world.player!.stackInventoryItem(obj)
                 if (slot === 'armor') {
                     armorPerkSwap(world.player!, obj, null)
                     applyArmorArt(null)

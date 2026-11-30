@@ -297,7 +297,7 @@ export async function uiMoveSlot(data: string, target: string) {
     if (target === 'inventory') {
         const bag = currentContainer()
         if (bag) bag.addInventoryItem(obj, obj.amount ?? 1)
-        else world.player!.inventory.push(obj)
+        else world.player!.stackInventoryItem(obj)
     } else {
         if (playerUnsafe[target] !== undefined && playerUnsafe[target] !== null) {
             // perform a swap

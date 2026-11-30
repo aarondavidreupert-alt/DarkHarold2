@@ -264,6 +264,21 @@ export function uiContextMenu(obj: Obj, evt: any) {
         add('look', look)
     }
     add('cancel')
+    clampAboveBar($menu, rect, ly)
+}
+
+// CE game_mouse.cc gameMouseRenderActionMenuItems (height = screen height - 99): a menu that
+// would reach the interface bar is moved up so its last row ends 2 pixels above the bar
+function clampAboveBar($menu: HTMLElement, stageRect: DOMRect | undefined, ly: number): void {
+    const bar = document.getElementById('bar')
+    if (!stageRect || !bar || bar.offsetParent === null) {
+        return
+    }
+    const barTop = bar.getBoundingClientRect().top - stageRect.top
+    const menuHeight = $menu.getBoundingClientRect().height
+    if (ly + menuHeight - 1 >= barTop) {
+        $menu.style.top = `${Math.max(0, barTop - menuHeight - 1)}px`
+    }
 }
 
 // CE critter.h CRITTER_NO_STEAL
