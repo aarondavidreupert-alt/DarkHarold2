@@ -146,6 +146,7 @@ declare module './GameMap.js' {
             startingPosition?: Point,
             startingElevation?: number,
             startingOrientation?: number,
+            afterPlace?: () => void,
         ): void
     }
 }
@@ -541,6 +542,7 @@ GameMap.prototype.loadMapByID = function (
     startingPosition?: Point,
     startingElevation?: number,
     startingOrientation?: number,
+    afterPlace?: () => void, // DH2: runs once the dude stands on the transition tile
 ): void {
     const mapName = lookupMapName(mapID)
     if (mapName !== null) {
@@ -575,6 +577,7 @@ GameMap.prototype.loadMapByID = function (
                       this.placeParty()
                       zsortMap(this.objects)
                       centerCamera(player.position)
+                      afterPlace?.()
                   }
         this.loadMap(mapName, startingPosition, startingElevation, place)
     } else {
