@@ -4,7 +4,6 @@
 // prototype by Obj.ts (wiki/code_quality.md Q16).
 
 import { gameNow } from '../frameClock.js'
-import { addMapReadyListener } from '../actionLog.js'
 import type { Obj } from './Obj.js'
 import {
     ANIM,
@@ -50,6 +49,7 @@ import {
     useBook,
     useExplosive,
     useFlare,
+    zsortObject,
 } from './Obj.js'
 
 export const objUseMethods = {
@@ -240,15 +240,9 @@ export const objUseMethods = {
             }
             const transition = () => {
                 if (destMap !== 0) {
-                    if (isTop && climbDownWanted()) {
-                        const remove = addMapReadyListener(() => {
-                            remove()
-                            // the map-ready listeners run before the load's callback, which puts
-                            // the dude on the ladder's tile (loadMapByID's place): climb after it
-                            queueMicrotask(() => climbDownArrival(world.player!))
-                        })
-                    }
-                    world.gMap!.loadMapByID(destMap, destTile, destElev)
+                    // the climb down once the load put the dude on the ladder's tile
+                    const climb = isTop && climbDownWanted() ? () => climbDownArrival(world.player!) : undefined
+                    world.gMap!.loadMapByID(destMap, destTile, destElev, undefined, climb)
                     return
                 }
                 world.player!.position = destTile
@@ -523,8 +517,8 @@ export const objUseMethods = {
 
 // [dh2] ladder_down=climb (default; not in CE): CE climbs only ladders up (actions.cc
 // _action_climb_ladder, ANIM_CLIMB_LADDER) and goes down a ladder with the plain use animation.
-// DH2 then plays the climb backwards where the player arrives, facing the ladder up there, so
-// they come down it; ladder_down=ce leaves CE's arrival standing.
+// DH2 then plays the climb backwards at the foot of the ladder up there, so the player comes
+// down it; ladder_down=ce leaves CE's arrival standing.
 function climbDownWanted(): boolean {
     return Config.ui.ladderDown === 'climb'
 }
@@ -534,10 +528,11 @@ function climbDownArrival(actor: Critter): void {
     }
     // the nearest ladder up: a ladder's destination is often 2-6 hexes from its foot's
     // object (the Gecko junkyard → tunnels ladder lands 3 hexes away)
-    const elevation = world.gMap!.currentElevation
+    const gMap = world.gMap!
+    const elevation = gMap.currentElevation
     let ladder: Obj | null = null
     let best = 7
-    for (const o of world.gMap!.getObjects(elevation)) {
+    for (const o of gMap.getObjects(elevation)) {
         if (!o.isLadder || o.pro?.extra.subType === 4) {
             continue
         }
@@ -550,6 +545,17 @@ function climbDownArrival(actor: Critter): void {
     if (!ladder) {
         return
     } // no ladder up to come down
+    // The climb starts where climbing that ladder up would: the last step of the walk from the
+    // arrival tile to the ladder (CE animationRegisterMoveToObject, the path less its last
+    // step), not the destination tile itself, which can be hexes away
+    const path = gMap.recalcPath(actor.position, ladder.position, false, actor)
+    if (path.length >= 2) {
+        const [x, y] = path[path.length - 2]
+        if (x !== actor.position.x || y !== actor.position.y) {
+            actor.position = { x, y }
+            zsortObject(actor)
+        }
+    }
     actor.orientation = hexDirectionTo(actor.position, ladder.position)
     actor.staticAnimation('climb', () => actor.clearAnim(), true, true)
 }
