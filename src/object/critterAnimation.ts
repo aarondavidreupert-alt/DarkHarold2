@@ -626,10 +626,17 @@ Critter.prototype.walkFrameCE = function (this: Critter): void {
             if (repath.length < 2 || repath.length - 1 > budget) {
                 dbg('movement', `[walk] ${this.name || this.pid}: blocked at (${pos[0]}, ${pos[1]}), walk ends`)
                 const callback = this.animCallback
+                const forced: (() => void) | undefined = this.path.forced
                 this.clearAnim()
                 // in combat the turn goes on (the AI and the player's AP bookkeeping wait for it);
-                // out of combat the rest of the action is dropped, as CE's ended sequence
-                if (world.inCombat && callback) callback()
+                // out of combat the rest of the action is dropped, as CE's ended sequence — but
+                // a forced callback still runs (CE animationRegisterCallbackForced, run by
+                // _anim_set_end: actionTalk's _can_talk_to)
+                if (world.inCombat && callback) {
+                    callback()
+                } else {
+                    forced?.()
+                }
                 return
             }
             this.path.path = repath
