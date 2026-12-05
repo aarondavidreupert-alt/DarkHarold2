@@ -71,6 +71,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 81_vor_Smileys_Tuer | klatoxcv E1 (75,108) | Voll geheilt, Weg zu Smiley frei bis auf einen Gecko |
 | 83_Smiley_folgt | klatoxcv E1 (52,92) | Smiley schließt sich an, 30 HP |
 | 86_Smiley_gerettet | klatoxcv E0 (136,92) | Smiley gerettet (+1000 XP), 22 HP, 2 Heilpulver |
+| 87_Sulik_dabei | kladwtwn, Buckners | Level 4, Sulik in der Party, 744 $ |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -142,6 +143,9 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Tür bei (52,91), folgt per Skript (kein Partymitglied). An der Leiter blieb er auf Ebene 2 zurück: DH2 ließ
   `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG14). Am
   Höhleneingang verabschiedet er sich: +1000 XP. Nächstes Ziel: Ardin in Klamath, dann Geld für Vic.
+- **2026-12-06 (15)** — Ardin bedankt sich für Smiley. Statt Geld: Suliks Schulden erlassen. Maida regelt es,
+  Sulik schließt sich an. Level 4. „You feel very nauseous": bei 34 Rad ein misslungener Ausdauerwurf —
+  CE-Verhalten (`critter.cc _critter_check_rads`). Nächstes Ziel: Skillpunkte, 256 $ für Vic.
 
 ## Gefundene Bugs
 
