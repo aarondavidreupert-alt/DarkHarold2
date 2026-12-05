@@ -176,6 +176,11 @@ function uiEndBarterMode() {
     uiAnimateBox($barterBox, null, 480, () => {
         $barterBox.style.visibility = 'hidden'
         $barterBox.style.display = 'none'
+        // The dialogue ended while the box slid out (an option of the old list was clicked —
+        // the agent in a background tab): don't bring the panel back over the map
+        if (uiState.uiMode !== UIMode.dialogue) {
+            return
+        }
         // Restore dialogue panel
         const $dialogueBox = $id('dialogueBox')
         $dialogueBox.style.visibility = 'visible'

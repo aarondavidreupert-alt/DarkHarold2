@@ -237,7 +237,10 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         const slots = (id: string) =>
             Array.from(document.querySelectorAll(`#${id} img`)).map((img) => {
                 const amount = (img.parentElement?.textContent ?? '').trim()
-                return (img.getAttribute('title') ?? '?') + (amount && amount !== '1' ? ` x${amount}` : '')
+                return (
+                    (img.getAttribute('title') ?? '?') +
+                    (amount && amount !== '1' && amount !== 'x1' ? ` x${amount.replace(/^x/, '')}` : '')
+                )
             })
         out.loot = { container: slots('lootBoxRight'), mine: slots('lootBoxLeft') }
     }

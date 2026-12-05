@@ -72,6 +72,10 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 83_Smiley_folgt | klatoxcv E1 (52,92) | Smiley schließt sich an, 30 HP |
 | 86_Smiley_gerettet | klatoxcv E0 (136,92) | Smiley gerettet (+1000 XP), 22 HP, 2 Heilpulver |
 | 87_Sulik_dabei | kladwtwn, Buckners | Level 4, Sulik in der Party, 744 $ |
+| 90_Gecko_Skinning | kladwtwn | Smiley bringt Gecko Skinning bei |
+| 93_Felle_gesammelt | klatrap | 8 Geckofelle, 1 Goldgeckofell |
+| 96_1033_Dollar | denbus1, Tubby | Felle verkauft, 1033 $ |
+| 98_Vic_in_der_Party | denbus2 | Vic freigekauft und in der Party (Sulik, Vic) |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -146,6 +150,14 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 - **2026-12-06 (15)** — Ardin bedankt sich für Smiley. Statt Geld: Suliks Schulden erlassen. Maida regelt es,
   Sulik schließt sich an. Level 4. „You feel very nauseous": bei 34 Rad ein misslungener Ausdauerwurf —
   CE-Verhalten (`critter.cc _critter_check_rads`). Nächstes Ziel: Skillpunkte, 256 $ für Vic.
+- **2026-12-06 (16)** — Skillpunkte erst beim Öffnen des Charakterbildschirms (CE). Dabei: C öffnete den
+  Bildschirm nicht — er ging im selben Tastendruck wieder zu (AG15, behoben). Unarmed 92, First Aid 36. Smiley
+  bringt Gecko Skinning bei. In den Fanggründen (klatrap) mit Sulik 9 Geckos erlegt — mein `fists`-Helfer
+  schlug nach dem Tod des Geckos Sulik, repariert (keine Partymitglieder als Ziel). Maida hat nur 155 $ Bargeld:
+  Goldfell + 2 Felle dafür. Unterwegs zum Den Banditen (zu stark, neu geladen), beim zweiten Versuch ein
+  optionales Encounter-Popup — mit NEIN beantwortet. Flick (59 $) und Tubby (75 $) kaufen den Rest: 1033 $.
+  Metzger nimmt 1000 $, Vic ist frei und kommt mit (+200 XP); er zeigt Vault City auf der Karte. Hängendes
+  Dialogfenster nach einem Handel (AG16, behoben). Nächstes Ziel: Vault City.
 
 ## Gefundene Bugs
 
