@@ -932,6 +932,21 @@ Real bugs it found:
 
 ---
 
+---
+
+## 36. Agent Playtest Findings (2026-12-05)
+
+Found while an agent played through `window.dh2agent` (`src/agentApi.ts`, `agent/README.md`): new game →
+character creation → Temple of Trials (`artemple` → `arcaves`, ants and two radscorpions).
+
+| ID | Description | File(s) | CE Reference | Sev | Status |
+|----|-------------|---------|--------------|-----|--------|
+| AG1 | **Main-menu Options opens behind the menu.** OPTIONS (button or `o`) calls `showOptionsMenu()`, which shows the in-game options window under `#mainMenuOverlay` (z-index 1000): nothing visible happens, and the window appears later over the character creator. CE `main.cc:197` opens `doPreferences(true)` — the preferences screen itself, in front. | `src/ui_mainmenu.ts` `handleButton`, `src/ui_options.ts` `showOptionsMenu` | `main.cc:197`, `preferences.cc doPreferences` | minor | bug |
+| AG2 | **Loading a save while the main menu's background map is still loading never finishes.** `mapLoader` image callbacks of the background map keep incrementing `loadingAssetsLoaded` after `saveload.load` reset the counters (seen: 207 of 26), so `finishLoadingIfReady`'s `===` test never passes and the game stays on the load screen. A fast Load Game click right after the menu appears can hit it. | `src/saveload.ts` `load`, `src/map/mapLoader.ts`, `src/gameTick.ts:111` | `loadsave.cc lsgLoadGameInSlot` (synchronous, no overlap) | major | bug |
+| AG3 | **A failed lazy `.msg` load inside an attack leaves the player stuck in the attack animation.** `getMessage` loads `combat.msg` with a synchronous XHR on first use, from `combatDisplay` inside the action-frame callback; when that request failed (`NetworkError`), the exception escaped `fireActionFrame`, the AP were spent, no message was shown and `anim` stayed `attack` for good (combat could not continue). Preloading the message files, or catching around `combatDisplay`, avoids it. | `src/util.ts` `getMessage`, `src/data.ts` `loadMessage`, `src/object/critterAnimation.ts` `fireActionFrame` | `message.cc` (files loaded at init) | minor | bug |
+
+<!-- audited: 2026-12-05 -->
+
 ## 29. Intentionally Deferred — Do Not Implement Unless Tasked
 
 Empty as of 2026-10-07 (branch `100percent`). Every system formerly listed here is implemented:

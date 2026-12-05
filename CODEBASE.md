@@ -379,6 +379,7 @@ present and functional in the current source:
 | `src/autocrawler.ts` | Barrel — automated test harness; split into `autocrawler/{types,shared,dialogue,combat,maps,story,report,recording,replay}.ts`; `runReplay()` replays an action recording (`recording.ts` format) and reports where it diverges. `runMapCrawler()`, `runDialogueCrawler()`, `runCombatCrawler()` — smoke-test all maps; download JSON report of failures |
 | `src/automapData.ts` | IndexedDB persistence for automap (replaces 5 MB localStorage limit) |
 | `wiki/autocrawler.md` | Usage docs, URL auto-start (`?crawl=maps\|dialogue\|combat`), report JSON schema |
+| `src/agentApi.ts` | Agent interface `window.dh2agent` (`play.html#agent`): `observe()` / `minimap()` as the screen shows them, actions through `playerUse` and the hotkeys, saves exported to disk via `agent/server.py`. See `agent/README.md` |
 
 Usage from DevTools:
 ```js

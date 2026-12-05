@@ -1,0 +1,54 @@
+# DH2 Agent Interface
+
+Lets a scripted player — an LLM agent driving the browser, or you in DevTools — play DarkHarold2
+through `window.dh2agent` (`src/agentApi.ts`). DH2 addition; the game itself never depends on it.
+
+## Start
+
+```
+python agent/server.py --port 8124 --fallback <main checkout> --saves <main checkout>/agent_saves
+```
+
+then open `http://localhost:8124/play.html#agent&nomovies`.
+
+- `--fallback`: where files missing from `--root` (default `.`) are served from. A git worktree has the
+  code but not the extracted assets, so point it at the checkout that has `art/`, `maps/`, `proto/` …
+- `--saves`: where exported saves go (default `<fallback>/agent_saves`, gitignored).
+- `#agent` installs `window.dh2agent` (also on with `Config.engine.debug`); `#nomovies` skips every movie
+  (an agent cannot watch them). Use the hash, not `?agent`: the query string is read as a map name.
+- `.claude/launch.json` has this as the `dh2-agent` configuration.
+
+## API
+
+Every action returns a promise of `observe()` taken once the game has settled (player idle, no AI turn
+running, not loading). In a hidden tab (no `requestAnimationFrame`) the actions step the engine
+themselves, so a background browser pane still plays.
+
+| Call | What it does |
+|------|--------------|
+| `observe({radius, log})` | mode (`UIMode` name), map, player (HP, AC, level, XP, weapon, conditions), nearby objects with uids, combat (AP, whose turn, combatants in view), the last log lines, the dialogue (reply + numbered options) |
+| `minimap(radius)` | ASCII map around the player: `@` you, `.` reachable, `#` blocked, `E` exit, `D` door, `i` item, `x` corpse, letters = critters/scenery (see `legend`) |
+| `inventory()`, `stats()` | what the inventory and character screens show |
+| `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
+| `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
+| `choose(i)` | pick dialogue option `i` |
+| `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
+| `key(k, {ctrl, shift})` | a key press through the normal hotkeys: `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
+| `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |
+| `save(name)` | normal save (shows in the in-game Load screen) |
+| `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |
+| `listSaves()`, `exportedSaves()` | saves in IndexedDB / on disk |
+| `importSave(file)` | read an exported save back into IndexedDB; returns its id |
+| `load(id)` | load a save (also from the main menu; waits for a background map load first) |
+
+## Fair play
+
+`observe()` reports what the screen shows: objects within ~22 hexes that are not hidden, coarse health
+words instead of enemy HP, hit chances as the combat cursor shows them. No GVARs, LVARs or script
+internals. The minimap uses the blocking data the pathfinder uses — the walls you see on screen.
+
+## Saves
+
+Saves are ordinary IndexedDB records (origin `localhost:8124`), exported as JSON (a few MB each: every
+visited map is in it). To continue elsewhere: start the server, `await dh2agent.importSave('<file>.json')`,
+then `dh2agent.load(id)`. Saving in combat is refused, as in CE.

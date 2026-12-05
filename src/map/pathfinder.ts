@@ -61,7 +61,7 @@ interface PathNode {
 // walking test without critters (CE _obj_ai_blocking_at lets the first critter through
 // and remembers it as _moveBlockObj; the caller finds it on the path).
 export type PathBlockMode = boolean | 'sight' | 'ai'
-function blockingMap(
+export function blockingMap(
     mover: Obj | null,
     elevation: number,
     shoot: PathBlockMode = false,
