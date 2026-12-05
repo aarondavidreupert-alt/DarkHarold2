@@ -147,6 +147,14 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     }
     out.objects = objects
     out.log = messageLog(opts.log ?? 8)
+    if (globalState.uiMode === UIMode.loot) {
+        // the loot window's item slots (ui_loot.ts drawInventory: img title + amount text)
+        const slots = (id: string) => Array.from(document.querySelectorAll(`#${id} img`)).map((img) => {
+            const amount = (img.parentElement?.textContent ?? '').trim()
+            return (img.getAttribute('title') ?? '?') + (amount && amount !== '1' ? ` x${amount}` : '')
+        })
+        out.loot = { container: slots('lootBoxRight'), mine: slots('lootBoxLeft') }
+    }
     if (globalState.uiMode === UIMode.dialogue) {
         out.dialogue = {
             reply: textOf('dialogueBoxReply'),
@@ -254,6 +262,8 @@ function minimap(radius = 12): { rows: string[]; legend: Record<string, string>;
         if (o.type === 'scenery' && o.subtype === 'door') { marks.set(k, 'D'); legend.D = (legend.D ? legend.D + ', ' : '') + `door ${o.uid}`; continue }
         if (o.type === 'item') { marks.set(k, 'i'); legend.i = (legend.i ? legend.i + ', ' : '') + `${o.name} ${o.uid}`; continue }
         if (o.type === 'critter' && (o as Critter).dead) { marks.set(k, 'x'); continue }
+        // letters for critters/scenery, skipping the ones that mark items and corpses
+        while (letter < 26 && 'ix'.includes(String.fromCharCode(97 + letter))) letter++
         if (letter >= 26) continue
         const ch = String.fromCharCode(97 + letter++)
         marks.set(k, ch)
@@ -280,6 +290,43 @@ function use(uid: number): Promise<Record<string, unknown>> {
     const o = byUid(uid)
     if (!o) return Promise.resolve({ error: `no object ${uid}` })
     return act(() => playerUse(o))
+}
+
+function clickId(id: string): Promise<Record<string, unknown>> {
+    const el = document.getElementById(id)
+    if (!el) return Promise.resolve({ error: `no element #${id}` })
+    return act(() => el.click())
+}
+
+function invItem(uid: number): Obj | null {
+    return globalState.player?.inventory.find((o: Obj) => o.uid === uid) ?? null
+}
+
+/** Use an inventory item on yourself, as the inventory's Use action (ui_inventory/panel.ts):
+ *  drugs, books, explosives (opens the timer dialog — answer it with timerDone()). */
+function useItem(uid: number): Promise<Record<string, unknown>> {
+    const o = invItem(uid)
+    if (!o) return Promise.resolve({ error: `no inventory item ${uid}` })
+    return act(() => { o.use(globalState.player!) })
+}
+
+/** Drop an inventory item at your feet (the inventory's Drop action). */
+function drop(uid: number): Promise<Record<string, unknown>> {
+    const o = invItem(uid)
+    if (!o) return Promise.resolve({ error: `no inventory item ${uid}` })
+    return act(() => { o.drop(globalState.player!) })
+}
+
+/** Confirm the timer / quantity dialog (ui_barter/swap.ts uiGetTimer, uiGetAmount). */
+function timerDone(): Promise<Record<string, unknown>> {
+    return clickId('moveMultDoneBtn')
+}
+
+/** Pick up an item from the ground (the action menu's Get, ui_contextmenu.ts). */
+function pickup(uid: number): Promise<Record<string, unknown>> {
+    const o = byUid(uid)
+    if (!o || o.type !== 'item') return Promise.resolve({ error: `no item ${uid}` })
+    return act(() => o.pickup(globalState.player!))
 }
 
 function choose(i: number): Promise<Record<string, unknown>> {
@@ -382,10 +429,12 @@ async function load(id: number): Promise<Record<string, unknown>> {
 export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
-        observe, minimap, inventory, stats, settle, walk, use, choose, useSkill, key, endTurn,
+        lootAll: () => clickId('lootBoxTakeAllButton'), lootDone: () => clickId('lootBoxDoneButton'), clickId,
+        useItem, drop, timerDone,
+        observe, minimap, inventory, stats, settle, walk, use, pickup, choose, useSkill, key, endTurn,
         listSaves, save, exportSave, saveAndExport, exportedSaves, importSave, load, deleteSave,
         object: (uid: number) => { const o = byUid(uid); return o ? describeObj(o) : null },
-        help: () => 'observe({radius,log}) inventory() stats() walk(x,y) use(uid) choose(i) useSkill(name,uid) ' +
+        help: () => 'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) useSkill(name,uid) ' +
             "key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) " +
             'exportedSaves() importSave(file) load(id) — actions return a promise of observe() after the game settles',
     }
@@ -394,6 +443,8 @@ export function installAgentApi(): void {
 
 if (typeof window !== 'undefined' && (Config.engine.debug || /(^|[#&])agent(=1)?(&|$)/.test(location.hash))) {
     installAgentApi()
+    // Fair play: the spatial-trigger debug labels (Config.ui.showSpatials) name hidden traps
+    Config.ui.showSpatials = false
     // play.html#agent&nomovies — an agent cannot watch the movies; skip them all
     if (/(^|[#&])nomovies(&|$)/.test(location.hash)) setGameMovieSkipAll(true)
 }

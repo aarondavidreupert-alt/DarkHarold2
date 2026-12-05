@@ -115,7 +115,14 @@ def main() -> None:
     fallback = os.path.abspath(a.fallback) if a.fallback else root
     saves = os.path.abspath(a.saves) if a.saves else os.path.join(fallback, 'agent_saves')
     print(f'DH2 agent server on :{a.port}  root={root}  fallback={fallback}  saves={saves}', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(root, fallback, saves)).serve_forever()
+    Server(('127.0.0.1', a.port), make_handler(root, fallback, saves)).serve_forever()
+
+
+class Server(ThreadingHTTPServer):
+    # The game requests hundreds of tiles at once on a map load; socketserver's default
+    # listen backlog of 5 drops connections then (a failed image stalls the load screen).
+    request_queue_size = 256
+    daemon_threads = True
 
 
 if __name__ == '__main__':

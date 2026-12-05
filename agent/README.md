@@ -31,6 +31,10 @@ themselves, so a background browser pane still plays.
 | `inventory()`, `stats()` | what the inventory and character screens show |
 | `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
 | `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
+| `pickup(uid)` | pick up an item from the ground |
+| `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
+| `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
+| `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
 | `choose(i)` | pick dialogue option `i` |
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
 | `key(k, {ctrl, shift})` | a key press through the normal hotkeys: `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
