@@ -13,6 +13,7 @@
     "smoke": "tsc -p . && node tools/smoke.mjs",
     "storycrawl": "tsc -p . && node tools/storycrawl.mjs",
     "autocheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/autocheck.mjs",
+    "questcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/questcheck.mjs",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\"",
     "cycles": "node tools/importCycles.mjs"

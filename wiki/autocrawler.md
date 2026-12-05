@@ -570,3 +570,30 @@ a GVAR watcher during the story crawler and exported saves (`globalVars.ts setGv
 with the writing script and its entry procedure: counters below 0, story states going back or
 skipping), and barter conservation across `BarterControl.offer()`. Usage and the fail / warn rules:
 `agent/README.md` → "Automated checks". First run found known_bugs AG10–AG13 (fixed the same day).
+
+---
+
+## 11. Quest checker (`npm run questcheck`, 2026-12-06, pilot)
+
+`tools/questcheck.mjs` plays the ways through each quest headless. `tools/questgraph.mjs` reads
+`data/data/quests.txt` (as CE pipboy.cc `questInit`), the decompiled scripts (`data/scripts/*.lua`) and
+the maps; `src/autocheck/questGraph.ts` turns each script into procedures with their calls, dialogue
+options (`giq_option` / `gsay_option`) and GVAR writes, each with its `if` conditions, and finds the
+shortest chains from an entry procedure (`talk_p_proc`, `use_obj_on_p_proc`, `destroy_p_proc` …) to every
+`set_global_var` of the quest's GVAR. The conditions on the way become requirements: GVARs, LVARs,
+MVARs, SPECIAL (IQ from `giq_option` too, CE interpreter_extra.cc `_op_giq_option`), skills, items,
+caps, the map (`cur_map_index`), the item or skill used, and skill / stat rolls.
+
+Each way is played in the browser (`src/questcheck.ts`, `window.dh2check.quest*`): the player is put
+next to the object running the script, the requirements are set, the rolls on the way are forced to
+the outcome the way needs (`util.ts setRollHook`, seen by `skillUse.ts skillRoll` and `do_check`), the
+entry runs through the engine (talk, use, Skilldex; other procedures directly) and the options are
+picked by message number. The GVAR must end at the value the script sets. A way with a roll is then
+played `--samples` times (default 30) with the dice free; the share that gets through must fit the
+chance CE gives (random.cc `randomRoll`, stat.cc `statRoll`) at 99 %. `blocked`: the way stopped and
+had conditions the checker cannot set (script locals, game time, tile distances); not a finding.
+
+Pilot (Arroyo, Klamath, Modoc; 252 s): 449 ways — 163 ok, 0 fail, 181 blocked, 105 skipped
+(contradicting conditions on one path, objects spawned later, map scripts). The Modoc Speech rolls
+got through 10–15 of 30 times against 40 %. Only 49 of the 2137 ways in the game test a roll on the
+path; the GECK (480) and Karl (108) quests have no `set_global_var` reachable from an entry procedure.

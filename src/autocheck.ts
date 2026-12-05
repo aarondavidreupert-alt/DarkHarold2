@@ -24,6 +24,8 @@ import { activeBarter, uiBarterMode, uiSwapItem } from './uiBarter.js'
 import { countItems, diffSnapshots, GameSnapshot, Mismatch, ObjState } from './autocheck/snapshot.js'
 import { GvarFlag, GvarWatch } from './autocheck/gvarRules.js'
 import { allTimeErrorLog, gameErrorLog } from './errorLog.js'
+import * as quest from './questcheck.js'
+import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -468,6 +470,18 @@ export function installAutocheck(): void {
         // the session's error log (errorLog.ts), for tools/autocheck.mjs
         errorLog: () => allTimeErrorLog.toJSON(),
         gameErrorLog: () => gameErrorLog.toJSON(),
+        // the quest checker (questcheck.ts), for tools/questcheck.mjs
+        questFind: quest.questFind,
+        questSetup: quest.questSetup,
+        questTrigger: quest.questTrigger,
+        questChoose: quest.questChoose,
+        questRolls: quest.questRolls,
+        questGvar: quest.questGvar,
+        questEnd: quest.questEnd,
+        questKeep: quest.questKeep,
+        questRestore: quest.questRestore,
+        statName: quest.statName,
+        skillNames: () => [...SKILL_NAMES],
     }
 }
 

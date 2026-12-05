@@ -84,3 +84,21 @@ per kind with a count; `--all-errors` for all, `--json` keeps them). They are li
 
 The rules that need no game data (`src/autocheck/snapshot.ts`, `src/autocheck/gvarRules.ts`) are
 unit-tested in `npm test` (`test/autocheck.test.mjs`, `test/errorLog.test.mjs`). Exit code 1 when anything fails.
+
+## Quest checker (`npm run questcheck`)
+
+Plays every way the decompiled scripts offer through each quest in `quests.txt`, teleporting from
+step to step: it sets the stats, skills, items and variables the way needs, forces the skill and
+stat rolls on the way, picks the dialogue options by message number and checks that the quest GVAR
+ends where the script sets it. Ways with a roll are played again (`--samples`, default 30) with the
+dice free, and the share that gets through must fit CE's chance. Details: `wiki/autocrawler.md` §11.
+
+```
+npm run questcheck                                      # Arroyo and Klamath
+npm run questcheck -- --locations Modoc --verbose      # every way, also blocked / skipped, with reasons
+npm run questcheck -- --quests 183,191 --samples 0 --json out.json
+```
+
+`window.dh2check.quest*` (`src/questcheck.ts`): `questFind(script)`, `questSetup({uid, gvars, lvars,
+mvars, stats, skills, items, caps, rolls})`, `questTrigger(uid, entry, skill?, itemPid?)`,
+`questChoose(list, msg)`, `questRolls()`, `questKeep(uid)` / `questRestore()`, `questEnd()`.
