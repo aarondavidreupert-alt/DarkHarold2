@@ -40,7 +40,7 @@ themselves, so a background browser pane still plays.
 | `choose(i)` | pick dialogue option `i` |
 | `popup(label)` | answer the open popup box (`observe().popup`: text + buttons — `'YES'`, `'DONE'` …; the amount box by button id). While one is open, `walk`/`use`/`load` refuse, as the game blocks the map |
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
-| `key(k, {ctrl, shift})` | a key press through the normal hotkeys: `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
+| `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |
 | `save(name)` | normal save (shows in the in-game Load screen) |
 | `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |

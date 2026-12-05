@@ -586,8 +586,11 @@ function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> 
 function key(k: string, mods: { ctrl?: boolean; shift?: boolean } = {}): Promise<Record<string, unknown>> {
     return act(() => {
         const init = { key: k, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift, bubbles: true, cancelable: true }
-        window.dispatchEvent(new KeyboardEvent('keydown', init))
-        window.dispatchEvent(new KeyboardEvent('keyup', init))
+        // From the focused element, as a real key press: it bubbles through document (the
+        // character screen's and dialog boxes' listeners) up to window (the hotkeys)
+        const target = document.activeElement ?? document.body
+        target.dispatchEvent(new KeyboardEvent('keydown', init))
+        target.dispatchEvent(new KeyboardEvent('keyup', init))
     })
 }
 
