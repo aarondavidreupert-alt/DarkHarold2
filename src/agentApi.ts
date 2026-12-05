@@ -22,8 +22,8 @@ import { Critter, Obj } from './object.js'
 import { playerUse } from './playerUse.js'
 import { saveList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
 import { Skills, SKILL_NAMES } from './skills.js'
-import { UIMode } from './ui_panels.js'
-import { hideMainMenu } from './ui_mainmenu.js'
+import { UIMode } from './uiMode.js'
+import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 
 const VIEW_RADIUS = 22 // hexes — roughly what fits on the 640x380 iso view around the player
@@ -224,7 +224,7 @@ function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown
 }
 
 async function walk(x: number, y: number): Promise<Record<string, unknown>> {
-    const o = await act(() => playerUse(null, { x, y }))
+    const o = await act(() => playerUse(null, { hex: { x, y } }))
     const pos = globalState.player?.position
     return { reached: !!pos && pos.x === x && pos.y === y, ...o }
 }

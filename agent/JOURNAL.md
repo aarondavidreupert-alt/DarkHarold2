@@ -21,6 +21,10 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 15_at_sealed_door | arcaves, Ebene 1 (118,72) | vor der versiegelten Tür, Plastiksprengstoff im Gepäck, 390 XP |
 | 16_door_blown | arcaves, Ebene 1 | Tür gesprengt, 415 XP, HP 30/33 |
 | 17_temple_level3 | arcaves, Ebene 2 (114,119) | dritte Tempelebene, zwei Ameisen im Norden |
+| 18_level3_corridor | arcaves, Ebene 2 | Ameisen tot, Korridor nach Norden |
+| 19_before_final_test | arcaves, Ebene 2 | vor dem Kämpfer an der letzten Tür, 465 XP |
+| 20_cameron_talked_out | arcaves, Ebene 2 | ab hier auf `after_code_clean`-Code: Prüfung per Speech bestanden |
+| 21_trials_passed_arroyo | arvillag | Tempel bestanden, Level 2, 1065 XP, HP 35/38 |
 
 ## Verlauf
 
@@ -31,7 +35,10 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Beim Warten auf den Zünder kam noch eine Ameise (im Kampf läuft der Zünder nicht weiter, wie in CE).
   Traps-Wurf zweimal verpatzt → halbe Zündzeit, aus sicherer Entfernung egal. Pfeilfalle hinter der Tür
   verfehlt. Jetzt auf Ebene 2.
+- **2026-12-05 (3)** — `main` auf `after_code_clean` vorgespult, Agent-Branch darauf rebased; Save 19 lädt
+  problemlos. Den letzten Kämpfer per Speech überredet ("Unfälle passieren..."), er schließt die Tür auf.
+  Tempel bestanden: +600 XP, Level 2, zurück in Arroyo. Nächstes Ziel: mit dem Ältesten reden.
 
 ## Gefundene Bugs
 
-`wiki/known_bugs.md` §34 (AG1–AG3, AG5, AG6).
+`wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).
