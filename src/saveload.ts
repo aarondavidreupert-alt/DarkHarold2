@@ -264,7 +264,7 @@ export function gatherSaveData(name: string): SaveGame {
             pendingPerkPick: p!.pendingPerkPick,
             levelUpAvailable: p!.levelUpAvailable,
             editorLastLevel: p!.editorLastLevel,
-            dudeScriptLvars: p!._script ? Object.assign({}, p!._script.lvars) : undefined,
+            dudeScriptLvars: p!._script ? Scripting.varsForSave(p!._script.lvars) : undefined,
             name: p!.name,
             gender: p!.gender,
             activeHand: p!.activeHand,
@@ -275,9 +275,11 @@ export function gatherSaveData(name: string): SaveGame {
             rightHand: p!.rightHand ? p!.rightHand.serialize() : null,
             armor: p!.armor ? p!.armor.serialize() : null,
             condition: Object.fromEntries(PLAYER_CONDITION_PROPS.map((k) => [k, (p as any)[k]])),
-            gvars: Object.assign({}, Scripting.getGlobalVars()),
+            gvars: Scripting.varsForSave(Scripting.getGlobalVars()),
         },
-        mvars: Scripting.getMapVars(),
+        mvars: Object.fromEntries(
+            Object.entries(Scripting.getMapVars() ?? {}).map(([s, v]) => [s, Scripting.varsForSave(v as object)]),
+        ),
         sfallGlobals: serializeSfallGlobals(), // CE loadsave.cc sfall_gl_vars_save
         knownAreas: [...world.knownAreas],
         areaStates: Worldmap.serializeAreaStates(),

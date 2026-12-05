@@ -569,4 +569,4 @@ a save / load round trip on every map in `maps.txt` (player, inventory, GVARs, M
 a GVAR watcher during the story crawler and exported saves (`globalVars.ts setGvarWatcher`, tagged
 with the writing script and its entry procedure: counters below 0, story states going back or
 skipping), and barter conservation across `BarterControl.offer()`. Usage and the fail / warn rules:
-`agent/README.md` → "Automated checks". First run found known_bugs AG10–AG12.
+`agent/README.md` → "Automated checks". First run found known_bugs AG10–AG13 (fixed the same day).

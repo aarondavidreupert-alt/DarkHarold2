@@ -211,8 +211,8 @@ async function checkSaveLoad(base) {
         if (process.argv.includes('--warnings'))
             for (const m of r.mismatches.filter((x) => x.severity === 'warn').slice(0, 8))
                 console.log(`       warn ${m.what}: ${fmt(m.before)} → ${fmt(m.after)}`)
-        if (r.status === 'error') {
-            // a stuck page: start the next map in a new browser
+        if (r.status === 'error' || r.reason === 'player dead') {
+            // a stuck page, or a map that killed the dude: the next map starts in a new browser
             await closeSession(session)
             session = null
         }
