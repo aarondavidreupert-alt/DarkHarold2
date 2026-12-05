@@ -35,7 +35,7 @@ import { world } from '../state/world.js'
 import { services } from '../state/services.js'
 import * as Lightmap from '../lightmap.js'
 import { dbg, dbgWarn } from '../logger.js'
-import { Critter, deserializeObj, Obj, zsortMap, zsortObject } from '../object.js'
+import { Critter, deserializeObj, Obj, zsortMap } from '../object.js'
 import { critterKill } from '../critter.js'
 import { centerCamera } from '../renderer.js'
 import { computeMapContentBounds, computeObjectContentBounds, computeScrollBlockerBounds } from '../render/camera.js'
@@ -495,18 +495,12 @@ export class GameMap {
                     if (obj._script) Scripting.initScript(obj._script, obj)
                 }
             }
-            const overridenStartPos = Scripting.enterMap(
-                this.mapScript,
-                this.getObjectsAndSpatials(),
-                this.currentElevation,
-                this.mapID,
-                false,
-            )
-            if (overridenStartPos && this.mapObj.levels[overridenStartPos.elevation]) {
-                world.player!.position = overridenStartPos.position
-                world.player!.orientation = overridenStartPos.orientation
-                zsortObject(world.player!) // draw order at the new tile (CA65)
-            }
+            // CE loadsave.cc _master_load_list: _SlotMap2Game (the map with its map_enter_p_proc,
+            // where override_map_start moves the dude) runs before _obj_load_dude, which puts the
+            // dude back on the saved tile and rotation (object.cc). So a map script's
+            // override_map_start — the Toxic Caves call it on every entry — doesn't move the
+            // player on a load: the saved position (saveload.ts) stays.
+            Scripting.enterMap(this.mapScript, this.getObjectsAndSpatials(), this.currentElevation, this.mapID, false)
             this.objects!.forEach((level) => {
                 for (const obj of level.slice()) {
                     if (level.includes(obj)) obj.enterMap()

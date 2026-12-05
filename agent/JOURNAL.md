@@ -51,6 +51,22 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 55_lara_paid_787 | denbus2, Kirche | 787 $ (Kampf fand nicht statt, AG8) |
 | 56_sold_to_flick_842 | denbus1, bei Flick | Karten + Bier verkauft: 842 $ |
 | 57_metzger_no_store_842 | denbus2, bei Metzger | Metzger kauft nur Sklaven |
+| 58_becky_fred_debt | denbus1, Bar | Becky: Fred schuldet ihr 200 $ |
+| 59_fred_paid_1042 | denbus1, bei Fred | Fred zahlt 200 $ (Speech) |
+| 60_becky_split_942 | denbus1, Bar | Becky teilt: 942 $ |
+| 61_anna_locket | denbus1, Süden | Geist Anna sucht ihr Medaillon |
+| 62_klamath_smiley_quest | kladwtwn, Buckners | Ardin: Smiley suchen, Giftige Höhlen markiert |
+| 63_toxic_caves_entry | klatoxcv E0, Eingang | Kleiner Gecko erledigt |
+| 64_caves_golden_gecko | klatoxcv E0 (125,100) | Erster Goldgecko tot |
+| 65_caves_second_golden | klatoxcv E0 (111,107) | Zweiter Goldgecko, vor dem Goo-Gang |
+| 66_caves_past_goo_door | klatoxcv E0 (107,114) | Durch den Goo, Tür offen |
+| 67_caves_to_ladder | klatoxcv E0 (100,104) | Auf dem Weg zur Leiter |
+| 68_caves_ladder_gecko_dead | klatoxcv E0, Leiter | Dritter Goldgecko tot |
+| 69_caves_level2 | klatoxcv E1, Leiter | Zweite Ebene |
+| 70_caves_l2_no_ammo | klatoxcv E1 (141,89) | Munition alle |
+| 71_caves_l2_fists | klatoxcv E1 (131,91) | Goldgecko mit den Fäusten |
+| 72_caves_l2_two_geckos_ahead | klatoxcv E1 (109,107) | 15 HP, zwei Goldgeckos voraus |
+| 73_klamath_rested_powders | kladwtwn, Buckners | Ausgeruht (43/43), 4 Heilpulver, 892 $ |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -94,6 +110,25 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   offenem Dialog (Save 48 neu geladen; `walk`/`use`/`load` lehnen das jetzt ab). Flick: Karten und Bier für seine
   55 $ verkauft. Stand 842 $, es fehlen 158 $. Metzger kauft nur Sklaven. Nächstes Ziel: einen Laden oder
   weitere Aufträge finden.
+- **2026-12-05 (11)** — Becky: Fred schuldet ihr 200 $. Fred mit Speech zur vollen Summe überredet, Geld
+  ehrlich abgegeben, Becky teilt (942 $, +200 XP). Die Schnapsflasche ist weg — wohl ein Waisenkind. Ein
+  Skriptfehler meinerseits kaufte bei Joey Jet für 500 $ (Option per Stichwort "buy" gewählt) — Save 60 neu
+  geladen, Optionen nur noch per Index. Tubbys Haus ist von der Straße nicht erreichbar, Flick hat kein Geld
+  mehr und füllt laut Skript nicht nach, Joshua orakelt nur. Nach Klamath gereist: Maida tauscht nur Waren.
+  Ardin bittet, Smiley zu suchen (Giftige Höhlen auf der Karte). Es fehlen 58 $. Nächstes Ziel: Torrs Brahmin
+  oder die Höhlen.
+- **2026-12-05 (12)** — Giftige Höhlen. Pipe Rifle braucht nach jedem Schuss Nachladen (CE hat keine Taste
+  dafür: Rechtsklick auf den Waffenknopf, dann Klick). Kleine und goldene Geckos erledigt. Der grüne Schleim
+  brennt 2 HP pro Schritt (Spatial-Trigger, Radius 4) und unterbricht das Laufen. Im Spind: Gummistiefel
+  (schützen im Inventar), Rad-X, Stimpak, Leuchtfackeln — die Stiefel schmolzen zweimal (1 % pro Schritt,
+  Pech). Beim Laden von Save 65 stand ich am Höhleneingang statt am Speicherort: DH2-Bug, behoben (AG9).
+  Ebene 2 über die Leiter. 10mm-Munition aufgebraucht, weiter mit den Fäusten (Unarmed 72). Rasten geht in
+  den Höhlen nicht. Stand: 15 HP, keine Heilung, zwei Goldgeckos voraus.
+- **2026-12-05 (13)** — Rückzug beschlossen. Erster Versuch von Save 72 aus: ein Goldgecko griff an, ein
+  zweiter kam dazu — tot. Von Save 71 (weiter weg) direkt zur Leiter, auf Ebene 1 einen Weg um alle drei
+  Goo-Stellen (111,99 r3; 108,109 r4; 89,98 r3) berechnet und unverletzt hinaus. In Klamath bis zur vollen
+  Gesundheit geruht. Maida hat keine 10mm-Munition; mit Barter 10 sind die Preise hoch (Stimpak 434 $). Ramsch
+  plus 50 $ gegen 4 Heilpulver getauscht. Stand: 43/43 HP, 892 $, Fäuste. Nächstes Ziel: zurück zu Smiley.
 
 ## Gefundene Bugs
 
