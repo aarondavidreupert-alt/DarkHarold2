@@ -16,6 +16,7 @@ import { addFloatMessage } from './floatText.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoSetQuantity, weaponGetBurstRounds } from './weaponAmmo.js'
 import { heart } from './heart.js'
 import { recordAction } from './actionLog.js'
+import { approachToTalk } from './talkApproach.js'
 import { toTileNum } from './tile.js'
 import { hexDirectionTo, hexFromScreen, hexNeighbors, hexDistance, hexInDirection, type Point } from './geometry.js'
 import { world } from './state/world.js'
@@ -590,6 +591,17 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
 
     if (Config.engine.doInfiniteUse === true) {
         callback()
+    } else if (
+        obj.type === 'critter' &&
+        who.dead !== true &&
+        world.inCombat !== true &&
+        obj._script?.talk_p_proc !== undefined
+    ) {
+        // CE game_mouse.cc: a click on a living critter is actionTalk (actions.cc), the same
+        // approach the talk key and the action menu take (talkApproach.ts): an NPC under 9 hexes
+        // and in sight is talked to without walking (e.g. across a counter); otherwise the player
+        // runs up and _can_talk_to decides. The walk-in-front path dropped the talk with no path.
+        approachToTalk(world.player!, obj, callback)
     } else {
         // CE _action_climb_ladder: a ladder up is climbed from its SE neighbour
         world.player!.walkInFrontOfToAct(

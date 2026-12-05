@@ -784,8 +784,20 @@ export class Script {
     overriddenSelf: Obj | null = null
 
     _serialize(): SerializedScript {
-        return { name: this.scriptName, lvars: Object.assign({}, this.lvars) }
+        return { name: this.scriptName, lvars: varsForSave(this.lvars) }
     }
+}
+
+/** A script var as a save keeps it: CE map.cc mapSetLocalVar / mapSetGlobalVar and
+ *  interpreter_extra.cc opSetGlobalVar keep an object pointer apart (gMapLocalPointers …) and
+ *  write 0 in its place, so an object in a var is 0 after a load (and can't break the save's JSON,
+ *  known_bugs AG12). The live var keeps the object. */
+export function varsForSave<T extends object>(vars: T | null | undefined): T {
+    const out: { [k: string]: unknown } = {}
+    for (const [k, v] of Object.entries(vars ?? {})) {
+        out[k] = typeof v === 'object' && v !== null ? 0 : v
+    }
+    return out as T
 }
 
 export function deserializeScript(obj: SerializedScript): Script {
@@ -986,10 +998,17 @@ export function ensureDudeScript(): void {
     const player = world.player
     if (!player || player._script) return
     let script: Script | null = null
+    // the startup code waits (_pendingEntry) until the saved LVARs are in: CE restores the dude's
+    // script with its local vars before any of its code runs. Run at once, obj_dude's start saw
+    // LVAR_Last_Digest_Time 0 and fed the dude on every load (known_bugs AG13)
+    const wasDeferred = deferObjectStart
+    deferObjectStart = true
     try {
         script = loadScript('obj_dude')
     } catch (e) {
         warn('obj_dude: ' + e)
+    } finally {
+        deferObjectStart = wasDeferred
     }
     if (!script) return
     if (pendingDudeLvars) script.lvars = pendingDudeLvars

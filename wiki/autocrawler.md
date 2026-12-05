@@ -559,3 +559,14 @@ with 0 divergences. Automatic mode (2026-11-11): save, load (a piece starts), wa
 reload, `replaySave` 0 divergences; a second piece and `replayHistory` 0 divergences (1 hex drift);
 NEW GAME through the main menu, a few walks, save, `replaySave` 0 divergences. Companion trade is hooked but untested (no companion in Arroyo); bags opened
 inside the loot / steal windows are not recorded.
+
+---
+
+## 10. Gameplay invariant checks (`npm run autocheck`, 2026-12-05)
+
+`tools/autocheck.mjs` runs three checks headless through `window.dh2check` (`src/autocheck.ts`):
+a save / load round trip on every map in `maps.txt` (player, inventory, GVARs, MVARs, every object),
+a GVAR watcher during the story crawler and exported saves (`globalVars.ts setGvarWatcher`, tagged
+with the writing script and its entry procedure: counters below 0, story states going back or
+skipping), and barter conservation across `BarterControl.offer()`. Usage and the fail / warn rules:
+`agent/README.md` → "Automated checks". First run found known_bugs AG10–AG13 (fixed the same day).

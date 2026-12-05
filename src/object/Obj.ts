@@ -725,6 +725,21 @@ export interface SerializedObj {
     jammed?: boolean
 }
 
+// CE object.cc objectCreateWithFidPid: a new object takes only these proto flags — flat (0x08),
+// no-block (0x10), multihex (0x800), one transparency (0x8000 none, else wall 0x10000, glass 0x20000,
+// steam 0x40000, energy 0x80000, red 0x4000), light-thru (0x20000000), shoot-thru (0x80000000) —
+// never hidden or the hand / worn bits: six ammo protos have flags 0xFFFFEFFF (known_bugs AG11).
+export function protoObjectFlags(protoFlags: number | undefined): number {
+    const f = (protoFlags ?? 0) >>> 0
+    let flags = f & (0x08 | 0x10 | 0x800 | 0x20000000 | 0x80000000)
+    // the first of the transparency bits, in CE's order
+    const trans = [0x8000, 0x10000, 0x20000, 0x40000, 0x80000, 0x4000].find((bit) => (f & bit) !== 0)
+    if (trans !== undefined) {
+        flags |= trans
+    }
+    return flags | 0 // the int CE keeps (shoot-thru is the sign bit)
+}
+
 // the class + interface merge is intended: the interface carries the methods installed below
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Obj {
@@ -803,7 +818,7 @@ export class Obj {
         obj.type = getPROTypeName(pidType)
         obj.pid = pid
         obj.pro = pro
-        obj.flags = obj.pro.flags
+        obj.flags = protoObjectFlags(obj.pro.flags)
         // CE object.cc objectCreateWithFidPid → objectSetLight(proto lightDistance, lightIntensity)
         const lightDistance = pro.lightDistance ?? 0
         if (lightDistance > 0) {
@@ -831,6 +846,12 @@ export class Obj {
         }
 
         initWeaponAmmo(obj)
+        // CE proto.cc _proto_update_gen: a new ammo object holds a full box (ammo.quantity =
+        // the proto's); left unset, the save wrote nothing and the load took the stack's box
+        // count for rounds (known_bugs AG10)
+        if (obj.subtype === 'ammo') {
+            obj.ammoQuantity = ammoGetCapacity(obj)
+        }
         // CE proto.cc _proto_update_gen: a new scenery object takes its proto's door flags,
         // stairs / ladder destinations and elevator; a new exit grid goes nowhere yet
         const ex = pro?.extra ?? {}
@@ -955,6 +976,11 @@ export class Obj {
             initWeaponAmmo(obj, mobj.extra?.ammoQuantity, mobj.extra?.ammoTypePid)
         }
         obj.flags = mobj.flags // NOTE: Tested with two objects in Mapper, map object flags seem to inherit PROs already and should thus use them
+        // saves from before known_bugs AG11 hold created items with all their proto's flags: hidden,
+        // both hands and worn at once, which no real object has — keep what CE would have given it
+        if (deserializing && ((mobj.flags ?? 0) & 0x07000001) === 0x07000001) {
+            obj.flags = protoObjectFlags(mobj.flags)
+        }
         // CE: an object's visibility is its OBJECT_HIDDEN flag (0x01; objectHide / objectShow,
         // set_obj_visibility keeps `visible` in step). A load left every object visible, so the
         // ones scripts keep hidden came out — Lara's gang waiting for the attack on the Den church
@@ -1515,7 +1541,9 @@ export class Obj {
             open: this.open || undefined,
             locked: this.locked || undefined,
             jammed: this.jammed || undefined,
-            ammoQuantity: this.ammoQuantity,
+            // an ammo stack always writes its top box (unset is a full box): a record without it
+            // is a save from before the box model (fromMapObject_ → ammoFromRounds)
+            ammoQuantity: this.subtype === 'ammo' ? ammoGetQuantity(this) : this.ammoQuantity,
             ammoTypePid: this.ammoTypePid,
         }
     }

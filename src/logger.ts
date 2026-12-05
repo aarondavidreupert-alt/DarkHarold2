@@ -17,6 +17,7 @@ import { Config } from './config.js'
 import type { EventLogEntry, EventLogInput } from './eventlog.types.js'
 import globalState from './globalState.js'
 import { world } from './state/world.js'
+import { noteDbgWarn } from './errorLog.js'
 
 export type { EventLogEntry } from './eventlog.types.js'
 
@@ -28,8 +29,10 @@ export function dbg(category: DebugCategory, ...args: any[]): void {
 }
 
 export function dbgWarn(category: DebugCategory, ...args: any[]): void {
-    if (Config.scripting.debugLogShowType[category] !== true) return
-    console.warn(`[${category}]`, ...args)
+    // the error log (errorLog.ts) keeps every warning, also while its category is off
+    noteDbgWarn(category, args, () => {
+        if (Config.scripting.debugLogShowType[category] === true) console.warn(`[${category}]`, ...args)
+    })
 }
 
 function deriveRoundTurn(): { round: number; turn: number } {

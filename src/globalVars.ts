@@ -21,7 +21,23 @@ import { dbg } from './logger.js'
 let globalVars: any = {}
 let globalVarsLoaded = false
 
-export function setGlobalVar(gvar: number, value: number): void {
+/** Who wrote a GVAR: the running script (its name and CE script->action, the entry procedure). */
+export interface GvarWriter {
+    scriptName?: string
+    action?: number
+}
+export type GvarWatcher = (gvar: number, oldValue: number, value: number, by?: GvarWriter) => void
+let gvarWatcher: GvarWatcher | null = null
+
+/** DH2 test tooling (src/autocheck.ts, npm run autocheck): told of every GVAR write while set. */
+export function setGvarWatcher(fn: GvarWatcher | null): void {
+    gvarWatcher = fn
+}
+
+export function setGlobalVar(gvar: number, value: number, by?: GvarWriter): void {
+    if (gvarWatcher) {
+        gvarWatcher(gvar, getGlobalVar(gvar), value, by)
+    }
     globalVars[gvar] = value
 }
 

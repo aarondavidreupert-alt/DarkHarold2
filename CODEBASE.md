@@ -50,7 +50,7 @@ DarkHarold2/
 ├── play.html        Main entry point (loads js/main.js)
 ├── ui.css           All UI/HUD styling
 ├── tsconfig.json    TypeScript config (target: ES2021, outDir: js/, strict; source maps)
-├── package.json     npm devDeps only: typescript 6, eslint 10 + typescript-eslint (eslint.config.mjs), prettier, playwright; scripts build / lint:ratchet / format / test / parity / smoke / storycrawl
+├── package.json     npm devDeps only: typescript 6, eslint 10 + typescript-eslint (eslint.config.mjs), prettier, playwright; scripts build / lint:ratchet / format / test / parity / smoke / storycrawl / autocheck
 ├── test/            Unit tests (node --test on js/, npm test): formula code vs fallout2-ce; support/ce.mjs reads the vendored CE sources
 ├── .github/workflows/ci.yml  CI on push / PR: tsc, ESLint ratchet (tools/eslintBaseline.json), npm test
 ├── Pipfile          Python deps for asset pipeline
@@ -379,6 +379,9 @@ present and functional in the current source:
 | `src/autocrawler.ts` | Barrel — automated test harness; split into `autocrawler/{types,shared,dialogue,combat,maps,story,report,recording,replay}.ts`; `runReplay()` replays an action recording (`recording.ts` format) and reports where it diverges. `runMapCrawler()`, `runDialogueCrawler()`, `runCombatCrawler()` — smoke-test all maps; download JSON report of failures |
 | `src/automapData.ts` | IndexedDB persistence for automap (replaces 5 MB localStorage limit) |
 | `wiki/autocrawler.md` | Usage docs, URL auto-start (`?crawl=maps\|dialogue\|combat`), report JSON schema |
+| `src/agentApi.ts` | Agent interface `window.dh2agent` (`play.html#agent`): `observe()` / `minimap()` as the screen shows them, actions through `playerUse` and the hotkeys, saves exported to disk via `agent/server.py`. See `agent/README.md` |
+| `src/autocheck.ts` | Gameplay invariant checks `window.dh2check` (`#agent` / `#dev`) for `npm run autocheck` (`tools/autocheck.mjs`, headless): save/load round trip per map, GVAR write watcher (`globalVars.ts setGvarWatcher`), barter conservation; the data-free rules in `autocheck/{snapshot,gvarRules}.ts` are unit-tested. See `agent/README.md` |
+| `src/errorLog.ts` | Error log (leaf module): console errors / warnings, uncaught errors, rejections and every `dbgWarn` (also with its category off) folded by kind with counts, ticks and maps; the game's copy goes into saves (`errorLog`, emptied by `gameReset`), an all-time copy in `localStorage`; console `errorLog()` / `errorLog('all')`. README → "Error log" |
 
 Usage from DevTools:
 ```js

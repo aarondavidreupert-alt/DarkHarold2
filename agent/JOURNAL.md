@@ -1,0 +1,135 @@
+# Claudes Reisetagebuch — DarkHarold2
+
+Charakter: **Claude**, männlich, 25. Kampfschwierigkeit: Wimpy (Easy).
+SPECIAL: ST 6 · PE 8 · EN 6 · CH 5 · IN 9 · AG 10 · LK 4 — Traits: Gifted, Small Frame.
+Tag-Skills: Small Guns, Unarmed, Speech. HP 33, AP 10.
+
+## Spielstände
+
+Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der IndexedDB von
+`localhost:8124`. Fortsetzen: siehe `agent/README.md` → Saves.
+
+| Datei | Wo | Notiz |
+|-------|----|-------|
+| 01_temple_start | artemple, vor dem Tempel | direkt nach Charaktererstellung |
+| 02_caves_entrance | arcaves, Eingang | |
+| 03_caves_two_ants | arcaves | zwei Riesenameisen tot, 50 XP |
+| 04_caves_after_door | arcaves, hinter der ersten Tür (108,117) | |
+| 05_before_radscorpions | arcaves (110,114) | zwei Radskorpione nördlich/östlich |
+| 06_radscorpions_dead | arcaves (127,102) | beide Skorpione tot, 170 XP, HP 33/33 |
+| 07–14 | arcaves, Ebene 1 | Zwischenstände: weitere Ameisen, Fallen, Sprengstoff gefunden |
+| 15_at_sealed_door | arcaves, Ebene 1 (118,72) | vor der versiegelten Tür, Plastiksprengstoff im Gepäck, 390 XP |
+| 16_door_blown | arcaves, Ebene 1 | Tür gesprengt, 415 XP, HP 30/33 |
+| 17_temple_level3 | arcaves, Ebene 2 (114,119) | dritte Tempelebene, zwei Ameisen im Norden |
+| 18_level3_corridor | arcaves, Ebene 2 | Ameisen tot, Korridor nach Norden |
+| 19_before_final_test | arcaves, Ebene 2 | vor dem Kämpfer an der letzten Tür, 465 XP |
+| 20_cameron_talked_out | arcaves, Ebene 2 | ab hier auf `after_code_clean`-Code: Prüfung per Speech bestanden |
+| 21_trials_passed_arroyo | arvillag | Tempel bestanden, Level 2, 1065 XP, HP 35/38 |
+| 22–29 | Arroyo | Quest vom Ältesten, Hakunins Garten, Skillpunkte (Speech 51, Small Guns 67, First Aid 28), argarden |
+| 30_arroyo_bridge | arbridge | vor dem Weltkarten-Ausgang |
+| 31_encounter_spores | Wüste | Zufallsbegegnung, zwei Sporenpflanzen tot |
+| 32–34 | kladwtwn | Klamath angekommen, Torrs Brahmin-Quest angenommen (noch nicht erledigt) |
+| 35_klamath_vic_lead | kladwtwn, Bar | Whiskey Bob: Vic ist nach Süden, vermutlich in den Den. 1675 XP, HP 38/38 |
+| 36_trapper_town | klamall | Trapper Town, Slim Picket |
+| 38_vics_house_looted | kladwtwn, Vics Haus | Kommode + Bücherregal geleert |
+| 39_pipe_rifle_equipped | kladwtwn, Vics Haus | Pipe Rifle geladen in der Hand, 24× 10mm JHP |
+| 40_den_arrived | denbus1 (92,66) | im Den angekommen, ohne Zufallsbegegnung, HP 38/38 |
+| 41_den_vic_at_metzger | denbus1, Spielhalle | Rebecca: Metzger (Sklavenhändler, Ostseite) hält Vic gefangen |
+| 42_den_east | denbus2 | Ostteil des Den |
+| 43_slaver_guild | denbus2, Gilde | Aidan: Vic hat Metzger wegen eines Radios verärgert |
+| 44_found_vic_and_metzger | denbus2, Hinterzimmer (80,81) | Vic (70,85) und Metzger (78,76) gefunden |
+| 45_vic_has_radio | denbus2, Vics Zelle (71,85) | Wache überredet, Vic hat das Radio |
+| 46_metzger_wants_1000 | denbus2, bei Metzger (78,77) | Metzger: Vic frei für 1000 $ |
+| 47_lara_church_job | denbus1, bei Lara (113,108) | Lara: 200 $ für den Inhalt der Kirche |
+| 48_church_chemicals | denbus2, Kirche (132,113) | Tyler überredet, Kisten mit Chemikalien gesehen |
+| 49_lara_paid_ask_metzger | denbus1, bei Lara | 337 $; Metzger um Erlaubnis fragen |
+| 50_metzger_permits_gangwar | denbus2, bei Metzger | Metzger erlaubt den Bandenkrieg |
+| 51_lara_weakness_job | denbus1, bei Lara | 387 $; Schwäche von Tylers Bande finden |
+| 52_tyler_party_level3 | denbus2, vor der Kirche | Tyler: Party heute Nacht; Level 3 |
+| 53_lara_attack_pending | denbus1, bei Lara | Angriff vereinbart (300 $) |
+| 54_level3_awareness | denbus1, bei Lara | Speech 69, Small Guns 85, Perk Awareness |
+| 55_lara_paid_787 | denbus2, Kirche | 787 $ (Kampf fand nicht statt, AG8) |
+| 56_sold_to_flick_842 | denbus1, bei Flick | Karten + Bier verkauft: 842 $ |
+| 57_metzger_no_store_842 | denbus2, bei Metzger | Metzger kauft nur Sklaven |
+| 58_becky_fred_debt | denbus1, Bar | Becky: Fred schuldet ihr 200 $ |
+| 59_fred_paid_1042 | denbus1, bei Fred | Fred zahlt 200 $ (Speech) |
+| 60_becky_split_942 | denbus1, Bar | Becky teilt: 942 $ |
+| 61_anna_locket | denbus1, Süden | Geist Anna sucht ihr Medaillon |
+| 62_klamath_smiley_quest | kladwtwn, Buckners | Ardin: Smiley suchen, Giftige Höhlen markiert |
+| 63_toxic_caves_entry | klatoxcv E0, Eingang | Kleiner Gecko erledigt |
+| 64_caves_golden_gecko | klatoxcv E0 (125,100) | Erster Goldgecko tot |
+| 65_caves_second_golden | klatoxcv E0 (111,107) | Zweiter Goldgecko, vor dem Goo-Gang |
+| 66_caves_past_goo_door | klatoxcv E0 (107,114) | Durch den Goo, Tür offen |
+| 67_caves_to_ladder | klatoxcv E0 (100,104) | Auf dem Weg zur Leiter |
+| 68_caves_ladder_gecko_dead | klatoxcv E0, Leiter | Dritter Goldgecko tot |
+| 69_caves_level2 | klatoxcv E1, Leiter | Zweite Ebene |
+| 70_caves_l2_no_ammo | klatoxcv E1 (141,89) | Munition alle |
+| 71_caves_l2_fists | klatoxcv E1 (131,91) | Goldgecko mit den Fäusten |
+| 72_caves_l2_two_geckos_ahead | klatoxcv E1 (109,107) | 15 HP, zwei Goldgeckos voraus |
+| 73_klamath_rested_powders | kladwtwn, Buckners | Ausgeruht (43/43), 4 Heilpulver, 892 $ |
+| 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
+
+## Verlauf
+
+- **2026-12-05** — Tempel der Prüfungen betreten. Zwei Ameisen und zwei Radskorpione mit den Fäusten
+  erledigt, ohne Schaden. Nächstes Ziel: weiter durch die Höhlen, Ausgang zur nächsten Tempelebene
+  finden (Cameron am Ende: kämpfen oder reden — Speech ist getaggt).
+- **2026-12-05 (2)** — Die versiegelte Tür ließ sich zuerst nicht sprengen: drei Engine-Bugs, die auf `after_code_clean` längst behoben waren (ich spielte versehentlich auf dem alten `main`).
+  Beim Warten auf den Zünder kam noch eine Ameise (im Kampf läuft der Zünder nicht weiter, wie in CE).
+  Traps-Wurf zweimal verpatzt → halbe Zündzeit, aus sicherer Entfernung egal. Pfeilfalle hinter der Tür
+  verfehlt. Jetzt auf Ebene 2.
+- **2026-12-05 (3)** — `main` auf `after_code_clean` vorgespult, Agent-Branch darauf rebased; Save 19 lädt
+  problemlos. Den letzten Kämpfer per Speech überredet ("Unfälle passieren..."), er schließt die Tür auf.
+  Tempel bestanden: +600 XP, Level 2, zurück in Arroyo. Nächstes Ziel: mit dem Ältesten reden.
+- **2026-12-05 (4)** — Ältester: Flasche, 152 $, Ziel Vic in Klamath. Hakunins Garten gejätet (Heilpulver).
+  Mynoc würde aus Feuerstein (Tante Morlis) einen besseren Speer machen — offen. Über die Weltkarte nach
+  Klamath (Sporenpflanzen unterwegs). Aldo (5 $): Jenny im Badehaus kennt Vic. Whiskey Bob: Vic ging nach
+  Süden, wohl in den Den. Offen: Torrs Brahmin bewachen, Jenny/Badehaus finden.
+- **2026-12-05 (5)** — Badehaus gesucht: niemand in der Stadt nennt den Weg; Trapper Town abgesucht. Am Ende
+  nachgesehen, wo Jenny steht (Nordwesten der Innenstadt, hinter zwei Türen). Jenny: Vic hat ein Haus östlich
+  die Straße runter; der Den liegt etwa eine Woche südöstlich. Nächstes Ziel: Vics Haus durchsuchen.
+- **2026-12-05 (6)** — Vics Haus (gegenüber vom Badehaus, Tür (58,91)): drei weitere Vic-Flaschen bestätigen es.
+  Gefunden: Stimpak, Pipe Rifle, 24× 10mm JHP, Vics Radio, Bier, Schnaps, Nuka-Cola, Kartenspiel.
+  Pipe Rifle angelegt (Einzellader). Nächstes Ziel: Richtung Den (Südosten).
+- **2026-12-05 (7)** — Über die Weltkarte (zeigt jetzt nur bekannte Orte: Arroyo, Klamath, Den) ohne
+  Zwischenfall in den Den. Erster Eindruck: ein Süchtiger am Eingang. Nächstes Ziel: nach Vic fragen.
+- **2026-12-05 (8)** — Messer am Eingang aufgehoben. Rebecca (Bar/Spielhalle): Metzger, der Sklavenhändler auf
+  der Ostseite, hat Vic eingesperrt. In der Sklavengilde: Aidan sagt, Vic habe Metzger wegen eines Radios
+  verärgert — ich habe Vics Radio aus seinem Haus dabei. Vic und Metzger im Hinterzimmer gefunden.
+  Nächstes Ziel: mit Metzger über Vic verhandeln (Speech 51, 137 $).
+- **2026-12-05 (9)** — Zellenwache: "Er wird den Raum nicht verlassen, versprochen" — die Tür geht auf. Vic: das
+  Funkgerät braucht einen Kristall; ich gab ihm sein eigenes Radio, er repariert es. Metzger bleibt hart: Vic
+  kommt frei für 1000 $ (ich habe 137). Inventar vollständig, keine Taschendiebe. Nächstes Ziel: Geld
+  verdienen (Den-Aufträge, Beute verkaufen) oder andere Wege (Gilde), dann Vic freikaufen.
+- **2026-12-05 (10)** — Geld für Vic: Smitty würde sein Auto für 2000 $ verkaufen (braucht einen
+  Brennstoffzellen-Regler). Lara (Bande im Westteil) zahlt für Aufträge: Kirche ausspähen (Tyler per "Metzger
+  schickt mich" überredet, Chemikalien-Kisten, +1000 XP, 200 $), Metzgers Erlaubnis für den Bandenkrieg
+  (+200 XP, 50 $), Schwäche finden (Tylers Leute feiern heute Nacht, +200 XP, Level 3). Beim Angriff zahlte
+  Lara sofort 400 $, ohne dass gekämpft wurde (AG8, Ursache offen). Zwei eigene Fehler über das Agent-API
+  rückgängig gemacht: Lara zahlte doppelt, weil mein Helfer einen neuen Dialog öffnete, und `load` lief bei
+  offenem Dialog (Save 48 neu geladen; `walk`/`use`/`load` lehnen das jetzt ab). Flick: Karten und Bier für seine
+  55 $ verkauft. Stand 842 $, es fehlen 158 $. Metzger kauft nur Sklaven. Nächstes Ziel: einen Laden oder
+  weitere Aufträge finden.
+- **2026-12-05 (11)** — Becky: Fred schuldet ihr 200 $. Fred mit Speech zur vollen Summe überredet, Geld
+  ehrlich abgegeben, Becky teilt (942 $, +200 XP). Die Schnapsflasche ist weg — wohl ein Waisenkind. Ein
+  Skriptfehler meinerseits kaufte bei Joey Jet für 500 $ (Option per Stichwort "buy" gewählt) — Save 60 neu
+  geladen, Optionen nur noch per Index. Tubbys Haus ist von der Straße nicht erreichbar, Flick hat kein Geld
+  mehr und füllt laut Skript nicht nach, Joshua orakelt nur. Nach Klamath gereist: Maida tauscht nur Waren.
+  Ardin bittet, Smiley zu suchen (Giftige Höhlen auf der Karte). Es fehlen 58 $. Nächstes Ziel: Torrs Brahmin
+  oder die Höhlen.
+- **2026-12-05 (12)** — Giftige Höhlen. Pipe Rifle braucht nach jedem Schuss Nachladen (CE hat keine Taste
+  dafür: Rechtsklick auf den Waffenknopf, dann Klick). Kleine und goldene Geckos erledigt. Der grüne Schleim
+  brennt 2 HP pro Schritt (Spatial-Trigger, Radius 4) und unterbricht das Laufen. Im Spind: Gummistiefel
+  (schützen im Inventar), Rad-X, Stimpak, Leuchtfackeln — die Stiefel schmolzen zweimal (1 % pro Schritt,
+  Pech). Beim Laden von Save 65 stand ich am Höhleneingang statt am Speicherort: DH2-Bug, behoben (AG9).
+  Ebene 2 über die Leiter. 10mm-Munition aufgebraucht, weiter mit den Fäusten (Unarmed 72). Rasten geht in
+  den Höhlen nicht. Stand: 15 HP, keine Heilung, zwei Goldgeckos voraus.
+- **2026-12-05 (13)** — Rückzug beschlossen. Erster Versuch von Save 72 aus: ein Goldgecko griff an, ein
+  zweiter kam dazu — tot. Von Save 71 (weiter weg) direkt zur Leiter, auf Ebene 1 einen Weg um alle drei
+  Goo-Stellen (111,99 r3; 108,109 r4; 89,98 r3) berechnet und unverletzt hinaus. In Klamath bis zur vollen
+  Gesundheit geruht. Maida hat keine 10mm-Munition; mit Barter 10 sind die Preise hoch (Stimpak 434 $). Ramsch
+  plus 50 $ gegen 4 Heilpulver getauscht. Stand: 43/43 HP, 892 $, Fäuste. Nächstes Ziel: zurück zu Smiley.
+
+## Gefundene Bugs
+
+`wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).

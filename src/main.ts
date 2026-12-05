@@ -53,7 +53,11 @@ import {
     registerBugReportCommands,
 } from './devConsole.js'
 import { initWaitCursor } from './waitCursor.js'
+import { installErrorCapture, setErrorLogContext } from './errorLog.js'
+import { world } from './state/world.js'
 import './autocrawler.js'
+import './agentApi.js'
+import './autocheck.js'
 import './mapFade.js' // black screen over map changes (CE isoDisable / wmFadeOut)
 
 // Re-export playerUse so existing call sites (scripting.ts imports it from './main.js')
@@ -71,6 +75,9 @@ function miscHealingItemUse(item: import('./object.js').Obj, user: import('./obj
     return true
 }
 
+// every error and warning, folded by kind, into the save and an all-time log (errorLog.ts)
+installErrorCapture()
+setErrorLogContext(() => ({ map: world.gMap?.name ?? undefined, tick: world.gameTickTime }))
 registerEventLogCommands()
 registerSaveFileCommands() // exportSave() / importSave(): saves to and from .json files
 registerRecorderCommands() // the action recorder ([dh2] record_actions) and its console commands
