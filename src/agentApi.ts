@@ -23,8 +23,10 @@ import { playerUse } from './playerUse.js'
 import { saveList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
 import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
+import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
+import { getWorldmapPlayer, areaCenter, areaIsKnown, withinArea, partyInitWalking } from './worldmap/Worldmap.js'
 
 const VIEW_RADIUS = 22 // hexes — roughly what fits on the 640x380 iso view around the player
 
@@ -147,6 +149,11 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     }
     out.objects = objects
     out.log = messageLog(opts.log ?? 8)
+    // floating text over critters' heads (barks such as "Please fix the well."): on screen, not in the log
+    const floats = (uiState.floatMessages ?? [])
+        .filter((f: any) => !f.obj || !p || hexDistance(f.obj.position, p.position) <= r)
+        .map((f: any) => `${f.obj?.name ?? '?'}: ${f.msg}`)
+    if (floats.length) out.floats = floats
     if (globalState.uiMode === UIMode.loot) {
         // the loot window's item slots (ui_loot.ts drawInventory: img title + amount text)
         const slots = (id: string) => Array.from(document.querySelectorAll(`#${id} img`)).map((img) => {
@@ -158,7 +165,7 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     if (globalState.uiMode === UIMode.dialogue) {
         out.dialogue = {
             reply: textOf('dialogueBoxReply'),
-            options: dialogueOptions().map((el, i) => `${i}: ${(el.textContent ?? '').replace(/^- /, '').trim()}`),
+            options: dialogueOptions().map((el, i) => `${i}: ${(el.textContent ?? '').replace(/^[-•]\s*/, '').trim()}`),
         }
     }
     return out
@@ -426,11 +433,42 @@ async function load(id: number): Promise<Record<string, unknown>> {
     return settle(60000)
 }
 
+// The world map as the screen shows it: the party marker, its destination, and the places
+// drawn on the map (known areas: the circles and labels a player sees).
+function worldmap(): Record<string, unknown> {
+    const wp = getWorldmapPlayer()
+    const areas = Object.values(globalState.mapAreas ?? {})
+        .filter((a: any) => areaIsKnown(a.id)) // what refreshAreaMarkers draws; the rest would be a spoiler
+        .map((a: any) => ({ id: a.id, name: a.name, center: areaCenter(a), visited: a.visitedState === 2 }))
+    return {
+        open: globalState.uiMode === UIMode.worldMap,
+        party: wp ? { x: Math.round(wp.x), y: Math.round(wp.y) } : null,
+        target: wp?.target ?? null,
+        here: wp ? (withinArea(wp) as any)?.name ?? null : null,
+        areas,
+    }
+}
+
+// A click on the world map at (x, y) (Worldmap.ts onclick → partyInitWalking); waits until the
+// party stops (arrived, or an encounter / the map took over) or `timeoutMs` passes.
+async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Record<string, unknown>> {
+    if (globalState.uiMode !== UIMode.worldMap) return { error: 'world map not open', ...worldmap() }
+    partyInitWalking(Math.trunc(x), Math.trunc(y))
+    const t0 = performance.now()
+    while (performance.now() - t0 < timeoutMs) {
+        await tick(200)
+        const wp = getWorldmapPlayer()
+        if (globalState.uiMode !== UIMode.worldMap || !wp?.target) break
+    }
+    if (globalState.uiMode !== UIMode.worldMap) return { left: true, ...(await settle(30000)) }
+    return worldmap()
+}
+
 export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'), lootDone: () => clickId('lootBoxDoneButton'), clickId,
-        useItem, drop, timerDone,
+        useItem, drop, timerDone, worldmap, worldTravel,
         observe, minimap, inventory, stats, settle, walk, use, pickup, choose, useSkill, key, endTurn,
         listSaves, save, exportSave, saveAndExport, exportedSaves, importSave, load, deleteSave,
         object: (uid: number) => { const o = byUid(uid); return o ? describeObj(o) : null },

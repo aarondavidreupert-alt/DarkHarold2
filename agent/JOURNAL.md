@@ -25,6 +25,11 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 19_before_final_test | arcaves, Ebene 2 | vor dem Kämpfer an der letzten Tür, 465 XP |
 | 20_cameron_talked_out | arcaves, Ebene 2 | ab hier auf `after_code_clean`-Code: Prüfung per Speech bestanden |
 | 21_trials_passed_arroyo | arvillag | Tempel bestanden, Level 2, 1065 XP, HP 35/38 |
+| 22–29 | Arroyo | Quest vom Ältesten, Hakunins Garten, Skillpunkte (Speech 51, Small Guns 67, First Aid 28), argarden |
+| 30_arroyo_bridge | arbridge | vor dem Weltkarten-Ausgang |
+| 31_encounter_spores | Wüste | Zufallsbegegnung, zwei Sporenpflanzen tot |
+| 32–34 | kladwtwn | Klamath angekommen, Torrs Brahmin-Quest angenommen (noch nicht erledigt) |
+| 35_klamath_vic_lead | kladwtwn, Bar | Whiskey Bob: Vic ist nach Süden, vermutlich in den Den. 1675 XP, HP 38/38 |
 
 ## Verlauf
 
@@ -38,6 +43,10 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 - **2026-12-05 (3)** — `main` auf `after_code_clean` vorgespult, Agent-Branch darauf rebased; Save 19 lädt
   problemlos. Den letzten Kämpfer per Speech überredet ("Unfälle passieren..."), er schließt die Tür auf.
   Tempel bestanden: +600 XP, Level 2, zurück in Arroyo. Nächstes Ziel: mit dem Ältesten reden.
+- **2026-12-05 (4)** — Ältester: Flasche, 152 $, Ziel Vic in Klamath. Hakunins Garten gejätet (Heilpulver).
+  Mynoc würde aus Feuerstein (Tante Morlis) einen besseren Speer machen — offen. Über die Weltkarte nach
+  Klamath (Sporenpflanzen unterwegs). Aldo (5 $): Jenny im Badehaus kennt Vic. Whiskey Bob: Vic ging nach
+  Süden, wohl in den Den. Offen: Torrs Brahmin bewachen, Jenny/Badehaus finden.
 
 ## Gefundene Bugs
 
