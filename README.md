@@ -516,6 +516,17 @@ it. `importBugReport()` prints the note and the errors, stores the game as a sav
 own names, and makes the recording `__recording`: `replayRecording()` replays the actions that led
 there (or `replayHistory("bug: <note>")` the whole chain).
 
+### Error log
+
+Every error and warning the game produces — `console.error` / `console.warn`, uncaught errors,
+rejected promises, and `dbgWarn` calls even while their category is off — is folded into one entry
+per kind of message, with a count, the first / last game tick and the maps (`src/errorLog.ts`).
+The game's log goes into every save (`errorLog`) and comes back with the load, so a save carries
+the errors of the play that led to it; NEW GAME empties it. A second, all-time copy over every
+session stays in `localStorage`. In the console: `errorLog()` (this game), `errorLog('all')`,
+`clearErrorLog('all')`. `npm run autocheck` lists what its games logged, and its `errors` check the
+logs in the exported saves of `agent_saves/`.
+
 ## Action Recorder
 
 Records what you do while play-testing — one compact entry per action — so a session can be

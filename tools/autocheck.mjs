@@ -11,16 +11,21 @@
 //           --gvar-saves (agent_saves/, loaded and crawled on its map), with a watcher on every
 //           GVAR write: counters below 0, story states going back or skipping steps (AG8)
 // barter    trades through the barter screen on --barter-map; money and items conserved
+// errors    the error log in each exported save (agent_saves/, or --error-saves a.json,b.json)
+//
+// After the checks it lists the errors and warnings the games in the browsers logged
+// (src/errorLog.ts: one line per kind, with a count; --all-errors for all of them). Listed, not failed.
 //
 // Needs the extracted game data: local only, like smoke / storycrawl. In a git worktree without
 // the data, files are served from the main checkout (agent/server.py --fallback); --data or
 // AUTOCHECK_DATA names another. Environment: AUTOCHECK_PORT (default 8128), PARITY_PYTHON.
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { parseGvarDefines, parseGvarNames } from '../js/autocheck/gvarRules.js'
+import { ErrorLog, errorLogTable } from '../js/errorLog.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const port = Number(process.env.AUTOCHECK_PORT || 8128)
@@ -144,6 +149,20 @@ async function boot(base, map) {
 
 const close = (b) => b && withTimeout(b.close(), 10000, 'browser.close').catch(() => {})
 const report = {}
+// every browser's error log (src/errorLog.ts), added up: listed after the checks
+const sessionErrors = new ErrorLog()
+
+/** Close a session's browser, keeping the errors and warnings its game logged. */
+async function closeSession(session) {
+    if (!session?.browser) return
+    const log = await withTimeout(
+        session.page.evaluate(() => window.dh2check?.errorLog()),
+        10000,
+        'errorLog',
+    ).catch(() => null)
+    sessionErrors.merge(log)
+    await close(session.browser)
+}
 let failures = 0
 const fmt = (v) => JSON.stringify(v)
 
@@ -157,7 +176,7 @@ async function checkSaveLoad(base) {
     for (let i = 0; i < maps.length; i++) {
         const map = maps[i]
         if (!session || i % BATCH === 0) {
-            await close(session?.browser)
+            await closeSession(session)
             session = await boot(base, map).catch((e) => ({ failed: e.message }))
             if (session.failed) {
                 results.push({ map, status: 'error', reason: 'boot: ' + session.failed, mismatches: [] })
@@ -194,11 +213,11 @@ async function checkSaveLoad(base) {
                 console.log(`       warn ${m.what}: ${fmt(m.before)} → ${fmt(m.after)}`)
         if (r.status === 'error') {
             // a stuck page: start the next map in a new browser
-            await close(session?.browser)
+            await closeSession(session)
             session = null
         }
     }
-    await close(session?.browser)
+    await closeSession(session)
     const count = (s) => results.filter((r) => r.status === s).length
     const summary = `${results.length} maps: ${count('ok')} ok, ${count('mismatch')} mismatch, ${count('skipped')} skipped, ${count('error')} error`
     failures += count('mismatch') + count('error')
@@ -260,7 +279,7 @@ async function checkGvars(base) {
             runs.push({ label: job.label, error: e.message })
             console.log(`ERR  gvars ${job.label}: ${e.message.split('\n')[0]}`)
         } finally {
-            await close(session?.browser)
+            await closeSession(session)
         }
     }
     const nFlags = runs.reduce((n, r) => n + (r.flags?.length ?? 0), 0)
@@ -302,8 +321,48 @@ async function checkBarter(base) {
         console.log(`ERR  barter: ${e.message.split('\n')[0]}`)
         return report.barter.summary
     } finally {
-        await close(session?.browser)
+        await closeSession(session)
     }
+}
+
+// ─── error logs of exported saves ─────────────────────────────────────────────
+
+/** The error log each exported save carries (src/errorLog.ts; no browser needed): every save in
+ *  agent_saves/, or --error-saves a.json,b.json. Read only: lists, never fails. */
+function checkErrorSaves() {
+    const dir = join(data, 'agent_saves')
+    const files =
+        list(arg('--error-saves')) ??
+        (existsSync(dir) ? readdirSync(dir).filter((f) => /\.json$/.test(f) && !f.endsWith('.tmp')) : [])
+    const all = new ErrorLog()
+    let withLog = 0
+    for (const f of files) {
+        try {
+            const save = JSON.parse(readFileSync(join(dir, f), 'utf8'))
+            if (!save.errorLog) continue
+            withLog++
+            all.merge(save.errorLog)
+            const n = Object.keys(save.errorLog.entries ?? {}).length
+            console.log(`     errors ${f}: ${n} kinds, ${errorLogTable(save.errorLog).filter(isBad).length} errors`)
+        } catch (e) {
+            console.log(`ERR  errors ${f}: ${e.message.split('\n')[0]}`)
+        }
+    }
+    printErrors('errors in the saves (added up)', all.toJSON())
+    report.errorSaves = { files: files.length, withLog, log: all.toJSON() }
+    return `${files.length} saves, ${withLog} with an error log, ${all.entries.size} kinds`
+}
+
+const isBad = (row) => /^(uncaught|rejection|error)/.test(row.level) && !row.level.includes('(expected)')
+
+function printErrors(title, log) {
+    const rows = errorLogTable(log)
+    if (!rows.length) return
+    const limit = process.argv.includes('--all-errors') ? rows.length : 15
+    console.log(`\n── ${title}: ${rows.length} kinds, ${rows.filter(isBad).length} errors ──`)
+    for (const r of rows.slice(0, limit))
+        console.log(`  ${String(r.count).padStart(6)} ${r.level.padEnd(18)} ${r.text}${r.maps ? `  [${r.maps}]` : ''}`)
+    if (rows.length > limit) console.log(`  … ${rows.length - limit} more (--all-errors, or --json)`)
 }
 
 // ─── main ─────────────────────────────────────────────────────────────────────
@@ -314,10 +373,10 @@ const started = Date.now()
 try {
     const base = `http://127.0.0.1:${port}/`
     await waitForServer(base)
-    const run = { saveload: checkSaveLoad, gvars: checkGvars, barter: checkBarter }
+    const run = { saveload: checkSaveLoad, gvars: checkGvars, barter: checkBarter, errors: checkErrorSaves }
     for (const c of checks) {
         if (!run[c]) {
-            console.error(`autocheck: unknown check ${c} (saveload, gvars, barter)`)
+            console.error(`autocheck: unknown check ${c} (saveload, gvars, barter, errors)`)
             failures++
             continue
         }
@@ -329,6 +388,9 @@ try {
 } finally {
     server.kill()
 }
+// what the games in the browsers logged (listed, not failed: much of it is old noise)
+printErrors('errors and warnings the games logged', sessionErrors.toJSON())
+report.errors = sessionErrors.toJSON()
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 1))
 console.log(`\n── autocheck (${backend}, ${Math.round((Date.now() - started) / 1000)} s) ──`)
 for (const s of summaries) console.log('  ' + s)

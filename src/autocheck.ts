@@ -23,6 +23,7 @@ import { createObjectWithPID } from './object/factories.js'
 import { activeBarter, uiBarterMode, uiSwapItem } from './uiBarter.js'
 import { countItems, diffSnapshots, GameSnapshot, Mismatch, ObjState } from './autocheck/snapshot.js'
 import { GvarFlag, GvarWatch } from './autocheck/gvarRules.js'
+import { allTimeErrorLog, gameErrorLog } from './errorLog.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -464,6 +465,9 @@ export function installAutocheck(): void {
         watchGvars,
         gvarReport,
         barter,
+        // the session's error log (errorLog.ts), for tools/autocheck.mjs
+        errorLog: () => allTimeErrorLog.toJSON(),
+        gameErrorLog: () => gameErrorLog.toJSON(),
     }
 }
 

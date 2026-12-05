@@ -381,6 +381,7 @@ present and functional in the current source:
 | `wiki/autocrawler.md` | Usage docs, URL auto-start (`?crawl=maps\|dialogue\|combat`), report JSON schema |
 | `src/agentApi.ts` | Agent interface `window.dh2agent` (`play.html#agent`): `observe()` / `minimap()` as the screen shows them, actions through `playerUse` and the hotkeys, saves exported to disk via `agent/server.py`. See `agent/README.md` |
 | `src/autocheck.ts` | Gameplay invariant checks `window.dh2check` (`#agent` / `#dev`) for `npm run autocheck` (`tools/autocheck.mjs`, headless): save/load round trip per map, GVAR write watcher (`globalVars.ts setGvarWatcher`), barter conservation; the data-free rules in `autocheck/{snapshot,gvarRules}.ts` are unit-tested. See `agent/README.md` |
+| `src/errorLog.ts` | Error log (leaf module): console errors / warnings, uncaught errors, rejections and every `dbgWarn` (also with its category off) folded by kind with counts, ticks and maps; the game's copy goes into saves (`errorLog`, emptied by `gameReset`), an all-time copy in `localStorage`; console `errorLog()` / `errorLog('all')`. README → "Error log" |
 
 Usage from DevTools:
 ```js

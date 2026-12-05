@@ -67,7 +67,7 @@ item and a summary. It starts `agent/server.py` itself; in a worktree without th
 serves the data from the main checkout (`--data <checkout>` or `AUTOCHECK_DATA` to name another).
 
 ```
-npm run autocheck                                   # all three checks
+npm run autocheck                                   # saveload, gvars, barter
 npm run autocheck -- --checks saveload --maps artemple,denbus1 --json out.json
 npm run autocheck -- --checks gvars --gvar-saves 54_den_lara.json   # exported saves in agent_saves/
 ```
@@ -77,6 +77,10 @@ npm run autocheck -- --checks gvars --gvar-saves 54_den_lara.json   # exported s
 | `saveload` | every map in `maps.txt` with a `maps/<name>.json` (or `--maps`): enter it, save, load, compare the state before the save with the state right after the load (frame loop paused in between) | player tile / rotation / elevation / HP, inventory counts, objects missing or new, alive ↔ dead. GVAR, MVAR and object-position changes are warnings: CE runs `map_enter_p_proc` on a load too |
 | `gvars` | the story crawler over `--gvar-maps` (default its own maps), then each `--gvar-saves` save (loaded, then crawled on its map), with a watcher on every `set_global_var` (script and entry procedure) | a `…_COUNT` / `…_COUNTER` / `…_KILLED` GVAR going below 0, and writes by the same script instance and procedure right after it (known_bugs AG8). Story states going back or skipping steps are warnings |
 | `barter` | trades with the nearest NPC on `--barter-map` (default `klamall`) through the barter screen's `BarterControl`: a gift, caps for caps, a refused offer, part of an ammo stack, … | player + merchant item and money totals changing across `offer()`, an accepted offer moving anything but the two tables, a refused one moving anything, an item in both inventories, a merchant's hand changing to a traded item |
+| `errors` | the error log each exported save carries (`agent_saves/`, or `--error-saves a.json,b.json`; no browser) | never: lists only |
+
+After the checks the run lists the errors and warnings its games logged (`src/errorLog.ts`, one line
+per kind with a count; `--all-errors` for all, `--json` keeps them). They are listed, not failed.
 
 The rules that need no game data (`src/autocheck/snapshot.ts`, `src/autocheck/gvarRules.ts`) are
-unit-tested in `npm test` (`test/autocheck.test.mjs`). Exit code 1 when anything fails.
+unit-tested in `npm test` (`test/autocheck.test.mjs`, `test/errorLog.test.mjs`). Exit code 1 when anything fails.
