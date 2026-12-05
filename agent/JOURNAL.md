@@ -30,6 +30,28 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 31_encounter_spores | Wüste | Zufallsbegegnung, zwei Sporenpflanzen tot |
 | 32–34 | kladwtwn | Klamath angekommen, Torrs Brahmin-Quest angenommen (noch nicht erledigt) |
 | 35_klamath_vic_lead | kladwtwn, Bar | Whiskey Bob: Vic ist nach Süden, vermutlich in den Den. 1675 XP, HP 38/38 |
+| 36_trapper_town | klamall | Trapper Town, Slim Picket |
+| 38_vics_house_looted | kladwtwn, Vics Haus | Kommode + Bücherregal geleert |
+| 39_pipe_rifle_equipped | kladwtwn, Vics Haus | Pipe Rifle geladen in der Hand, 24× 10mm JHP |
+| 40_den_arrived | denbus1 (92,66) | im Den angekommen, ohne Zufallsbegegnung, HP 38/38 |
+| 41_den_vic_at_metzger | denbus1, Spielhalle | Rebecca: Metzger (Sklavenhändler, Ostseite) hält Vic gefangen |
+| 42_den_east | denbus2 | Ostteil des Den |
+| 43_slaver_guild | denbus2, Gilde | Aidan: Vic hat Metzger wegen eines Radios verärgert |
+| 44_found_vic_and_metzger | denbus2, Hinterzimmer (80,81) | Vic (70,85) und Metzger (78,76) gefunden |
+| 45_vic_has_radio | denbus2, Vics Zelle (71,85) | Wache überredet, Vic hat das Radio |
+| 46_metzger_wants_1000 | denbus2, bei Metzger (78,77) | Metzger: Vic frei für 1000 $ |
+| 47_lara_church_job | denbus1, bei Lara (113,108) | Lara: 200 $ für den Inhalt der Kirche |
+| 48_church_chemicals | denbus2, Kirche (132,113) | Tyler überredet, Kisten mit Chemikalien gesehen |
+| 49_lara_paid_ask_metzger | denbus1, bei Lara | 337 $; Metzger um Erlaubnis fragen |
+| 50_metzger_permits_gangwar | denbus2, bei Metzger | Metzger erlaubt den Bandenkrieg |
+| 51_lara_weakness_job | denbus1, bei Lara | 387 $; Schwäche von Tylers Bande finden |
+| 52_tyler_party_level3 | denbus2, vor der Kirche | Tyler: Party heute Nacht; Level 3 |
+| 53_lara_attack_pending | denbus1, bei Lara | Angriff vereinbart (300 $) |
+| 54_level3_awareness | denbus1, bei Lara | Speech 69, Small Guns 85, Perk Awareness |
+| 55_lara_paid_787 | denbus2, Kirche | 787 $ (Kampf fand nicht statt, AG8) |
+| 56_sold_to_flick_842 | denbus1, bei Flick | Karten + Bier verkauft: 842 $ |
+| 57_metzger_no_store_842 | denbus2, bei Metzger | Metzger kauft nur Sklaven |
+| 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
 
@@ -47,6 +69,31 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Mynoc würde aus Feuerstein (Tante Morlis) einen besseren Speer machen — offen. Über die Weltkarte nach
   Klamath (Sporenpflanzen unterwegs). Aldo (5 $): Jenny im Badehaus kennt Vic. Whiskey Bob: Vic ging nach
   Süden, wohl in den Den. Offen: Torrs Brahmin bewachen, Jenny/Badehaus finden.
+- **2026-12-05 (5)** — Badehaus gesucht: niemand in der Stadt nennt den Weg; Trapper Town abgesucht. Am Ende
+  nachgesehen, wo Jenny steht (Nordwesten der Innenstadt, hinter zwei Türen). Jenny: Vic hat ein Haus östlich
+  die Straße runter; der Den liegt etwa eine Woche südöstlich. Nächstes Ziel: Vics Haus durchsuchen.
+- **2026-12-05 (6)** — Vics Haus (gegenüber vom Badehaus, Tür (58,91)): drei weitere Vic-Flaschen bestätigen es.
+  Gefunden: Stimpak, Pipe Rifle, 24× 10mm JHP, Vics Radio, Bier, Schnaps, Nuka-Cola, Kartenspiel.
+  Pipe Rifle angelegt (Einzellader). Nächstes Ziel: Richtung Den (Südosten).
+- **2026-12-05 (7)** — Über die Weltkarte (zeigt jetzt nur bekannte Orte: Arroyo, Klamath, Den) ohne
+  Zwischenfall in den Den. Erster Eindruck: ein Süchtiger am Eingang. Nächstes Ziel: nach Vic fragen.
+- **2026-12-05 (8)** — Messer am Eingang aufgehoben. Rebecca (Bar/Spielhalle): Metzger, der Sklavenhändler auf
+  der Ostseite, hat Vic eingesperrt. In der Sklavengilde: Aidan sagt, Vic habe Metzger wegen eines Radios
+  verärgert — ich habe Vics Radio aus seinem Haus dabei. Vic und Metzger im Hinterzimmer gefunden.
+  Nächstes Ziel: mit Metzger über Vic verhandeln (Speech 51, 137 $).
+- **2026-12-05 (9)** — Zellenwache: "Er wird den Raum nicht verlassen, versprochen" — die Tür geht auf. Vic: das
+  Funkgerät braucht einen Kristall; ich gab ihm sein eigenes Radio, er repariert es. Metzger bleibt hart: Vic
+  kommt frei für 1000 $ (ich habe 137). Inventar vollständig, keine Taschendiebe. Nächstes Ziel: Geld
+  verdienen (Den-Aufträge, Beute verkaufen) oder andere Wege (Gilde), dann Vic freikaufen.
+- **2026-12-05 (10)** — Geld für Vic: Smitty würde sein Auto für 2000 $ verkaufen (braucht einen
+  Brennstoffzellen-Regler). Lara (Bande im Westteil) zahlt für Aufträge: Kirche ausspähen (Tyler per "Metzger
+  schickt mich" überredet, Chemikalien-Kisten, +1000 XP, 200 $), Metzgers Erlaubnis für den Bandenkrieg
+  (+200 XP, 50 $), Schwäche finden (Tylers Leute feiern heute Nacht, +200 XP, Level 3). Beim Angriff zahlte
+  Lara sofort 400 $, ohne dass gekämpft wurde (AG8, Ursache offen). Zwei eigene Fehler über das Agent-API
+  rückgängig gemacht: Lara zahlte doppelt, weil mein Helfer einen neuen Dialog öffnete, und `load` lief bei
+  offenem Dialog (Save 48 neu geladen; `walk`/`use`/`load` lehnen das jetzt ab). Flick: Karten und Bier für seine
+  55 $ verkauft. Stand 842 $, es fehlen 158 $. Metzger kauft nur Sklaven. Nächstes Ziel: einen Laden oder
+  weitere Aufträge finden.
 
 ## Gefundene Bugs
 

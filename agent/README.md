@@ -34,6 +34,8 @@ themselves, so a background browser pane still plays.
 | `pickup(uid)` | pick up an item from the ground |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
+| `wield(uid)` | put an inventory item in the active hand (armor: wear it); reload with `key('r')` |
+| `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter) |
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
 | `choose(i)` | pick dialogue option `i` |
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |

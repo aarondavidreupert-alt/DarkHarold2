@@ -26,6 +26,8 @@ import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
+import { invenWield, scriptHand } from './inventoryWield.js'
+import { uiDrawWeapon } from './hudRefresh.js'
 import { getWorldmapPlayer, areaCenter, areaIsKnown, withinArea, partyInitWalking } from './worldmap/Worldmap.js'
 
 const VIEW_RADIUS = 22 // hexes — roughly what fits on the 640x380 iso view around the player
@@ -230,7 +232,16 @@ function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown
     return settle(timeoutMs)
 }
 
+// A player can't click the map or open Load while a dialogue or barter is up (CE gdialog.cc runs its
+// own input loop); scripts' dialogue nodes would be skipped or run against the reloaded state.
+function busy(): Record<string, unknown> | null {
+    const m = globalState.uiMode
+    return m === UIMode.dialogue || m === UIMode.barter ? { error: 'dialogue open: choose an option first', ...observe() } : null
+}
+
 async function walk(x: number, y: number): Promise<Record<string, unknown>> {
+    const b = busy()
+    if (b) return b
     const o = await act(() => playerUse(null, { hex: { x, y } }))
     const pos = globalState.player?.position
     return { reached: !!pos && pos.x === x && pos.y === y, ...o }
@@ -296,6 +307,8 @@ function minimap(radius = 12): { rows: string[]; legend: Record<string, string>;
 function use(uid: number): Promise<Record<string, unknown>> {
     const o = byUid(uid)
     if (!o) return Promise.resolve({ error: `no object ${uid}` })
+    const b = busy()
+    if (b) return Promise.resolve(b)
     return act(() => playerUse(o))
 }
 
@@ -422,6 +435,8 @@ async function importSave(file: string): Promise<number> {
 }
 
 async function load(id: number): Promise<Record<string, unknown>> {
+    const b = busy()
+    if (b) return b
     // From the main menu, as its Load Game button does (ui_mainmenu.ts handleButton)
     // Wait for a map load in progress (the main menu's background map): its image
     // callbacks would count into the save's asset counter and the load never ends.
@@ -431,6 +446,18 @@ async function load(id: number): Promise<Record<string, unknown>> {
     gameLoad(id)
     await sleep(500)
     return settle(60000)
+}
+
+// Put an inventory item in the active hand (or wear armor) — what dragging it onto the hand
+// slot in the inventory screen does (CE _invenWieldFunc via inventoryWield.ts invenWield).
+// Reload afterwards with key('r') (the normal reload of the weapon in hand).
+function wield(uid: number): Record<string, unknown> {
+    const p = globalState.player
+    const item = p?.inventory.find((o) => o.uid === uid)
+    if (!p || !item) return { error: 'not in inventory', ...observe() }
+    invenWield(p, item, scriptHand(p))
+    uiDrawWeapon()
+    return observe()
 }
 
 // The world map as the screen shows it: the party marker, its destination, and the places
@@ -468,7 +495,7 @@ export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'), lootDone: () => clickId('lootBoxDoneButton'), clickId,
-        useItem, drop, timerDone, worldmap, worldTravel,
+        useItem, drop, timerDone, worldmap, worldTravel, wield,
         observe, minimap, inventory, stats, settle, walk, use, pickup, choose, useSkill, key, endTurn,
         listSaves, save, exportSave, saveAndExport, exportedSaves, importSave, load, deleteSave,
         object: (uid: number) => { const o = byUid(uid); return o ? describeObj(o) : null },
