@@ -58,3 +58,25 @@ internals. The minimap uses the blocking data the pathfinder uses — the walls 
 Saves are ordinary IndexedDB records (origin `localhost:8124`), exported as JSON (a few MB each: every
 visited map is in it). To continue elsewhere: start the server, `await dh2agent.importSave('<file>.json')`,
 then `dh2agent.load(id)`. Saving in combat is refused, as in CE.
+
+## Automated checks (`npm run autocheck`)
+
+`tools/autocheck.mjs` drives the game headless (Playwright, like `npm run smoke` / `storycrawl`) through
+`window.dh2check` (`src/autocheck.ts`, installed with `#agent` or `#dev`) and prints a pass/fail line per
+item and a summary. It starts `agent/server.py` itself; in a worktree without the extracted data it
+serves the data from the main checkout (`--data <checkout>` or `AUTOCHECK_DATA` to name another).
+
+```
+npm run autocheck                                   # all three checks
+npm run autocheck -- --checks saveload --maps artemple,denbus1 --json out.json
+npm run autocheck -- --checks gvars --gvar-saves 54_den_lara.json   # exported saves in agent_saves/
+```
+
+| Check | What it does | Fails on |
+|-------|--------------|----------|
+| `saveload` | every map in `maps.txt` with a `maps/<name>.json` (or `--maps`): enter it, save, load, compare the state before the save with the state right after the load (frame loop paused in between) | player tile / rotation / elevation / HP, inventory counts, objects missing or new, alive ↔ dead. GVAR, MVAR and object-position changes are warnings: CE runs `map_enter_p_proc` on a load too |
+| `gvars` | the story crawler over `--gvar-maps` (default its own maps), then each `--gvar-saves` save (loaded, then crawled on its map), with a watcher on every `set_global_var` (script and entry procedure) | a `…_COUNT` / `…_COUNTER` / `…_KILLED` GVAR going below 0, and writes by the same script instance and procedure right after it (known_bugs AG8). Story states going back or skipping steps are warnings |
+| `barter` | trades with the nearest NPC on `--barter-map` (default `klamall`) through the barter screen's `BarterControl`: a gift, caps for caps, a refused offer, part of an ammo stack, … | player + merchant item and money totals changing across `offer()`, an accepted offer moving anything but the two tables, a refused one moving anything, an item in both inventories, a merchant's hand changing to a traded item |
+
+The rules that need no game data (`src/autocheck/snapshot.ts`, `src/autocheck/gvarRules.ts`) are
+unit-tested in `npm test` (`test/autocheck.test.mjs`). Exit code 1 when anything fails.

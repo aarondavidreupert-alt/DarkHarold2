@@ -55,6 +55,7 @@ import {
 import { initWaitCursor } from './waitCursor.js'
 import './autocrawler.js'
 import './agentApi.js'
+import './autocheck.js'
 import './mapFade.js' // black screen over map changes (CE isoDisable / wmFadeOut)
 
 // Re-export playerUse so existing call sites (scripting.ts imports it from './main.js')

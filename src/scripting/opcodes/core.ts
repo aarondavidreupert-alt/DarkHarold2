@@ -30,7 +30,7 @@ export const coreOpcodes = {
     // Actual scripting engine API implementations
 
     set_global_var(this: Script, gvar: number, value: any) {
-        setGlobalVar(gvar, value)
+        setGlobalVar(gvar, value, this)
         info('set_global_var: ' + gvar + ' = ' + value, 'gvars')
         log('set_global_var', [gvar, value], 'gvars')
         // CE ref: game.cc:995 gameSetGlobalVar — GVAR 0 is the main karma score
