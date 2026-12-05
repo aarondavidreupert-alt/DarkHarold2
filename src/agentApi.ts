@@ -45,7 +45,10 @@ function textOf(id: string): string {
 
 function messageLog(n: number): string[] {
     const items = Array.from(document.querySelectorAll('#displayLog li'))
-    return items.slice(-n).map((li) => (li.textContent ?? '').trim()).filter(Boolean)
+    return items
+        .slice(-n)
+        .map((li) => (li.textContent ?? '').trim())
+        .filter(Boolean)
 }
 
 function dialogueOptions(): HTMLElement[] {
@@ -60,17 +63,29 @@ function byUid(uid: number): Obj | null {
 
 function healthWord(c: Critter): string | undefined {
     // CE obj_examine: the dude sees a coarse health description, not numbers
-    const hp = c.getStat('HP'), max = c.getStat('Max HP') || hp || 1
+    const hp = c.getStat('HP'),
+        max = c.getStat('Max HP') || hp || 1
     if (c.dead) return 'dead'
     const f = hp / max
-    return f >= 1 ? 'unhurt' : f >= 0.75 ? 'slightly wounded' : f >= 0.5 ? 'wounded' : f >= 0.25 ? 'seriously wounded' : 'almost dead'
+    return f >= 1
+        ? 'unhurt'
+        : f >= 0.75
+          ? 'slightly wounded'
+          : f >= 0.5
+            ? 'wounded'
+            : f >= 0.25
+              ? 'seriously wounded'
+              : 'almost dead'
 }
 
 function describeObj(o: Obj): Record<string, unknown> {
     const p = globalState.player!
     const d: Record<string, unknown> = {
-        uid: o.uid, type: o.type, name: o.name || o.subtype || o.type,
-        pos: [o.position.x, o.position.y], dist: hexDistance(p.position, o.position),
+        uid: o.uid,
+        type: o.type,
+        name: o.name || o.subtype || o.type,
+        pos: [o.position.x, o.position.y],
+        dist: hexDistance(p.position, o.position),
     }
     if (o.type === 'critter') {
         const c = o as Critter
@@ -78,12 +93,18 @@ function describeObj(o: Obj): Record<string, unknown> {
         if (globalState.gParty?.isPartyMember(c)) d.party = true
         if (c._script?.talk_p_proc !== undefined && !c.dead) d.talk = true
         if (globalState.inCombat && !c.dead && c !== p) {
-            try { d.hitChance = globalState.combat!.getHitChance(p, c, 'torso') } catch { /* no weapon state */ }
+            try {
+                d.hitChance = globalState.combat!.getHitChance(p, c, 'torso')
+            } catch {
+                /* no weapon state */
+            }
         }
     } else if (o.type === 'item') {
         if ((o as any).amount > 1) d.amount = (o as any).amount
     } else if (o.type === 'scenery') {
-        if (o.subtype === 'door') { d.door = o.open ? 'open' : (o.locked ? 'locked' : 'closed') }
+        if (o.subtype === 'door') {
+            d.door = o.open ? 'open' : o.locked ? 'locked' : 'closed'
+        }
         if (o.subtype) d.subtype = o.subtype
     } else if (o.type === 'misc' && (o as any).extra?.exitMapID !== undefined) {
         const e = (o as any).extra
@@ -96,7 +117,15 @@ function isInteresting(o: Obj): boolean {
     if (o === globalState.player || o.visible === false) return false
     if (o.type === 'critter' || o.type === 'item') return true
     if (o.type === 'misc') return (o as any).extra?.exitMapID !== undefined
-    if (o.type === 'scenery') return !!(o._script || o.subtype === 'door' || o.subtype === 'ladder' || o.subtype === 'stairs' || o.subtype === 'elevator' || (o as any).inventory?.length)
+    if (o.type === 'scenery')
+        return !!(
+            o._script ||
+            o.subtype === 'door' ||
+            o.subtype === 'ladder' ||
+            o.subtype === 'stairs' ||
+            o.subtype === 'elevator' ||
+            (o as any).inventory?.length
+        )
     return false
 }
 
@@ -112,21 +141,43 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     const r = opts.radius ?? VIEW_RADIUS
     out.map = { name: globalState.gMap.name, elevation: globalState.currentElevation }
     out.player = {
-        name: p.name, pos: [p.position.x, p.position.y], facing: p.orientation,
-        hp: p.getStat('HP'), maxHp: p.getStat('Max HP'), ac: p.getStat('AC'),
-        level: p.stats.get('Level'), xp: p.stats.get('Experience'),
-        weapon: p.equippedWeapon?.name ?? 'unarmed', activeHand: p.activeHand,
-        anim: p.anim, sneaking: !!p.isSneaking,
-        conditions: ['crippledLeftArm', 'crippledRightArm', 'crippledLeftLeg', 'crippledRightLeg', 'isBlinded', 'poisonLevel', 'radiationLevel']
-            .filter((k) => (p as any)[k]).map((k) => `${k}${typeof (p as any)[k] === 'number' ? '=' + (p as any)[k] : ''}`),
+        name: p.name,
+        pos: [p.position.x, p.position.y],
+        facing: p.orientation,
+        hp: p.getStat('HP'),
+        maxHp: p.getStat('Max HP'),
+        ac: p.getStat('AC'),
+        level: p.stats.get('Level'),
+        xp: p.stats.get('Experience'),
+        weapon: p.equippedWeapon?.name ?? 'unarmed',
+        activeHand: p.activeHand,
+        anim: p.anim,
+        sneaking: !!p.isSneaking,
+        conditions: [
+            'crippledLeftArm',
+            'crippledRightArm',
+            'crippledLeftLeg',
+            'crippledRightLeg',
+            'isBlinded',
+            'poisonLevel',
+            'radiationLevel',
+        ]
+            .filter((k) => (p as any)[k])
+            .map((k) => `${k}${typeof (p as any)[k] === 'number' ? '=' + (p as any)[k] : ''}`),
         pendingPerk: !!p.pendingPerkPick,
     }
     if (globalState.inCombat && globalState.combat) {
         const c = globalState.combat
         out.combat = {
             playerTurn: !!c.inPlayerTurn,
-            ap: p.AP?.getAvailableCombatAP(), moveAp: p.AP?.getAvailableMoveAP(),
-            combatants: c.combatants.filter((x: Critter) => !x.dead && x !== p && x.visible !== false && hexDistance(p.position, x.position) <= r).map((x: Critter) => x.uid),
+            ap: p.AP?.getAvailableCombatAP(),
+            moveAp: p.AP?.getAvailableMoveAP(),
+            combatants: c.combatants
+                .filter(
+                    (x: Critter) =>
+                        !x.dead && x !== p && x.visible !== false && hexDistance(p.position, x.position) <= r,
+                )
+                .map((x: Critter) => x.uid),
         }
     }
     const near = (globalState.gMap.getObjects() as Obj[])
@@ -140,7 +191,10 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         if (o.type === 'misc' && e?.exitMapID !== undefined) {
             const k = `${e.exitMapID}/${e.exitElevation}`
             const seen = exits.get(k)
-            if (seen) { seen.hexes = (seen.hexes as number) + 1; continue }
+            if (seen) {
+                seen.hexes = (seen.hexes as number) + 1
+                continue
+            }
             const d = describeObj(o)
             d.hexes = 1
             exits.set(k, d)
@@ -158,10 +212,11 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     if (floats.length) out.floats = floats
     if (globalState.uiMode === UIMode.loot) {
         // the loot window's item slots (ui_loot.ts drawInventory: img title + amount text)
-        const slots = (id: string) => Array.from(document.querySelectorAll(`#${id} img`)).map((img) => {
-            const amount = (img.parentElement?.textContent ?? '').trim()
-            return (img.getAttribute('title') ?? '?') + (amount && amount !== '1' ? ` x${amount}` : '')
-        })
+        const slots = (id: string) =>
+            Array.from(document.querySelectorAll(`#${id} img`)).map((img) => {
+                const amount = (img.parentElement?.textContent ?? '').trim()
+                return (img.getAttribute('title') ?? '?') + (amount && amount !== '1' ? ` x${amount}` : '')
+            })
         out.loot = { container: slots('lootBoxRight'), mine: slots('lootBoxLeft') }
     }
     if (globalState.uiMode === UIMode.dialogue) {
@@ -177,8 +232,14 @@ function inventory(): Record<string, unknown> {
     const p = globalState.player!
     return {
         armor: p.armor?.name ?? null,
-        leftHand: p.leftHand?.name ?? null, rightHand: p.rightHand?.name ?? null,
-        items: p.inventory.map((o: Obj) => ({ uid: o.uid, name: o.name, subtype: o.subtype, amount: (o as any).amount ?? 1 })),
+        leftHand: p.leftHand?.name ?? null,
+        rightHand: p.rightHand?.name ?? null,
+        items: p.inventory.map((o: Obj) => ({
+            uid: o.uid,
+            name: o.name,
+            subtype: o.subtype,
+            amount: (o as any).amount ?? 1,
+        })),
     }
 }
 
@@ -188,7 +249,8 @@ function stats(): Record<string, unknown> {
     return {
         special: Object.fromEntries(special.map((s) => [s, p.getStat(s)])),
         skills: Object.fromEntries(SKILL_NAMES.map((s: string) => [s, p.getSkill(s)])),
-        traits: p.traits.slice(), perks: p.perks.slice(),
+        traits: p.traits.slice(),
+        perks: p.perks.slice(),
     }
 }
 
@@ -206,7 +268,10 @@ function pump(frames = 8): void {
 }
 
 async function tick(ms: number): Promise<void> {
-    if (rafStalled()) { pump(Math.max(1, Math.round(ms / 33))); await sleep(0) } else await sleep(ms)
+    if (rafStalled()) {
+        pump(Math.max(1, Math.round(ms / 33)))
+        await sleep(0)
+    } else await sleep(ms)
 }
 
 /** Resolves once the player stands still and no animation/script is running (or timeout). */
@@ -216,7 +281,9 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     let still = 0
     while (performance.now() - t0 < timeoutMs) {
         const p = globalState.player
-        const busy = globalState.isLoading || (p && p.inAnim()) ||
+        const busy =
+            globalState.isLoading ||
+            (p && p.inAnim()) ||
             (globalState.inCombat && globalState.combat && !globalState.combat.inPlayerTurn)
         still = busy ? 0 : still + 1
         if (still >= 3) break
@@ -228,7 +295,11 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
 }
 
 function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown>> {
-    try { fn() } catch (e) { return Promise.resolve({ error: String(e), ...observe() }) }
+    try {
+        fn()
+    } catch (e) {
+        return Promise.resolve({ error: String(e), ...observe() })
+    }
     return settle(timeoutMs)
 }
 
@@ -236,7 +307,9 @@ function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown
 // own input loop); scripts' dialogue nodes would be skipped or run against the reloaded state.
 function busy(): Record<string, unknown> | null {
     const m = globalState.uiMode
-    return m === UIMode.dialogue || m === UIMode.barter ? { error: 'dialogue open: choose an option first', ...observe() } : null
+    return m === UIMode.dialogue || m === UIMode.barter
+        ? { error: 'dialogue open: choose an option first', ...observe() }
+        : null
 }
 
 async function walk(x: number, y: number): Promise<Record<string, unknown>> {
@@ -253,7 +326,12 @@ async function walk(x: number, y: number): Promise<Record<string, unknown>> {
  * '@' you, '.' reachable floor, '#' blocked, ' ' not reachable from here, 'E' exit,
  * 'D' door, 'i' item, a-z critters / usable scenery (listed in `legend` with uids).
  */
-function minimap(radius = 12): { rows: string[]; legend: Record<string, string>; xRange: [number, number]; yRange: [number, number] } {
+function minimap(radius = 12): {
+    rows: string[]
+    legend: Record<string, string>
+    xRange: [number, number]
+    yRange: [number, number]
+} {
     const p = globalState.player!
     const W = 200
     const { block } = blockingMap(p, globalState.currentElevation)
@@ -276,10 +354,24 @@ function minimap(radius = 12): { rows: string[]; legend: Record<string, string>;
         if (!isInteresting(o) || hexDistance(p.position, o.position) > radius) continue
         const k = o.position.y * W + o.position.x
         const e = (o as any).extra
-        if (o.type === 'misc' && e?.exitMapID !== undefined) { marks.set(k, 'E'); continue }
-        if (o.type === 'scenery' && o.subtype === 'door') { marks.set(k, 'D'); legend.D = (legend.D ? legend.D + ', ' : '') + `door ${o.uid}`; continue }
-        if (o.type === 'item') { marks.set(k, 'i'); legend.i = (legend.i ? legend.i + ', ' : '') + `${o.name} ${o.uid}`; continue }
-        if (o.type === 'critter' && (o as Critter).dead) { marks.set(k, 'x'); continue }
+        if (o.type === 'misc' && e?.exitMapID !== undefined) {
+            marks.set(k, 'E')
+            continue
+        }
+        if (o.type === 'scenery' && o.subtype === 'door') {
+            marks.set(k, 'D')
+            legend.D = (legend.D ? legend.D + ', ' : '') + `door ${o.uid}`
+            continue
+        }
+        if (o.type === 'item') {
+            marks.set(k, 'i')
+            legend.i = (legend.i ? legend.i + ', ' : '') + `${o.name} ${o.uid}`
+            continue
+        }
+        if (o.type === 'critter' && (o as Critter).dead) {
+            marks.set(k, 'x')
+            continue
+        }
         // letters for critters/scenery, skipping the ones that mark items and corpses
         while (letter < 26 && 'ix'.includes(String.fromCharCode(97 + letter))) letter++
         if (letter >= 26) continue
@@ -300,7 +392,12 @@ function minimap(radius = 12): { rows: string[]; legend: Record<string, string>;
         }
         rows.push(row)
     }
-    return { rows, legend, xRange: [p.position.x + radius, p.position.x - radius], yRange: [p.position.y - radius, p.position.y + radius] }
+    return {
+        rows,
+        legend,
+        xRange: [p.position.x + radius, p.position.x - radius],
+        yRange: [p.position.y - radius, p.position.y + radius],
+    }
 }
 
 /** Use / talk to / open / pick up / (in combat) attack the object with this uid. */
@@ -327,14 +424,18 @@ function invItem(uid: number): Obj | null {
 function useItem(uid: number): Promise<Record<string, unknown>> {
     const o = invItem(uid)
     if (!o) return Promise.resolve({ error: `no inventory item ${uid}` })
-    return act(() => { o.use(globalState.player!) })
+    return act(() => {
+        o.use(globalState.player!)
+    })
 }
 
 /** Drop an inventory item at your feet (the inventory's Drop action). */
 function drop(uid: number): Promise<Record<string, unknown>> {
     const o = invItem(uid)
     if (!o) return Promise.resolve({ error: `no inventory item ${uid}` })
-    return act(() => { o.drop(globalState.player!) })
+    return act(() => {
+        o.drop(globalState.player!)
+    })
 }
 
 /** Confirm the timer / quantity dialog (ui_barter/swap.ts uiGetTimer, uiGetAmount). */
@@ -351,7 +452,8 @@ function pickup(uid: number): Promise<Record<string, unknown>> {
 
 function choose(i: number): Promise<Record<string, unknown>> {
     const opts = dialogueOptions()
-    if (globalState.uiMode !== UIMode.dialogue || !opts[i]) return Promise.resolve({ error: `no dialogue option ${i}`, ...observe() })
+    if (globalState.uiMode !== UIMode.dialogue || !opts[i])
+        return Promise.resolve({ error: `no dialogue option ${i}`, ...observe() })
     return act(() => opts[i].click())
 }
 
@@ -377,7 +479,8 @@ function key(k: string, mods: { ctrl?: boolean; shift?: boolean } = {}): Promise
 }
 
 function endTurn(): Promise<Record<string, unknown>> {
-    if (!globalState.inCombat || !globalState.combat?.inPlayerTurn) return Promise.resolve({ error: 'not your turn', ...observe() })
+    if (!globalState.inCombat || !globalState.combat?.inPlayerTurn)
+        return Promise.resolve({ error: 'not your turn', ...observe() })
     return act(() => globalState.combat!.nextTurn(), 60000)
 }
 
@@ -388,7 +491,12 @@ function allSaves(): Promise<SaveGame[]> {
 }
 
 async function listSaves(): Promise<{ id?: number; name: string; map: string; when: string }[]> {
-    return (await allSaves()).map((s) => ({ id: s.id, name: s.name, map: s.currentMap, when: new Date(s.timestamp).toISOString() }))
+    return (await allSaves()).map((s) => ({
+        id: s.id,
+        name: s.name,
+        map: s.currentMap,
+        when: new Date(s.timestamp).toISOString(),
+    }))
 }
 
 function save(name: string, slot = -1): Promise<number> {
@@ -471,7 +579,7 @@ function worldmap(): Record<string, unknown> {
         open: globalState.uiMode === UIMode.worldMap,
         party: wp ? { x: Math.round(wp.x), y: Math.round(wp.y) } : null,
         target: wp?.target ?? null,
-        here: wp ? (withinArea(wp) as any)?.name ?? null : null,
+        here: wp ? ((withinArea(wp) as any)?.name ?? null) : null,
         areas,
     }
 }
@@ -494,13 +602,42 @@ async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Rec
 export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
-        lootAll: () => clickId('lootBoxTakeAllButton'), lootDone: () => clickId('lootBoxDoneButton'), clickId,
-        useItem, drop, timerDone, worldmap, worldTravel, wield,
-        observe, minimap, inventory, stats, settle, walk, use, pickup, choose, useSkill, key, endTurn,
-        listSaves, save, exportSave, saveAndExport, exportedSaves, importSave, load, deleteSave,
-        object: (uid: number) => { const o = byUid(uid); return o ? describeObj(o) : null },
-        help: () => 'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) useSkill(name,uid) ' +
-            "key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) " +
+        lootAll: () => clickId('lootBoxTakeAllButton'),
+        lootDone: () => clickId('lootBoxDoneButton'),
+        clickId,
+        useItem,
+        drop,
+        timerDone,
+        worldmap,
+        worldTravel,
+        wield,
+        observe,
+        minimap,
+        inventory,
+        stats,
+        settle,
+        walk,
+        use,
+        pickup,
+        choose,
+        useSkill,
+        key,
+        endTurn,
+        listSaves,
+        save,
+        exportSave,
+        saveAndExport,
+        exportedSaves,
+        importSave,
+        load,
+        deleteSave,
+        object: (uid: number) => {
+            const o = byUid(uid)
+            return o ? describeObj(o) : null
+        },
+        help: () =>
+            'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) useSkill(name,uid) ' +
+            'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id) — actions return a promise of observe() after the game settles',
     }
     ;(window as any).dh2agent = api
