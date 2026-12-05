@@ -67,6 +67,10 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 71_caves_l2_fists | klatoxcv E1 (131,91) | Goldgecko mit den Fäusten |
 | 72_caves_l2_two_geckos_ahead | klatoxcv E1 (109,107) | 15 HP, zwei Goldgeckos voraus |
 | 73_klamath_rested_powders | kladwtwn, Buckners | Ausgeruht (43/43), 4 Heilpulver, 892 $ |
+| 79_Klamath_3_Pulver | kladwtwn | Nach Tod und Rückzug: 43/43, 3 Heilpulver, 744 $ |
+| 81_vor_Smileys_Tuer | klatoxcv E1 (75,108) | Voll geheilt, Weg zu Smiley frei bis auf einen Gecko |
+| 83_Smiley_folgt | klatoxcv E1 (52,92) | Smiley schließt sich an, 30 HP |
+| 86_Smiley_gerettet | klatoxcv E0 (136,92) | Smiley gerettet (+1000 XP), 22 HP, 2 Heilpulver |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -129,6 +133,15 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Goo-Stellen (111,99 r3; 108,109 r4; 89,98 r3) berechnet und unverletzt hinaus. In Klamath bis zur vollen
   Gesundheit geruht. Maida hat keine 10mm-Munition; mit Barter 10 sind die Preise hoch (Stimpak 434 $). Ramsch
   plus 50 $ gegen 4 Heilpulver getauscht. Stand: 43/43 HP, 892 $, Fäuste. Nächstes Ziel: zurück zu Smiley.
+- **2026-12-05 (14)** — Smiley gefunden. Vier Goldgeckos auf Ebene 2 mit den Fäusten. Zweimal gestorben —
+  beide Male durch meine eigenen Helfer: `fists` lief zum Gegner quer durch den Schleim, ein Rest-Skript lief
+  nach einem Laden weiter. Beides repariert (Goo-Vermeidung, Abbruch-Schalter, HP-Stopp). Agent-Schnittstelle
+  fairer gemacht: Popups stehen in `observe().popup` und müssen mit `popup(label)` beantwortet werden (vorher
+  hatte ich ein Barter-Popup umgangen — daher das hängende Barter-Fenster); `useItem` kostet im Kampf 4 AP wie
+  das Inventar in CE. Einmal zurück nach Klamath zum Ausruhen, 3 Heilpulver für 148 $. Smiley sitzt hinter der
+  Tür bei (52,91), folgt per Skript (kein Partymitglied). An der Leiter blieb er auf Ebene 2 zurück: DH2 ließ
+  `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG10). Am
+  Höhleneingang verabschiedet er sich: +1000 XP. Nächstes Ziel: Ardin in Klamath, dann Geld für Vic.
 
 ## Gefundene Bugs
 

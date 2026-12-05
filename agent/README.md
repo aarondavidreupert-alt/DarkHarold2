@@ -38,6 +38,7 @@ themselves, so a background browser pane still plays.
 | `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter) |
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
 | `choose(i)` | pick dialogue option `i` |
+| `popup(label)` | answer the open popup box (`observe().popup`: text + buttons — `'YES'`, `'DONE'` …; the amount box by button id). While one is open, `walk`/`use`/`load` refuse, as the game blocks the map |
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
 | `key(k, {ctrl, shift})` | a key press through the normal hotkeys: `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |

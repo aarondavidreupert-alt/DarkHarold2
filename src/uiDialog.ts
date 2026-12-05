@@ -104,6 +104,7 @@ function makeDonebox(label: string, x: number): HTMLDivElement {
     // CE ref: dbox.cc — donebox blitted at (_doneX, _doneY), lilred at (+13,+4),
     // label text (font3) at (+35, +3). Pressing lilred plays _gsound_red_butt_press.
     const el = document.createElement('div')
+    el.dataset.button = label
     Object.assign(el.style, {
         position: 'absolute',
         left: x + 'px',
@@ -175,6 +176,7 @@ export function showDialog(
         uiState.uiMode = UIMode.dialog
 
         const overlay = makeOverlay(dim)
+        overlay.dataset.dialog = message // the text is drawn in FoText images; agentApi reads it here
         const box = makeDialogBox()
         makePanelDraggable(box, 'dialogBox')
 
@@ -255,6 +257,7 @@ export function showInput(message: string, defaultValue = '', maxLength?: number
 
         // No background dimming — save-slot naming shouldn't visually block the game.
         const overlay = makeOverlay(/*dim*/ false)
+        overlay.dataset.dialog = message
         const box = makeDialogBox()
 
         // Message text in the upper part of the text area

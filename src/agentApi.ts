@@ -241,6 +241,10 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
             })
         out.loot = { container: slots('lootBoxRight'), mine: slots('lootBoxLeft') }
     }
+    const pop = openPopup()
+    if (pop) {
+        out.popup = pop
+    }
     if (globalState.uiMode === UIMode.dialogue) {
         out.dialogue = {
             reply: textOf('dialogueBoxReply'),
@@ -335,10 +339,42 @@ function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown
     return settle(timeoutMs)
 }
 
-// A player can't click the map or open Load while a dialogue or barter is up (CE gdialog.cc runs its
-// own input loop); scripts' dialogue nodes would be skipped or run against the reloaded state.
+// A modal box on screen: a uiDialog box (alert, yes/no, text input — uiDialog.ts marks its overlay with
+// the message and its buttons with their labels) or the barter / inventory amount box (uiBarter/swap.ts).
+function openPopup(): { text: string; buttons: string[] } | null {
+    const boxes = Array.from(document.querySelectorAll<HTMLElement>('[data-dialog]')).filter((el) => el.isConnected)
+    const box = boxes[boxes.length - 1]
+    if (box) {
+        const buttons = Array.from(box.querySelectorAll<HTMLElement>('[data-button]')).map((b) => b.dataset.button!)
+        return { text: box.dataset.dialog ?? '', buttons }
+    }
+    const mult = document.getElementById('moveMultOverlay')
+    if (mult && mult.offsetParent !== null && getComputedStyle(mult).visibility !== 'hidden') {
+        return { text: 'move how many?', buttons: ['moveMultAllBtn', 'moveMultDoneBtn', 'moveMultCancelBtn'] }
+    }
+    return null
+}
+
+/** Click a button of the open popup by its label ('YES', 'DONE' …) or, for the amount box, its id. */
+function popup(label: string): Promise<Record<string, unknown>> {
+    const box = Array.from(document.querySelectorAll<HTMLElement>('[data-dialog]')).pop()
+    const btn =
+        box?.querySelector<HTMLElement>(`[data-button="${CSS.escape(label)}"]`) ??
+        (openPopup() ? document.getElementById(label) : null)
+    if (!btn) {
+        return Promise.resolve({ error: `no popup button ${label}`, ...observe() })
+    }
+    return act(() => btn.click())
+}
+
+// A player can't click the map or open Load while a dialogue, barter or a popup box is up (CE
+// gdialog.cc and dbox.cc run their own input loops); scripts' dialogue nodes would be skipped or run
+// against the reloaded state, and a box left open keeps uiMode on dialog.
 function busy(): Record<string, unknown> | null {
     const m = globalState.uiMode
+    if (openPopup() || m === UIMode.dialog) {
+        return { error: 'popup open: answer it with popup(label) first', ...observe() }
+    }
     return m === UIMode.dialogue || m === UIMode.barter
         ? { error: 'dialogue open: choose an option first', ...observe() }
         : null
@@ -482,8 +518,18 @@ function useItem(uid: number): Promise<Record<string, unknown>> {
     if (!o) {
         return Promise.resolve({ error: `no inventory item ${uid}` })
     }
+    // The player opens the inventory to use an item: in combat that costs 4 AP (2 with Quick Pockets),
+    // refused with too few (CE inventory.cc inventoryOpen; uiInventory/panel.ts showInventory)
+    const p = globalState.player!
+    if (globalState.inCombat && p.AP) {
+        const cost = Math.max(0, 4 - 2 * (p.hasPerk('Quick Pockets') ? 1 : 0))
+        if (cost > p.AP.getAvailableCombatAP()) {
+            return Promise.resolve({ error: 'not enough action points to use the inventory', ...observe() })
+        }
+        p.AP.subtractCombatAP(cost)
+    }
     return act(() => {
-        o.use(globalState.player!)
+        o.use(p)
     })
 }
 
@@ -693,6 +739,7 @@ export function installAgentApi(): void {
         lootAll: () => clickId('lootBoxTakeAllButton'),
         lootDone: () => clickId('lootBoxDoneButton'),
         clickId,
+        popup,
         useItem,
         drop,
         timerDone,
@@ -724,7 +771,7 @@ export function installAgentApi(): void {
             return o ? describeObj(o) : null
         },
         help: () =>
-            'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) useSkill(name,uid) ' +
+            'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id) — actions return a promise of observe() after the game settles',
     }
