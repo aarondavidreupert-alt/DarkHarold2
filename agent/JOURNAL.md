@@ -140,7 +140,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   hatte ich ein Barter-Popup umgangen — daher das hängende Barter-Fenster); `useItem` kostet im Kampf 4 AP wie
   das Inventar in CE. Einmal zurück nach Klamath zum Ausruhen, 3 Heilpulver für 148 $. Smiley sitzt hinter der
   Tür bei (52,91), folgt per Skript (kein Partymitglied). An der Leiter blieb er auf Ebene 2 zurück: DH2 ließ
-  `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG10). Am
+  `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG14). Am
   Höhleneingang verabschiedet er sich: +1000 XP. Nächstes Ziel: Ardin in Klamath, dann Geld für Vic.
 
 ## Gefundene Bugs

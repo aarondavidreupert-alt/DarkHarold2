@@ -357,6 +357,7 @@ Checks (node.js 22 or later; GitHub Actions runs the first five on every push an
 | `npm test` | unit tests (`test/*.test.mjs`, `node --test`) of formula code against values from fallout2-ce |
 | `npm run smoke` | boots `play.html?<map>` headless (artemple, klamall, denbus1) and fails on page errors; `SMOKE_SYNC_XHR=1` counts blocking requests. Needs the game data |
 | `npm run storycrawl` | the AutoCrawler's story crawler on both script backends; fails unless VM = Lua (`--save` / `--compare` a stored run). Needs the game data |
+| `npm run autocheck` | gameplay invariants headless: save/load round trip on every map, GVAR watcher during the story crawler (counters below 0), barter conservation (`agent/README.md`). Needs the game data |
 | `npm run parity` | `tools/luadiff.html` (VM vs Lua scripts) in headless Chromium; needs the extracted game data, so local only. First time: `npx playwright install chromium` (or it uses an installed Chrome / Edge) |
 
 Browse to `http://localhost/play.html?artemple` (or whatever port you're using). If all went well, it should begin the game. If not, check the JavaScript console for errors.
@@ -514,6 +515,17 @@ it. `importBugReport()` prints the note and the errors, stores the game as a sav
 `bug: <note>` (load it to stand where the report was made), stores the parent saves under their
 own names, and makes the recording `__recording`: `replayRecording()` replays the actions that led
 there (or `replayHistory("bug: <note>")` the whole chain).
+
+### Error log
+
+Every error and warning the game produces — `console.error` / `console.warn`, uncaught errors,
+rejected promises, and `dbgWarn` calls even while their category is off — is folded into one entry
+per kind of message, with a count, the first / last game tick and the maps (`src/errorLog.ts`).
+The game's log goes into every save (`errorLog`) and comes back with the load, so a save carries
+the errors of the play that led to it; NEW GAME empties it. A second, all-time copy over every
+session stays in `localStorage`. In the console: `errorLog()` (this game), `errorLog('all')`,
+`clearErrorLog('all')`. `npm run autocheck` lists what its games logged, and its `errors` check the
+logs in the exported saves of `agent_saves/`.
 
 ## Action Recorder
 

@@ -48,6 +48,11 @@ const SCRIPT_PROC_NAMES = [
     'combat_is_over_p_proc',
 ]
 
+/** CE script->action → its procedure name ('' when unknown). */
+export function scriptProcName(n: number | undefined): string {
+    return (n !== undefined && SCRIPT_PROC_NAMES[n]) || ''
+}
+
 /** SCRIPT_PROC_* of an engine procedure name; 0 (no_p_proc) for any other. */
 export function scriptProcNumber(name: string): number {
     const i = SCRIPT_PROC_NAMES.indexOf(name)

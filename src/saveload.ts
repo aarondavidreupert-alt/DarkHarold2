@@ -59,6 +59,7 @@ import {
 import { scheduleKnockoutEvent } from './combat/results.js'
 import { uiPort } from './uiPort.js'
 import { Combat, type SavedCombat } from './combat/Combat.js'
+import { gameErrorLog, type SavedErrorLog } from './errorLog.js'
 
 // Saving and loading support
 
@@ -69,6 +70,7 @@ export interface SaveGame {
     sfallGlobals?: [string, number][] // sfall global variables (sfallGlobalScripts.ts); older saves: none
     preferences?: SavedPreferences // CE loadsave.cc handler 17 preferencesSave; older saves: none
     combat?: SavedCombat // CE combatSave: a save made in combat; older saves: none
+    errorLog?: SavedErrorLog // DH2 error log of the game (errorLog.ts); older saves: none
     id?: number
     version: number
     name: string
@@ -294,6 +296,7 @@ export function gatherSaveData(name: string): SaveGame {
         currentAreaId: Worldmap.getCurrentAreaId(),
         encounters: Worldmap.serializeEncounters(),
         preferences: currentPreferences(),
+        errorLog: gameErrorLog.toJSON(), // DH2: this game's errors and warnings (errorLog.ts)
         combat: world.inCombat && world.combat ? world.combat.serializeState() : undefined,
     }
 }
@@ -628,6 +631,7 @@ export function load(id: number): void {
                 killCounts.clear()
                 for (const [type, n] of save.kills ?? []) killCounts.set(type, n)
                 deserializeSkillUsage(save.skillUsage)
+                gameErrorLog.restore(save.errorLog) // DH2 error log (older saves: none)
                 world.player?.updateNativeLook() // CE loadsave.cc:1772
                 // the worn armor's look: gameReset left the dude in the native look and the
                 // armor came back without it (CE saves the dude's fid with the armor's art)
