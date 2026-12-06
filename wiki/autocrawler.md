@@ -1135,3 +1135,62 @@ Planted-error runs: the AP and range checks swapped 115 mismatches, LOSE_TURN no
 
 Vanilla run: 3 000 cases (1 149 bad shots, 737 results, 388 wakes, 367 turns, 359 stand-ups), 0 mismatches,
 in about 7 s. No DH2 bug found.
+
+## 32. Criticals and fumbles (`npm run critcheck`, 2026-12-06)
+
+`tools/critcheck.mjs` reads CE's critical tables straight from `raw/fallout2-ce/src` (the tables as
+`criticalsInit` leaves them, with its sfall fixes; `_cf_table`, `_attack_subtype`) and makes seeded cases
+(`--cases N --seed S`) for `dh2check.critTry` (`src/critcheck.ts`):
+- **hit** — `Combat.computeCriticalHit` for a defender kind, hit location, Better Criticals and weapon;
+  CE `attackComputeCriticalHit`: the roll, the row, the flags, the multiplier, the message, the stat check;
+- **fail** — `Combat.computeCriticalFailure` for an attacker, Luck, weapon, ammo, rounds and the day;
+  CE `attackComputeCriticalFailure`: `_cf_table` row, Jinxed, the flags (lose ammo, hit self, hurt self,
+  lose turn, …), AP, rounds and the self-damage calls.
+Both sides use the same RNG (`randomSeedExact`). Vanilla run: 3 000 cases, 0 mismatches. A planted error
+was found.
+
+## 33. Burst fire (`npm run burstcheck`, 2026-12-06)
+
+`tools/burstcheck.mjs` ports `tile.cc`'s screen geometry (`tileToScreenXY`, `tileFromScreenXY`,
+`tileNumBeyond`, `tileGetRotationTo`, `tileDistance`) and CE `combat.cc _compute_spray`: the rounds split
+into the centre and the two side lines, each line's end tile and the rolls on it. `dh2check.burstTry`
+(`src/burstcheck.ts`) runs `Combat.computeSpray` with the to-hit and the line walk stubbed and records each
+line. Cases stay off the map edge (CE's `tileDistance` loops on a wrapped row).
+
+Found AG37 (the side lines started one pixel below CE's hex centre). After the fix: 3 000 bursts, 0
+mismatches; 50 000 random `tileNumBeyond` lines, 0 differ.
+
+## 34. Spatial scripts (`npm run spatialcheck`, 2026-12-06)
+
+On every map whose levels have spatials (27 maps, 280 spatials) `dh2check.spatialTry`
+(`src/spatialcheck.ts`) swaps each spatial's `spatial_p_proc` for a recorder and moves a critter on, inside,
+at and just past each radius, on its elevation and others: a walk step, a knockback (straight move) or a
+placement, hidden or flat at times. Expected (CE `scripts.cc scriptsExecSpatialProc`, run only from
+`animation.cc _object_move`): no spatial for a straight move or a placement, a hidden or flat mover, a tile
+below 10; else the spatials of the mover's elevation whose tile is the mover's or whose radius is not 0 and
+`tileDistance` ≤ radius, in order, with the mover as `source_obj`.
+
+Found AG38 (spatials ran on placement). After the fix: 5 400 moves, 0 mismatches.
+
+## 35. Pip-Boy STATUS page (`npm run pipcheck`, 2026-12-06)
+
+The quest and holodisk tables are read from `data/data/quests.txt` / `holodisk.txt` as CE `pipboy.cc
+questInit` / `holodiskInit` do and compared with DH2's (`dh2check.pipTexts`). Then seeded GVAR states:
+`dh2check.pipTry` (`src/pipcheck.ts`) zeroes every quest and holodisk GVAR, sets the case's, renders
+`renderStatusTab` into a detached element and clicks each location. Expected (CE
+`pipboyWindowRenderQuestLocationList`, `pipboyWindowHandleStatus`): a location for each run of quests that
+has one at or past its display threshold; its list numbered from 1, struck through at the completed
+threshold; the holodisks whose GVAR is not 0, in file order. Texts are DH2's own `.msg` lines.
+
+Vanilla run: 500 pages, 0 mismatches. A planted error was found.
+
+## 36. Hotkeys (`npm run hotkeycheck`, 2026-12-06)
+
+Static, no browser, a second: `tools/hotkeycheck.mjs` reads the `case KEY_…:` groups of CE `game.cc
+gameHandleKey` and the cases of `src/hotkeys.ts gameHandleKey` (its Ctrl switch, the skill digits, the main
+switch), maps CE's key names to the browser keys DH2 compares and CE's calls to DH2's (`ACTIONS`; F6 / F7
+and Z take another argument, `QUICK`). Reported: a CE key DH2 does not handle, a key only DH2 has, a key
+with another action. CE's arrow keys scroll the map; DH2 scrolls through the `[keys]` defaults in
+`src/keyBindings.ts`, which are checked instead.
+
+Run: 49 CE keys, 45 DH2 keys (the arrows elsewhere), 0 findings.
