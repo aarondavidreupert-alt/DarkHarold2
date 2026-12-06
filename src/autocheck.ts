@@ -52,6 +52,7 @@ import { xpTry } from './xpcheck.js'
 import { seqTry } from './seqcheck.js'
 import { logTry } from './logcheck.js'
 import { deathTry } from './deathcheck.js'
+import { percTry } from './perccheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -650,6 +651,7 @@ export function installAutocheck(): void {
         seqTry, // tools/seqcheck.mjs
         logTry, // tools/logcheck.mjs
         deathTry, // tools/deathcheck.mjs
+        percTry, // tools/perccheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,
