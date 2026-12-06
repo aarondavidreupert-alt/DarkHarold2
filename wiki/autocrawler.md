@@ -680,3 +680,25 @@ skipped. Vanilla run: 504 findings — 448 msg (336 lines missing in 28 scripts'
 .msg), 16 lvar, 0 pid, 40 scripts.lst rows without a .int (test scripts, cut content), 0 case. They are
 the vanilla data's own gaps and stay in `tools/scriptlintBaseline.json`; the run fails on a new one.
 `--update` rewrites the baseline, `--verbose` lists all, `--json` writes them.
+
+## 14. Map exits (`npm run exitcheck`, 2026-12-06)
+
+`tools/exitcheck.mjs` collects every way into a map: exit grids (misc objects with `exitMapID`; −1 town
+map, −2 / 0 world map are skipped), the random start points of maps.txt, the elevators a map's elevator
+stub (0x200050D) names (CE scripts.cc `scriptsRequestElevator`; the first table entries are Fallout 1's
+and unused) and the switched-on entrances of city.txt. Each must name a map in maps.txt whose file
+exists, an elevation the map has and a tile on the grid; it must not land on a hex an object blocks (CE
+object.cc `_obj_blocking_at`: a critter, scenery or wall without NO_BLOCK / HIDDEN, multi-hex objects
+next to it — not checked for elevators, CE `_obj_attempt_placement` moves off a blocked hex) or on
+another exit grid (CE `objectSetLocation` sends the dude on, AG18). A tile of −1 / 0, and the maps 19
+(Modoc B&B) and 37 (v15ent), take the map's start, which the map script may move (`override_map_start`).
+
+`--play` walks each exit grid in the browser (`dh2check.exitTry`: `Player.move` onto the grid) and
+compares the map, elevation and tile DH2 ends on with CE's `mapHandleTransition` (the transition tile
+after the load, so a script's `override_map_start` does not win, CA141).
+
+Vanilla run: 407 ways in, 9 findings, all the data's own (in `tools/exitcheckBaseline.json`): maps.txt
+names `07desert` for Coast Encounter 12 and a missing `dsrt13`; coast3 has random start points on
+elevations it lacks; city5's first start point and the Military Base / Special Guardian encounter starts
+stand on a blocking hex; the ncr2 → ncr1 strip lands on a grid back (AG18). `--play`: 117 grids (one
+per destination) walked in 184 s, all where CE puts the dude.

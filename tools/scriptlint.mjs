@@ -18,6 +18,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dataDir } from './gameBrowser.mjs'
 import { parseMsgFile } from '../js/data.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -278,7 +279,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         const i = args.indexOf(n)
         return i >= 0 ? args[i + 1] : d
     }
-    const data = path.resolve(opt('--data', process.env.AUTOCHECK_DATA ?? path.join(here, '..')))
+    const data = path.resolve(
+        opt('--data', process.env.AUTOCHECK_DATA ?? dataDir(path.join(here, '..'), undefined) ?? path.join(here, '..')),
+    )
     const checks = (opt('--checks', 'msg,lvar,pid,script,case') ?? '').split(',')
     const t0 = Date.now()
     const { findings, orphans } = lint(data, checks)
