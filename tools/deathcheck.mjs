@@ -275,7 +275,7 @@ export function compare(c, r, ctx) {
     if (r.error) {
         return [{ key: 'error', text: r.error.split('\n')[0] }]
     }
-    const { lst, files, pro } = ctx
+    const { lst, files, pro, items } = ctx
     const proto = pro.critters[c.victim & 0xffffff]
     const index = proto.frmPID & 0xfff
     const v = { has: (anim) => artExists(lst, files, index, anim), flags: proto.extra?.flags ?? 0 }
@@ -285,7 +285,7 @@ export function compare(c, r, ctx) {
         out.push({ key: 'fact: art', text: `${label}: DH2 ${r.art}` })
     }
     if (c.kind === 'pick') {
-        const perk = c.weapon >= 0 ? pro.items[c.weapon]?.extra?.perk : undefined
+        const perk = c.weapon >= 0 ? items[c.weapon]?.extra?.perk : undefined
         const exp = cePickDeath(c, v, perk)
         if (r.anim !== exp) {
             out.push({
@@ -298,7 +298,7 @@ export function compare(c, r, ctx) {
     if (r.hp !== 0 || !r.deadFlag) {
         out.push({ key: `${c.kind}: hp / DAM_DEAD`, text: `${label}: hp ${r.hp}, DAM_DEAD ${r.deadFlag}` })
     }
-    const isHidden = (pid) => ((pro.items[pid]?.extra?.itemFlags ?? 0) & 0x08) !== 0
+    const isHidden = (pid) => ((items[pid]?.extra?.itemFlags ?? 0) & 0x08) !== 0
     if (c.kind === 'corpse') {
         const exp = ceCorpse(c, v)
         if (r.played.length !== 1 || r.played[0] !== exp) {
@@ -359,6 +359,8 @@ async function main() {
         .filter((p) => p?.extra?.baseStats && lst.names[p.frmPID & 0xfff])
         .map((p) => (0x1000000 | p.pid) >>> 0)
     const itemList = Object.values(pro.items).filter((p) => p)
+    // pro.json's item keys are not always the pid
+    const byPid = Object.fromEntries(itemList.map((p) => [p.pid, p]))
     const weapons = itemList.filter((p) => p.extra?.minST !== undefined).map((p) => p.pid)
     const flameboy = itemList.filter((p) => p.extra?.perk === PERK_WEAPON_FLAMEBOY).map((p) => p.pid)
     const hidden = itemList.filter((p) => ((p.extra?.itemFlags ?? 0) & 0x08) !== 0).map((p) => p.pid)
@@ -396,7 +398,7 @@ async function main() {
     const groups = new Map()
     let count = 0
     for (const r of results) {
-        for (const f of compare(cases[r.case], r, { lst, files, pro })) {
+        for (const f of compare(cases[r.case], r, { lst, files, pro, items: byPid })) {
             count++
             if (!groups.has(f.key)) {
                 groups.set(f.key, [])
