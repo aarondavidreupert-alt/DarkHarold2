@@ -566,11 +566,12 @@ function objectFindIndex(obj: Obj): number {
     return world.gMap!.getObjects().findIndex((object) => object === obj)
 }
 
-// CE ref: proto_instance.cc:2171 objectUnjamAll — clears jammed flag on all map objects.
-// Called by the midnight queue event (GTC5).
+// CE ref: proto_instance.cc:2171 objectUnjamAll — clears jammed flag on all map objects, every
+// elevation (objectFindFirst walks the whole object list; DH2 did the current one only, AG40).
+// Called by the midnight queue event (GTC5) and on a revisit after a day (mapLoadSaved).
 export function objectUnjamAll(): void {
-    if (!world.gMap) return
-    for (const obj of world.gMap.getObjects()) {
+    if (!world.gMap?.objects) return
+    for (const obj of world.gMap.objects.flat()) {
         if (obj.jammed) obj.jammed = false
     }
 }

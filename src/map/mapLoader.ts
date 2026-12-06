@@ -70,7 +70,7 @@ function placeOnLevel(gMap: GameMap, obj: Obj, at: Obj): void {
 
 // CE map.cc mapLoadSaved: a revisited map unjams its locks after a day and ages its
 // critters (_map_age_dead_critters).
-function mapLoadSavedAging(gMap: GameMap): void {
+export function mapLoadSavedAging(gMap: GameMap): void {
     const now = world.gameTickTime
     if (now < gMap.lastVisitTime) return
     if (Math.trunc((now - gMap.lastVisitTime) / TICKS_PER_HOUR) >= 24) objectUnjamAll()
@@ -103,7 +103,12 @@ function mapAgeDeadCritters(gMap: GameMap, now: number): void {
         if (hp < maxHp) c.stats.setBase('HP', Math.min(maxHp, hp + 14 * Math.trunc(hours / 3)))
     }
     if (hours <= 6 * 24) return
-    for (const c of critters) {
+    // objectFindFirst order: by tile, then elevation (each pile's frame is a random draw, AG40)
+    const tileOf = (c: Critter) => c.position.y * 200 + c.position.x
+    const byTile = critters
+        .filter((c) => c.position)
+        .sort((a, b) => tileOf(a) - tileOf(b) || (a.elevation ?? 0) - (b.elevation ?? 0))
+    for (const c of byTile) {
         if (c.isPlayer || !c.dead) continue
         if (c.killType === KILL_TYPE_ROBOT || (protoFlags(c) & CRITTER_NO_HEAL) !== 0) continue
         if ((protoFlags(c) & CRITTER_NO_DROP) === 0) itemDropAll(c)
