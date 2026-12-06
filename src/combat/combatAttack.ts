@@ -764,12 +764,28 @@ export const combatAttackMethods = {
         if (!attacker.dead) {
             this.attackerWeaponEffects(a)
             if (a.attackerFlags !== 0 || a.attackerDamage > 0) {
+                // The damage lands on the attack's action frame, while its animation still runs
+                // and holds the turn's continuation. A fall from its own critical failure replaced
+                // that animation and dropped the continuation: the turn never ended and combat
+                // hung (a wolf "knocked down and hurt himself"). CE actions.cc _action_melee /
+                // _action_ranged queue the attacker's damage animation after the attack in one
+                // sequence, so the turn goes on once both are done: chain the two here.
+                const attackDone = attacker.animCallback
                 critterDamage(attacker, a.attackerDamage, attacker, true, true, dmgType, undefined, {
                     flags: a.attackerFlags & ~DAM_HIT,
                     weapon: a.weapon,
                     hitFromFront: true,
                     noDamageProc: a.defender === a.oops,
                 }) // CE _apply_damage: a4 = defender == oops
+                const damageAnimDone = attacker.animCallback
+                if (attackDone && damageAnimDone !== attackDone && !attacker.dead) {
+                    attacker.animCallback = () => {
+                        if (damageAnimDone) {
+                            damageAnimDone()
+                        }
+                        attackDone()
+                    }
+                }
                 if (attacker.isPlayer) drawHP(attacker.getStat('HP'))
                 if (!world.combat) return
                 if (attacker.dead) this.perish(attacker, attacker, dmgType)

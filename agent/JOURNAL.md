@@ -108,6 +108,12 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 128_Gecko_Plant_alles_durchsucht | geckpwpl (125,73) | alle erreichbaren Behälter leer, Big Book of Science |
 | 129_Level6_Educated | geckpwpl | Level 6: Perk Educated, Lockpick 35, Repair 25, First Aid 40 |
 | 130_VC_Buerger | vctycocl | McClure: Bürger von Vault City |
+| 131_Vault15_Standort | vctyvlt | Zentralcomputer: Vault 15 im Pip-Boy |
+| 132_Archiv_im_PipBoy | vctyvlt | Pip-Boy neu formatiert: Städte Nordkaliforniens bekannt |
+| 133_Vault_Quartiere_gepluendert | vctyvlt | Wohnebene: Footlocker, Big Book of Science |
+| 134_Vic_trifft_Valerie | vctydwtn | Vic und Valerie: Wiedersehensszene |
+| 135_Hof_500_Dollar | vctyctyd | Kram an Harry verkauft, $500 |
+| 136_Broken_Hills | broken1 | angekommen in Broken Hills |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -234,6 +240,29 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   gerastet, dann McClure: „I repaired Gecko's plant“ → Bürgerrecht. Beim Export stürzte die Seite ab: der
   Agent las alle 130 Spielstände in den Speicher (AG22, behoben). Aktionen melden jetzt `settled`
   (still / screen / timeout); ich warte per `Promise.race` auf ihr Ende statt fester 40 s.
+
+- **2026-12-06 (25)** — Als Bürger in den Vault. Der Zentralcomputer (unterste Ebene) kennt Vault 13 nicht,
+  nur Vault 15 weit im Süden; als ich den Pip-Boy in den Schlitz stecke, wird er „neu formatiert“ und lädt das
+  Archiv Nordkaliforniens: Broken Hills, New Reno, NCR und Redding stehen jetzt auf der Weltkarte. Die
+  Lagerräume darunter sind verschlossen und bewacht (stehen gelassen), die Wohnebene gibt ein zweites Big Book
+  of Science, $150, einen Stimpak und ein Antidot. In der Innenstadt erkennt Valerie ihren Vater Vic — eine
+  lange Szene mit gesperrter Eingabe (`game_ui_disable`, CE-treu), die im versteckten Fenster nur mit
+  `settle()`-Pumpen vorankam. Harrys 10mm-Pistole kostet 744 $ (CE-Formel mit dem besten Barter der Gruppe),
+  also nur Kram verkauft: $500. Agent-Notizen: `goto(uid)` auf den Aufzugsstummel fand keinen Weg; der Aufzug
+  geht über sein Spatial-Feld hinter einer geschlossenen Tür; das Tor Innenstadt → Hof öffnet nur `use` von
+  innen (Skript `VIEntDor`), `goto` meldete es als verschlossen.
+- **2026-12-06 (26)** — Die Agent-Schwächen behoben (AG24): `goto(uid)` erreicht Objekte ohne freies
+  Nachbarfeld (nächstes erreichbares Feld, `near`), probiert verschlossene Türen einmal mit `use`, neues
+  `elevator(level)`, und im verdeckten Fenster holt das Warten die verpassten Frames nach (`caughtUp`).
+  Geprüft im Spiel: Aufzug Ebene 1 → 0 in 17 s, Tor Innenstadt → Hof mit einem einfachen `goto`.
+
+- **2026-12-06 (27)** — Nach Süden Richtung Broken Hills. Erste Begegnung: 12 Wölfe und Sporenpflanzen;
+  mitten im Kampf blieb alles stehen — ein Wolf hatte sich mit einem kritischen Fehlschlag selbst umgeworfen,
+  und sein Fall verdrängte die Angriffsanimation samt der Fortsetzung seines Zugs (CA176, behoben: die
+  Fortsetzung hängt jetzt hinter dem Fall, wie CE `_action_melee` beide hintereinander abspielt). Neu geladen;
+  acht Wölfe besiegt (+480 XP), danach zehn Radskorpione mit fast totem Vic — wieder neu geladen. Neue Hilfe
+  `journey(x, y)`: reist, weicht friedlichen Begegnungen aus, kämpft nur wenn nötig. Dritter Anlauf: an
+  Raidern vorbei, in Broken Hills angekommen.
 
 ## Gefundene Bugs
 

@@ -23,7 +23,8 @@ then open `http://localhost:8124/play.html#agent&nomovies`.
 Every action returns a promise of `observe()` taken once the game has settled (player idle, no AI turn
 running, not loading). Its `settled` field says how the wait ended: `still` (the player stands), `screen` (a screen or
 box waits for input) or `timeout` (15 s, something still runs), with `ms`. In a hidden tab (no `requestAnimationFrame`) the actions step the engine
-themselves, so a background browser pane still plays.
+themselves, so a background browser pane still plays; behind other windows (rAF only every ~200 ms) they step the
+frames it missed, up to the clock.
 
 | Call | What it does |
 |------|--------------|
@@ -32,11 +33,12 @@ themselves, so a background browser pane still plays.
 | `inventory()`, `stats()` | what the inventory and character screens show |
 | `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
 | `route(x, y)` / `route(uid)` | the route there over the whole elevation, without moving: `steps`, the `doors` on it (open, locked) and the first `lockedDoor`. Plans through closed doors; the game's path finder stops after 2000 nodes and treats a closed door as a wall for the player |
-| `goto(x, y)` / `goto(uid)` | walk the route in stretches the game's path finder takes, opening closed doors on the way; next to an object for a uid. Stops with `arrived`, `blockedBy` (a locked door), `stopped` (dialogue, combat, another map) or `error` (stuck) |
+| `goto(x, y)` / `goto(uid)` | walk the route in stretches the game's path finder takes, opening closed doors on the way; next to an object for a uid (an object no route reaches: the nearest reachable hex within two, reported as `near`). A locked door is used once first (scripted gates open from the right side); stops with `arrived`, `blockedBy` (a locked door, `tried: 'use'`), `stopped` (dialogue, combat, another map) or `error` (stuck) |
 | `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
 | `pickup(uid)` | pick up an item from the ground |
 | `examine(uid)` | the action menu's Look: the description goes to the log (scripts may roll Perception or advance a quest there) |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
+| `elevator(level, mapID?)` | ride the elevator on this elevation: walks onto its spatial (through its door), presses the button of that elevation (or another map's floor); `error` lists the `floors` when there is none |
 | `push(uid)` | the action menu's Push: the critter steps one hex aside (companions, most NPCs). `goto` pushes whoever blocks its way |
 | `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
@@ -48,7 +50,7 @@ themselves, so a background browser pane still plays.
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
 | `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |
-| `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `timeout`) |
+| `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `timeout`), `caughtUp` (frames the agent stepped because the window's frame loop ran slow) |
 | `save(name)` | normal save (shows in the in-game Load screen) |
 | `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |
 | `listSaves()`, `exportedSaves()` | saves in IndexedDB / on disk |

@@ -29,6 +29,7 @@ import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
+import { elevatorFloors } from './uiElevator.js'
 import { invenWield, scriptHand } from './inventoryWield.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import {
@@ -332,6 +333,24 @@ function yieldNow(): Promise<void> {
     })
 }
 
+// A window behind others still gets requestAnimationFrame, but seldom (each frame ~200 ms
+// apart): the game ran at a fifth of its speed while the agent waited (a scripted scene took
+// minutes). Step the frames the slow loop missed, up to now — never ahead of the clock, so
+// the next rAF frame sees dt 0.
+let caughtUp = 0
+function catchUp(): void {
+    const last = heart._lastTick
+    const dt = heart._targetTickTime ?? 33
+    if (last === undefined || heart.paused || performance.now() - last < 2 * dt) {
+        return
+    }
+    const now = performance.now()
+    for (let t = last + dt; t <= now; t += dt) {
+        heart._stepOnly(t)
+        caughtUp++
+    }
+}
+
 async function tick(ms: number): Promise<void> {
     if (rafStalled()) {
         pump(Math.max(1, Math.round(ms / 33)))
@@ -342,6 +361,7 @@ async function tick(ms: number): Promise<void> {
         const end = performance.now() + ms
         while (performance.now() < end) {
             await yieldNow()
+            catchUp()
         }
     }
 }
@@ -352,6 +372,7 @@ let lastSettle: Record<string, unknown> = {}
 
 async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     const t0 = performance.now()
+    const caught0 = caughtUp
     await tick(120)
     let still = 0
     let polls = 0
@@ -385,6 +406,8 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
         why,
         stalled: rafStalled(),
         hidden: document.hidden,
+        // frames the agent stepped because the window's frame loop ran slow (behind other windows)
+        caughtUp: caughtUp - caught0,
         anim: globalState.player?.inAnim() ?? null,
     }
     // Scroll the view to the player, as a human would before the next move (screenshots)
@@ -684,8 +707,31 @@ async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<st
     if ('error' in t0) {
         return t0
     }
+    // An object no route reaches (an elevator stub in the wall, a terminal behind a counter):
+    // the nearest hex within two of it that a route reaches instead (CE uses objects from the
+    // next hex; the caller sees `near`).
+    if (t0.obj && !planRoute(t0.to)) {
+        const here = globalState.player!.position
+        const ring = [...hexNeighbors(t0.to), ...hexNeighbors(t0.to).flatMap((n) => hexNeighbors(n))]
+            .filter((h, i, all) => all.findIndex((q) => q.x === h.x && q.y === h.y) === i)
+            .filter((h) => !(h.x === t0.to.x && h.y === t0.to.y))
+            .sort(
+                (x, y) => hexDistance(x, t0.to) - hexDistance(y, t0.to) || hexDistance(x, here) - hexDistance(y, here),
+            )
+        const alt = ring.find(
+            (h) =>
+                planRoute(h) !== null &&
+                !blockingMap(globalState.player!, globalState.currentElevation).block.has(h.y * 200 + h.x),
+        )
+        if (!alt) {
+            return { error: 'no route', ...observe() }
+        }
+        const r = await goto(alt.x, alt.y, maxStretches)
+        return r.arrived ? { ...r, near: hexDistance(alt, t0.to) } : r
+    }
     const map0 = `${globalState.gMap?.name}/${globalState.currentElevation}`
     let stuck = 0
+    const triedLocked = new Set<number>()
     for (let i = 0; i < maxStretches; i++) {
         const blocked = busy()
         if (blocked) {
@@ -711,8 +757,18 @@ async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<st
         const door = r.doors.find((d) => !d.open && d.step <= last)
         const end = door ? door.step - 1 : last
         if (end <= 0 && door) {
-            if (door.locked) {
+            // a locked door may open on use: a script's use_p_proc (Vault City's gate VIEntDor
+            // opens from inside, a guard's door for a citizen) — try once, then report it
+            if (door.locked && triedLocked.has(door.uid)) {
                 return { blockedBy: door, ...observe() }
+            }
+            if (door.locked) {
+                triedLocked.add(door.uid)
+                await use(door.uid)
+                if (!byUid(door.uid)?.open) {
+                    return { blockedBy: { ...door, tried: 'use' }, ...observe() }
+                }
+                continue
             }
             await use(door.uid)
             if (!byUid(door.uid)?.open) {
@@ -786,6 +842,49 @@ async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<st
         }
     }
     return { error: 'gave up after maxStretches', ...observe() }
+}
+
+/** Ride an elevator on this elevation to `level` (an elevation of this map) or, with `mapID`,
+ *  to that map's floor: walks onto the elevator's spatial (opening its door on the way, as a
+ *  click inside it does), then presses the floor's button on the panel (CE elevator.cc). */
+async function elevator(level: number, mapID?: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
+    const el = globalState.currentElevation
+    const here = globalState.player!.position
+    const spatials = ((globalState.gMap!.getSpatials(el) ?? []) as { position?: Point; script?: string }[])
+        .filter((sp) => sp.position && /elev/i.test(sp.script ?? ''))
+        .sort((x, y) => hexDistance(x.position!, here) - hexDistance(y.position!, here))
+    const sp = spatials.find((x) => planRoute(x.position!) !== null)
+    if (!sp) {
+        return { error: spatials.length ? 'no route to the elevator' : 'no elevator on this elevation', ...observe() }
+    }
+    if (!elevatorFloors()) {
+        const g = await goto(sp.position!.x, sp.position!.y)
+        if (!g.arrived && !elevatorFloors()) {
+            return { error: 'did not reach the elevator', goto: g.error ?? g.stopped ?? g.blockedBy, ...observe() }
+        }
+        for (let i = 0; i < 20 && !elevatorFloors(); i++) {
+            await tick(100)
+        }
+    }
+    const floors = elevatorFloors()
+    if (!floors) {
+        return { error: 'the elevator panel did not open', ...observe() }
+    }
+    const map = mapID ?? globalState.gMap!.mapID
+    const idx = floors.findIndex((f) => f.mapID === map && f.level === level)
+    if (idx < 0) {
+        return { error: `no floor ${level}${mapID !== undefined ? ' on map ' + mapID : ''}`, floors, ...observe() }
+    }
+    document.getElementById('elevatorButton' + (idx + 1))!.click()
+    const t0 = performance.now()
+    while (performance.now() - t0 < 20000 && (globalState.isLoading || globalState.currentElevation !== level)) {
+        await tick(100)
+    }
+    return settle()
 }
 
 /** Push a critter one hex aside — the action menu's Push (CE actions.cc actionPush: party
@@ -1121,6 +1220,7 @@ export function installAgentApi(): void {
         route,
         goto,
         push,
+        elevator,
         use,
         pickup,
         examine,
