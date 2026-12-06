@@ -30,6 +30,7 @@ import { combatTry } from './combatcheck.js'
 import { perkTry } from './perkcheck.js'
 import { itemTry } from './itemcheck.js'
 import { worldTry } from './worldcheck.js'
+import { partySupports, partyTry } from './partycheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -543,6 +544,8 @@ export function installAutocheck(): void {
         perkTry, // tools/perkcheck.mjs
         itemTry, // tools/itemcheck.mjs
         worldTry, // tools/worldcheck.mjs
+        partyTry, // tools/partycheck.mjs
+        partySupports,
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

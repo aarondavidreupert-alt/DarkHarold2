@@ -785,3 +785,28 @@ fix: still 0 mismatches.
 
 Vanilla run: 20 000 rolls, 2 890 encounters, 0 mismatches, in about 40 s. No DH2 fault found here. Two
 deliberate errors planted in the reference (luck − 4, `>=` in Rand) gave 15 mismatches in 5 groups.
+
+## 19. Companions (`npm run partycheck`, 2026-12-06)
+
+`tools/partycheck.mjs` makes random parties (seeded, `--cases N --seed S`). Each has one to five
+companions from `party.txt`, mostly ones with level data, sometimes one without (Doc, the car trunk …),
+each with a level-up state (level, PC level-ups seen, isEarly). They get a PC level and a run of 1–12 PC
+level-ups. `dh2check.partyTry` (`src/partycheck.ts`) creates the companions, runs `Party.incLevels` once
+per PC level and reports each companion's state, SPECIAL, skills and HP before and after.
+`dh2check.partySupports` reports the options `partyMemberSupports` allows each companion. The reference
+reads `party.txt` the CE way (`partyMembersInit`: options through `strParseStrFromList`, `level_pids`
+through `strParseInt`). It then follows `_partyMemberIncLevels`: `memberIndex` is searched from 1 and
+not reset, there is the early roll, and a stage that does not load ends the call. It also follows
+`_partyMemberCopyLevelInfo`: SPECIAL base and bonus and the skill points of the stage proto, and HP set
+to the maximum HP, which is not copied. `partyMemberSupports*` is checked against the CE key lists, read
+from `combat_ai.cc`. SPECIAL is `critterGetStat`'s (clamped 1–10); the skills are `skillGetValue`
+(skillcheck's `ceSkillValue`). Companions as created are checked against their own proto too.
+Skipped: a sixth level-up of Sulik / Goris / Vik / Dogmeat reads `level_pids[6]`, past the array
+(SFALL raised the cap to 6), which is undefined in CE.
+
+Found and fixed: AG24 and AG25.
+- AG24: every critter built from a proto had charisma 5. `pro.json` says `CHR`, DH2 reads `CHA`.
+  Speech and Barter of every NPC were wrong with it, and a companion level-up set CHA to 1.
+- AG25: the last level-up step of a companion did not end the call as in CE.
+
+Vanilla run: 8000 parties (seeds 1 and 2), 0 mismatches, in about 30 s.

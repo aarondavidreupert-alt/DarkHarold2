@@ -168,7 +168,9 @@ export class Party {
             info.level++
             if (levelMod !== 0) info.isEarly = 1
             // CE indexes level_pids by the new level (level_pids[0] is the base form).
-            if (!copyLevelInfo(obj, desc.levelPids[info.level])) continue
+            // A stage that does not load (level_pids[level_pids_num], the last step) ends the whole
+            // call, as CE's `return -1`: the members after this one miss this PC level (AG25).
+            if (!copyLevelInfo(obj, desc.levelPids[info.level])) return
 
             const name = obj.name ?? ''
             const fmt = getMessage('misc', 9000) // "%s has gained in some abilities."
@@ -247,8 +249,9 @@ function copyLevelInfo(critter: Critter, stagePid: number | undefined): boolean 
     if (!stage?.extra?.baseStats) return false
     const special = ['STR', 'PER', 'END', 'CHA', 'INT', 'AGI', 'LUK']
     for (const s of special) {
-        const base = stage.extra.baseStats[s] ?? 0
-        const bonus = stage.extra.bonusStats?.[s] ?? 0
+        const key = s === 'CHA' ? 'CHR' : s // proto/pro.json's name (AG24)
+        const base = stage.extra.baseStats[key as keyof typeof stage.extra.baseStats] ?? 0
+        const bonus = stage.extra.bonusStats?.[key as keyof typeof stage.extra.baseStats] ?? 0
         critter.stats.setBase(s, base + bonus)
     }
     // CE copies only SPECIAL (0-6) and skills; Max HP isn't copied (the arrays are
