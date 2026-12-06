@@ -36,6 +36,8 @@
     "critcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/critcheck.mjs",
     "burstcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/burstcheck.mjs",
     "spatialcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/spatialcheck.mjs",
+    "pipcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/pipcheck.mjs",
+    "hotkeycheck": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/hotkeycheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\"",
