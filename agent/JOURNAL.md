@@ -114,6 +114,22 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 134_Vic_trifft_Valerie | vctydwtn | Vic und Valerie: Wiedersehensszene |
 | 135_Hof_500_Dollar | vctyctyd | Kram an Harry verkauft, $500 |
 | 136_Broken_Hills | broken1 | angekommen in Broken Hills |
+| 137_BH_Vermisste_Auftrag | broken1 | Marcus: Vermisste finden, $500 |
+| 138_BH_Minenauftrag | broken2 | Zaius: Luftreiniger der Mine, Teile bei Renesco (New Reno) |
+| 139_BH_Ostseite | broken2 | Ostseite erkundet, Eric und die Fliegen |
+| 140–142 | broken1 | Verschwörung Jacob/Aileen aufgedeckt (+2500 XP), Level 7, Reparieren 45 |
+| 143 | broken1 | nach dem fps-0-Fix (CA177) neu geladen, am Stadtbrunnen |
+| 144_BH_Mine_Secret | broken2 | Geheimkammer der Mine (+1000 XP), Chuck Stodgers, Uranerz |
+| 145_BH_Leichen_gefunden | broken2 | Leichen der Vermissten im Ameisentunnel (+500 XP) |
+| 146_BH_Vermisste_erledigt | broken1 | Marcus zahlt $500 |
+| 147_Seymour_umgepflanzt | broken2 | Seymour beim Altenheim umgepflanzt (+1000 XP) |
+| 148_New_Reno | newr1 | in New Reno angekommen |
+| 149_Renesco_Minenteile | newr3 | Minenteile von Renesco |
+| 150_vor_Luftreiniger | broken2 | zurück bei Zaius, Teile dabei |
+| 151_223_Pistole_Vic_wartet | broken2 | .223-Pistole geladen, 2 Schachteln .223 FMJ; Vic wartet |
+| 152_Mine_verschoben_nach_NCR | broken1 | Luftreiniger vertagt (ohne Stimpaks nicht zu schaffen) |
+| 153_NCR_Eingang | ncrent | in NCR angekommen |
+| 154_NCR_Innenstadt | ncr1 | NCR-Innenstadt |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -263,6 +279,25 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   acht Wölfe besiegt (+480 XP), danach zehn Radskorpione mit fast totem Vic — wieder neu geladen. Neue Hilfe
   `journey(x, y)`: reist, weicht friedlichen Begegnungen aus, kämpft nur wenn nötig. Dritter Anlauf: an
   Raidern vorbei, in Broken Hills angekommen.
+
+- **2026-12-06 (28)** — Broken Hills: Bis zum Morgen gerastet (HP 46/58). Bürgermeister Marcus, ein Super-Mutant,
+  zahlt $500 für die vermissten Bürger; Vorarbeiter Zaius braucht Teile für den Luftreiniger der Mine — die
+  gibt es bei Renesco in New Reno („The canary's kicked the bucket“). Typhon im Altenheim der Ghule: ein GECK
+  gebe es höchstens noch in Vault City oder NCR. Die Fliegenwolke im Osten führt nur zu Eric, der sie selbst
+  anzieht — die Vermissten müssen woanders sein.
+
+- **2026-12-06 (30)** — Marcus zahlt $500 für die gefundenen Vermissten. Bill hat wieder Schaufeln: Seymour
+  beim Altenheim der Ghule umgepflanzt (+1000 XP, Tipp auf „den Professor“). Nach New Reno: Yakuza-Begegnung
+  (HP 1, neu geladen), dann Schläger (eine .223-Pistole erbeutet); Renesco gibt die Minenteile gegen Zaius'
+  Losung, Eldridge und Renesco sind mit Feilschen 10 unbezahlbar. Zurück in Broken Hills fünf Versuche am
+  Luftreiniger: die Minenluft trifft alle alle 20 s, und eine Kampfrunde zählt 5 s (CE `combat.cc`) — mit
+  den Riesenameisen auf dem Weg ging jedes Mal das Leben aus (einmal repariert, aber Vic tot). Vertagt, bis
+  Stimpaks da sind. Dabei gefunden: CA178 (Barter: mehr Geld auf den Tisch gelegt als vorhanden erzeugte
+  Geld) und AG26 (`endTurn` unter offenem Zielschuss-Fenster ließ den Kampf stehen). Eigene Hilfen
+  verbessert: `fists` geht auf Gegner zu, lädt nach, und greift nur Feinde an — auf dem Weg nach NCR hatte
+  sie Karawanenwachen angegriffen, die mich dann töteten. Nach NCR gereist (Innenstadt).
+  Offen: warum Chuck Stodgers bei einem zweiten Mineneintritt feindlich wurde (er stand mit im Kampf gegen
+  die Ameisen; vermutlich traf ihn ein Begleiter).
 
 ## Gefundene Bugs
 

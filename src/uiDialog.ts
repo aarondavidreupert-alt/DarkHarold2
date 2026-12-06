@@ -185,7 +185,12 @@ export function showDialog(
         const close = (label: string): void => {
             document.removeEventListener('keydown', keyHandler, true)
             overlay.remove()
-            uiState.uiMode = prevMode
+            // only while the box still owns the mode: a screen under it that closed meanwhile
+            // (set uiMode itself) must not come back as a mode with nothing on screen, which
+            // left every map click refused (agent playtest: character screen closed under a box)
+            if (uiState.uiMode === UIMode.dialog) {
+                uiState.uiMode = prevMode
+            }
             resolve(label)
         }
 
@@ -292,7 +297,12 @@ export function showInput(message: string, defaultValue = '', maxLength?: number
             field.destroy()
             document.removeEventListener('keydown', keyHandler, true)
             overlay.remove()
-            uiState.uiMode = prevMode
+            // only while the box still owns the mode: a screen under it that closed meanwhile
+            // (set uiMode itself) must not come back as a mode with nothing on screen, which
+            // left every map click refused (agent playtest: character screen closed under a box)
+            if (uiState.uiMode === UIMode.dialog) {
+                uiState.uiMode = prevMode
+            }
             resolve(value)
         }
 

@@ -30,7 +30,7 @@ import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
-import { invenWield, scriptHand } from './inventoryWield.js'
+import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import {
     getWorldmapPlayer,
@@ -181,6 +181,12 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         xp: p.stats.get('Experience'),
         weapon: p.equippedWeapon?.name ?? 'unarmed',
         activeHand: p.activeHand,
+        // both hands, as the HUD's item button swaps them: scripts check either hand for a
+        // drawn weapon (Broken Hills' Steve: "Put your weapons away"), not only the active one
+        hands: {
+            left: (p.leftHand as Obj | undefined)?.name ?? null,
+            right: (p.rightHand as Obj | undefined)?.name ?? null,
+        },
         anim: p.anim,
         sneaking: !!p.isSneaking,
         conditions: [
@@ -1049,6 +1055,13 @@ function endTurn(): Promise<Record<string, unknown>> {
     if (!globalState.inCombat || !globalState.combat?.inPlayerTurn) {
         return Promise.resolve({ error: 'not your turn', ...observe() })
     }
+    // A screen still open (the called-shot window, a box): the player cannot end the turn
+    // under it (CE combat.cc calledShotSelectHitLocation runs its own modal input loop, so
+    // _combat_input never sees the end-turn key while the window is up); ending it
+    // here ran the next turns with the frame loop paused by that screen — combat stood still
+    if (globalState.uiMode !== UIMode.none) {
+        return Promise.resolve({ error: `a screen is open (${modeName()})`, ...observe() })
+    }
     return act(() => globalState.combat!.nextTurn(), 60000)
 }
 
@@ -1156,6 +1169,24 @@ function wield(uid: number): Record<string, unknown> {
     return observe()
 }
 
+/** Take the item out of a hand back into the inventory (the inventory screen's drag from the
+ *  hand slot; CE inventory.cc). `hand`: 'left', 'right' or 'both' (default). */
+function unwield(hand: 'left' | 'right' | 'both' = 'both'): Record<string, unknown> {
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
+    const p = globalState.player
+    if (!p) {
+        return { error: 'no player' }
+    }
+    for (const h of hand === 'both' ? (['leftHand', 'rightHand'] as const) : ([`${hand}Hand`] as const)) {
+        invenUnwield(p, h)
+    }
+    uiDrawWeapon()
+    return observe()
+}
+
 // The world map as the screen shows it: the party marker, its destination, and the places
 // drawn on the map (known areas: the circles and labels a player sees).
 function worldmap(): Record<string, unknown> {
@@ -1210,6 +1241,7 @@ export function installAgentApi(): void {
         worldmap,
         worldTravel,
         wield,
+        unwield,
         observe,
         minimap,
         inventory,

@@ -42,6 +42,7 @@ frames it missed, up to the clock.
 | `push(uid)` | the action menu's Push: the critter steps one hex aside (companions, most NPCs). `goto` pushes whoever blocks its way |
 | `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
+| `unwield(hand)` | put what a hand holds back into the inventory (`'left'`, `'right'`, `'both'`); `observe().player.hands` shows both hands |
 | `wield(uid)` | put an inventory item in the active hand (armor: wear it). To reload, right-click the weapon button (`contextmenu` on `#attackButtonContainer`) until the mode is reload, then click it — CE has no reload key |
 | `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter) |
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
@@ -49,7 +50,7 @@ frames it missed, up to the clock.
 | `popup(label)` | answer the open popup box (`observe().popup`: text + buttons — `'YES'`, `'DONE'` …; the amount box by button id). While one is open, `walk`/`use`/`load` refuse, as the game blocks the map |
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
 | `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
-| `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |
+| `endTurn()` | end the player's turn and wait for it to come back (or combat to end); refused while a screen is open (the called-shot window, a box), as for a player |
 | `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `timeout`), `caughtUp` (frames the agent stepped because the window's frame loop ran slow) |
 | `save(name)` | normal save (shows in the in-game Load screen) |
 | `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |
