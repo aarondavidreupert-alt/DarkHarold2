@@ -1021,3 +1021,27 @@ The reaction's other engine uses are checked elsewhere: the barter price modifie
 A planted-error run (the dull option hidden from −intelligence ≤ iq) gave 39 mismatches.
 
 Vanilla run: 1 236 cases, 0 mismatches, in about 3 s. No DH2 bug found.
+
+## 28. Path finding (`npm run pathcheck`, 2026-12-06)
+
+`tools/pathcheck.mjs` picks random maps (seeded, `--maps N --seed S`, or `--only a,b`) and on each runs
+`--cases` paths through `dh2check.pathTry` (`src/pathcheck.ts`): the player or one of the map's critters from
+its tile to a goal 1–25 hexes away, the goal free or not (CE's `a5`), in combat or not, with DH2's walking
+path finder (`map/pathfinder.ts pathfinderFindPath`). The page reports the rotations and every object of
+the elevation as CE's blocking test reads it (type, object flags, hidden, an open door, a dead critter, the
+door's lock and walk-through flag, goo pids). `[dh2] walk_limit` (the map border, a DH2 addition) is off.
+
+The reference builds the blocking itself (`object.cc _obj_blocking_at` with OBJECT_MULTIHEX neighbours;
+`OBJECT_OPEN_DOOR` includes `OBJECT_NO_BLOCK`, `critterKill` sets it) and ports `canUseDoor` and
+`pathfinderFindPath` — the estimate from `tile.cc tileToScreenXY` around the view's centre (`tileSetCenter`
+makes its column even, so the positions are the same wherever the camera is: 50 000 random tile pairs and
+centres agree with DH2's `hexToScreen`), the costs, the node limits and `tileGetTileInDirection`'s edge stop.
+Compared: path or none, the length, the cost (the rotations walked with CE's costs), and the route (a
+different route at the same cost is listed apart, not counted).
+
+Not compared: `_obj_ai_blocking_at` (the AI's pass-one-critter test), the straight path
+(`_make_straight_path_func`, an open low gap in `wiki/pathfinding.md` §8), walking itself (AP, animation).
+
+A planted-error run (the turn cost 12 instead of 10) gave 22 mismatches and 17 other routes in 500 paths.
+
+Vanilla run: 15 maps, 3 000 paths, 0 mismatches (and no other route), in about 28 s. No DH2 bug found.

@@ -38,7 +38,7 @@ export function endTables(): { endgame: unknown; enddeath: unknown } {
     const read = (p: string): unknown => {
         try {
             return getFileJSON(p)
-        } catch (_e) {
+        } catch {
             return null
         }
     }
