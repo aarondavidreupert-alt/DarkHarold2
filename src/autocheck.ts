@@ -35,6 +35,7 @@ import { barterTry } from './bartercheck.js'
 import { travelTry } from './travelcheck.js'
 import { aiTry } from './aicheck.js'
 import { carTry } from './carcheck.js'
+import { endTables, endTry } from './endcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -556,6 +557,8 @@ export function installAutocheck(): void {
         restTry, // tools/restcheck.mjs
         aiTry, // tools/aicheck.mjs
         carTry, // tools/carcheck.mjs
+        endTry, // tools/endcheck.mjs
+        endTables,
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

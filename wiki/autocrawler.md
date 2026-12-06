@@ -955,3 +955,25 @@ elevation 0 only from elevation 1 (its `map_enter_p_proc`), so a fresh entry has
 Fuel, speed, the car's travel and running out of gas on the world map are `npm run travelcheck` (§21).
 
 Vanilla run: 88 map entries, 87 with the car, 0 mismatches, in about 2 minutes. No DH2 bug found.
+
+## 25. Endings (`npm run endcheck`, 2026-12-06)
+
+`tools/endcheck.mjs` parses `data/data/endgame.txt` and `enddeath.txt` as CE does (`endgame.cc
+endgameEndingInit` / `endgameDeathEndingInit`: strtok on ` 	,`, a line whose first non-blank is `#`
+skipped, the voice-over name losing one trailing blank, a slide's direction 1 by default — an inline
+comment makes it `atoi("#")` = 0, which only a panning slide would use) and compares DH2's
+`lut/endgame.json` and `lut/enddeath.json` field by field. Then random cases (seeded, `--cases N --seed S`):
+the endgame GVARs at a value of the table, 0 or another, the areas the death table names (3, 16, 22)
+known or not and visited 0 / 1 / 2, the player's level, `GVAR_MODOC_SHITTY_DEATH` and the reason (death or
+timeout).
+
+`dh2check.endTry` (`src/endcheck.ts`) sets them and reports the slides (`endgame.ts slideshowEntries`, split
+out of `playSlideshow`), the death ending (`setupDeathEnding`, seeded) and the areas and level as DH2 holds
+them. The reference ports `endgamePlaySlideshow`'s selection and `endgameSetupDeathEnding` with
+`endgameDeathEndingValidate`, `wmAreaIsKnown` (state known and `visitedState` != 0), the forced entry 12 and
+CE's walk whose index counts enabled entries but indexes the whole table. Not compared: the rendering,
+the narrator and subtitles (`wiki/endgame.md` §3–4).
+
+Found and fixed: AG33 (death endings read an area as known before its first visit).
+
+Vanilla run: 52 slides, 18 death endings, 3 000 cases, 0 mismatches, in about 14 s.
