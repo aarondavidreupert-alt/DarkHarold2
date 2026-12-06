@@ -29,6 +29,15 @@ export interface SetSite extends Guarded {
     value: number | null // the value when it is a literal or a constant
     valueExpr: string
 }
+export interface LockSite extends Guarded {
+    action: 'lock' | 'unlock' // obj_lock / obj_unlock of self_obj
+}
+export interface EffectSite extends Guarded {
+    kind: 'local' | 'map' | 'global' | 'msg' // set_local_var / set_map_var / set_global_var to a constant, display_msg
+    name: string // the var as written (LVAR_Trapped); 'list:n' for a message
+    num: number | null // the var's number; the message list
+    value: number // the value set; the message number
+}
 export interface Proc {
     name: string
     calls: CallSite[]
@@ -36,6 +45,13 @@ export interface Proc {
     sets: SetSite[]
     xp: number[] // give_exp_points literals
     items: string[] // PIDs created in the procedure (create_object)
+    locks: LockSite[] // obj_lock(self_obj) / obj_unlock(self_obj) (npm run skillcheck)
+    effects: EffectSite[] // var writes to constants and XP (npm run skillcheck)
+    assigns: AssignSite[] // `Roll = roll_vs_skill(…)` into a script variable, read in a called procedure
+}
+export interface AssignSite extends Guarded {
+    name: string
+    expr: string
 }
 export interface ScriptGraph {
     name: string
@@ -289,6 +305,37 @@ export function parseLuaScript(name: string, src: string): ScriptGraph {
                 })
             }
         }
+        for (const action of ['lock', 'unlock'] as const) {
+            for (const a of callArgs(text, `obj_${action}`)) {
+                if (a.trim() === 'self_obj') {
+                    p.locks.push({ action, conds: conds() })
+                }
+            }
+        }
+        // what a skill used on the object can change that the checker can read back
+        for (const kind of ['local', 'map', 'global'] as const) {
+            for (const a of callArgs(text, `set_${kind}_var`)) {
+                const [v, val] = splitArgs(a)
+                const value = constValue(val ?? '', consts)
+                if (v && value !== null) {
+                    p.effects.push({ kind, name: v.trim(), num: constValue(v, consts), value, conds: conds() })
+                }
+            }
+        }
+        // display_msg(message_str(list, n)) / display_msg(obj_name(…) + message_str(list, n)): the line
+        // the message log shows (the skill's own report of success or failure)
+        for (const a of callArgs(text, 'display_msg')) {
+            const ms = callArgs(a, 'message_str')
+            const last = ms[ms.length - 1]
+            if (last !== undefined) {
+                const [l, n] = splitArgs(last)
+                const list = constValue(l ?? '', consts)
+                const num = constValue(n ?? '', consts)
+                if (list !== null && num !== null) {
+                    p.effects.push({ kind: 'msg', name: `${list}:${num}`, num: list, value: num, conds: conds() })
+                }
+            }
+        }
         for (const a of callArgs(text, 'give_exp_points')) {
             const n = constValue(a, consts)
             if (n !== null) {
@@ -317,7 +364,17 @@ export function parseLuaScript(name: string, src: string): ScriptGraph {
     for (const raw of lines) {
         const fm = /^(?:local\s+)?function\s+([A-Za-z_]\w*)\s*\(/.exec(raw)
         if (fm) {
-            proc = { name: fm[1]!, calls: [], options: [], sets: [], xp: [], items: [] }
+            proc = {
+                name: fm[1]!,
+                calls: [],
+                options: [],
+                sets: [],
+                xp: [],
+                items: [],
+                locks: [],
+                effects: [],
+                assigns: [],
+            }
             procs[proc.name] = proc
             frames = []
             aliases = {}
@@ -340,11 +397,14 @@ export function parseLuaScript(name: string, src: string): ScriptGraph {
         const indent = line.length - line.trimStart().length
         let m: RegExpExecArray | null
         const am =
-            /^(?:local\s+)?([A-Za-z_]\w*)\s*=\s*(obj_pid\(obj_being_used_with\)|action_being_used|(?:roll_vs_skill|do_check)\(dude_obj,\s*\w+,\s*-?\w+\))$/.exec(
+            /^(?:local\s+)?([A-Za-z_]\w*)\s*=\s*(obj_pid\(obj_being_used_with\)|action_being_used|(?:roll_vs_skill|do_check)\((?:dude_obj|user_obj|source_obj),\s*\w+,\s*[-\w\s+]+\))$/.exec(
                 text,
             )
         if (am) {
             aliases[am[1]!] = am[2]!
+            if (!text.startsWith('local ')) {
+                proc.assigns.push({ name: am[1]!, expr: am[2]!, conds: conds() })
+            }
         }
         const sm = /^set_(map|global|local)_var\((\w+),\s*(map|global|local)_var\((\w+)\)\s*\+\s*(-?\d+)\)$/.exec(text)
         if (sm && sm[1] === sm[3] && sm[2] === sm[4]) {

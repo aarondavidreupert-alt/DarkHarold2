@@ -30,6 +30,8 @@ import {
     warn,
 } from '../../scripting.js'
 
+/** The dude's PID (CE object.cc objectCreateWithFidPid(&gDude, dudeFid, 0x1000000)). */
+export const DUDE_PID = 0x1000000
 export const objectsOpcodes = {
     elevation(this: Script, obj: Obj) {
         // CE ref: interpreter_extra.cc:2285 opGetObjectElevation — returns obj->elevation
@@ -333,6 +335,11 @@ export const objectsOpcodes = {
         if (!isGameObject(obj)) {
             warn('obj_pid: not game object: ' + obj, undefined, this)
             return null
+        }
+        // CE object.cc objectCreateWithFidPid(&gDude, dudeFid, 0x1000000): the dude's PID (DH2's
+        // Player has no proto of its own)
+        if (obj === world.player) {
+            return DUDE_PID
         }
         return obj.pid
     },

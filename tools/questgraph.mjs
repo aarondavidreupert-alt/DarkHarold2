@@ -28,6 +28,24 @@ export function scriptPlaces(dataRoot) {
         const k = String(s).toLowerCase()
         ;(places[k] ??= []).push(p)
     }
+    // an object without its own script runs its proto's (Obj.loadScript, map/prefetch.ts
+    // objectScriptName: scriptPID / scriptID, the scripts.lst line) — lockers, generic doors …
+    let pro = {}
+    let lst = []
+    try {
+        pro = JSON.parse(fs.readFileSync(path.join(dataRoot, 'proto/pro.json'), 'utf8'))
+        lst = fs
+            .readFileSync(path.join(dataRoot, 'data/scripts/scripts.lst'), 'latin1')
+            .split(/\r?\n/)
+            .map((l) => l.split(/[\s;]/)[0].replace(/\.int$/i, ''))
+    } catch {
+        // no protos: map scripts only
+    }
+    const protoScript = (o) => {
+        const p = pro[o.type === 'item' ? 'items' : o.type === 'critter' ? 'critters' : o.type]?.[o.pidID]
+        const sid = p?.extra?.scriptPID ?? p?.extra?.scriptID ?? -1
+        return sid >= 0 ? lst[sid & 0xffff] || null : null
+    }
     const mapsDir = path.join(dataRoot, 'maps')
     for (const f of fs.readdirSync(mapsDir)) {
         if (!f.endsWith('.json') || f.endsWith('.images.json')) continue
@@ -41,7 +59,15 @@ export function scriptPlaces(dataRoot) {
         add(m.script, { map, elevation: m.startElevation ?? 0, kind: 'map' })
         ;(m.levels ?? []).forEach((lv, elevation) => {
             for (const o of lv.objects ?? []) {
-                add(o.script, { map, elevation, x: o.position?.x, y: o.position?.y, kind: o.type, pid: o.pid })
+                add(o.script ?? protoScript(o), {
+                    map,
+                    elevation,
+                    x: o.position?.x,
+                    y: o.position?.y,
+                    kind: o.type,
+                    pid: o.pid,
+                    proto: !o.script,
+                })
             }
             for (const s of lv.spatials ?? []) {
                 add(s.script, { map, elevation, tile: s.tileNum ?? s.tile, kind: 'spatial' })

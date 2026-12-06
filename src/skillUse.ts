@@ -274,8 +274,8 @@ export function skillUse(
         } else {
             const skillValue = obj.getSkill(skill)
             const r = randomRoll(skillValue, criticalChance)
-            emitSkillRoll(skill, obj, skillValue, r.roll, skillValue - r.delta)
-            roll = r.roll
+            roll = hookRoll({ type: 'skill', which: skill, chance: skillValue, roll: r.roll, player: !!obj.isPlayer })
+            emitSkillRoll(skill, obj, skillValue, roll, skillValue - r.delta)
         }
         if (rollIsSuccess(roll)) {
             healHp(getRandomInt(minimumHpToHeal + 4, maximumHpToHeal + 10))

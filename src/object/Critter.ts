@@ -436,17 +436,22 @@ export class Critter extends Obj {
 
     getSkill(skill: string): number {
         // FO2-CE ref: skill.cc skillGetValue() — player gets tagged/trait/perk/difficulty bonuses
-        return this.skills.get(skill, this.stats, {
-            isPlayer: this.isPlayer,
-            perks: this.perks,
-            // CE traitGetSkillModifier — the dude's traits (Gifted, Good Natured) apply always
-            traits: this.isPlayer ? this.traits : undefined,
-            // CE perkGetSkillModifier: Ghost reads objectGetLightIntensity(gDude).
-            lightIntensity:
-                skill === 'Sneak' && this.perks.includes('Ghost') && world.player
-                    ? getObjectLightIntensity(world.player as Critter, true)
-                    : undefined,
-        })
+        // CE skillGetValue sums critterGetStat (stat.cc: DAM_BLIND −5 PER included), not the raw stat
+        return this.skills.get(
+            skill,
+            { get: (s: string) => this.getStat(s) },
+            {
+                isPlayer: this.isPlayer,
+                perks: this.perks,
+                // CE traitGetSkillModifier — the dude's traits (Gifted, Good Natured) apply always
+                traits: this.isPlayer ? this.traits : undefined,
+                // CE perkGetSkillModifier: Ghost reads objectGetLightIntensity(gDude).
+                lightIntensity:
+                    skill === 'Sneak' && this.perks.includes('Ghost') && world.player
+                        ? getObjectLightIntensity(world.player as Critter, true)
+                        : undefined,
+            },
+        )
     }
 
     // CE stat.cc critterGetStat — the stat plus its context modifiers: blindness −5 PER,

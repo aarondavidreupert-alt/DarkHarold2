@@ -359,6 +359,7 @@ Checks (node.js 22 or later; GitHub Actions runs the first five on every push an
 | `npm run storycrawl` | the AutoCrawler's story crawler on both script backends; fails unless VM = Lua (`--save` / `--compare` a stored run). Needs the game data |
 | `npm run autocheck` | gameplay invariants headless: save/load round trip on every map, GVAR watcher during the story crawler (counters below 0), barter conservation (`agent/README.md`). Needs the game data |
 | `npm run questcheck` | plays the ways through each quest headless (default Arroyo and Klamath, `--locations all` for every town, ~25 min): teleports to each step, sets the stats / items / variables it needs, forces and samples the skill rolls (`wiki/autocrawler.md` §11). Needs the game data with decompiled scripts |
+| `npm run skillcheck` | skill checks headless, pilot Lockpick: locks and unlocks every scripted door / container with the Skilldex and each tool (roll forced, then free dice), compares every skill with CE's formula (stats, tags, traits, perks, difficulty, blindness) and follows every drug's stat changes (`wiki/autocrawler.md` §12). Needs the game data with decompiled scripts |
 | `npm run parity` | `tools/luadiff.html` (VM vs Lua scripts) in headless Chromium; needs the extracted game data, so local only. First time: `npx playwright install chromium` (or it uses an installed Chrome / Edge) |
 
 Browse to `http://localhost/play.html?artemple` (or whatever port you're using). If all went well, it should begin the game. If not, check the JavaScript console for errors.

@@ -613,3 +613,49 @@ consistent with CE. No game bug found. The 6 fails are checker gaps, still open:
 - Marge (Redding, Node014 through Node003): the way needs `MVAR_Bar_Brawl ≠ 0`; set without a brawl
   on the map, her dialogue closes at once.
 Quests sharing a GVAR (two Pip-Boy lines of one quest) are played once.
+
+## 12. Skill checker (`npm run skillcheck`, 2026-12-06)
+
+`tools/skillcheck.mjs` runs four checks headless (`--checks values,drugs,engine,ways`, default all):
+
+- **values**: 82 seeded characters (SPECIAL, tags incl. Tag!, traits, perks, difficulty, blindness) —
+  every skill must equal CE's `skill.cc skillGetValue` (`src/autocheck/skillGraph.ts ceSkillValue`:
+  default + stat modifier × stats + points, tagged ×2 + 20, trait / perk / difficulty modifiers for the
+  dude, cap 300; stats through `critterGetStat`).
+- **drugs**: every drug in `proto/pro.json` used on the player, the clock moved past each delayed effect
+  (withdrawal events dropped); the SPECIAL stats must move as the proto says (clamped 1–10) and the
+  skills follow. Drugs with random effects are skipped.
+- **engine**: CE `skill.cc skillUse` on the player — First Aid (roll at skill + critical chance, heal
+  4h+1 … 10h+5, 1800 s), Doctor (one roll per crippled limb, then the HP roll at the bare skill, heal
+  4h+4 … 10h+10, 3600 s), three uses a day (`skillGetFreeUsageSlot`), Healer ranks; Traps / Science /
+  Repair without a script give messages 551–553.
+- **ways**: `tools/skillgraph.mjs` lists, for every decompiled script with a `use_skill_on_p_proc` or
+  `use_obj_on_p_proc`, each way to an effect the checker can read back — `obj_lock` / `obj_unlock` of
+  `self_obj`, `set_local_var` / `set_map_var` / `set_global_var` to a constant (karma GVARs skipped),
+  `display_msg(message_str(list, n))` — with the skill or item, the lock state, the LVAR / stat / skill
+  / GVAR tests and the `roll_vs_skill` / `do_check` rolls on the path (a roll stored in a script var
+  and read in a called procedure is followed). Lockpicking is script work: CE's `skillUse` does nothing
+  for `SKILL_LOCKPICK`; the tools are only `obj_pid(obj_being_used_with)` tests (84 Lockpicks, 410
+  Expanded, 77 Electronic, 411 Mk II, 20 Crowbar). Each way is played on its object with skill 50: the
+  rolls forced as the way needs (every effect must show; the chance must be skill + the script's
+  modifier), then flipped (no effect may show, unless a sibling way with those rolls has it), then a
+  sample with free dice (`--samples`, the share of successes against CE's chance, 99 % Wilson
+  interval). Var effects count when written during the play (`skillWritesStart` / `skillWritesTake`),
+  so a var set before a `load_map`, reset at once by another script or overwritten later still shows. A
+  lock way then uses the object: a locked container must stay shut (CE `_obj_use_container`); a locked
+  door only when its `use_p_proc` tests `obj_is_locked(self_obj)` — CE `_obj_use_door` does not test
+  the lock, the scripts do. Guarded doors (`caught_tamper`) are tried sneaking at Sneak 100.
+
+Full run (lua, 2576 s): values 82 × 18 ok; drugs 24 ok, 4 skipped; engine 23 ok; 267 scripts, 3141
+ways — 1659 ok, 0 fail, 658 blocked (conditions the checker cannot set: object PIDs, karma, game
+state), 824 skipped (object not on a map, spawned later); 127 ways sampled, 2564 free rolls, all
+consistent with CE. Notes: 30 unlocked objects stayed shut on use (their scripts refuse for other
+reasons), 3 locked `viharwch` doors open (vanilla script without a lock test, as in CE).
+
+Game bugs it found, fixed: AG14 (blindness did not lower PER skills), AG15 (a script without its `.msg`
+file stopped at the first `message_str` — vanilla SIMbox), AG16 (`obj_pid(dude_obj)` undefined and
+`party_member_obj` not finding the player — SIClsDor opened while locked; 113 such calls).
+
+The Lockpick modifiers the scripts give, as the run tallies them: most doors −20 with the Skilldex, 0
+with Lockpicks and +20 with the Expanded Set; the electronic picks are tested on 60 ways (electronic
+doors, −60 … +30). `--per-script`, `--skills`, `--scripts`, `--sample-ways` and `--skill` narrow a run.

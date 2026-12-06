@@ -25,6 +25,7 @@ import { countItems, diffSnapshots, GameSnapshot, Mismatch, ObjState } from './a
 import { GvarFlag, GvarWatch } from './autocheck/gvarRules.js'
 import { allTimeErrorLog, gameErrorLog } from './errorLog.js'
 import * as quest from './questcheck.js'
+import * as skill from './skillcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -484,6 +485,19 @@ export function installAutocheck(): void {
         questRestore: quest.questRestore,
         statName: quest.statName,
         skillNames: () => [...SKILL_NAMES],
+        // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
+        skillLockState: skill.skillLockState,
+        skillLockPrepare: skill.skillLockPrepare,
+        skillLogSince: skill.skillLogSince,
+        skillOpenTry: skill.skillOpenTry,
+        skillValues: skill.skillValues,
+        skillDrug: skill.skillDrug,
+        skillUseOn: skill.skillUseOn,
+        skillVars: skill.skillVars,
+        skillMessage: skill.skillMessage,
+        skillWritesStart: skill.skillWritesStart,
+        skillWritesTake: skill.skillWritesTake,
+        skillHeal: skill.skillHeal,
     }
 }
 

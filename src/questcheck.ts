@@ -90,6 +90,7 @@ export interface RollForce {
     type: 'skill' | 'stat'
     which: string // skill / stat name (StatSet / SKILL_NAMES spelling)
     success: boolean
+    critical?: boolean // a critical success / failure (CE random.cc ROLL_CRITICAL_*)
 }
 export interface QuestSetup {
     uid: number
@@ -182,7 +183,15 @@ export function questSetup(s: QuestSetup): { ok: boolean; errors: string[] } {
     rollLog = []
     setRollHook((e) => {
         const f = e.player ? forces.find((r) => r.type === e.type && r.which === e.which) : undefined
-        const roll = f ? (f.success ? RollResult.Success : RollResult.Failure) : undefined
+        const roll = f
+            ? f.success
+                ? f.critical
+                    ? RollResult.CriticalSuccess
+                    : RollResult.Success
+                : f.critical
+                  ? RollResult.CriticalFailure
+                  : RollResult.Failure
+            : undefined
         rollLog.push({ ...e, forced: !!f, natural: e.roll, roll: roll ?? e.roll })
         return roll
     })
