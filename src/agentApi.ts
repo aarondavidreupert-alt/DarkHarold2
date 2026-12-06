@@ -26,6 +26,7 @@ import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
+import { performObjectAction } from './uiContextMenu.js'
 import { invenWield, scriptHand } from './inventoryWield.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import {
@@ -172,7 +173,7 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         facing: p.orientation,
         hp: p.getStat('HP'),
         maxHp: p.getStat('Max HP'),
-        ac: p.getStat('AC'),
+        ac: p.getStat('AC') + p.getArmorAC(), // as the character sheet (CE critterGetStat with the armor)
         level: p.stats.get('Level'),
         xp: p.stats.get('Experience'),
         weapon: p.equippedWeapon?.name ?? 'unarmed',
@@ -253,6 +254,9 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     const pop = openPopup()
     if (pop) {
         out.popup = pop
+    }
+    if (uiState.gameUIDisabled) {
+        out.inputDisabled = true // a scripted scene runs: CE gameUiDisable
     }
     if (globalState.uiMode === UIMode.dialogue) {
         out.dialogue = {
@@ -379,8 +383,13 @@ function popup(label: string): Promise<Record<string, unknown>> {
 // A player can't click the map or open Load while a dialogue, barter or a popup box is up (CE
 // gdialog.cc and dbox.cc run their own input loops); scripts' dialogue nodes would be skipped or run
 // against the reloaded state, and a box left open keeps uiMode on dialog.
-function busy(): Record<string, unknown> | null {
+function busy(loading = false): Record<string, unknown> | null {
     const m = globalState.uiMode
+    // CE gameUiDisable (a scripted scene, e.g. ecbdygrd's): the map ignores the player's clicks
+    // and keys until the script calls game_ui_enable — leaving the map early strands the flag
+    if (uiState.gameUIDisabled && !loading) {
+        return { error: 'the game has disabled input (a scripted scene): settle() and wait', ...observe() }
+    }
     if (openPopup() || m === UIMode.dialog) {
         return { error: 'popup open: answer it with popup(label) first', ...observe() }
     }
@@ -523,6 +532,10 @@ function invItem(uid: number): Obj | null {
 /** Use an inventory item on yourself, as the inventory's Use action (ui_inventory/panel.ts):
  *  drugs, books, explosives (opens the timer dialog — answer it with timerDone()). */
 function useItem(uid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
     const o = invItem(uid)
     if (!o) {
         return Promise.resolve({ error: `no inventory item ${uid}` })
@@ -544,6 +557,10 @@ function useItem(uid: number): Promise<Record<string, unknown>> {
 
 /** Drop an inventory item at your feet (the inventory's Drop action). */
 function drop(uid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
     const o = invItem(uid)
     if (!o) {
         return Promise.resolve({ error: `no inventory item ${uid}` })
@@ -560,11 +577,29 @@ function timerDone(): Promise<Record<string, unknown>> {
 
 /** Pick up an item from the ground (the action menu's Get, ui_contextmenu.ts). */
 function pickup(uid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
     const o = byUid(uid)
     if (!o || o.type !== 'item') {
         return Promise.resolve({ error: `no item ${uid}` })
     }
     return act(() => o.pickup(globalState.player!))
+}
+
+/** Examine an object (the action menu's Look, CE _obj_examine: its description_p_proc runs — a
+ *  script may roll Perception or set a GVAR there); the lines go to the message log. */
+function examine(uid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
+    const o = byUid(uid)
+    if (!o) {
+        return Promise.resolve({ error: `no object ${uid}` })
+    }
+    return act(() => performObjectAction(o, 'look'))
 }
 
 function choose(i: number): Promise<Record<string, unknown>> {
@@ -576,6 +611,10 @@ function choose(i: number): Promise<Record<string, unknown>> {
 }
 
 function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
     const idx = SKILL_NAMES.findIndex((s: string) => s.toLowerCase() === skill.toLowerCase())
     const o = byUid(uid)
     if (idx < 0) {
@@ -675,7 +714,7 @@ async function importSave(file: string): Promise<number> {
 }
 
 async function load(id: number): Promise<Record<string, unknown>> {
-    const b = busy()
+    const b = busy(true)
     if (b) {
         return b
     }
@@ -698,6 +737,10 @@ async function load(id: number): Promise<Record<string, unknown>> {
 // slot in the inventory screen does (CE _invenWieldFunc via inventoryWield.ts invenWield).
 // Reload afterwards with key('r') (the normal reload of the weapon in hand).
 function wield(uid: number): Record<string, unknown> {
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
     const p = globalState.player
     const item = p?.inventory.find((o) => o.uid === uid)
     if (!p || !item) {
@@ -769,6 +812,7 @@ export function installAgentApi(): void {
         walk,
         use,
         pickup,
+        examine,
         choose,
         useSkill,
         key,

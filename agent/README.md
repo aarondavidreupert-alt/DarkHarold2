@@ -32,6 +32,7 @@ themselves, so a background browser pane still plays.
 | `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
 | `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
 | `pickup(uid)` | pick up an item from the ground |
+| `examine(uid)` | the action menu's Look: the description goes to the log (scripts may roll Perception or advance a quest there) |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
 | `wield(uid)` | put an inventory item in the active hand (armor: wear it). To reload, right-click the weapon button (`contextmenu` on `#attackButtonContainer`) until the mode is reload, then click it — CE has no reload key |

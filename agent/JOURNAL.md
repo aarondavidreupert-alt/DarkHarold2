@@ -79,6 +79,24 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 99_Vault_City_Hof | vctyctyd (106,138) | Vault City erreicht, 48/48 HP, 33 $ |
 | 100_Vault_City_vor_Modoc | vctyctyd (106,138) | vor der Reise nach Modoc |
 | 101_Modoc_Ankunft | modmain (133,117) | Modoc erreicht |
+| 102_Modoc_Quests | modmain | Jo (Ghost Farm), Balthas (Jonny), Grisham |
+| 103_Ghost_Farm | gstfarm | an der Ghost Farm |
+| 104_Slags_Botschaft | gstcav1 | Vegeirs Botschaft im Gepäck |
+| 105_Modoc_Jo_Botschaft | modmain | Botschaft übergeben, 30 Tage Frist |
+| 106_Modoc_Karl_suchen | modmain | vor der Reise zum Den |
+| 107_Den_Karl | denbus2 | Karl gefunden |
+| 108_Modoc_Frieden | modmain | Modoc und Slags einig, +3500 XP |
+| 109_Jonny_daheim_Lvl5 | modmain (123,70) | Jonny zu Hause, Level 5, Speech 87, AC 28 |
+| 110_Gecko_Ankunft | gecksetl | Gecko erreicht |
+| 111_Gecko_Harold | gecksetl | mit Harold gesprochen |
+| 112_Gecko_Skeeter | geckjunk | Skeeter: Super Tool Kit gesucht |
+| 113_Vault_City_Hof | vctyctyd | zurück in Vault City |
+| 114_VC_387_Dollar | vctyctyd | Eds Flaschen-Auftrag erledigt |
+| 115_VC_Buergerpapiere | vctydwtn | mit gefälschten Papieren in der Innenstadt |
+| 116_VC_Innenstadt | vctyvlt | ungültig: durch AG19 im Vault gelandet |
+| 117_VC_Vault_abgewiesen | vctydwtn (64,78) | Vault-Wache weist ab (nach dem AG19-Fix) |
+| 118_VC_Lynette_hoeflich | vctycocl | Lynette glaubt mir, verweist an Gregory |
+| 119_VC_Test_durchgefallen | vctycocl (122,64) | Bürgertest nicht bestanden (Glück 4) |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -167,6 +185,22 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 - **2026-12-06 (18)** — Modoc übersprungen: `dh2agent.worldmap()` listete nur besuchte Städte, der Bildschirm
   zeigt aber jede bekannte Stadt, deren Subtile aufgedeckt ist (CE `worldmap.cc`) — behoben (AG17). Zurück nach
   Modoc, unterwegs eine Vault-City-Patrouille.
+- **2026-12-06 (19)** — Modoc: Jo verspricht GECK-Infos gegen die Ghost Farm. Auf der Farm in eine Grube
+  gefallen — die „Geister" sind Slags, unterirdisch lebende Menschen. Vegeir schickt mich mit einer Botschaft
+  (Handel: Essen gegen Medizin) nach Modoc; Jonny spielt bei den Slag-Kindern. Jo zweifelt: Leichen sind
+  Attrappen (Vegeir), Karl ist ein Trinker im Den (auf dem Weg 5 Radskorpione erledigt, Waisen klauten meine
+  33 $). Mit Karls Geschichte willigt Jo ein (+3500 XP, Gecko auf der Karte — vom GECK weiß er nichts). Vegeir
+  gibt ein Sturmgewehr und eine Eskorte, Jonny ist zurück (+2500 XP, Combat Leather Jacket). Bugs: seit der
+  Enclave-Szene war die Spieleingabe gesperrt — mein Agent war mitten in der Szene losgelaufen, `game_ui_enable`
+  lief nie (AG18, Agent wartet jetzt). Neu: `examine(uid)`. Nächstes Ziel: Gecko.
+- **2026-12-06 (20)** — Gecko: Harold, Lenny und Skeeter kennengelernt; das Kraftwerk braucht einen Regler
+  aus Vault City, Skeeter will ein Super Tool Kit. Vault City: Eds Flaschen-Auftrag, mit gefälschten Papieren
+  in die Innenstadt. Bug: Die Vault-Wache spricht einen an, wenn man aufs Tor zuläuft — der Laufweg ging in
+  DH2 während des Dialogs weiter bis ins Exit-Grid, so landete ich trotz Abweisung im Vault. CE beendet beim
+  Dialogstart jede Animation (`game_dialog.cc` _gdialogInitFromScript → animationStop) — behoben (AG19).
+  Lynette diesmal höflich: Vics Feldflasche überzeugt sie, Vault-Archive nur für Bürger. Gregorys Test
+  verlangt IQ, Wahrnehmung und Glück über 8 — mit Glück 4 durchgefallen (Skript, kein Bug). Lynette verweigert
+  den Regler. Nächstes Ziel: McClure / anderer Weg zum Regler.
 
 ## Gefundene Bugs
 
