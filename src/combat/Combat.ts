@@ -831,8 +831,12 @@ export class Combat {
         place(attacker)
         place(defender)
         if (attacker !== this.player && defender !== this.player) place(this.player)
-        if (attacker && defender) {
+        // CE: each side's who-hit-me is set when it is there — to nobody when the other one is not
+        // (a combat with only an attacker clears its who-hit-me; DH2 needed both, AG42)
+        if (attacker) {
             critterSetWhoHitMe(attacker, defender)
+        }
+        if (defender) {
             critterSetWhoHitMe(defender, attacker)
         }
         this.playerIdx = this.combatants.indexOf(this.player)
