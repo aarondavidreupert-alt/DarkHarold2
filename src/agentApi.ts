@@ -15,11 +15,13 @@
 import { Config } from './config.js'
 import { heart } from './heart.js'
 import { centerCamera } from './renderer.js'
-import { hexDistance, hexNeighbors, Point } from './geometry.js'
+import { hexDistance, hexNeighbors, hexToScreen, Point } from './geometry.js'
 import { blockingMap } from './map/pathfinder.js'
+import { walkBorderBounds } from './render/camera.js'
 import globalState from './globalState.js'
 import { Critter, Obj } from './object.js'
 import { playerUse } from './playerUse.js'
+import { beginUseItemOn, usePendingItemOn } from './useItemOn.js'
 import { saveList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
 import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
@@ -517,6 +519,202 @@ function use(uid: number): Promise<Record<string, unknown>> {
     return act(() => playerUse(o))
 }
 
+// The agent's route planner: a breadth-first search over the whole elevation on the blocking
+// the path finder and minimap() use, with doors passable and critters ignored (they move).
+// DH2 agent tool — CE pathfinderFindPath stops after 2000 nodes and treats a closed door as a
+// wall for the dude, so a click far away or behind a door gets no path, and an agent walking
+// by clicks stood around guessing waypoints.
+interface RouteDoor {
+    uid: number
+    pos: [number, number]
+    open: boolean
+    locked: boolean
+    step: number
+}
+
+function planRoute(to: Point): { path: Point[]; doors: RouteDoor[] } | null {
+    const p = globalState.player
+    if (!p) {
+        return null
+    }
+    const W = 200
+    const elevation = globalState.currentElevation
+    const { block } = blockingMap(p, elevation)
+    const doorAt = new Map<number, Obj>()
+    for (const o of globalState.gMap!.getObjects(elevation) as Obj[]) {
+        if (o.type === 'scenery' && o.subtype === 'door' && o.position) {
+            doorAt.set(o.position.y * W + o.position.x, o)
+        }
+    }
+    // [dh2] walk_limit: no step from inside the black map border to outside it (pathfinder.ts)
+    const border = Config.ui.walkLimitToBorder ? walkBorderBounds() : null
+    const inside = (x: number, y: number): boolean => {
+        if (!border) {
+            return true
+        }
+        const s = hexToScreen(x, y)
+        return s.x >= border.minX && s.x <= border.maxX && s.y >= border.minY && s.y <= border.maxY
+    }
+    const start = p.position.y * W + p.position.x
+    const goal = to.y * W + to.x
+    const parent = new Int32Array(W * W).fill(-1)
+    parent[start] = start
+    const queue: number[] = [start]
+    for (let qi = 0; qi < queue.length && parent[goal] === -1; qi++) {
+        const t = queue[qi]
+        const c = { x: t % W, y: Math.trunc(t / W) }
+        for (const n of hexNeighbors(c)) {
+            if (n.x < 0 || n.y < 0 || n.x >= W || n.y >= W) {
+                continue
+            }
+            const k = n.y * W + n.x
+            if (parent[k] !== -1) {
+                continue
+            }
+            const o = block.get(k)
+            if (o && k !== goal && !doorAt.has(k) && o.type !== 'critter') {
+                continue
+            }
+            if (border && inside(c.x, c.y) && !inside(n.x, n.y)) {
+                continue
+            }
+            parent[k] = t
+            queue.push(k)
+        }
+    }
+    if (parent[goal] === -1) {
+        return null
+    }
+    const tiles: number[] = []
+    for (let t = goal; t !== start; t = parent[t]) {
+        tiles.push(t)
+    }
+    tiles.push(start)
+    tiles.reverse()
+    const path = tiles.map((t) => ({ x: t % W, y: Math.trunc(t / W) }))
+    const doors: RouteDoor[] = []
+    tiles.forEach((t, step) => {
+        const d = doorAt.get(t)
+        if (d) {
+            doors.push({ uid: d.uid, pos: [d.position.x, d.position.y], open: !!d.open, locked: !!d.locked, step })
+        }
+    })
+    return { path, doors }
+}
+
+function routeTarget(a: number, b?: number): { to: Point; obj: Obj | null } | { error: string } {
+    if (b === undefined) {
+        const o = byUid(a)
+        return o ? { to: o.position, obj: o } : { error: `no object ${a}` }
+    }
+    return { to: { x: a, y: b }, obj: null }
+}
+
+/** The route to a hex (`route(x, y)`) or an object (`route(uid)`) without moving: its length
+ *  and the doors on it, closed or locked ones included. */
+function route(a: number, b?: number): Record<string, unknown> {
+    const t = routeTarget(a, b)
+    if ('error' in t) {
+        return t
+    }
+    const r = planRoute(t.to)
+    if (!r) {
+        return { error: 'no route (walls all round, or another elevation)' }
+    }
+    const lockedDoor = r.doors.find((d) => !d.open && d.locked) ?? null
+    return { steps: r.path.length - 1, doors: r.doors, lockedDoor }
+}
+
+/** Walk to a hex or next to an object along route(): long walks in stretches the game's path
+ *  finder takes, closed doors opened on the way. Stops at a locked door (`blockedBy`), when a
+ *  dialogue, combat or another map interrupts, or when the walk stops getting closer. */
+async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<string, unknown>> {
+    const t0 = routeTarget(a, b)
+    if ('error' in t0) {
+        return t0
+    }
+    const map0 = `${globalState.gMap?.name}/${globalState.currentElevation}`
+    let stuck = 0
+    for (let i = 0; i < maxStretches; i++) {
+        const blocked = busy()
+        if (blocked) {
+            return blocked
+        }
+        if (globalState.inCombat) {
+            return { stopped: 'combat', ...observe() }
+        }
+        if (`${globalState.gMap?.name}/${globalState.currentElevation}` !== map0) {
+            return { stopped: 'map changed', ...observe() }
+        }
+        const t = routeTarget(a, b) as { to: Point; obj: Obj | null }
+        const here = globalState.player!.position
+        if (t.obj ? hexDistance(here, t.to) <= 1 : here.x === t.to.x && here.y === t.to.y) {
+            return { arrived: true, ...observe() }
+        }
+        const r = planRoute(t.to)
+        if (!r) {
+            return { error: 'no route', ...observe() }
+        }
+        // an object's own hex is the goal of the search; stop next to it
+        const last = t.obj ? r.path.length - 2 : r.path.length - 1
+        const door = r.doors.find((d) => !d.open && d.step <= last)
+        const end = door ? door.step - 1 : last
+        if (end <= 0 && door) {
+            if (door.locked) {
+                return { blockedBy: door, ...observe() }
+            }
+            await use(door.uid)
+            if (!byUid(door.uid)?.open) {
+                return { error: `door ${door.uid} did not open`, blockedBy: door, ...observe() }
+            }
+            continue
+        }
+        let moved = false
+        for (const len of [16, 8, 3]) {
+            const w = r.path[Math.min(end, len)]
+            await walk(w.x, w.y)
+            const now = globalState.player!.position
+            if (now.x !== here.x || now.y !== here.y) {
+                moved = true
+                break
+            }
+            if (globalState.uiMode !== UIMode.none) {
+                break
+            }
+        }
+        if (!moved) {
+            if (globalState.uiMode !== UIMode.none) {
+                return { stopped: modeName(), ...observe() }
+            }
+            if (++stuck >= 2) {
+                return { error: 'stuck: the walk does not get closer', at: here, next: r.path[1], ...observe() }
+            }
+        } else {
+            stuck = 0
+        }
+    }
+    return { error: 'gave up after maxStretches', ...observe() }
+}
+
+/** Use an inventory item on an object (a key on a door, rope on a well…): the use crosshair
+ *  on that item, then a click on the target (CE game_mouse.cc, actions.cc
+ *  _action_use_an_item_on_object: walks next to it first). */
+function useItemOn(itemUid: number, targetUid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
+    const item = invItem(itemUid)
+    const target = byUid(targetUid)
+    if (!item || !target) {
+        return Promise.resolve({ error: !item ? `no inventory item ${itemUid}` : `no object ${targetUid}` })
+    }
+    return act(() => {
+        beginUseItemOn(item)
+        usePendingItemOn(target)
+    })
+}
+
 function clickId(id: string): Promise<Record<string, unknown>> {
     const el = document.getElementById(id)
     if (!el) {
@@ -799,6 +997,7 @@ export function installAgentApi(): void {
         clickId,
         popup,
         useItem,
+        useItemOn,
         drop,
         timerDone,
         worldmap,
@@ -810,6 +1009,8 @@ export function installAgentApi(): void {
         stats,
         settle,
         walk,
+        route,
+        goto,
         use,
         pickup,
         examine,

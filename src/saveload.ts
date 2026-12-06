@@ -792,7 +792,7 @@ export function load(id: number): void {
 
                 const p = world.player!
                 drawHP(p.getStat('HP'))
-                drawAC(p.getStat('AC'))
+                drawAC(p.getStat('AC') + p.getArmorAC()) // CE interfaceRenderArmorClass: with the armor (AG21)
                 uiDrawWeapon()
 
                 // CE loadsave.cc: the load ends combat and puts the mouse back in move mode

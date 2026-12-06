@@ -97,6 +97,11 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 117_VC_Vault_abgewiesen | vctydwtn (64,78) | Vault-Wache weist ab (nach dem AG19-Fix) |
 | 118_VC_Lynette_hoeflich | vctycocl | Lynette glaubt mir, verweist an Gregory |
 | 119_VC_Test_durchgefallen | vctycocl (122,64) | Bürgertest nicht bestanden (Glück 4) |
+| 120_VC_McClure_Randal | vctycocl | McClure schickt mich zu Randal |
+| 121_VC_HyMag | vctydwtn | Regler (Hydroelectric Part) erhalten |
+| 122_Gecko_Kraftwerk | geckpwpl | im Kraftwerk |
+| 123_Gecko_YellowKey | geckpwpl | Yellow Pass Key aus einem Spind |
+| 124_Gecko_Reaktor_repariert | geckpwpl (64,119) | Festus baut den Regler ein, +4250 XP, Level 6 |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -201,6 +206,13 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Lynette diesmal höflich: Vics Feldflasche überzeugt sie, Vault-Archive nur für Bürger. Gregorys Test
   verlangt IQ, Wahrnehmung und Glück über 8 — mit Glück 4 durchgefallen (Skript, kein Bug). Lynette verweigert
   den Regler. Nächstes Ziel: McClure / anderer Weg zum Regler.
+- **2026-12-06 (21)** — McClure (Senior Councilor) findet den Regler eine gute Lösung und schickt mich zu
+  Randal im Amenities Office: Regler gratis. Randals Laden ist nur für Bürger — die gefälschten Papiere hätte
+  sein Lesegerät entlarvt, also zurückgezogen. Im Gecko-Kraftwerk versperrt eine verschlossene Tür den Weg;
+  Schlossknacken ruft die Wachen (neu geladen). Auf Hinweis des Nutzers die Spinde durchsucht: Yellow Pass Key,
+  damit die Tür auf. Festus baut den Regler ein (+4250 XP, Level 6). Agent: neuer Routenplaner `route()` /
+  `goto()` (plant durch Türen, meldet verschlossene), `useItemOn()`. Bugs: Startbildschirm blieb mit
+  `#nomovies` über dem Spiel (AG20); HUD-AC ohne Rüstung nach dem Laden (AG21).
 
 ## Gefundene Bugs
 

@@ -196,7 +196,7 @@ export function unequipForRemoval(c: Critter, item: Obj): void {
             if (!c.inventory.includes(item)) c.inventory.push(item)
             armorPerkSwap(c, item, null)
             uiPort.applyArmorArt(null)
-            drawAC(c.getStat('AC'))
+            drawAC(c.getStat('AC')) // no armor now
         }
     }
 }
@@ -234,7 +234,7 @@ export function moveAllInventory(from: Obj, to: Obj): void {
         refreshStealthState(c)
         if (c.isPlayer) {
             uiDrawWeapon()
-            drawAC(c.getStat('AC'))
+            drawAC(c.getStat('AC') + c.getArmorAC()) // CE interfaceRenderArmorClass (AG21)
         }
     }
 }

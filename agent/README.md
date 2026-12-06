@@ -30,10 +30,13 @@ themselves, so a background browser pane still plays.
 | `minimap(radius)` | ASCII map around the player: `@` you, `.` reachable, `#` blocked, `E` exit, `D` door, `i` item, `x` corpse, letters = critters/scenery (see `legend`) |
 | `inventory()`, `stats()` | what the inventory and character screens show |
 | `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
+| `route(x, y)` / `route(uid)` | the route there over the whole elevation, without moving: `steps`, the `doors` on it (open, locked) and the first `lockedDoor`. Plans through closed doors; the game's path finder stops after 2000 nodes and treats a closed door as a wall for the player |
+| `goto(x, y)` / `goto(uid)` | walk the route in stretches the game's path finder takes, opening closed doors on the way; next to an object for a uid. Stops with `arrived`, `blockedBy` (a locked door), `stopped` (dialogue, combat, another map) or `error` (stuck) |
 | `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
 | `pickup(uid)` | pick up an item from the ground |
 | `examine(uid)` | the action menu's Look: the description goes to the log (scripts may roll Perception or advance a quest there) |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
+| `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
 | `wield(uid)` | put an inventory item in the active hand (armor: wear it). To reload, right-click the weapon button (`contextmenu` on `#attackButtonContainer`) until the mode is reload, then click it — CE has no reload key |
 | `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter) |
