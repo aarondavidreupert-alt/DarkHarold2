@@ -736,6 +736,10 @@ export const sfallLists = new Map<number, { objects: any[]; next: number }>()
 export class Script {
     // Stuff we hacked in
     _didOverride = false // Did the procedure call override the default action?
+    // CE opDestroyObject sets PROGRAM_FLAG_0x20 on the calling program while it destroys an object;
+    // scripts.cc scriptExecProc returns at once for a program with (flags & 0x0124), so an object a
+    // script destroys while running this script gets no destroy_p_proc from it (AG8)
+    _destroying = false
     _readHour = false // the script has read game_time_hour (DH2 day/night curve, gametime.ts)
 
     scriptName!: string

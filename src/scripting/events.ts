@@ -196,7 +196,14 @@ export function spatial(spatialObj: Obj, source: Obj) {
 }
 
 export function destroy(obj: Obj, source?: Obj) {
-    if (!obj._script || !obj._script.destroy_p_proc) return null
+    if (!obj._script || !obj._script.destroy_p_proc) {
+        return null
+    }
+    // CE scripts.cc scriptExecProc: no procedure of a program that is inside destroy_object
+    // (PROGRAM_FLAG_0x20) — a script destroying its own object skips its destroy_p_proc
+    if (obj._script._destroying) {
+        return null
+    }
 
     obj._script.self_obj = obj as ScriptableObj
     obj._script.source_obj = source || 0

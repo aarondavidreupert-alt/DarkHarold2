@@ -374,14 +374,19 @@ export const objectsOpcodes = {
         // CE: a carried object first leaves its owner (objectGetOwner → itemRemove, the
         // dude's interface refreshed), then objectDestroy runs its destroy_p_proc.
         const holder = isGameObject(obj) ? findItemHolder(obj, allCarriers()) : null
-        if (holder) {
-            if (holder.type === 'critter') unequipForRemoval(holder as Critter, obj)
-            arrayRemove(holder.inventory, obj)
-            if (holder === world.player) uiDrawWeapon()
-            destroy(obj)
-            return
+        this._destroying = true
+        try {
+            if (holder) {
+                if (holder.type === 'critter') unequipForRemoval(holder as Critter, obj)
+                arrayRemove(holder.inventory, obj)
+                if (holder === world.player) uiDrawWeapon()
+                destroy(obj)
+                return
+            }
+            world.gMap!.destroyObject(obj)
+        } finally {
+            this._destroying = false
         }
-        world.gMap!.destroyObject(obj)
     },
     set_exit_grids(this: Script, onElev: number, mapID: number, elevation: number, tileNum: number, rotation: number) {
         // CE ref: interpreter_extra.cc:2180 opSetExitGrids — iterates objectFindFirstAtElevation(onElev)
