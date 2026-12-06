@@ -440,8 +440,8 @@ export class Player extends Critter {
         )
     }
 
-    move(position: Point, curIdx?: number, signalEvents: boolean = true): boolean {
-        if (!super.move(position, curIdx, signalEvents)) return false
+    move(position: Point, curIdx?: number, signalEvents: boolean = true, spatials = signalEvents): boolean {
+        if (!super.move(position, curIdx, signalEvents, spatials)) return false
 
         if (signalEvents) Events.emit('playerMoved', position)
 
@@ -509,7 +509,7 @@ export class Player extends Critter {
                         world.player!.position = position
                         world.player!.orientation = rotation
                         gMap!.changeElevation(startingElevation, true)
-                        world.player!.move(position)
+                        world.player!.move(position, undefined, true, false) // objectSetLocation: no spatial (AG38)
                         centerCamera(world.player!.position)
                     }
                 }

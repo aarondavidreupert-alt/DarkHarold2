@@ -44,6 +44,7 @@ import { lightTry } from './lightcheck.js'
 import { statusTry } from './statuscheck.js'
 import { critTry } from './critcheck.js'
 import { burstTry } from './burstcheck.js'
+import { spatialList, spatialTry } from './spatialcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -631,6 +632,8 @@ export function installAutocheck(): void {
         statusTry, // tools/statuscheck.mjs
         critTry, // tools/critcheck.mjs
         burstTry, // tools/burstcheck.mjs
+        spatialList, // tools/spatialcheck.mjs
+        spatialTry,
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

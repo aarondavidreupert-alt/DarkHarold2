@@ -155,7 +155,7 @@ export function uiElevator(elevator: Elevator) {
                 } else if (level !== world.currentElevation) {
                     // same map, different elevation
                     dbg('map', `[Elevator] → level ${level} @ (${position.x}, ${position.y})`)
-                    world.player!.move(position)
+                    world.player!.move(position, undefined, true, false) // objectSetLocation: no spatial (AG38)
                     world.gMap!.changeElevationFaded(level, true)
                 }
 

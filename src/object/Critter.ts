@@ -385,7 +385,10 @@ export class Critter extends Obj {
         updateIndicatorBar()
     }
 
-    move(position: Point, curIdx?: number, signalEvents = true): boolean {
+    // `spatials`: CE runs scriptsExecSpatialProc only from animation.cc _object_move (a step of a
+    // walk or run), not from _object_straight_move (knockback) or objectSetLocation (placement,
+    // elevators, exit grids on the same map, encounters, move_to) — AG38
+    move(position: Point, curIdx?: number, signalEvents = true, spatials = signalEvents): boolean {
         // CE ref: animation.cc _object_move — doors on the way are opened (canUseDoor)
         if (world.gMap) {
             for (const obj of world.gMap.objectsAtPosition(position)) {
@@ -405,6 +408,7 @@ export class Critter extends Obj {
         // scripts run (_scr_SpatialsEnabled).
         if (
             Config.engine.doSpatials !== false &&
+            spatials &&
             this.visible !== false &&
             ((this.flags ?? 0) & 0x08) === 0 && // OBJECT_FLAT
             toTileNum(position) >= 10 &&
