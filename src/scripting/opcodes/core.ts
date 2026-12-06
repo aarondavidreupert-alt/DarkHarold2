@@ -119,7 +119,12 @@ export const coreOpcodes = {
         uiLog(msg)
     },
     message_str(this: Script, msgList: number, msgNum: number) {
-        return getScriptMessage(msgList, msgNum)
+        // CE interpreter_extra.cc opGetMessageString: a negative message number or no message
+        // file gives "Error", and the script goes on
+        if (typeof msgNum === 'number' && msgNum < 0) {
+            return 'Error'
+        }
+        return getScriptMessage(msgList, msgNum) ?? 'Error'
     },
     script_overrides(this: Script) {
         log('script_overrides', [])

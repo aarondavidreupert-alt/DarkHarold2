@@ -104,7 +104,9 @@ export class SkillSet {
     // So: investedPoints = base - startValue, defaultValue = startValue.
     // Effective = base + statBonus  (for non-tagged)
     // Effective = startValue + 2*invested + 20 + statBonus  (for tagged)
-    get(skill: string, stats: StatSet, options?: SkillCalcOptions): number {
+    // `stats`: anything with get(name) — Critter.getSkill passes its getStat (CE skillGetValue reads
+    // critterGetStat, so blindness lowers PER for the skills too)
+    get(skill: string, stats: Pick<StatSet, 'get'>, options?: SkillCalcOptions): number {
         const base = this.getBase(skill)
         const skillDep = skillDependencies[skill]
 

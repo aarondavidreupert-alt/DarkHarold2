@@ -43,8 +43,19 @@ export function getScriptMessage(id: number, msg: string | number) {
         return null
     }
 
-    if (scriptMessages[name] === undefined) loadMessageFile(name)
-    if (scriptMessages[name] === undefined) throw new Error('getScriptMessage: loadMessageFile failed?')
+    if (scriptMessages[name] === undefined) {
+        try {
+            loadMessageFile(name)
+        } catch (e) {
+            // CE scripts.cc _scr_get_msg_str_speech: no message file is nullptr ("can't find message
+            // file"); vanilla SIMbox (NCR) has no simbox.msg
+            warn('getScriptMessage: no message file for script ' + id + ' (' + name + '): ' + String(e))
+            return null
+        }
+    }
+    if (scriptMessages[name] === undefined) {
+        return null
+    }
     if (scriptMessages[name][msg] === undefined) {
         // CE scripts.cc _scr_get_msg_str_speech: a missing message is the text "Error"
         // (vccharly asks for 134, which its .msg does not have)
