@@ -24,6 +24,7 @@
     "bartercheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/bartercheck.mjs",
     "travelcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/travelcheck.mjs",
     "restcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/restcheck.mjs",
+    "aicheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/aicheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\"",

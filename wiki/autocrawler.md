@@ -892,3 +892,36 @@ head + 1 per frame) and AG29 (trait modifiers after the stat limits).
 A planted-error run gave 859 mismatches out of 1 000 rests.
 
 Vanilla run: 3 000 rests, 0 mismatches.
+
+## 23. Combat AI (`npm run aicheck`, 2026-12-06)
+
+`tools/aicheck.mjs` makes random NPCs (seeded, `--cases N --seed S`): a critter from pro.json (mostly
+bipeds), an AI packet's `best_weapon` (or unset), `area_attack_mode`, `secondary_freq`,
+`called_freq` and `min_to_hit`, INT, STR, 0–12 action points, sometimes crippled arms, up to five
+weapons (loaded or empty) and two ammo stacks, maybe one weapon in the right hand, and a defender 1–25
+hexes away (sometimes multihex), the combat difficulty and the called shot's hit mode.
+
+`dh2check.aiTry` (`src/aicheck.ts`) builds the attacker and defender off the map, with a combat
+object for the safety checks, and reports three decisions, each from a fresh set-up and a seeded
+random generator: `Combat.aiSearchInvenWeap` (and whether it took the hand's weapon away),
+`aiPickHitMode` for the hand's weapon and `aiCalledShot`. It also reports the inputs the
+reference takes: skills, INT / STR / PER, the defender's armor class, the critters in the line of fire,
+the ambient light and the attacker's art names.
+
+The reference ports `_ai_search_inven_weap`, `_ai_best_weapon`, `_ai_can_use_weapon`, `aiHaveAmmo`
+(with its unwielding), `_ai_pick_hit_mode` (with `statRoll`), `_ai_called_shot` with `critterCanAim`
+and CE's swapped `_determine_to_hit` call, `weaponGetDamageRadius`, the attacker's own-blast part of
+`_combat_safety_invalidate_weapon`, `_art_get_code` and `itemGetType` (the Shiv is misc). Hit chances
+come from `tools/ceCombat.mjs toHit` (combatcheck's port). Not compared: blasts catching other critters
+and team-mates in the line of fire (the defender stands alone), a Shiv in hand (a listed divergence,
+wiki/ai_behavior.md §10), the target choice (`_ai_danger_source`), distance preferences, fleeing and
+drug use — those act through animations and the map.
+
+Found and fixed: AG30 (best_weapon keys), AG31 (the secondary attack without `_ai_can_use_weapon`) and
+AG32 (the called shot's swapped to-hit call).
+
+A planted-error run (best-weapon damage margin 3, INT for called shots 4 on normal, the blast radius
+INT rule from 3) gave 12 mismatches in 2 groups out of 1 000 NPCs; the blast-radius change was not hit
+(an explosive, INT below 5 and a defender within 3 hexes are rare together).
+
+Vanilla run: 3 000 NPCs, 0 mismatches, in about 14 s.

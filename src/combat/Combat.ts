@@ -562,7 +562,6 @@ export class Combat {
         unarmed: ['unarmed'],
         unarmed_over_throw: ['unarmed', 'throw'],
         random: [],
-        never: [],
     }
 
     // CE combat_ai.cc _ai_search_inven_weap: the best weapon in the inventory (other
@@ -573,7 +572,6 @@ export class Combat {
         const bodyType = attacker.pro?.extra?.bodyType ?? 0
         if (bodyType !== 0 && bodyType !== 1 && attacker.pid !== 0x1000098) return null
         const packet = attacker.ai?.packet ?? new AI(attacker).packet
-        const prefs = Combat.WEAP_PREF_ORDERINGS[packet.bestWeapon] ?? []
         const inHand = attacker.equippedWeapon
         const ap = attacker.AP?.getAvailableCombatAP() ?? 0
         let best: Obj | null = null
@@ -581,21 +579,59 @@ export class Combat {
             const weapon = (item as any).weapon
             if (ceItemType(item) !== 'weapon' || !weapon || item === inHand) continue
             if (checkAP && weapon.getAPCost(1) > ap) continue
-            // _ai_can_use_weapon: arms good enough, the attack FRM, enough skill, and the
-            // attack type is one the packet's best_weapon allows
-            const twoHanded = ((item.pro?.extra?.weaponFlags ?? 0) & 0x02) !== 0
-            if (attacker.crippledLeftArm && attacker.crippledRightArm) continue
-            if ((attacker.crippledLeftArm || attacker.crippledRightArm) && twoHanded) continue
-            const attackArt = attacker.getBase() + weapon.getAnim('attack')
-            if (!assets.imageInfo![attackArt]) continue
-            if (attacker.getSkill(weapon.weaponSkillType) < packet.minToHit) continue
+            if (!Combat.aiCanUseWeapon(attacker, item, false, packet)) {
+                continue
+            }
             const attackType = weaponAttackType(item)
-            if (!prefs.includes(attackType)) continue
             // CE _ai_search_inven_weap: an empty ranged weapon only with ammo for it (aiHaveAmmo)
             if (attackType === 'ranged' && ammoGetQuantity(item) === 0 && !aiFindAmmo(attacker, item).ok) continue
             best = Combat.aiBestWeapon(attacker, packet, best, item, defender)
         }
         return best
+    }
+
+    // CE combat_ai.cc _ai_can_use_weapon(critter, weapon, hitMode): arms good enough (both
+    // crippled: nothing; one: no two-handed weapon), the hit mode's attack FRM, the hit mode's
+    // skill at least min_to_hit, and the PRIMARY attack type one the packet's best_weapon allows
+    // (CE checks the primary's type for the secondary hit mode too).
+    static aiCanUseWeapon(attacker: Critter, item: Obj, secondary: boolean, packet?: AiPacket): boolean {
+        const weapon = (item as any).weapon
+        if (!weapon) {
+            return false
+        }
+        if (attacker.crippledLeftArm && attacker.crippledRightArm) {
+            return false
+        }
+        const twoHanded = ((item.pro?.extra?.weaponFlags ?? 0) & 0x02) !== 0
+        if ((attacker.crippledLeftArm || attacker.crippledRightArm) && twoHanded) {
+            return false
+        }
+        const prev = weapon.mode
+        if (secondary) {
+            weapon.mode = Combat.secondaryModeName(weapon) ?? 'secondary'
+        }
+        let art: string | null, skill: number
+        try {
+            art = weapon.getAnim('attack')
+            // CE weaponGetSkillForHitMode: no attack in the hit mode → skill -1, skillGetValue −5
+            skill = weapon.attackModeOf() === 0 ? -5 : attacker.getSkill(weapon.skillForMode())
+        } finally {
+            weapon.mode = prev
+        }
+        if (!art || !assets.imageInfo![attacker.getBase() + art]) {
+            return false
+        }
+        const p = packet ?? attacker.ai?.packet ?? new AI(attacker).packet
+        if (skill < p.minToHit) {
+            return false
+        }
+        return (Combat.WEAP_PREF_ORDERINGS[p.bestWeapon] ?? []).includes(Combat.primaryAttackType(item))
+    }
+
+    // CE weaponGetAttackTypeForHitMode(weapon, HIT_MODE_RIGHT_WEAPON_PRIMARY)
+    static primaryAttackType(item: Obj): string {
+        const types = ['none', 'unarmed', 'unarmed', 'melee', 'melee', 'throw', 'ranged', 'ranged', 'ranged']
+        return types[(item.pro?.extra?.attackMode ?? 0) & 0xf] ?? 'none'
     }
 
     // CE combat_ai.cc _ai_search_inven_armor: party members only — the inventory armor
@@ -680,10 +716,7 @@ export class Combat {
         if (w2.pid === PROTO_ID_FLARE && w1) return w1
         // CE combat_ai.cc:1963: best_weapon == -1 (unset) or >= UNARMED_OVER_THROW — an explicit
         // no_pref keeps the preference order
-        if (
-            (packet.bestWeaponUnset || best === 'unarmed_over_throw' || best === 'never') &&
-            Math.abs(b.avg - a.avg) > 5
-        ) {
+        if ((packet.bestWeaponUnset || best === 'unarmed_over_throw') && Math.abs(b.avg - a.avg) > 5) {
             return b.avg > a.avg ? w2 : w1
         }
         return a.order > b.order ? w2 : w1

@@ -33,6 +33,7 @@ import { worldTry } from './worldcheck.js'
 import { partySupports, partyTry } from './partycheck.js'
 import { barterTry } from './bartercheck.js'
 import { travelTry } from './travelcheck.js'
+import { aiTry } from './aicheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -552,6 +553,7 @@ export function installAutocheck(): void {
         barterTry, // tools/bartercheck.mjs
         travelTry, // tools/travelcheck.mjs
         restTry, // tools/restcheck.mjs
+        aiTry, // tools/aicheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

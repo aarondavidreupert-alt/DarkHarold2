@@ -98,7 +98,11 @@ export const combatAiTurnMethods = {
                 weapon.mode = prev
             }
         }
-        if (!withSecondary(() => !!assets.imageInfo![attacker.getAnimation('attack')])) return 'primary'
+        // _ai_can_use_weapon(attacker, weapon, HIT_MODE_RIGHT_WEAPON_SECONDARY): arms, the FRM,
+        // the secondary's skill against min_to_hit, the PRIMARY attack type among the preferences
+        if (!Combat.aiCanUseWeapon(attacker, weaponObj, true, packet)) {
+            return 'primary'
+        }
 
         const secondaryToHit = (): number => withSecondary(() => this.getHitChance(attacker, defender, 'torso').hit)
         const safe = () => !this.combatSafetyInvalidateWeapon(attacker, weaponObj, 'secondary', defender, false)
