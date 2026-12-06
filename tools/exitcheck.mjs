@@ -173,13 +173,19 @@ export function checkExits(dataRoot) {
                     // otherwise the map's start stands, which its map_enter_p_proc may move
                     // (override_map_start: modinn, v15ent) — any tile and elevation then
                     const start = t === -1 || t === 0 || !(elev >= 0 && elev <= 2)
-                    grids.push({
-                        from: info.file,
-                        elevation: e,
-                        x: o.position.x,
-                        y: o.position.y,
-                        expect: { map: maps[id].file, elevation: start ? null : elev, tile: start ? null : t },
-                    })
+                    let expect = { map: maps[id].file, elevation: start ? null : elev, tile: start ? null : t }
+                    // CE objectSetLocation: set down on another exit grid, the dude takes that one too
+                    // (AG18, the ncr2 → ncr1 strip)
+                    for (let hop = 0; hop < 3 && expect.tile !== null; hop++) {
+                        const at = load(expect.map)?.idx[expect.elevation]?.exits.get(expect.tile)
+                        const next = Number(at?.extra?.exitMapID)
+                        if (!at || !(next > 0) || !maps[next]) break
+                        const ne = Number(at.extra.startingElevation) || 0
+                        const nt = next === 19 || next === 37 ? -1 : Number(at.extra.startingPosition ?? -1)
+                        const nstart = nt === -1 || nt === 0 || !(ne >= 0 && ne <= 2)
+                        expect = { map: maps[next].file, elevation: nstart ? null : ne, tile: nstart ? null : nt }
+                    }
+                    grids.push({ from: info.file, elevation: e, x: o.position.x, y: o.position.y, expect })
                 }
             }
         })

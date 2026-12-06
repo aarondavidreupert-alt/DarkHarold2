@@ -578,6 +578,13 @@ GameMap.prototype.loadMapByID = function (
                       zsortMap(this.objects)
                       centerCamera(player.position)
                       afterPlace?.()
+                      // CE objectSetLocation: set down on an exit grid, the dude takes it — a new
+                      // transition, handled by the next game tick's mapHandleTransition (AG18)
+                      setTimeout(() => {
+                          if (world.player === player && this === world.gMap) {
+                              player.checkExitGrid()
+                          }
+                      }, 0)
                   }
         this.loadMap(mapName, startingPosition, startingElevation, place)
     } else {
