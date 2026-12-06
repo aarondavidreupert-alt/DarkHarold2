@@ -1045,3 +1045,32 @@ Not compared: `_obj_ai_blocking_at` (the AI's pass-one-critter test), the straig
 A planted-error run (the turn cost 12 instead of 10) gave 22 mismatches and 17 other routes in 500 paths.
 
 Vanilla run: 15 maps, 3 000 paths, 0 mismatches (and no other route), in about 28 s. No DH2 bug found.
+
+## 29. Inventory weight (`npm run invcheck`, 2026-12-06)
+
+`tools/invcheck.mjs` makes seeded cases (`--cases N --seed S`) and runs them through `dh2check.invTry`
+(`src/invcheck.ts`): a carrier — the dude with raw ST 1–10, Small Frame or not and a Carry bonus as Strong
+Back gives it, or a critter made from a proto (bipeds; non-bipeds with and without CRITTER_BARTER) — gets an
+inventory of any item of `proto/pro.json` (ammo stacks with a partial top box, weapons loaded with ammo of
+their caliber or empty, bags with contents, the four power armors, hidden items) and maybe a wielded / worn
+stack in DH2's slots; then an item (1–20 of it) is offered to the carrier or to a bag in the dude's inventory.
+
+The page reports each entry's `stackWeight`, the slots' `getWeight`, `getInventoryWeight`, Carry, the AP
+with and without the load, and `canCarry`. The reference follows CE:
+- `item.cc itemGetWeight` (hidden 0, power armor halved, a bag plus its contents, a loaded weapon plus ammo
+  weight × ((rounds − 1) / box quantity + 1)) and `objectGetInventoryWeight` (weight × quantity; CE keeps the
+  wielded and worn items in the list, flagged, so a DH2 slot counts as such an entry, its stack whole);
+- `stat.cc`: 25 × ST + 25 (a proto critter keeps its proto's value), Small Frame −10 × base ST, the bonus,
+  the range 0–999; `critterGetStat`'s AP penalty −(−remaining / 40 + 1);
+- `item.cc itemAttemptAdd`: -5 for a non-biped without CRITTER_BARTER (the sfall fix), -6 past the carry
+  weight, and for a bag -6 when its size reaches `maxSize` or when the critter carrying it
+  (`object.cc objectGetOwner`, the top of the owner chain) would go past its carry weight.
+
+Found and fixed: a bag did not check the weight of the critter carrying it (known_bugs AG34).
+
+Planted-error runs: without the AG34 fix 169 mismatches, the AP penalty without its `+ 1` 624.
+
+Vanilla run: 3 000 cases, 0 mismatches, in about 8 s.
+
+Not compared: the inventory window's own weight line and barter's table weight (`uiBarter/screen.ts`), which
+read the same `getInventoryWeight` / Carry.

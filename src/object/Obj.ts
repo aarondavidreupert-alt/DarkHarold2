@@ -523,6 +523,22 @@ export function setObjectOpen(obj: Obj, open: boolean, loot = true, signalEvent 
     return true
 }
 
+// CE object.cc objectGetOwner: the top of the owner chain — the critter carrying `obj`, in its
+// inventory, in a hand or in a bag (bags in bags included). DH2 keeps no owner pointer, so the
+// dude's and the party's inventories are searched (bags are opened in their inventories only).
+export function carriedBy(obj: Obj): Critter | null {
+    const holds = (list: (Obj | undefined)[]): boolean =>
+        list.some((o) => !!o && (o === obj || (o.subtype === 'container' && holds(o.inventory))))
+    const critters = world.gParty?.getPartyMembersAndPlayer() ?? (world.player ? [world.player] : [])
+    for (const c of critters) {
+        const hands = c as unknown as { leftHand?: Obj; rightHand?: Obj }
+        if (holds([...c.inventory, hands.leftHand, hands.rightHand])) {
+            return c
+        }
+    }
+    return null
+}
+
 // CE item.cc itemIsHidden: the proto's ITEM_HIDDEN (extendedFlags 0x08000000 — the high
 // byte tools/proto.py keeps as itemFlags), set on natural weapons (claws, spore spikes,
 // robot and turret guns). Not the object flag OBJECT_HIDDEN.
@@ -1379,14 +1395,28 @@ export class Obj {
 
     // CE ref: item.cc:253 itemAttemptAdd — critters reject anything that would exceed
     // STAT_CARRY_WEIGHT; item containers reject when containerGetTotalSize + size*qty
-    // reaches proto maxSize (note CE's `>=`, item.cc:269). Other owners always pass.
+    // reaches proto maxSize (note CE's `>=`, item.cc:269), or when the critter carrying the
+    // bag (objectGetOwner) would go past its carry weight. Other owners always pass.
     canCarry(item: Obj, count = 1): boolean {
         if (this.type === 'item' && this.subtype === 'container') {
             const maxSize = this.pro?.extra?.maxSize
-            if (typeof maxSize !== 'number') return true // proto predates the container fields
-            let total = 0
-            for (const it of this.inventory) total += (it.pro?.extra?.size ?? 0) * (it.amount ?? 1)
-            return total + (item.pro?.extra?.size ?? 0) * count < maxSize
+            if (typeof maxSize === 'number') {
+                let total = 0
+                for (const it of this.inventory) {
+                    total += (it.pro?.extra?.size ?? 0) * (it.amount ?? 1)
+                }
+                if (total + (item.pro?.extra?.size ?? 0) * count >= maxSize) {
+                    return false
+                }
+            }
+            const owner = carriedBy(this)
+            if (!owner) {
+                return true
+            }
+            // CE _drop_into_container removes a carried item before itemAttemptAdd: its weight
+            // is not counted twice
+            const moved = carriedBy(item) === owner ? item.stackWeight(count) : 0
+            return owner.getInventoryWeight() - moved + item.stackWeight(count) <= owner.getStat('Carry')
         }
         if (this.type !== 'critter') return true
         // CE item.cc itemAttemptAdd: a non-biped critter takes nothing (-5) unless it has
