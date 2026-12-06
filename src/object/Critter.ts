@@ -505,6 +505,19 @@ export class Critter extends Obj {
         return this.getStat('AC') + this.getArmorAC() + (world.combat?.unusedApAC?.(this) ?? 0)
     }
 
+    /** CE stat.cc critterGetStat(STAT_DAMAGE_THRESHOLD + type): the stat and the worn armor's DT
+     *  (its bonus stat), clamped to gStatDescriptions' 0..100. */
+    damageThreshold(damageType: string): number {
+        return Math.min(100, Math.max(0, this.getStat('DT ' + damageType) + this.getArmorDT(damageType)))
+    }
+
+    /** CE stat.cc critterGetStat(STAT_DAMAGE_RESISTANCE + type): the stat and the worn armor's DR,
+     *  clamped to gStatDescriptions' 0..90 (0..100 for EMP). */
+    damageResistance(damageType: string): number {
+        const max = damageType === 'EMP' ? 100 : 90
+        return Math.min(max, Math.max(0, this.getStat('DR ' + damageType) + this.getArmorDR(damageType)))
+    }
+
     hasPerk(perk: string): boolean {
         return this.perks.indexOf(perk) !== -1
     }

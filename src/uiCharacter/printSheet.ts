@@ -42,8 +42,8 @@ export function characterSheetText(dude: any = world.player): string {
     const p = dude
     const stat = (s: string) => p.getStat(s)
     // CE critterGetStat: AC and the resistances include the worn armor
-    const ac = () => stat('AC') + p.getArmorAC()
-    const dr = (type: string) => Math.min(100, stat('DR ' + type) + p.getArmorDR(type))
+    const ac = () => p.armorClass()
+    const dr = (type: string) => p.damageResistance(type)
     const out: string[] = ['', '']
     out.push(centered(msg(620)))
     out.push(centered(msg(621)))

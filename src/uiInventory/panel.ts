@@ -362,8 +362,7 @@ export function showInventory(useOn = false) {
         // Class, then DT/DR% for Normal, Laser, Fire, Plasma and Explosion — the critter's
         // stats (armor, perks, traits, drugs)
         const msg = (id: number, fallback: string) => (getMessage('inventry', id) ?? fallback).trim()
-        const dtdr = (type: string) =>
-            `${p!.getStat('DT ' + type) + p!.getArmorDT(type)}/${Math.min(100, p!.getStat('DR ' + type) + p!.getArmorDR(type))}%`
+        const dtdr = (type: string) => `${p!.damageThreshold(type)}/${p!.damageResistance(type)}%`
         const derivedStats: [string, string][] = [
             [msg(7, 'Hit Points'), `${p!.getStat('HP')}/${p!.getStat('Max HP')}`],
             [msg(8, 'Armor Class'), String(p!.getStat('AC') + p!.getArmorAC())],

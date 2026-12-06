@@ -702,3 +702,23 @@ names `07desert` for Coast Encounter 12 and a missing `dsrt13`; coast3 has rando
 elevations it lacks; city5's first start point and the Military Base / Special Guardian encounter starts
 stand on a blocking hex; the ncr2 → ncr1 strip lands on a grid back (AG18). `--play`: 117 grids (one
 per destination) walked in 184 s, all where CE puts the dude.
+
+## 15. Combat formulas (`npm run combatcheck`, 2026-12-06)
+
+`tools/combatcheck.mjs` makes random attacks from `proto/pro.json` (seeded, `--cases N --seed S`): any
+weapon with ammo of its caliber (or a punch), primary or secondary mode, the player (random PER, STR,
+LUK, AGI, perks, One Hander, Finesse) or a critter as attacker, on the player's team or not, a target
+critter with or without armor, distance 1–45, hit location, light level (the tier edges), blindness,
+knock-down, a multi-hex target, combat difficulty, critical multiplier and DAM_BYPASS.
+`dh2check.combatTry` (`src/combatcheck.ts`) sets each attack up on the map and returns DH2's
+`getHitChance` and `Combat.damageAgainst` (random generator seeded per case). `tools/ceCombat.mjs`
+computes CE's numbers from the raw protos: `combat.cc attackDetermineToHit`, `attackCompute`'s
+critical chance, `attackComputeDamage` (vanilla formula), `item.cc weaponGetSkillForHitMode` /
+`weaponGetDamage` and `stat.cc critterGetStat` for the target's AC, DT and DR (armor in, clamped). Taken
+from the page as inputs: the attacker's skill values, melee damage and critical chance (the stat and
+skill layers, `npm run skillcheck`), the critters in the line of fire and the ambient light. PER and
+STR are checked against CE too (blindness −5).
+
+First run: DT / DR with armor were not clamped (AG20). Since: 25 000 cases (seeds 1 and 7), 0
+mismatches, in under a minute. A mismatch prints as `field group: n× — example`; `--baseline FILE`
+and `--update` keep known groups.

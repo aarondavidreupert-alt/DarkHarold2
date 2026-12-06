@@ -348,8 +348,8 @@ export const combatAttackMethods = {
         const mode = hitMode ?? (unarmed ? currentUnarmed(attacker).mode : null)
         const wep = (weaponObj as any)?.weapon
         const damageType = unarmed ? unarmedDamageType(attacker) : (wep?.getDamageType?.() ?? 'Normal')
-        let DT = target.getStat('DT ' + damageType) + target.getArmorDT(damageType)
-        let DR = target.getStat('DR ' + damageType) + target.getArmorDR(damageType)
+        let DT = target.damageThreshold(damageType)
+        let DR = target.damageResistance(damageType)
         if ((flags & DAM_BYPASS) !== 0 && damageType !== 'EMP') {
             DT = Math.trunc((20 * DT) / 100)
             DR = Math.trunc((20 * DR) / 100)

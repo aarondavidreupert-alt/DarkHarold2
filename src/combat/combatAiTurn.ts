@@ -170,8 +170,8 @@ export const combatAiTurnMethods = {
         const damageType = weapon.getDamageType()
         const maxDamage = weapon.maxDmg ?? 0
         const hurts = (c: Critter) => {
-            const dt = c.getStat('DT ' + damageType) + c.getArmorDT(damageType)
-            const dr = c.getStat('DR ' + damageType) + c.getArmorDR(damageType)
+            const dt = c.damageThreshold(damageType)
+            const dr = c.damageResistance(damageType)
             return Math.trunc((dr * (maxDamage - dt)) / 100) > 0
         }
         const isTeamMate = (c: Critter) =>
