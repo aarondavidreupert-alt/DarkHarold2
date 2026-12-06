@@ -130,6 +130,25 @@ export function critterArtShouldRun(art: string): boolean {
     return run
 }
 
+// The critters.lst index of a critter art path's base (hmwarraa → hmwarr): CE keeps it in the fid
+// (FID & 0xfff); DH2's dude has an art path only. 0 when not listed.
+const artIndexCache = new Map<string, number>()
+export function critterArtIndex(art: string): number {
+    const base = (art.split('/').pop() ?? '').slice(0, 6).toLowerCase()
+    let idx = artIndexCache.get(base)
+    if (idx === undefined) {
+        idx = 0
+        for (let i = 1, e; (e = getLstJson('art/critters/critters', i)) !== null; i++) {
+            if (e?.frm?.toLowerCase() === base) {
+                idx = i
+                break
+            }
+        }
+        artIndexCache.set(base, idx)
+    }
+    return idx
+}
+
 // Port of CE art.cc:615 artBuildFilePath() for OBJ_TYPE_CRITTER (without extension).
 // Previously threw "reindex(?)" / "0x14" etc. for death, dodge and throw animations.
 function getCritterArtPath(frmPID: number) {

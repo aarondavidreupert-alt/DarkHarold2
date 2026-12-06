@@ -50,6 +50,7 @@ import { explTry } from './explcheck.js'
 import { ageMaps, ageTry } from './agecheck.js'
 import { xpTry } from './xpcheck.js'
 import { seqTry } from './seqcheck.js'
+import { logTry } from './logcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -646,6 +647,7 @@ export function installAutocheck(): void {
         ageTry,
         xpTry, // tools/xpcheck.mjs
         seqTry, // tools/seqcheck.mjs
+        logTry, // tools/logcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,
