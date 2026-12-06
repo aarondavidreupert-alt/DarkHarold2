@@ -659,3 +659,24 @@ file stopped at the first `message_str` — vanilla SIMbox), AG16 (`obj_pid(dude
 The Lockpick modifiers the scripts give, as the run tallies them: most doors −20 with the Skilldex, 0
 with Lockpicks and +20 with the Expanded Set; the electronic picks are tested on 60 ways (electronic
 doors, −60 … +30). `--per-script`, `--skills`, `--scripts`, `--sample-ways` and `--skill` narrow a run.
+
+## 13. Script lint (`npm run scriptlint`, 2026-12-06)
+
+`tools/scriptlint.mjs` reads the decompiled scripts, scripts.lst, the dialog .msg files (DH2's CE-port
+parser, `data.ts parseMsgFile`), `proto/pro.json` and the maps, without a browser (3 s):
+
+- **msg**: every `message_str` / `gsay_reply` / `gsay_message` / `gsay_option` / `giq_option` with a
+  constant list and number — list n is scripts.lst row n−1, blank rows counted (CE scripts.cc) — must
+  find its .msg file and line; CE shows "Error" otherwise (AG15).
+- **lvar**: LVAR indices against the row's `local_vars=` (CE `_scr_find_str_run_info`): with 0, CE
+  ignores the writes and reads −1 (AG17); past the count, CE writes into the next script's LVARs.
+- **pid**: every used `PID_*` constant must have a proto.
+- **script**: every scripts.lst row and every map / object script must have a .lua.
+- **case**: a dialog or script file whose name is not lower case (DH2 asks in lower case; a
+  case-sensitive server would miss it).
+
+Decompiled scripts that scripts.lst does not list (192, e.g. abel, the test scripts) never run and are
+skipped. Vanilla run: 504 findings — 448 msg (336 lines missing in 28 scripts' .msg, simbox without a
+.msg), 16 lvar, 0 pid, 40 scripts.lst rows without a .int (test scripts, cut content), 0 case. They are
+the vanilla data's own gaps and stay in `tools/scriptlintBaseline.json`; the run fails on a new one.
+`--update` rewrites the baseline, `--verbose` lists all, `--json` writes them.
