@@ -124,13 +124,8 @@ export function critterKill(
     removeKnockoutEvents(obj)
     obj.injuryFlags = (obj.injuryFlags | DAM_DEAD) >>> 0
 
-    // CE combat.cc _damage_object — killsIncByType only for kills by the player or the
-    // player's team. (Karma for kills is handled by the critters' scripts, as in CE.)
-    const player = world.player
-    if (!obj.isPlayer && source && player && (source.isPlayer || source.teamNum === player.teamNum)) {
-        const kt = obj.killType ?? 0
-        killCounts.set(kt, (killCounts.get(kt) ?? 0) + 1)
-    }
+    // (The kill counter is CE combat.cc _damage_object's: creditKill, after the death. Karma for
+    // kills is handled by the critters' scripts, as in CE.)
 
     if (useScript === undefined || useScript === true) {
         Scripting.destroy(obj, source)
@@ -468,6 +463,30 @@ export function isHitFromFront(a: Critter, b: Critter): boolean {
 // no source (a script's damage) or self-inflicted: shown as from the front
 function isHitFromFrontOf(obj: Critter, source?: Critter): boolean {
     return !source || source === obj || isHitFromFront(source, obj)
+}
+
+// CE combat.cc _damage_object, a death (combat damage, an explosion, an animated critter_dmg): unless
+// the victim's destroy_p_proc overrode it (script_overrides), a critter whose who-hit-me is the dude or
+// on the dude's team is the dude's kill — killsIncByType — and its proto experience goes to
+// _combat_exps (returned; the caller adds it to the fight's). Who-hit-me, not the attacker: a critter
+// shot by its own teammate after the dude hit it stays the dude's kill when the INT roll keeps the
+// dude as who-hit-me (_critter_set_who_hit_me), and the dude's own teammate killed by him is not his
+// unless it was (AG41).
+export function creditKill(obj: Critter): number {
+    const player = world.player
+    if (!player || obj.isPlayer) {
+        return 0
+    }
+    const who = obj.whoHitMe
+    if (!who || !(who.isPlayer || who.teamNum === player.teamNum)) {
+        return 0
+    }
+    if (obj._script?._didOverride) {
+        return 0
+    }
+    const kt = obj.killType ?? 0
+    killCounts.set(kt, (killCounts.get(kt) ?? 0) + 1)
+    return obj.pro?.extra?.XPValue ?? 0
 }
 
 // CE combat.cc _apply_damage → _set_new_results + _damage_object, and actions.cc

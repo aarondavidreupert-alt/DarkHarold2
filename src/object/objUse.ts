@@ -14,7 +14,7 @@ import {
     playOpenSfx,
     sfxBuildCharName,
 } from '../sfxNames.js'
-import { ANIM_STAND, critterDamage } from '../critter.js'
+import { ANIM_STAND, creditKill, critterDamage } from '../critter.js'
 import { Combat } from '../combat/Combat.js'
 import { Config } from '../config.js'
 import type { Critter } from './Critter.js'
@@ -398,6 +398,14 @@ export const objUseMethods = {
                 scriptDamage: true,
             })
             if (v.isPlayer) drawHP(v.getStat('HP'))
+            // CE actionExplode → _apply_damage → _damage_object: a death counts by who-hit-me (the
+            // explosion is no critter, so it is not set to it); the XP joins the fight's (AG41)
+            if (v.dead) {
+                const xp = creditKill(v)
+                if (world.combat) {
+                    world.combat.combatExps += xp
+                }
+            }
         }
         // CE actions.cc _report_explosion: the source gets the XP of every critter that newly
         // died (the dude only), survivors remember it as who hit them, and out of combat the

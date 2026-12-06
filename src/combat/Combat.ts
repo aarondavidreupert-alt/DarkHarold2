@@ -1,6 +1,6 @@
 import { ammoGetCapacity, ammoGetQuantity, ammoUseTopBox, weaponReload } from '../weaponAmmo.js'
 import { Config } from '../config.js'
-import { critterKill } from '../critter.js'
+import { creditKill, critterKill } from '../critter.js'
 import * as GameTime from '../gametime.js'
 import { hexDistance, hexLine, Point } from '../geometry.js'
 import { world } from '../state/world.js'
@@ -749,19 +749,10 @@ export class Combat {
         // Inventory stays on the critter — the player loots it via the context menu,
         // just like a container.
 
-        // CE combat.cc _damage_object: a kill by the player or the player's team adds
-        // the victim's proto experience to _combat_exps unless its destroy_p_proc
-        // overrode it; _combat_over hands it out.
-        const player = world.player
-        if (
-            attacker &&
-            player &&
-            !obj.isPlayer &&
-            (attacker.isPlayer || attacker.teamNum === player.teamNum) &&
-            !obj._script?._didOverride
-        ) {
-            this.combatExps += obj.pro?.extra?.XPValue ?? 0
-        }
+        // CE combat.cc _damage_object: the kill counter and _combat_exps by the victim's who-hit-me
+        // (set by noteHit before this), unless its destroy_p_proc overrode it; _combat_over hands
+        // the experience out (AG41)
+        this.combatExps += creditKill(obj)
     }
 
     // CE combat.cc _combat_give_exps — "%s you earn %d exp. points." with a random
