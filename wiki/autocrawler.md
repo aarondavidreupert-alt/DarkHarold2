@@ -739,3 +739,21 @@ requirements) and the inventory weight come from the page.
 First run: three max ranks and 16 minimum levels in perks.data.ts (AG21), Kamikaze's AC (AG22) and a
 blocking request per perk in the level-up dialog (AG23). Since: 30 000 characters (seeds 1–3), 0
 mismatches, 30 s each 10 000.
+
+## 17. Item use (`npm run itemcheck`, 2026-12-06)
+
+`tools/itemcheck.mjs` makes random uses (seeded, `--cases N --seed S`): any drug of `proto/pro.json` taken
+one to four times in a row (start HP, poison and radiation level, Chem Reliant / Chem Resistant, Flower
+Child), a skill book (skill points, tagged or not, INT, Comprehension), a flare (lit once or twice) and a
+power cell on the car (charge, fuel). `dh2check.itemTry` (`src/itemcheck.ts`) uses the item as the
+inventory does (`objUseItemOn` for drugs and the car, `Obj.use` for books and flares), with an empty
+inventory and the random generator seeded, and reports HP, poison, radiation, the drug's stats, the
+queued events, the addiction GVARs, the skill points, the game time, the flare's pid and light and the
+car's fuel. The reference reads CE's drug descriptions (`gDrugDescriptions`), books (`booksInitVanilla`)
+and proto ids from the CE source and the GVAR numbers from `vault13.gam`, and follows `item.cc
+_item_d_take_drug` / `_perform_drug_effect` / `_drug_effect_allowed` / `_insert_drug_effect`, `critter.cc
+critterAdjustHitPoints` / `critterAdjustPoison` / `critterAdjustRadiation`, `proto_instance.cc
+_obj_use_book` / `_obj_use_flare` / `_obj_use_power_on_car` and `worldmap.cc wmCarFillGas`. The SPECIAL
+effects of drugs are `npm run skillcheck`'s.
+
+Vanilla run: 13 000 uses (seeds 1 and 2), 0 mismatches, in about 30 s — no DH2 fault found here.
