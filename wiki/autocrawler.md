@@ -1108,3 +1108,30 @@ Vanilla run: 30 maps, 378 lights, 2.4 million tiles, 0 mismatches, in about 62 s
 Not compared: the `derived` and `naive` propagation modes (DH2 debug alternatives), the moving-light
 smoothing, the day/night ambient curve (`[dh2] day_night_cycle`, a DH2 addition: the ambient light is taken
 as DH2 has it), and the shading drawn from the intensities (`[dh2] light_shading`).
+
+## 31. Status effects (`npm run statuscheck`, 2026-12-06)
+
+`tools/statuscheck.mjs` makes seeded cases (`--cases N --seed S`) of five kinds and runs them through
+`dh2check.statusTry` (`src/statuscheck.ts`):
+- **results** — `combat/results.ts setNewResults` on a proto critter with old flags, END 1–10 and queued
+  events, given new flags (knocked out / down, cripples, blind, dead, lose turn, and flags that are not kept);
+  CE `_set_new_results`: nothing for CRITTER_INVULNERABLE, DEAD clears the critter's queue, a knock-out
+  replaces its knockout event (sfall) with one in 10 × (35 − 3 × END) ticks, the kept flags;
+- **wake** — `knockoutEventProcess` in and out of combat (CE: knocked down, up at once outside combat);
+- **standup** — `combatStandup` (CE `_combat_standup`: 3 AP, 1 for the dude with Quick Recovery, not
+  below 0);
+- **turn** — `Combat.turnSkipped` (CE `_combat_turn`: KNOCKED_OUT / DEAD / LOSE_TURN skip, LOSE_TURN used
+  up);
+- **badshot** — `Combat.checkBadShot` for an attacker with crippled arms or not, a weapon (two-handed or
+  not, loaded or empty) or none, 0–10 AP, a defender 1–30 hexes away, dead or not; the facts DH2 reads (cost,
+  range, distance, ammo, line of fire) are reported and CE's order applied to them (dead, both arms, one arm
+  with a two-handed weapon, AP, range, ammo, line of fire).
+
+Poison, radiation and withdrawal over time are `npm run restcheck`'s (§22), drugs `npm run itemcheck`'s
+(§17), blindness and a prone target in the to-hit `npm run combatcheck`'s (§15), the critical tables' flags
+`npm run combatcheck`'s too.
+
+Planted-error runs: the AP and range checks swapped 115 mismatches, LOSE_TURN not kept 125.
+
+Vanilla run: 3 000 cases (1 149 bad shots, 737 results, 388 wakes, 367 turns, 359 stand-ups), 0 mismatches,
+in about 7 s. No DH2 bug found.

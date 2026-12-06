@@ -41,6 +41,7 @@ import { reactTry } from './reactcheck.js'
 import { pathTry } from './pathcheck.js'
 import { invTry } from './invcheck.js'
 import { lightTry } from './lightcheck.js'
+import { statusTry } from './statuscheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -570,6 +571,7 @@ export function installAutocheck(): void {
         pathTry, // tools/pathcheck.mjs
         invTry, // tools/invcheck.mjs
         lightTry, // tools/lightcheck.mjs
+        statusTry, // tools/statuscheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,
