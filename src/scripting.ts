@@ -784,8 +784,21 @@ export class Script {
     overriddenSelf: Obj | null = null
 
     _serialize(): SerializedScript {
-        return { name: this.scriptName, lvars: Object.assign({}, this.lvars) }
+        return { name: this.scriptName, lvars: saveableLvars(this.lvars) }
     }
+}
+
+/** The LVARs as a save holds them: an object a script stored in one (ocgrutha keeps Matt in
+ *  LVAR_Matt_Death_Speech) saves as 0 — CE map.cc mapSetLocalVar puts a pointer in
+ *  gMapLocalPointers and 0 in gMapLocalVars, and only gMapLocalVars is saved (a Script inside a
+ *  save made JSON.stringify fail, CA180). */
+export function saveableLvars(lvars: { [lvar: number]: any }): { [lvar: number]: any } {
+    const out: { [lvar: number]: any } = {}
+    for (const k of Object.keys(lvars)) {
+        const v = lvars[k as any]
+        out[k as any] = v !== null && typeof v === 'object' ? 0 : v
+    }
+    return out
 }
 
 export function deserializeScript(obj: SerializedScript): Script {

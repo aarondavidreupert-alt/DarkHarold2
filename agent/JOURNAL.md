@@ -130,6 +130,28 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 152_Mine_verschoben_nach_NCR | broken1 | Luftreiniger vertagt (ohne Stimpaks nicht zu schaffen) |
 | 153_NCR_Eingang | ncrent | in NCR angekommen |
 | 154_NCR_Innenstadt | ncr1 | NCR-Innenstadt |
+| 155_NCR_Rawhide / 156 | ncrent / ncr1 | Waffen weggesteckt (`holster()`) — die NCR-Polizei greift sonst an |
+| 157_tandi_job | ncr2 | Tandis Auftrag angenommen: Computerteile aus Vault 15 ($500) |
+| 158_rebecca_quest | v15ent | Rebecca: Tochter Chrissy vermisst |
+| 159_v15_east | v15sent | Vault-15-Ostzugang, vor Phil |
+| 160_crissy_saved | v15ent | Chrissy befreit (+2500 XP), Zeke gibt die Vault-15-Keycard |
+| 161_v15_elevator | v15sent | Aufzug in Vault 15 offen (Keycard) |
+| 162_vault13_location | vault15 (Ebene 2) | Wachen per Bluff umgangen, Computer: Standort von Vault 13 |
+| 163_vault13_entrance | v13ent | vor der Tür von Vault 13 |
+| 164_gruthar_job | vault13 | Level 8 (Science 49, First Aid 50); Gruthar: Steuercomputer auf Ebene 3 reparieren |
+| 165–169 | Weltkarte | Etappen NCR → Broken Hills → Vault City (Speichern auf der Weltkarte geht) |
+| 170_vc_vault_lager | vctyvlt (Ebene 1) | vor der verschlossenen Lagertür mit dem Computer Voice Module |
+| 174_eldridge_tuer | newr3 | vor Eldridges Hintertür (offen, aber verschlossen) |
+| 175_eldridge_innen | newr3 | Sackgasse: im Hinterraum eingeschlossen (Tür zu, verschlossen) — nicht laden |
+| 176_sprengstoff | newr3 | Dynamit + Plastiksprengstoff gekauft (gegen .223-Pistole, Rad-X, 285 $) |
+| 177_vor_sprengung | newr3 | an der Hintertür, Dynamit noch im Gepäck |
+| 178_tuer_gesprengt | newr3 | Hintertür gesprengt |
+| 179_zweite_tuer | newr3 | Tür 89933 gesprengt, Treppe frei |
+| 180_elektro_dietrich | newr3 (Ebene 1) | Elektronischer Dietrich aus dem Kühlschrank (exportiert) |
+| 183_vc_lagertuer | vctyvlt (Ebene 1) | vor der Lagertür, mit Elektronischem Dietrich |
+| 184_voice_module | vctyvlt (Ebene 1) | Computer Voice Module aus dem Fußspind (exportiert) |
+| 181, 182, 185, 186 | Weltkarte | Weltkarten-Speicherstände: laden auf der letzten lokalen Karte (AG28), nur mit Vorsicht |
+| 188–198 | Begegnungskarten | Rückweg Vault City → Vault 13; 198 (mountn2, 963,1247 auf der Weltkarte) ist der letzte, mit Voice Module |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -298,6 +320,43 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   sie Karawanenwachen angegriffen, die mich dann töteten. Nach NCR gereist (Innenstadt).
   Offen: warum Chuck Stodgers bei einem zweiten Mineneintritt feindlich wurde (er stand mit im Kampf gegen
   die Ameisen; vermutlich traf ihn ein Begleiter).
+
+- **2026-12-06 (31)** — NCR: Sheriff Dumont verweist an Präsidentin Tandi; über Feargus und Gunther zu ihr,
+  Auftrag angenommen (Teile aus Vault 15, $500). Ihr Vater suchte Vault 13 „im Westen“. Vault 15: Zeke hilft
+  erst, wenn man Rebeccas Tochter Chrissy findet. Wächterin Dalia gibt den Pfad zum Ostzugang frei, der
+  Lauscher Phil gibt nach einer Sprache-Probe den Zellenschlüssel her. Chrissy läuft allein heim — und
+  Rebecca bedankte sich nicht: CA179 (`destroy_object(self_obj)` ließ Chrissys eigenes `destroy_p_proc`
+  laufen, ihren „getötet“-Zweig; CE überspringt das laufende Programm). Behoben, neu gespielt: +2500 XP,
+  Zeke gibt die Keycard. Die Haupttür der Squat ist nur mit −220 knackbar; der Weg führt über die Hütte am
+  Ostzugang (Schuppenschlüssel) und den Aufzug (Keycard) in Vault 15.
+
+- **2026-12-06 (32)** — Vault 15 innen: die Wachen fragen nach dem Namen — „Pat, ich bin neu hier“ (Sprache)
+  reicht für die ganze Karte. Darion meiden (sein einziger Dialog endet im Kampf, ~20 Wachen). Am Computer auf
+  Ebene 2 (Wissenschaft 39, Glück gehabt) den Standort von Vault 13 gefunden. Dort öffnet der Türcomputer die
+  Vault (+2000 XP, Level 8). Drinnen spricht der Deathclaw Gruthar: wer den Steuercomputer auf Ebene 3
+  repariert, darf nach dem GECK suchen. Danach ging kein Speichern mehr: CA180 (ein Objekt in einer LVAR
+  landete im Spielstand), behoben, ab 163 neu gespielt.
+
+- **2026-12-06 (33)** — Der Steuercomputer in Vault 13 braucht ein Computer Voice Module (`oscomptr`). Es liegt
+  in Vault City im Vault-Lager (Fußspind hinter einer bewachten, verschlossenen Tür) — oder Eldridge in New
+  Reno verkauft es. Reise nach Vault City mit vielen Rückschlägen: Nightkin/Zentauren (tot), acht Marodeure,
+  tollwütige Brahmin (tot — DH2 kehrt danach wie CE ins Hauptmenü zurück, kein Absturz), Hunde (Vic tot, neu
+  geladen); Spezialbegegnungen Wal und Brahmin. Fliehen über ein Ausgangsfeld im Kampf klappt. Offen: nach dem
+  Tod warf `Combat.start` „couldn't find player?“ (objUse.js), noch nicht untersucht.
+
+- **2026-12-06 (34)** — New Reno: Eldridge verkauft das Voice Module für 3000 $ (erst beim Kauf erzeugt, nicht
+  zu stehlen). Stattdessen Elektronischer Dietrich aus seinem Lager (Kühlschrank, Ebene 1). Seine Türen (`niEldDor`)
+  lassen sich in Vanilla weder knacken (`use_skill_on_p_proc` ruft sich selbst auf → Stack overflow, L17; CE
+  `skillUse` tut für Lockpick nichts) noch aufhebeln (der Brecheisen-Zweig steht hinter `if 0 == 0 … elseif`) —
+  nur Sprengstoff: Dynamit + Plastiksprengstoff gekauft, zwei Türen gesprengt. Explosionen landen erst am Ende der
+  Animation (bei verborgenem Browser-Fenster langsam) — kein Bug. AG27 behoben: `load('name')` lud nichts.
+
+- **2026-12-06 (35)** — Vault City: Lagertür mit dem Elektronischen Dietrich (5 %) gleich beim ersten Versuch
+  offen, Computer Voice Module geholt. Auf dem Rückweg Raider (tot, neu geladen), Hunde/Sporenpflanzen,
+  Radskorpione, Maulwurfsratten — jeweils neu geladen. AG28: der Agent speicherte auf der Weltkarte (in CE gibt
+  es dort keine Speichertaste); solche Stände luden auf der letzten lokalen Karte. `save` lehnt das jetzt ab.
+  Südlich von ~1000,1200 fast nur Todeskrallen (zweimal tot bzw. neu geladen), dazwischen Gottesanbeterinnen
+  und Hunde (gewonnen). Ausruhen über den Pip-Boy (`openPipBoyRest`, „Rest until healed“) heilt zwischendurch.
 
 ## Gefundene Bugs
 

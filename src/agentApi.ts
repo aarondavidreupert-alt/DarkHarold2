@@ -1083,6 +1083,11 @@ function save(name: string, slot = -1): Promise<number> {
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
+    // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
+    // loaded on the last local map, with the party far away on the world map (AG28)
+    if (globalState.uiMode === UIMode.worldMap) {
+        return Promise.reject(new Error('cannot save on the world map (CE)'))
+    }
     return new Promise((r) => gameSave(name, slot, r))
 }
 
@@ -1131,10 +1136,21 @@ async function importSave(file: string): Promise<number> {
     })
 }
 
-async function load(id: number): Promise<Record<string, unknown>> {
+async function load(idOrName: number | string): Promise<Record<string, unknown>> {
     const b = busy(true)
     if (b) {
         return b
+    }
+    // A save's name works too (listSaves); a name gameLoad doesn't know loaded nothing and
+    // returned the current state as if it had (AG27).
+    let id = idOrName
+    if (typeof id === 'string') {
+        const name = id
+        const hit = (await listSaves()).filter((s) => s.name === name).pop()
+        if (hit?.id === undefined) {
+            return { error: `no save named ${name}` }
+        }
+        id = hit.id
     }
     // From the main menu, as its Load Game button does (ui_mainmenu.ts handleButton)
     // Wait for a map load in progress (the main menu's background map): its image
@@ -1275,7 +1291,7 @@ export function installAgentApi(): void {
         help: () =>
             'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
-            'exportedSaves() importSave(file) load(id) — actions return a promise of observe() after the game settles',
+            'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
     }
     ;(window as unknown as { dh2agent: typeof api }).dh2agent = api
 }

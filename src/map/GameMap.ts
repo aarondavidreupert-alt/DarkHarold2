@@ -159,10 +159,12 @@ export class GameMap {
         }
     }
 
-    destroyObject(obj: Obj): void {
+    // skipDestroyProc: the destroying script is the object's own (CE scriptExecProc skips a running
+    // program, see destroy_object)
+    destroyObject(obj: Obj, skipDestroyProc = false): void {
         // CE object.cc / opDestroyObject: _combat_delete_critter — out of the turn order
         if (obj.type === 'critter' && world.inCombat) world.combat?.removeCombatant(obj as Critter)
-        Scripting.destroy(obj)
+        if (!skipDestroyProc) Scripting.destroy(obj)
         this.removeObject(obj)
         // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source, or a wall /
         // scenery that shaped the light, leaves the lightmap at once
@@ -893,7 +895,7 @@ export class GameMap {
                           script: s.script,
                           tileNum: s.tileNum,
                           range: s.range ?? 0,
-                          lvars: s._script ? Object.assign({}, s._script.lvars) : undefined,
+                          lvars: s._script ? Scripting.saveableLvars(s._script.lvars) : undefined,
                       })),
                   )
                 : [[], [], []],

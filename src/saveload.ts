@@ -264,7 +264,7 @@ export function gatherSaveData(name: string): SaveGame {
             pendingPerkPick: p!.pendingPerkPick,
             levelUpAvailable: p!.levelUpAvailable,
             editorLastLevel: p!.editorLastLevel,
-            dudeScriptLvars: p!._script ? Object.assign({}, p!._script.lvars) : undefined,
+            dudeScriptLvars: p!._script ? Scripting.saveableLvars(p!._script.lvars) : undefined,
             name: p!.name,
             gender: p!.gender,
             activeHand: p!.activeHand,
