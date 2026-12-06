@@ -164,11 +164,12 @@ export class GameMap {
         if (obj.type === 'critter' && world.inCombat) world.combat?.removeCombatant(obj as Critter)
         Scripting.destroy(obj)
         this.removeObject(obj)
-        // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source, or a wall /
+        // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source (any intensity, radius 0
+        // lights its own tile), or a wall /
         // scenery that shaped the light, leaves the lightmap at once
         if (
             Config.engine.doFloorLighting &&
-            ((obj.lightRadius ?? 0) > 0 || obj.type === 'wall' || obj.type === 'scenery')
+            ((obj.lightIntensity ?? 0) > 0 || obj.type === 'wall' || obj.type === 'scenery')
         ) {
             Lightmap.rebuildLight()
         }

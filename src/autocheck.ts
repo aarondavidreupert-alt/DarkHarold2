@@ -315,6 +315,59 @@ export function gvarReport(stop = true): { writes: number; flags: GvarFlag[] } {
     return { writes: w?.writes ?? 0, flags: w?.flags ?? [] }
 }
 
+/** Every write to the given GVARs until gvarTrace(): the script, its procedure and its self_obj (AG8). */
+export interface GvarTraceEntry {
+    gvar: number
+    old: number
+    value: number
+    script?: string
+    proc: string
+    self?: { name: string; uid: number; pid: number; dead: boolean; hp: number; tile: number }
+    map?: string
+    tick: number
+}
+let trace: GvarTraceEntry[] | null = null
+
+export function traceGvars(gvars: number[]): void {
+    const want = new Set(gvars)
+    trace = []
+    setGvarWatcher((gvar, old, value, by) => {
+        if (!trace || !want.has(gvar)) {
+            return
+        }
+        const o = by?.self_obj as Obj | undefined
+        const c = o?.type === 'critter' ? (o as Critter) : null
+        trace.push({
+            gvar,
+            old: Number(old),
+            value: Number(value),
+            script: by?.scriptName ?? undefined,
+            proc: by ? scriptProcName(by.action) : 'engine',
+            self: o?.position
+                ? {
+                      name: o.name ?? '',
+                      uid: o.uid ?? -1,
+                      pid: (o.pid as number) ?? -1,
+                      dead: !!c?.dead,
+                      hp: c ? c.getStat('HP') : 0,
+                      tile: o.position.y * 200 + o.position.x,
+                  }
+                : undefined,
+            map: world.gMap?.name ?? undefined,
+            tick: world.gameTickTime,
+        })
+    })
+}
+
+export function gvarTrace(stop = true): GvarTraceEntry[] {
+    const t = trace ?? []
+    if (stop) {
+        setGvarWatcher(null)
+        trace = null
+    }
+    return t
+}
+
 // ─── Barter conservation ──────────────────────────────────────────────────────
 
 const PID_MONEY = 41 // CE proto.h PROTO_ID_MONEY
@@ -533,6 +586,8 @@ export function installAutocheck(): void {
         saveLoad,
         watchGvars,
         gvarReport,
+        traceGvars,
+        gvarTrace,
         barter,
         // the session's error log (errorLog.ts), for tools/autocheck.mjs
         errorLog: () => allTimeErrorLog.toJSON(),

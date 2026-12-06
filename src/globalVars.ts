@@ -25,6 +25,7 @@ let globalVarsLoaded = false
 export interface GvarWriter {
     scriptName?: string
     action?: number
+    self_obj?: unknown // the Script's self_obj (autocheck.ts traceGvars)
 }
 export type GvarWatcher = (gvar: number, oldValue: number, value: number, by?: GvarWriter) => void
 let gvarWatcher: GvarWatcher | null = null
