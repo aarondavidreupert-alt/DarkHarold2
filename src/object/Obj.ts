@@ -812,9 +812,9 @@ export class Obj {
     elevation: number = 0 // CE ref: obj_types.h Object.elevation — which map level this object is on
     inventory: Obj[] = []
 
-    // TODO: verify
+    // CE: an object has no light (0, 0) until objectSetLight gives it one
     lightRadius = 0
-    lightIntensity = 655
+    lightIntensity = 0
 
     miscOn?: boolean // CE ref: item.cc miscItemIsOn() — true while trickle event is queued
     miscCharges?: number // CE ref: item.cc — remaining charge count (Stealth Boy / Geiger Counter)
@@ -835,10 +835,10 @@ export class Obj {
         obj.pid = pid
         obj.pro = pro
         obj.flags = protoObjectFlags(obj.pro.flags)
-        // CE object.cc objectCreateWithFidPid → objectSetLight(proto lightDistance, lightIntensity)
-        const lightDistance = pro.lightDistance ?? 0
-        if (lightDistance > 0) {
-            obj.lightRadius = Math.min(lightDistance, 8)
+        // CE object.cc objectCreateWithFidPid → objectSetLight(proto lightDistance, lightIntensity):
+        // an intensity above 0 lights (the distance capped at 8, 0 lighting the tile alone)
+        if ((pro.lightIntensity ?? 0) > 0) {
+            obj.lightRadius = Math.min(pro.lightDistance ?? 0, 8)
             obj.lightIntensity = pro.lightIntensity ?? 0
         }
 
@@ -996,6 +996,18 @@ export class Obj {
         // both hands and worn at once, which no real object has — keep what CE would have given it
         if (deserializing && ((mobj.flags ?? 0) & 0x07000001) === 0x07000001) {
             obj.flags = protoObjectFlags(mobj.flags)
+        }
+        // CE object.cc _obj_adjust_light lights an object only with OBJECT_LIGHTING (0x20), which
+        // objectSetLight sets for an intensity above 0; a map keeps the flag, so an unlit lamp of the
+        // map gives no light until a script lights it. DH2 lights whatever has an intensity above
+        // 0 (lightmap.ts): such a lamp starts with no light (known_bugs AG35).
+        if (!deserializing && ((mobj.flags ?? 0) & 0x20) === 0) {
+            obj.lightRadius = 0
+            obj.lightIntensity = 0
+        }
+        // saves from before AG35 hold DH2's old 'no light' default (distance 0, intensity 655)
+        if (deserializing && obj.lightRadius === 0 && obj.lightIntensity === 655) {
+            obj.lightIntensity = 0
         }
         // CE: an object's visibility is its OBJECT_HIDDEN flag (0x01; objectHide / objectShow,
         // set_obj_visibility keeps `visible` in step). A load left every object visible, so the

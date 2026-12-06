@@ -1074,3 +1074,37 @@ Vanilla run: 3 000 cases, 0 mismatches, in about 8 s.
 
 Not compared: the inventory window's own weight line and barter's table weight (`uiBarter/screen.ts`), which
 read the same `getInventoryWeight` / Carry.
+
+## 30. Lighting (`npm run lightcheck`, 2026-12-06)
+
+`tools/lightcheck.mjs` picks random maps (seeded, `--maps N --seed S`, or `--only a,b`). On each,
+`dh2check.lightTry` (`src/lightcheck.ts`) rebuilds DH2's floor light (`lightmap.ts bakeStaticLight` +
+`rebuildDynamicLight`, the `dh2` propagation, no moving-light smoothing — a DH2 addition) twice: with the
+map's own lights, and after `--changes` random light changes (distance 0–10, intensity 0, 1–655 or up to
+70 000, as `obj_set_light_level` / CE `objectSetLight` and the maps can set them). It reports every tile,
+every object of the elevation (tile, type, flags, hidden, light distance and intensity before the build, the
+wall proto's `extendedFlags`) and `getObjectLightIntensity` per critter with the ambient light DH2 used.
+
+The reference is CE `object.cc _obj_rebuild_all_light`: every tile 655, then the objects tile by tile in
+CE's list order (`_obj_insert`: flat objects first) through `_obj_adjust_light`. The 36-entry
+`_light_distance`, the `v28` cone and the 36-case `_light_blocked` switch are read from
+`raw/fallout2-ce/src/object.cc` and run as CE wrote them (`_light_blocked` keeps its values between objects,
+like CE's static array); the source test (`OBJECT_LIGHTING`, intensity above 0, not hidden), the clamps,
+the blocking walk (`OBJECT_LIGHT_THRU`, the wall proto's `extendedFlags` per arm, opaque objects for the E,
+SE and SW arms) and `_obj_light_table_init` (around tileInit's centre 20100) are ported. `OBJECT_LIGHTING` is
+the map's flag, or objectSetLight's (intensity above 0) for a changed light and for the dude, who is also
+`OBJECT_LIGHT_THRU` (`object.cc objectInit`).
+
+Found and fixed (known_bugs AG35): DH2 lit only lights of distance > 0 and intensity > 655 — a distance-0
+light (a lamp lighting its own tile, e.g. in ncr1 and reddown) and a weak scripted light stayed dark; with
+CE's test instead, objects created with DH2's old "no light" default (intensity 655) and map lamps without
+`OBJECT_LIGHTING` (rndexcow) lit up, so new objects now start without light (CE) and a map's unlit lamps
+load with none.
+
+A planted-error run (the old source test) gave 34 mismatches on 30 maps.
+
+Vanilla run: 30 maps, 378 lights, 2.4 million tiles, 0 mismatches, in about 62 s.
+
+Not compared: the `derived` and `naive` propagation modes (DH2 debug alternatives), the moving-light
+smoothing, the day/night ambient curve (`[dh2] day_night_cycle`, a DH2 addition: the ambient light is taken
+as DH2 has it), and the shading drawn from the intensities (`[dh2] light_shading`).

@@ -40,6 +40,7 @@ import { karmaMessages, karmaTry } from './karmacheck.js'
 import { reactTry } from './reactcheck.js'
 import { pathTry } from './pathcheck.js'
 import { invTry } from './invcheck.js'
+import { lightTry } from './lightcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
@@ -568,6 +569,7 @@ export function installAutocheck(): void {
         reactTry, // tools/reactcheck.mjs
         pathTry, // tools/pathcheck.mjs
         invTry, // tools/invcheck.mjs
+        lightTry, // tools/lightcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

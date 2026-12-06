@@ -254,7 +254,7 @@ export const objectsOpcodes = {
         obj.position = fromTileNum(tile)
         zsort(world.gMap!.objects![elev])
         // CE objectCreateWithFidPid → objectSetLight: a lit proto lights its tile
-        if (obj.lightRadius > 0 && obj.lightIntensity > 0 && Config.engine.doFloorLighting) Lightmap.rebuildLight()
+        if (obj.lightIntensity > 0 && Config.engine.doFloorLighting) Lightmap.rebuildLight()
 
         return obj
     },
