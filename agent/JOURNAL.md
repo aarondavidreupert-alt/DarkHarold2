@@ -155,6 +155,8 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 201_v13_ankunft – 203_computer_repariert | v13ent / vault13 | Ankunft, Steuercomputer mit dem Voice Module repariert |
 | 204_geck | vault13 | Gruthar: +5000 XP, **GECK** im Gepäck (exportiert) |
 | 206_level9_lockpick | vault13 | Level 9: Bonus HtH Damage, Lockpick 55 (exportiert) |
+| 209–215 | Begegnungskarten | Rückweg Vault 13 → Arroyo; 212 Level 10 (Outdoorsman 40), 214 Bridgekeeper's Robes |
+| 216_ardead_hakunin | ardead | Arroyo zerstört, Hakunin: Enklave → Navarro |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -367,6 +369,15 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Lockpick (55). Lehre für den Agenten: das Perk-Fenster öffnet mit dem Charakterbogen, Enter wählt dort den
   ersten Eintrag; Skillpunkte erst danach verteilen; die Anzeige des Reglers hinkt bei gedrosselter Seite nach.
   CI-Lint-Ratchet nach b246448f rot (7 neue ESLint-Fehler in meinen Zeilen) — behoben, noch nicht committet.
+
+- **2026-12-06 (37)** — Rückweg mit dem GECK. Ohne Waffe (die .223-Pistole ging für den Sprengstoff weg) und
+  ohne Stimpaks: Feuergeckos (`mafire`, 70–80 HP — kein Bug, das erklärt die schnellen Tode in city3),
+  Zentauren, Todeskrallen, Aliens → neu geladen; Outcasts, Geckos, Sporenpflanzen gewonnen. CA181: der Kampf
+  hing wieder nach einem Selbst-Niederschlag (ein Gecko) — die Fallanimation lud ihr Bild nach und überschrieb
+  die Fortsetzung des Zugs; behoben. Offen (nicht nachgestellt): ein fliehender Outcast beendete seinen Zug nicht
+  (Lauf ohne Callback beendet). Level 10: 20 Punkte Outdoorsman (40). Brückenwächter mit einer Gegenfrage
+  besiegt (+500 XP, Bridgekeeper's Robes, AC 30). Strahlung 203 — Rad-Away besorgen. Arroyo ist leer:
+  Hakunin erzählt von der Enklave, die alle nach Navarro (177,875) verschleppt hat.
 
 ## Gefundene Bugs
 

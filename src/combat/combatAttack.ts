@@ -770,22 +770,39 @@ export const combatAttackMethods = {
                 // hung (a wolf "knocked down and hurt himself"). CE actions.cc _action_melee /
                 // _action_ranged queue the attacker's damage animation after the attack in one
                 // sequence, so the turn goes on once both are done: chain the two here.
+                // The continuation goes to critterDamage as the damage animation's callback, not
+                // read back from animCallback afterwards: a fall whose art is not loaded yet starts
+                // later (staticAnimation → lazyLoadImage) and then replaced the continuation all
+                // the same (CA181, a gecko's first fall). It runs once, whichever animation ends it.
                 const attackDone = attacker.animCallback
-                critterDamage(attacker, a.attackerDamage, attacker, true, true, dmgType, undefined, {
-                    flags: a.attackerFlags & ~DAM_HIT,
-                    weapon: a.weapon,
-                    hitFromFront: true,
-                    noDamageProc: a.defender === a.oops,
-                }) // CE _apply_damage: a4 = defender == oops
-                const damageAnimDone = attacker.animCallback
-                if (attackDone && damageAnimDone !== attackDone && !attacker.dead) {
-                    attacker.animCallback = () => {
-                        if (damageAnimDone) {
-                            damageAnimDone()
-                        }
+                let continued = false
+                const continueAttack = (): void => {
+                    if (continued) {
+                        return
+                    }
+                    continued = true
+                    if (attackDone) {
                         attackDone()
                     }
                 }
+                if (attackDone) {
+                    attacker.animCallback = continueAttack
+                }
+                critterDamage(
+                    attacker,
+                    a.attackerDamage,
+                    attacker,
+                    true,
+                    true,
+                    dmgType,
+                    attackDone ? continueAttack : undefined,
+                    {
+                        flags: a.attackerFlags & ~DAM_HIT,
+                        weapon: a.weapon,
+                        hitFromFront: true,
+                        noDamageProc: a.defender === a.oops,
+                    },
+                ) // CE _apply_damage: a4 = defender == oops
                 if (attacker.isPlayer) drawHP(attacker.getStat('HP'))
                 if (!world.combat) return
                 if (attacker.dead) this.perish(attacker, attacker, dmgType)
