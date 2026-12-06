@@ -1194,3 +1194,82 @@ with another action. CE's arrow keys scroll the map; DH2 scrolls through the `[k
 `src/keyBindings.ts`, which are checked instead.
 
 Run: 49 CE keys, 45 DH2 keys (the arrows elsewhere), 0 findings.
+
+## 37. Explosions (`npm run explcheck`, 2026-12-07)
+
+`tools/explcheck.mjs` (in-page `src/explcheck.ts`) throws grenades, fires rockets and explodes `DAM_EXPLODE`
+critical failures through `Combat.computeExplosionOnExtras`, and sets off scripted explosions through
+`Obj.explosionBlast`, on seeded RNG, against CE `combat.cc _compute_explosion_on_extras` (the ring walk with
+`while (extrasLength < 6)` before each tile, blocking, the attacker's backwash) and `actions.cc actionExplode` /
+`_compute_explosion_damage`. Found and fixed AG39. Run: 0 of 3000 differ.
+
+## 38. Revisited maps (`npm run agecheck`, 2026-12-07)
+
+`tools/agecheck.mjs` (`src/agecheck.ts`) puts living and dead critters with items and jammed locks on all
+three elevations, sets the clock and the map's last visit, and runs `mapLoadSavedAging` against CE
+`map.cc mapLoadSaved` / `_map_age_dead_critters` (healing, fleeing, the piles of the dead with their random
+frames, dropped items, unjamming, the RNG draws), with `maps.txt`'s `dead_bodies_age` parsed as
+`wmMapInit`. Found and fixed AG40. Run: 0 of 2000 differ.
+
+## 39. Kill experience (`npm run xpcheck`, 2026-12-07)
+
+`tools/xpcheck.mjs` (`src/xpcheck.ts`): a victim dies from an attack by the dude, his teammate, an enemy or
+its own teammate (intended or not, its `destroy_p_proc` overriding or not): `noteHit` and `Combat.perish`
+against CE `combat.cc _apply_damage` (who hit it, the INT roll for a teammate) and `_damage_object` (the
+experience and the kill counter); and `Combat.giveExps` against `_combat_give_exps` (the message with its
+random prefix). Found and fixed AG41. Run: 0 of 3000 differ.
+
+## 40. Combat sequence (`npm run seqcheck`, 2026-12-07)
+
+`tools/seqcheck.mjs` (`src/seqcheck.ts`): `Combat.combatSequence` against CE `combat.cc _combat_sequence`
+(the dead leave, then the knocked-out and disengaging; `_compare_faster` by Sequence, then Luck; the clock
++ 50 ticks — CE's qsort leaves ties to the C library, so the sorted keys are compared) and
+`Combat.sequenceInit` against `_combat_sequence_init` (the order, both who-hit-me's with the INT roll).
+Found and fixed AG42. Run: 0 of 3000 differ.
+
+## 41. Combat messages (`npm run logcheck`, 2026-12-07)
+
+`tools/logcheck.mjs` (`src/logcheck.ts`) builds random attacks — either side the dude or a proto critter
+of either gender, alive or dead, the critter hit instead, both sides' flags and damage, the hit location,
+the critical message, up to three extras, the weapon (its strength against the dude's ST and Weapon
+Handling), brief or verbose messages — calls `Combat.combatDisplay` and reads the message window back by
+line number, against CE `combat.cc _combat_display`, `combatCopyDamageAmountDescription`,
+`combatAddDamageFlagsDescription` and `hitLocationGetName` (`combat.msg`; the art alias from
+`critters.lst` as `artInit` reads it). CE keeps one text buffer through the function and a missing
+message leaves it as it was; the reference does the same. Found and fixed AG43. Run: 0 of 3000 differ.
+
+## 42. Deaths (`npm run deathcheck`, 2026-12-07)
+
+`tools/deathcheck.mjs` (`src/deathcheck.ts`), the violence level set per case:
+- pick: `pickDeath` against CE `actions.cc _pick_death` / `_check_death` (the Molotov, Pyromaniac,
+  Flameboy, `CRITTER_SPECIAL_DEATH`, Bloody Mess, melee / thrown / single-shot / other attacks, the side
+  hit);
+- corpse: `critterKill` without animation against `critter.cc critterKill` (a fall's single frame, the
+  death frame through `_obj_fix_violence_settings`, without art the blood fall; hit points, `DAM_DEAD`,
+  `itemDestroyAllHidden`);
+- drop: `critterKill` animated as script damage does it against `actions.cc actionDamage` →
+  `_show_death` (everything carried drops after electrified / exploded to nothing, unless
+  `CRITTER_SPECIAL_DEATH` or `CRITTER_NO_DROP`).
+
+The victim's `staticAnimation` calls back at once, so a kill ends inside the call. `artExists` is a file
+in `art/critters/` (`art.cc artBuildFilePath`, `_art_get_code`, `artAliasFid`'s aliased animations).
+Found and fixed AG44 and AG45. Run: 0 of 3000 differ.
+
+## 43. Perception (`npm run perccheck`, 2026-12-07)
+
+`tools/perccheck.mjs` (`src/perccheck.ts`): an observer (PER, facing, multihex) and a target (the dude
+sneaking with Sneak working or not, or a critter; multihex; an active Stealth Boy) near the dude, on the
+same elevation or not, in combat or not: `isWithinPerception` and `obj_can_hear_obj` against CE
+`combat_ai.cc isWithinPerception` (`objectGetDistanceBetween`, `actions.cc _can_see`) and
+`interpreter_extra.cc opObjectCanHearObject`. `obj_can_see_obj`'s straight path is not covered. Found and
+fixed AG46. Run: 0 of 3000 differ.
+
+## 44. Action points (`npm run apcheck`, 2026-12-07)
+
+`tools/apcheck.mjs` (`src/apcheck.ts`): `Weapon.getAttackAPCost` for every weapon proto's primary and
+secondary attack (the dude with Fast Shot, Bonus HtH Attacks, Bonus Rate of Fire, or a critter; aimed or
+not), `getReloadAPCost`, and `unarmedAPCost` for the 14 unarmed moves, against CE `item.cc
+weaponGetActionPointCost` (`_attack_subtype`, `weaponGetRange`) and `combat.cc unarmedInitVanilla`. Run: 0
+of 3000 differ.
+
+<!-- audited: 2026-12-07 -->
