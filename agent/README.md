@@ -95,6 +95,7 @@ dice free, and the share that gets through must fit CE's chance. Details: `wiki/
 
 ```
 npm run questcheck                                      # Arroyo and Klamath
+npm run questcheck -- --locations all                  # every town (~25 min)
 npm run questcheck -- --locations Modoc --verbose      # every way, also blocked / skipped, with reasons
 npm run questcheck -- --quests 183,191 --samples 0 --json out.json
 ```

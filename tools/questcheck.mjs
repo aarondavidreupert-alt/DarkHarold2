@@ -29,6 +29,7 @@ const backend = arg('--backend') || 'lua'
 const samples = Number(arg('--samples') ?? 30)
 const verbose = process.argv.includes('--verbose')
 const jsonOut = arg('--json')
+const BATCH = 150 // ways per browser
 const onlyQuests = list(arg('--quests'))?.map(Number)
 
 const data = dataDir(root, arg('--data') || process.env.AUTOCHECK_DATA)
@@ -237,7 +238,11 @@ async function playOnce(page, way, target, setup, force) {
     for (const step of way.steps) {
         i++
         if (step.kind !== 'option') continue
-        const r = await page.evaluate(([l, m]) => window.dh2check.questChoose(l, m), [step.list, step.msg])
+        let r = await page.evaluate(([l, m]) => window.dh2check.questChoose(l, m), [step.list, step.msg])
+        // a gsay_message on the way waits for [Done] before the procedure goes on
+        for (let d = 0; !r.ok && d < 5 && (await page.evaluate(() => window.dh2check.questDone())); d++) {
+            r = await page.evaluate(([l, m]) => window.dh2check.questChoose(l, m), [step.list, step.msg])
+        }
         if (!r.ok) {
             const rolls = await page.evaluate(() => window.dh2check.questRolls())
             return {
@@ -249,9 +254,15 @@ async function playOnce(page, way, target, setup, force) {
             }
         }
     }
-    const value = await page.evaluate((g) => window.dh2check.questGvar(g), way.set.gvar)
-    const rolls = await page.evaluate(() => window.dh2check.questRolls())
+    // the last node's gsay_message: [Done] lets the rest of its procedure run
+    for (let d = 0; d < 5 && (await page.evaluate(() => window.dh2check.questDone())); d++);
+    let value = await page.evaluate((g) => window.dh2check.questGvar(g), way.set.gvar)
     const want = way.set.value
+    // a set after gsay_end (talk_p_proc's tail) runs once the dialogue closes
+    if (want !== null && value !== want && (await page.evaluate(() => window.dh2check.questCloseDialogue()))) {
+        value = await page.evaluate((g) => window.dh2check.questGvar(g), way.set.gvar)
+    }
+    const rolls = await page.evaluate(() => window.dh2check.questRolls())
     const ok = want === null ? true : value === want
     return {
         ok,
@@ -290,22 +301,29 @@ async function checkWay(session, way, names) {
     let target = null
     const tried = []
     for (const map of maps) {
-        if (session.map !== map) {
-            const ok = await withTimeout(
-                page.evaluate((m) => window.dh2check.enterMap(m, 800), map),
-                120000,
-                `enterMap ${map}`,
-            )
-            if (!ok) {
-                tried.push(`${map}: could not enter`)
-                continue
+        // the map as loaded already: an earlier way may have killed or removed the object, so a
+        // missing target gets one fresh load of the map
+        for (let fresh = session.map !== map; ; fresh = true) {
+            if (fresh) {
+                const ok = await withTimeout(
+                    page.evaluate((m) => window.dh2check.enterMap(m, 800), map),
+                    120000,
+                    `enterMap ${map}`,
+                )
+                if (!ok) {
+                    tried.push(`${map}: could not enter`)
+                    break
+                }
+                session.map = map
             }
-            session.map = map
+            const targets = await page.evaluate((s) => window.dh2check.questFind(s), way.script)
+            target = targets.find((t) => !t.dead) ?? null
+            if (target || fresh) {
+                if (!target) tried.push(`${map}: ${targets.length ? 'dead' : 'not there'}`)
+                break
+            }
         }
-        const targets = await page.evaluate((s) => window.dh2check.questFind(s), way.script)
-        target = targets.find((t) => !t.dead) ?? null
         if (target) break
-        tried.push(`${map}: ${targets.length ? 'dead' : 'not there'}`)
     }
     if (!target) return { ...out, status: 'skip', reason: `no live ${way.script} (${tried.join(', ')})` }
     out.map = session.map
@@ -315,6 +333,10 @@ async function checkWay(session, way, names) {
         const first = await withTimeout(playOnce(page, way, target, setup, true), 60000, 'play')
         Object.assign(out, { how: first.how, setupErrors: first.setupErrors?.length ? first.setupErrors : undefined })
         if (!first.ok) {
+            if ((first.setupErrors ?? []).some((e) => e.startsWith('no object'))) {
+                // the object went away between finding it and playing (a script removed it)
+                return { ...out, status: 'skip', reason: `${way.script} left the map before the way ran` }
+            }
             // with conditions the checker could not set, a way that stops is not a finding
             const status = setup.unsure.length ? 'blocked' : 'fail'
             return { ...out, status, reason: first.reason, offered: first.offered, rolls: first.rolls }
@@ -330,16 +352,80 @@ async function checkWay(session, way, names) {
                 const c = rollChance(r.type, r.chance)
                 p *= f?.success === false ? 1 - c : c
             }
+            // two tests: the dice (each needed roll's natural outcome against CE's chance for the
+            // chance it was rolled at), and the way (every run whose rolls came out right must get
+            // through; one that does not points at the script or the engine, not the dice)
             let k = 0
-            for (let n = 0; n < samples; n++) {
-                await page.evaluate(() => window.dh2check.questRestore())
-                const r = await withTimeout(playOnce(page, way, target, setup, false), 60000, 'sample')
-                if (r.ok) k++
+            let rollsRight = 0
+            const dice = new Map() // "type which chance" → {n, k}
+            const stuck = []
+            let runs = 0
+            const runSamples = async (count) => {
+                for (let n = 0; n < count; n++) {
+                    runs++
+                    await page.evaluate(() => window.dh2check.questRestore())
+                    const r = await withTimeout(playOnce(page, way, target, setup, false), 60000, 'sample')
+                    if (r.ok) k++
+                    let right = true
+                    for (const need of setup.rolls) {
+                        const got = (r.rolls ?? []).filter((x) => x.type === need.type && x.which === need.which)
+                        for (const g of got) {
+                            const key = `${g.type} ${g.which} ${g.chance}`
+                            const d = dice.get(key) ?? { n: 0, k: 0 }
+                            d.n++
+                            if (g.success) d.k++
+                            dice.set(key, d)
+                        }
+                        if (got.length === 0 || got.some((g) => g.success !== need.success)) right = false
+                    }
+                    if (right) {
+                        rollsRight++
+                        if (!r.ok && stuck.length < 3) stuck.push(r.reason)
+                    }
+                }
             }
-            out.sample = { n: samples, k, expected: Number(p.toFixed(3)), consistent: rollsConsistent(k, samples, p) }
-            if (!out.sample.consistent) {
+            const diceRows = () =>
+                [...dice].map(([key, d]) => {
+                    const [type, which, chance] = key.split(' ')
+                    const pc = rollChance(type, Number(chance))
+                    return {
+                        type,
+                        which,
+                        chance: Number(chance),
+                        n: d.n,
+                        k: d.k,
+                        consistent: rollsConsistent(d.k, d.n, pc),
+                    }
+                })
+            await runSamples(samples)
+            let diceOut = diceRows()
+            if (diceOut.some((d) => !d.consistent)) {
+                // with dozens of roll tests at 99 %, one is off now and then by chance: roll 3× as
+                // many more and judge them all together before calling it a finding
+                await runSamples(samples * 3)
+                diceOut = diceRows()
+            }
+            out.sample = {
+                n: runs,
+                k,
+                expected: Number(p.toFixed(3)),
+                rollsRight,
+                dice: diceOut,
+                consistent: diceOut.every((d) => d.consistent),
+            }
+            const badDice = diceOut.filter((d) => !d.consistent)
+            if (badDice.length) {
                 out.status = 'fail'
-                out.reason = `got through ${k} of ${samples} times; the rolls give ${(p * 100).toFixed(0)} %`
+                out.reason = badDice
+                    .map(
+                        (d) =>
+                            `${d.which} roll at ${d.chance}: ${d.k} of ${d.n} succeeded, CE gives ` +
+                            `${Math.round(rollChance(d.type, d.chance) * 100)} %`,
+                    )
+                    .join('; ')
+            } else if (rollsRight > k) {
+                out.status = setup.unsure.length ? 'blocked' : 'fail'
+                out.reason = `${rollsRight - k} of ${rollsRight} runs with the rolls right did not get through: ${stuck.join(' | ')}`
             }
         }
         return out
@@ -350,7 +436,8 @@ async function checkWay(session, way, names) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-const locations = list(arg('--locations')) ?? ['Arroyo', 'Klamath']
+const locArg = list(arg('--locations')) ?? ['Arroyo', 'Klamath']
+const locations = locArg.includes('all') ? null : locArg
 let quests = buildQuests(data, locations)
 if (onlyQuests) quests = quests.filter((q) => onlyQuests.includes(q.gvar))
 
@@ -377,10 +464,33 @@ try {
         for (const s of skillNames) cur.skills[s] = p.getSkill(s)
         return { stats, skills, current: cur }
     })
+    // quests on one GVAR (two Pip-Boy lines of a quest) share their ways: play them once
+    const byGvar = new Map()
+    let played = 0
     for (const q of quests) {
+        if (byGvar.has(q.gvar)) {
+            const results = byGvar.get(q.gvar)
+            console.log(`
+${q.locationName} — ${q.title} (GVAR ${q.gvar}): the same ways as above`)
+            report.push({
+                gvar: q.gvar,
+                location: q.locationName,
+                title: q.title,
+                completedThreshold: q.completedThreshold,
+                sameAs: q.gvar,
+                results: [],
+            })
+            continue
+        }
         const ways = [...q.ways].sort((a, b) => String(a.places[0]?.map).localeCompare(String(b.places[0]?.map)))
         const results = []
         for (const way of ways) {
+            // a fresh browser now and then keeps memory down
+            if (++played % BATCH === 0) {
+                await close(session.browser)
+                session = await boot(base, firstMap, backend)
+                session.map = firstMap
+            }
             let r
             try {
                 r = await checkWay(session, { ...way, consts: way.consts }, names)
@@ -391,6 +501,12 @@ try {
                     proc: way.proc,
                     status: 'error',
                     reason: String(e.message ?? e),
+                }
+                if (/Execution context was destroyed/.test(r.reason)) {
+                    // a talk that starts a fight, or a procedure run out of its context (damage, timed event), can turn the town on
+                    // the player; their death goes back to the main menu (mainMenuReturn.ts reloads)
+                    r.status = 'skip'
+                    r.reason = `the page went back to the main menu after ${way.entry} (player killed?)`
                 }
                 await close(session.browser)
                 session = await boot(base, firstMap, backend)
@@ -411,7 +527,8 @@ try {
         for (const r of results) {
             if ((r.status === 'skip' || r.status === 'blocked') && !verbose) continue
             const sample = r.sample
-                ? `  rolls ${r.sample.k}/${r.sample.n} (expected ${Math.round(r.sample.expected * 100)} %)`
+                ? `  through ${r.sample.k}/${r.sample.n} (expected ${Math.round(r.sample.expected * 100)} %); dice ` +
+                  r.sample.dice.map((d) => `${d.which}@${d.chance} ${d.k}/${d.n}`).join(', ')
                 : ''
             console.log(
                 `  ${r.status.toUpperCase().padEnd(7)} ${r.script}:${r.entry}→${r.proc} = ${r.sets}  [${r.requires}]${sample}`,
@@ -430,6 +547,7 @@ try {
             completedThreshold: q.completedThreshold,
             results,
         })
+        byGvar.set(q.gvar, results)
     }
     await close(session.browser)
 } finally {

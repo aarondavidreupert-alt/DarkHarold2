@@ -475,6 +475,8 @@ export function installAutocheck(): void {
         questSetup: quest.questSetup,
         questTrigger: quest.questTrigger,
         questChoose: quest.questChoose,
+        questDone: quest.questDone,
+        questCloseDialogue: quest.questCloseDialogue,
         questRolls: quest.questRolls,
         questGvar: quest.questGvar,
         questEnd: quest.questEnd,
