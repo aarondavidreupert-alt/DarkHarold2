@@ -96,7 +96,7 @@ export function resetLoopSchedule(): void {
 // Clock jumped forward by `delta` ticks outside the per-tick loop — run every
 // crossed midnight and fire the timed events that expired, earliest first
 // (CE queueProcessEvents fires overdue events in due-time order).
-function processTimeJump(delta: number): void {
+export function processTimeJump(delta: number): void {
     const now = world.gameTickTime
     const dayBefore = Math.floor((now - delta) / GameTime.TICKS_PER_DAY)
     const dayAfter = Math.floor(now / GameTime.TICKS_PER_DAY)

@@ -264,6 +264,9 @@ export function parseTableEntry(line, mapIdx, isType) {
 }
 
 /** worldmap.txt (+ maps.txt) the way CE's wmConfigInit reads it. */
+// worldmap.cc wmFillStrs (SUBTILE_FILL_NONE .. SUBTILE_FILL_SE)
+export const FILL_STRS = ['no_fill', 'fill_n', 'fill_s', 'fill_e', 'fill_w', 'fill_nw', 'fill_ne', 'fill_sw', 'fill_se']
+
 export function readCeWorld(worldmapTxt, mapsTxt) {
     const cfg = parseConfig(worldmapTxt)
     const maps = parseMapsTxt(mapsTxt)
@@ -273,15 +276,17 @@ export function readCeWorld(worldmapTxt, mapsTxt) {
     const freq = FREQ_STRS.map((f) => atoi(data.get(f) ?? '0'))
     const terrains = (data.get('terrain_types') ?? '')
         .split(',')
-        .map((t) => t.split(':')[0].trim().toLowerCase())
-        .filter(Boolean)
-        .map((name) => {
+        .filter((t) => t.trim())
+        .map((t) => {
+            // wmParseTerrainTypes: the name up to ':', the difficulty atoi after it
+            const name = t.split(':')[0].trim().toLowerCase()
+            const difficulty = t.includes(':') ? atoi(t.slice(t.indexOf(':') + 1)) : 0
             const rnd = cfg.get('random maps: ' + name)
             const list = []
             for (let n = 0; rnd?.has('map_' + String(n).padStart(2, '0')); n++) {
                 list.push(mapIdx(rnd.get('map_' + String(n).padStart(2, '0'))))
             }
-            return { name, maps: list }
+            return { name, maps: list, difficulty }
         })
     const tables = []
     for (let n = 0; cfg.has('encounter table ' + n); n++) {
@@ -302,17 +307,21 @@ export function readCeWorld(worldmapTxt, mapsTxt) {
     const tiles = []
     for (let n = 0; cfg.has('tile ' + n); n++) {
         const sec = cfg.get('tile ' + n)
-        const tile = { difficulty: atoi(sec.get('encounter_difficulty') ?? '0'), subtiles: [] }
+        const tile = {
+            difficulty: atoi(sec.get('encounter_difficulty') ?? '0'),
+            walkMask: (sec.get('walk_mask_name') ?? '').trim() || null,
+            subtiles: [],
+        }
         for (let column = 0; column < 6; column++) {
             tile.subtiles[column] = []
             for (let row = 0; row < 7; row++) {
                 const c = new CStr(sec.get(`${row}_${column}`) ?? '')
                 const name = c.token()
                 const terrain = terrains.findIndex((t) => t.name === name)
-                c.token() // fill
+                const fill = FILL_STRS.indexOf(c.token())
                 const chance = [0, 1, 2].map(() => FREQ_STRS.indexOf(c.token()))
                 const type = c.token()
-                tile.subtiles[column][row] = { terrain, chance, table: tables.findIndex((t) => t.name === type) }
+                tile.subtiles[column][row] = { terrain, fill, chance, table: tables.findIndex((t) => t.name === type) }
             }
         }
         tiles.push(tile)

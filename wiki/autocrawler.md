@@ -828,3 +828,38 @@ Found and fixed: AG26. With a multiplier of exactly 0, CE charges only the caps 
 0.01 there, so 261 of the 5 000 cases cost too much.
 
 Vanilla run: 5 000 tables, 0 mismatches, in about 12 s.
+
+## 21. World map travel (`npm run travelcheck`, 2026-12-06)
+
+`tools/travelcheck.mjs` makes random walks (seeded, `--cases N --seed S`) from a start outside the
+walk masks. Some are short hops, some long trips and some straight along an axis. Each walk is on foot
+or in the car. A car gets a full, partly full, low or empty tank and the four upgrade GVARs (blower,
+fuel cell regulator, New Reno upgrade, super car). Each walk also gets Pathfinder 0–2, Scout, the
+terrain counter and the time fraction left by an earlier walk, and a frame limit (1–400).
+
+`dh2check.travelTry` (`src/travelcheck.ts`) starts the walk with `partyInitWalking` and runs it with
+`walkFrame`. `walkFrame` is the walk of one `wmWorldMapFunc` frame, split out of
+`updateWorldmapPlayer`. The page reports the position after each frame, the end state (walking,
+distance, line delta, terrain counter, time fraction, car, fuel), the game time passed and every subtile
+no longer unknown. All subtiles start unknown, and the queued events are held off while the walks run.
+
+The reference reads worldmap.txt (terrain difficulty, fill, `walk_mask_name`) and the `.msk` files.
+It ports `wmPartyInitWalking`, `wmPartyWalkingStep`, `wmWorldPosInvalid` (with its bit quirk),
+the car part of `wmWorldMapFunc` with `wmCarUseGas`, and `wmSubTileMarkRadiusVisited` with
+`wmMarkSubTileOffsetVisitedFunc` and the fills. It also ports `wmGameTimeIncrement` with the sfall
+Pathfinder fix. Three things are not compared:
+
+- the healing once a real second;
+- the encounter roll (`npm run worldcheck`);
+- the area after running out of gas. CE matches the mouse's world position there (`worldX`,
+  `worldY`), so the car can end up in the town under the cursor. DH2 uses the party's position.
+
+Found and fixed: AG27. In the car with an empty tank, DH2 walked at foot speed and never left the car;
+CE takes the car's steps and runs out of gas in the first frame. With several step groups in one frame
+(`[dh2] worldmap_fps`), DH2 also counted every group's game time after the walk had ended, and the car
+took all the groups' steps before the fuel ran out. Each group is now one CE frame.
+
+A planted-error run (super car −80 %, blower +2 steps, Scout radius 1 in the reference) gave 488
+mismatches in 10 groups out of 500 walks.
+
+Vanilla run: 3 000 walks (176 000 frames), 0 mismatches, in about 23 s.
