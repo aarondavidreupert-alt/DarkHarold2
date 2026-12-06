@@ -925,3 +925,33 @@ INT rule from 3) gave 12 mismatches in 2 groups out of 1 000 NPCs; the blast-rad
 (an explosive, INT below 5 and a defender within 3 hexes are rare together).
 
 Vanilla run: 3 000 NPCs, 0 mismatches, in about 14 s.
+
+## 24. The car on local maps (`npm run carcheck`, 2026-12-06)
+
+`tools/carcheck.mjs` finds every map whose decompiled script places the car
+(`create_object_sid(PID_DRIVABLE_CAR, tile, elevation, 304)`, 44 maps) and enters each twice, with a
+full tank and an empty one (`--only a,b`, `--fuel N`). The party arrives the way CE's world map lets
+it out of the car (`worldmap.cc wmWorldMapFunc`: `isInCar` off, `currentCarAreaId` the area of
+city.txt holding the map, as `wmMatchAreaContainingMapIdx`), with the trunk in the party,
+`GVAR_PLAYER_GOT_CAR` set, `GVAR_CAR_PLACED_TILE` 0 and the Den's car-driven flag.
+
+`dh2check.carTry` (`src/carcheck.ts`) reports the cars, blocking hexes and the trunk on the map, the
+trunk's tile before the map loaded, `GVAR_CAR_PLACED_TILE` and `car_current_town`, then uses the car
+and reports whether the party is in it, the world map open, `CITY_CAR_OUT_OF_GAS` and the message.
+
+Compared: one car on a tile and elevation the script names; the trunk at
+`tile_num_in_direction(tile_num_in_direction(car, 5, 2), 4, 1)` (`tile.cc tileGetTileInDirection`),
+visible, with blocking hexes NE and E of it — hidden when the car is on another elevation;
+`car_current_town` unchanged; with fuel, using the car puts the party in it and opens the world map
+(`wmCarGiveToParty`), with an empty tank nothing happens (`METARULE3_CAR_OUT_OF_FUEL` in `zsdrvcar`).
+
+A trunk that already stands at its spot gets no new blocking hexes, as in CE: `party_member.cc
+_partyMemberSyncPosition` moves only critters, so the trunk (an item) keeps its tile from the last map,
+and `zicrtrnk` / the map script skip the parking when a trunk is there. That happens on an unsaved map
+(`saved=No`: the random encounter maps, gammovie) entered again, and on cave7 after cave6, whose car
+stands on the same tile. Maps where no car appears are listed, not counted: raiders1 moves the car to
+elevation 0 only from elevation 1 (its `map_enter_p_proc`), so a fresh entry has none.
+
+Fuel, speed, the car's travel and running out of gas on the world map are `npm run travelcheck` (§21).
+
+Vanilla run: 88 map entries, 87 with the car, 0 mismatches, in about 2 minutes. No DH2 bug found.
