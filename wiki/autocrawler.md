@@ -700,7 +700,7 @@ after the load, so a script's `override_map_start` does not win, CA141).
 Vanilla run: 407 ways in, 9 findings, all the data's own (in `tools/exitcheckBaseline.json`): maps.txt
 names `07desert` for Coast Encounter 12 and a missing `dsrt13`; coast3 has random start points on
 elevations it lacks; city5's first start point and the Military Base / Special Guardian encounter starts
-stand on a blocking hex; the ncr2 → ncr1 strip lands on a grid back (AG18). `--play`: 117 grids (one
+stand on a blocking hex; the ncr2 → ncr1 strip lands on a grid back (AG18, fixed: the dude takes that grid too, as in CE, and `--play` expects the second hop). `--play`: 117 grids (one
 per destination) walked in 184 s, all where CE puts the dude.
 
 ## 15. Combat formulas (`npm run combatcheck`, 2026-12-06)
@@ -810,3 +810,21 @@ Found and fixed: AG24 and AG25.
 - AG25: the last level-up step of a companion did not end the call as in CE.
 
 Vanilla run: 8000 parties (seeds 1 and 2), 0 mismatches, in about 30 s.
+
+## 20. Barter prices (`npm run bartercheck`, 2026-12-06)
+
+`tools/bartercheck.mjs` makes random merchant tables (seeded, `--cases N --seed S`): one to six entries
+from `proto/pro.json`. These are plain items, ammo stacks with a partial top box, weapons loaded with ammo
+of their caliber, caps, and containers with contents. Each table gets the merchant's and the dude's
+Barter, Master Trader, a `gdialog_set_barter_mod` (including the values where the multiplier is exactly
+0) and the merchant's reaction (LVAR 0 at the tier edges, or no script). `dh2check.barterTry`
+(`src/bartercheck.ts`) prices the table with `barterQuote` (`src/uiBarter/quote.ts`, the barter screen's
+price) and reports each entry's `stackCost`. The reference follows `item.cc itemGetCost` /
+`objectGetCost` / `itemGetTotalCaps`, `inventory.cc _barter_compute_value` and `inventoryOpenTrade`'s
+reaction modifier (`reaction.cc reactionTranslateValue`). The Barter values are `getSkill`'s
+(skillcheck covers those).
+
+Found and fixed: AG26. With a multiplier of exactly 0, CE charges only the caps on the table. DH2 used
+0.01 there, so 261 of the 5 000 cases cost too much.
+
+Vanilla run: 5 000 tables, 0 mismatches, in about 12 s.

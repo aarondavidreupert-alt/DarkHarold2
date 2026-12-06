@@ -442,7 +442,13 @@ export class Player extends Critter {
 
         if (signalEvents) Events.emit('playerMoved', position)
 
-        // check if the player has entered an exit grid
+        return !this.checkExitGrid()
+    }
+
+    /** CE object.cc objectSetLocation: the dude set down on an exit grid starts its transition
+     *  (mapSetTransition, handled by mapHandleTransition). Walking calls it from move; a map
+     *  transition's own placement calls it too (AG18). True when a transition started. */
+    checkExitGrid(): boolean {
         const objs = world.gMap!.objectsAtPosition(this.position)
         for (let i = 0; i < objs.length; i++) {
             if (objs[i].type === 'misc' && objs[i].extra && objs[i].extra.exitMapID !== undefined) {
@@ -505,10 +511,10 @@ export class Player extends Critter {
                     }
                 }
 
-                return false
+                return true
             }
         }
 
-        return true
+        return false
     }
 }
