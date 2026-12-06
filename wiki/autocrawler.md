@@ -757,3 +757,31 @@ _obj_use_book` / `_obj_use_flare` / `_obj_use_power_on_car` and `worldmap.cc wmC
 effects of drugs are `npm run skillcheck`'s.
 
 Vanilla run: 13 000 uses (seeds 1 and 2), 0 mismatches, in about 30 s — no DH2 fault found here.
+
+## 18. World map encounters (`npm run worldcheck`, 2026-12-06)
+
+`tools/worldcheck.mjs` makes random encounter rolls (seeded, `--cases N --seed S`): a world position, a
+game time (day 0–60, any hour), the difficulty, LK, level, the Explorer / Ranger / Scout perks,
+Outdoorsman, a motion sensor, the car, a value for every GVAR a table condition reads (0 or the compared
+value ± 1), spent counters and, in one case of twenty, Frank Horrigan not met yet. `dh2check.worldTry`
+(`src/worldcheck.ts`) sets that up and calls `rndEncounterOccurred` once per case (the real-time roll
+timer is passed with `[dh2] encounter_interval` one game hour back, `encounter_rate` 100 = CE), then
+puts everything back. It reports the map, the blinking icon, whether the party spotted the encounter, the
+XP for it and the counters that changed. The reference reads `worldmap.txt` and `maps.txt` on its own, as
+CE's C code does (`wmConfigInit`, `wmParseEncounterTableIndex`, `wmParseEncounterSubEncStr`,
+`wmParseConditional` / `wmParseSubConditional` and `string_parsers.cc`, one cursor over the line, so an
+entry like `Chance:1%,Special,If(...)` loses its condition as in CE). It follows `worldmap.cc
+wmRndEncounterOccurred`, `wmRndEncounterPick`, `wmEvalConditional` and `wmFindCurSubTileFromPos`. Whether
+the party stands in an area and the dude's Outdoorsman / LK / level come from the page, because
+skillcheck / perkcheck cover those.
+Cases where CE's behaviour is undefined are skipped. That is no candidate entry (`candidates[-1]`), or no
+random map (`randomBetween(0, -1)`).
+
+Seeding: right after `randomSeedExact`, the first `randomBetween` is always in the bottom tenth of its
+range. CE seeds once from the clock and then draws 100 000 times (`randomValidatePrerandom`), so the
+game never sees this. Every checker therefore discards one draw after its per-case seed, in the page and
+in the reference (`seeded` in `tools/combatcheck.mjs`). combatcheck and itemcheck were rerun with this
+fix: still 0 mismatches.
+
+Vanilla run: 20 000 rolls, 2 890 encounters, 0 mismatches, in about 40 s. No DH2 fault found here. Two
+deliberate errors planted in the reference (luck − 4, `>=` in Rand) gave 15 mismatches in 5 groups.

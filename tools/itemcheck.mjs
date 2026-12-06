@@ -15,9 +15,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dataDir } from './gameBrowser.mjs'
-import { dice } from './combatcheck.mjs'
+import { dice, seeded } from './combatcheck.mjs'
 import { CE_SKILLS } from './perkcheck.mjs'
-import { randomSeedExact, randomBetween } from '../js/random.js'
+import { randomBetween } from '../js/random.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -58,7 +58,7 @@ export function expectDrug(c, r, pro, ce) {
     const events = [] // drug effect delays
     let withdrawals = 0
     const addicted = new Set() // GVARs set
-    randomSeedExact(c.seed)
+    seeded(c.seed)
     for (let d = 0; d < c.doses; d++) {
         const queued = events.length // all of this case's drug events are this pid's
         if (!desc || desc.maxDoses === 0 || queued < desc.maxDoses) {

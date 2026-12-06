@@ -18,6 +18,14 @@ import { randomSeedExact, randomBetween } from '../js/random.js'
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 // mulberry32: the case generator's own seeded dice (the cases repeat for a seed)
+/** randomSeedExact(seed) and one discarded draw: right after a seed, CE random.cc randomBetween
+ *  always returns a value in the bottom tenth (the game seeds once and draws 100000 times in
+ *  randomValidatePrerandom). Every checker seeds its cases through this, here and in the page. */
+export function seeded(seed) {
+    randomSeedExact(seed)
+    randomBetween(0, 100)
+}
+
 export function dice(seed) {
     let a = seed >>> 0
     const next = () => {
@@ -136,7 +144,7 @@ export function expect(c, r, protos) {
     out.STR = Math.max(1, Math.min(10, base('STR')))
     if (weapon) {
         const [lo, hi] = ce.damageRange(weapon, c.secondary, r.stats.Melee, isPlayer, rank('Bonus HtH Damage'))
-        randomSeedExact(c.seed)
+        seeded(c.seed)
         const type = ce.DAMAGE_TYPES[weapon.extra.dmgType ?? 0]
         const dm = ce.damage({
             isPlayer,

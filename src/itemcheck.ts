@@ -10,7 +10,7 @@ import { createObjectWithPID } from './object/factories.js'
 import { objUseItemOn } from './useItemOn.js'
 import * as Scripting from './scripting.js'
 import { getGlobalVars, setGlobalVar } from './globalVars.js'
-import { randomSeedExact } from './random.js'
+import { randomBetween, randomSeedExact } from './random.js'
 import * as Worldmap from './worldmap/Worldmap.js'
 import { STAT_NAME_BY_ID } from './statIds.js'
 
@@ -130,6 +130,7 @@ export function itemTry(cases: ItemCase[]): ItemResult[] {
                     const read = () => Object.fromEntries(ids.map((s: number) => [s, p.getStat(STAT_NAME_BY_ID[s]!)]))
                     r.statsBefore = read()
                     randomSeedExact(c.seed)
+                    randomBetween(0, 100) // the first draw after a seed is always 0..9: discarded (tools/combatcheck.mjs seeded)
                     const rcs: number[] = []
                     for (let d = 0; d < (c.doses ?? 1); d++) {
                         const dose = createObjectWithPID(c.pid)

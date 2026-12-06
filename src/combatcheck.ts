@@ -18,7 +18,7 @@ import * as Lightmap from './lightmap.js'
 import * as GameTime from './gametime.js'
 import { Config } from './config.js'
 import { SKILL_NAMES } from './skills.js'
-import { randomSeedExact } from './random.js'
+import { randomBetween, randomSeedExact } from './random.js'
 import { DAM_BYPASS } from './combat/results.js'
 
 export interface CombatCase {
@@ -137,6 +137,7 @@ export function combatTry(cases: CombatCase[]): CombatResult[] {
                 const r = getHitChance(attacker, target, c.region)
                 const lof = map ? combatIsShotBlocked(attacker, attacker.position, to, target).critters : 0
                 randomSeedExact(c.seed)
+                randomBetween(0, 100) // the first draw after a seed is always 0..9: discarded (tools/combatcheck.mjs seeded)
                 const d = Combat.prototype.damageAgainst.call(
                     { getAmmoStats: Combat.prototype.getAmmoStats } as unknown as Combat,
                     attacker,
