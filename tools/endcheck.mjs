@@ -25,7 +25,7 @@ import { randomBetween } from '../js/random.js'
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 /** The tokens of each data line, as CE's fileReadString + strtok(" \t,") loop sees them. */
-function ceLines(text) {
+export function ceLines(text) {
     const out = []
     for (const raw of text.split(/\n/)) {
         // dfile text mode drops the '\r'; fileReadString keeps the '\n', which strtok does not split on
@@ -44,7 +44,7 @@ function voice(tok) {
 }
 
 /** CE atoi: leading blanks, a sign, digits; anything else 0. */
-function atoi(s) {
+export function atoi(s) {
     const m = /^\s*([+-]?\d+)/.exec(s)
     return m ? Number(m[1]) : 0
 }

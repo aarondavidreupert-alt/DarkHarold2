@@ -977,3 +977,25 @@ the narrator and subtitles (`wiki/endgame.md` §3–4).
 Found and fixed: AG33 (death endings read an area as known before its first visit).
 
 Vanilla run: 52 slides, 18 death endings, 3 000 cases, 0 mismatches, in about 14 s.
+
+## 26. Karma and reputation (`npm run karmacheck`, 2026-12-06)
+
+Karma and town reputations are GVARs the scripts move; the engine's own part is the character screen's
+karma folder. `tools/karmacheck.mjs` parses `data/data/karmavar.txt` and `genrep.txt` as CE
+`character_editor.cc karmaInit` / `genericReputationInit` do (sorted by GVAR, thresholds high to low)
+and builds `characterEditorDrawKarmaFolder`'s lines: the karma with the first title its value reaches,
+the other karmas whose GVAR is set, "Reputation" and the towns of `gTownReputationEntries` that are known
+(`wmAreaIsKnown`) with their tier (< −30 … ≥ 30), "Addictions" and the set addiction GVARs, each with its
+card (art, title, description).
+
+Random cases (seeded, `--cases N --seed S`) put the karma around the title thresholds, set the other
+karma GVARs, the town reputations around the tier limits, the addictions and the towns' state and visits.
+`dh2check.karmaTry` (`src/karmacheck.ts`) reports DH2's folder (`uiCharacter/folders.ts karmaFolder`); the
+text comes from DH2's own `editor.msg` / `map.msg` (`dh2check.karmaMessages`), so the folder's logic is
+compared, not the message parser. The GVAR and city numbers of the town and addiction tables were checked
+against `game_vars.h` / `worldmap.h`. Not compared: reaction to karma in dialogue (`npm run reactcheck`)
+and the scripts' own karma changes.
+
+A planted-error run (Hated from −15 instead of −16) gave 135 mismatches in 300 cases.
+
+Vanilla run: 17 karma entries, 9 titles, 3 000 cases, 0 mismatches, in about 16 s. No DH2 bug found.
