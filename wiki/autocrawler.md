@@ -659,3 +659,154 @@ file stopped at the first `message_str` — vanilla SIMbox), AG16 (`obj_pid(dude
 The Lockpick modifiers the scripts give, as the run tallies them: most doors −20 with the Skilldex, 0
 with Lockpicks and +20 with the Expanded Set; the electronic picks are tested on 60 ways (electronic
 doors, −60 … +30). `--per-script`, `--skills`, `--scripts`, `--sample-ways` and `--skill` narrow a run.
+
+## 13. Script lint (`npm run scriptlint`, 2026-12-06)
+
+`tools/scriptlint.mjs` reads the decompiled scripts, scripts.lst, the dialog .msg files (DH2's CE-port
+parser, `data.ts parseMsgFile`), `proto/pro.json` and the maps, without a browser (3 s):
+
+- **msg**: every `message_str` / `gsay_reply` / `gsay_message` / `gsay_option` / `giq_option` with a
+  constant list and number — list n is scripts.lst row n−1, blank rows counted (CE scripts.cc) — must
+  find its .msg file and line; CE shows "Error" otherwise (AG15).
+- **lvar**: LVAR indices against the row's `local_vars=` (CE `_scr_find_str_run_info`): with 0, CE
+  ignores the writes and reads −1 (AG17); past the count, CE writes into the next script's LVARs.
+- **pid**: every used `PID_*` constant must have a proto.
+- **script**: every scripts.lst row and every map / object script must have a .lua.
+- **case**: a dialog or script file whose name is not lower case (DH2 asks in lower case; a
+  case-sensitive server would miss it).
+
+Decompiled scripts that scripts.lst does not list (192, e.g. abel, the test scripts) never run and are
+skipped. Vanilla run: 504 findings — 448 msg (336 lines missing in 28 scripts' .msg, simbox without a
+.msg), 16 lvar, 0 pid, 40 scripts.lst rows without a .int (test scripts, cut content), 0 case. They are
+the vanilla data's own gaps and stay in `tools/scriptlintBaseline.json`; the run fails on a new one.
+`--update` rewrites the baseline, `--verbose` lists all, `--json` writes them.
+
+## 14. Map exits (`npm run exitcheck`, 2026-12-06)
+
+`tools/exitcheck.mjs` collects every way into a map: exit grids (misc objects with `exitMapID`; −1 town
+map, −2 / 0 world map are skipped), the random start points of maps.txt, the elevators a map's elevator
+stub (0x200050D) names (CE scripts.cc `scriptsRequestElevator`; the first table entries are Fallout 1's
+and unused) and the switched-on entrances of city.txt. Each must name a map in maps.txt whose file
+exists, an elevation the map has and a tile on the grid; it must not land on a hex an object blocks (CE
+object.cc `_obj_blocking_at`: a critter, scenery or wall without NO_BLOCK / HIDDEN, multi-hex objects
+next to it — not checked for elevators, CE `_obj_attempt_placement` moves off a blocked hex) or on
+another exit grid (CE `objectSetLocation` sends the dude on, AG18). A tile of −1 / 0, and the maps 19
+(Modoc B&B) and 37 (v15ent), take the map's start, which the map script may move (`override_map_start`).
+
+`--play` walks each exit grid in the browser (`dh2check.exitTry`: `Player.move` onto the grid) and
+compares the map, elevation and tile DH2 ends on with CE's `mapHandleTransition` (the transition tile
+after the load, so a script's `override_map_start` does not win, CA141).
+
+Vanilla run: 407 ways in, 9 findings, all the data's own (in `tools/exitcheckBaseline.json`): maps.txt
+names `07desert` for Coast Encounter 12 and a missing `dsrt13`; coast3 has random start points on
+elevations it lacks; city5's first start point and the Military Base / Special Guardian encounter starts
+stand on a blocking hex; the ncr2 → ncr1 strip lands on a grid back (AG18). `--play`: 117 grids (one
+per destination) walked in 184 s, all where CE puts the dude.
+
+## 15. Combat formulas (`npm run combatcheck`, 2026-12-06)
+
+`tools/combatcheck.mjs` makes random attacks from `proto/pro.json` (seeded, `--cases N --seed S`): any
+weapon with ammo of its caliber (or a punch), primary or secondary mode, the player (random PER, STR,
+LUK, AGI, perks, One Hander, Finesse) or a critter as attacker, on the player's team or not, a target
+critter with or without armor, distance 1–45, hit location, light level (the tier edges), blindness,
+knock-down, a multi-hex target, combat difficulty, critical multiplier and DAM_BYPASS.
+`dh2check.combatTry` (`src/combatcheck.ts`) sets each attack up on the map and returns DH2's
+`getHitChance` and `Combat.damageAgainst` (random generator seeded per case). `tools/ceCombat.mjs`
+computes CE's numbers from the raw protos: `combat.cc attackDetermineToHit`, `attackCompute`'s
+critical chance, `attackComputeDamage` (vanilla formula), `item.cc weaponGetSkillForHitMode` /
+`weaponGetDamage` and `stat.cc critterGetStat` for the target's AC, DT and DR (armor in, clamped). Taken
+from the page as inputs: the attacker's skill values, melee damage and critical chance (the stat and
+skill layers, `npm run skillcheck`), the critters in the line of fire and the ambient light. PER and
+STR are checked against CE too (blindness −5).
+
+First run: DT / DR with armor were not clamped (AG20). Since: 25 000 cases (seeds 1 and 7), 0
+mismatches, in under a minute. A mismatch prints as `field group: n× — example`; `--baseline FILE`
+and `--update` keep known groups.
+
+## 16. Perks, traits and level-up (`npm run perkcheck`, 2026-12-06)
+
+`tools/perkcheck.mjs` builds random characters (seeded, `--cases N --seed S`): raw SPECIAL, up to two
+traits, up to 16 perks taken one by one (some twice, some past their max rank), level 1–30, skill
+points, tagged skills, and an XP gain. `dh2check.perkTry` (`src/perkcheck.ts`) applies them as the game
+does (`Player.setTraits`, `applyPerk`) and reports the stats, the perks `getValidPerks` offers and the
+level-up (`addExperience`, then `editorUpdateLevel`). The reference reads CE's perk table from the CE
+source (`raw/fallout2-ce/src/perk.cc` `gPerkDescriptions`, `perk_defs.h` for the ids; `--ce DIR`) and
+follows `stat.cc critterGetStat` (the dude's live Gain perks, the overload AP penalty, clamping),
+`critterUpdateDerivedStats`, `trait.cc traitGetStatModifier`, `perk.cc perkCanAdd` / `perkAddEffect`,
+`pcAddExperienceWithOptions` and `characterEditorUpdateLevel`. The skill values (for skill
+requirements) and the inventory weight come from the page.
+
+First run: three max ranks and 16 minimum levels in perks.data.ts (AG21), Kamikaze's AC (AG22) and a
+blocking request per perk in the level-up dialog (AG23). Since: 30 000 characters (seeds 1–3), 0
+mismatches, 30 s each 10 000.
+
+## 17. Item use (`npm run itemcheck`, 2026-12-06)
+
+`tools/itemcheck.mjs` makes random uses (seeded, `--cases N --seed S`): any drug of `proto/pro.json` taken
+one to four times in a row (start HP, poison and radiation level, Chem Reliant / Chem Resistant, Flower
+Child), a skill book (skill points, tagged or not, INT, Comprehension), a flare (lit once or twice) and a
+power cell on the car (charge, fuel). `dh2check.itemTry` (`src/itemcheck.ts`) uses the item as the
+inventory does (`objUseItemOn` for drugs and the car, `Obj.use` for books and flares), with an empty
+inventory and the random generator seeded, and reports HP, poison, radiation, the drug's stats, the
+queued events, the addiction GVARs, the skill points, the game time, the flare's pid and light and the
+car's fuel. The reference reads CE's drug descriptions (`gDrugDescriptions`), books (`booksInitVanilla`)
+and proto ids from the CE source and the GVAR numbers from `vault13.gam`, and follows `item.cc
+_item_d_take_drug` / `_perform_drug_effect` / `_drug_effect_allowed` / `_insert_drug_effect`, `critter.cc
+critterAdjustHitPoints` / `critterAdjustPoison` / `critterAdjustRadiation`, `proto_instance.cc
+_obj_use_book` / `_obj_use_flare` / `_obj_use_power_on_car` and `worldmap.cc wmCarFillGas`. The SPECIAL
+effects of drugs are `npm run skillcheck`'s.
+
+Vanilla run: 13 000 uses (seeds 1 and 2), 0 mismatches, in about 30 s — no DH2 fault found here.
+
+## 18. World map encounters (`npm run worldcheck`, 2026-12-06)
+
+`tools/worldcheck.mjs` makes random encounter rolls (seeded, `--cases N --seed S`): a world position, a
+game time (day 0–60, any hour), the difficulty, LK, level, the Explorer / Ranger / Scout perks,
+Outdoorsman, a motion sensor, the car, a value for every GVAR a table condition reads (0 or the compared
+value ± 1), spent counters and, in one case of twenty, Frank Horrigan not met yet. `dh2check.worldTry`
+(`src/worldcheck.ts`) sets that up and calls `rndEncounterOccurred` once per case (the real-time roll
+timer is passed with `[dh2] encounter_interval` one game hour back, `encounter_rate` 100 = CE), then
+puts everything back. It reports the map, the blinking icon, whether the party spotted the encounter, the
+XP for it and the counters that changed. The reference reads `worldmap.txt` and `maps.txt` on its own, as
+CE's C code does (`wmConfigInit`, `wmParseEncounterTableIndex`, `wmParseEncounterSubEncStr`,
+`wmParseConditional` / `wmParseSubConditional` and `string_parsers.cc`, one cursor over the line, so an
+entry like `Chance:1%,Special,If(...)` loses its condition as in CE). It follows `worldmap.cc
+wmRndEncounterOccurred`, `wmRndEncounterPick`, `wmEvalConditional` and `wmFindCurSubTileFromPos`. Whether
+the party stands in an area and the dude's Outdoorsman / LK / level come from the page, because
+skillcheck / perkcheck cover those.
+Cases where CE's behaviour is undefined are skipped. That is no candidate entry (`candidates[-1]`), or no
+random map (`randomBetween(0, -1)`).
+
+Seeding: right after `randomSeedExact`, the first `randomBetween` is always in the bottom tenth of its
+range. CE seeds once from the clock and then draws 100 000 times (`randomValidatePrerandom`), so the
+game never sees this. Every checker therefore discards one draw after its per-case seed, in the page and
+in the reference (`seeded` in `tools/combatcheck.mjs`). combatcheck and itemcheck were rerun with this
+fix: still 0 mismatches.
+
+Vanilla run: 20 000 rolls, 2 890 encounters, 0 mismatches, in about 40 s. No DH2 fault found here. Two
+deliberate errors planted in the reference (luck − 4, `>=` in Rand) gave 15 mismatches in 5 groups.
+
+## 19. Companions (`npm run partycheck`, 2026-12-06)
+
+`tools/partycheck.mjs` makes random parties (seeded, `--cases N --seed S`). Each has one to five
+companions from `party.txt`, mostly ones with level data, sometimes one without (Doc, the car trunk …),
+each with a level-up state (level, PC level-ups seen, isEarly). They get a PC level and a run of 1–12 PC
+level-ups. `dh2check.partyTry` (`src/partycheck.ts`) creates the companions, runs `Party.incLevels` once
+per PC level and reports each companion's state, SPECIAL, skills and HP before and after.
+`dh2check.partySupports` reports the options `partyMemberSupports` allows each companion. The reference
+reads `party.txt` the CE way (`partyMembersInit`: options through `strParseStrFromList`, `level_pids`
+through `strParseInt`). It then follows `_partyMemberIncLevels`: `memberIndex` is searched from 1 and
+not reset, there is the early roll, and a stage that does not load ends the call. It also follows
+`_partyMemberCopyLevelInfo`: SPECIAL base and bonus and the skill points of the stage proto, and HP set
+to the maximum HP, which is not copied. `partyMemberSupports*` is checked against the CE key lists, read
+from `combat_ai.cc`. SPECIAL is `critterGetStat`'s (clamped 1–10); the skills are `skillGetValue`
+(skillcheck's `ceSkillValue`). Companions as created are checked against their own proto too.
+Skipped: a sixth level-up of Sulik / Goris / Vik / Dogmeat reads `level_pids[6]`, past the array
+(SFALL raised the cap to 6), which is undefined in CE.
+
+Found and fixed: AG24 and AG25.
+- AG24: every critter built from a proto had charisma 5. `pro.json` says `CHR`, DH2 reads `CHA`.
+  Speech and Barter of every NPC were wrong with it, and a companion level-up set CHA to 1.
+- AG25: the last level-up step of a companion did not end the call as in CE.
+
+Vanilla run: 8000 parties (seeds 1 and 2), 0 mismatches, in about 30 s.

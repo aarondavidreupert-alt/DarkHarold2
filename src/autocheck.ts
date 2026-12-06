@@ -26,6 +26,11 @@ import { GvarFlag, GvarWatch } from './autocheck/gvarRules.js'
 import { allTimeErrorLog, gameErrorLog } from './errorLog.js'
 import * as quest from './questcheck.js'
 import * as skill from './skillcheck.js'
+import { combatTry } from './combatcheck.js'
+import { perkTry } from './perkcheck.js'
+import { itemTry } from './itemcheck.js'
+import { worldTry } from './worldcheck.js'
+import { partySupports, partyTry } from './partycheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -137,6 +142,55 @@ export async function enterMap(name: string, settleMs = 1500): Promise<boolean> 
     }
     await sleep(settleMs)
     return true
+}
+
+/** Where the player ends up after an exit grid (npm run exitcheck): the map, elevation and tile. */
+export interface ExitResult {
+    map: string | null
+    elevation: number
+    tile: number | null
+    moved: boolean
+}
+
+/** Walk the player onto the exit grid at (x, y) of `elevation` on the current map (Player.move's exit
+ *  check, CE object.cc objectSetLocation → map.cc mapSetTransition / mapHandleTransition) and wait for
+ *  the transition. */
+export async function exitTry(x: number, y: number, elevation: number): Promise<ExitResult> {
+    const gMap = world.gMap
+    const player = world.player
+    if (!gMap || !player) {
+        return { map: null, elevation: -1, tile: null, moved: false }
+    }
+    quiet()
+    heart.paused = false
+    if (gMap.currentElevation !== elevation) {
+        gMap.changeElevation(elevation, true)
+    }
+    const before = { map: gMap.name, elevation: gMap.currentElevation }
+    player.clearAnim()
+    player.move({ x, y })
+    await waitUntil(() => {
+        if (globalState.isLoading && assets.loadingAssetsLoaded === assets.loadingAssetsTotal) {
+            finishLoadingIfReady()
+        }
+        const m = world.gMap
+        const q = world.player?.position
+        const off = !!q && (q.x !== x || q.y !== y) // a reload of the same map and elevation moves the player too
+        return (
+            !globalState.isLoading && !!m && (m.name !== before.map || m.currentElevation !== before.elevation || off)
+        )
+    }, 30000)
+    await sleep(300)
+    const p = world.player?.position
+    return {
+        map: world.gMap?.name ?? null,
+        elevation: world.gMap?.currentElevation ?? -1,
+        tile: p ? p.y * 200 + p.x : null,
+        moved:
+            world.gMap?.name !== before.map ||
+            world.gMap?.currentElevation !== before.elevation ||
+            (!!p && (p.x !== x || p.y !== y)),
+    }
 }
 
 export interface SaveLoadResult {
@@ -485,6 +539,13 @@ export function installAutocheck(): void {
         questRestore: quest.questRestore,
         statName: quest.statName,
         skillNames: () => [...SKILL_NAMES],
+        exitTry, // tools/exitcheck.mjs --play
+        combatTry, // tools/combatcheck.mjs
+        perkTry, // tools/perkcheck.mjs
+        itemTry, // tools/itemcheck.mjs
+        worldTry, // tools/worldcheck.mjs
+        partyTry, // tools/partycheck.mjs
+        partySupports,
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

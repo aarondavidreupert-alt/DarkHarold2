@@ -172,7 +172,10 @@ export class Player extends Critter {
             case 'AP':
                 return Math.max(1, t.includes('Bruiser') ? value - 2 : value) // clamped like CE critterGetStat
             case 'AC':
-                return t.includes('Kamikaze') ? 0 : value // -critterGetBaseStat(AC)
+                // CE trait.cc: Kamikaze −critterGetBaseStat(AC) — the AG part; Dodger's bonus stays
+                return t.includes('Kamikaze')
+                    ? Math.max(0, value - (this.stats.get('AC') - this.stats.getBonus('AC')))
+                    : value
             case 'Melee':
                 return t.includes('Heavy Handed') ? value + 4 : value
             // CE trait.cc: Small Frame −10 × critterGetBaseStat(ST) — the raw base, without the

@@ -86,9 +86,8 @@ export function computeExplosionDamage(
     defender: Critter,
     roll: (a: number, b: number) => number,
 ): { damage: number; knockback: number } {
-    let damage = roll(min, max) - (defender.getStat('DT Explosive') + defender.getArmorDT('Explosive'))
-    if (damage > 0)
-        damage -= Math.trunc(((defender.getStat('DR Explosive') + defender.getArmorDR('Explosive')) * damage) / 100)
+    let damage = roll(min, max) - defender.damageThreshold('Explosive')
+    if (damage > 0) damage -= Math.trunc((defender.damageResistance('Explosive') * damage) / 100)
     if (damage < 0) damage = 0
     const multihex = (((defender.flags ?? 0) >>> 0) & 0x800) !== 0
     return { damage, knockback: multihex ? 0 : Math.trunc(damage / 10) }

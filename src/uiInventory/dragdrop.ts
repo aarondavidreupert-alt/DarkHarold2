@@ -333,8 +333,7 @@ export async function uiMoveSlot(data: string, target: string) {
             services.audioEngine.playSfxByName(armorSound)
         }
         applyArmorArt(target === 'armor' ? obj : null)
-        const armorAC = (world.player as any).armor?.pro?.extra?.AC ?? 0
-        drawAC(world.player!.getStat('AC') + armorAC)
+        drawAC(world.player!.armorClass())
     }
 
     // CE ref: item.cc:353 itemAdd() stealthBoyTurnOn / item.cc:449 stealthBoyTurnOff —

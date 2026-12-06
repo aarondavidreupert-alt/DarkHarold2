@@ -97,7 +97,7 @@ export const metaruleOpcodes = {
                 itemDropAll(dropTarget as Critter)
                 if ((dropTarget as Critter).isPlayer) {
                     uiDrawWeapon()
-                    drawAC(dropTarget.getStat('AC'))
+                    drawAC((dropTarget as Critter).armorClass())
                 }
                 return 0
             }

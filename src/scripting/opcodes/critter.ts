@@ -53,7 +53,7 @@ export const critterOpcodes = {
             // STAT_ARMOR_CLASS — CE stat.cc critterGetStat: base + bonus (the worn armor's
             // AC, _adjust_ac) + in combat the unused AP while it isn't the critter's turn
             // (Combat.unusedApAC, HtH Evade included).
-            return obj.getStat('AC') + obj.getArmorAC() + (world.combat?.unusedApAC(obj as Critter) ?? 0)
+            return (obj as Critter).armorClass()
         }
         if (stat === 10) {
             // STAT_UNARMED_DAMAGE — CE ref: stat.cc critterStatBaseGetter (default 0 bonus)
@@ -69,11 +69,11 @@ export const critterOpcodes = {
         const DT_DR_TYPES = ['Normal', 'Laser', 'Fire', 'Plasma', 'Electrical', 'EMP', 'Explosive']
         if (stat >= 17 && stat <= 23) {
             const dmgType = DT_DR_TYPES[stat - 17]
-            return obj.getStat('DT ' + dmgType) + obj.getArmorDT(dmgType)
+            return obj.damageThreshold(dmgType)
         }
         if (stat >= 24 && stat <= 30) {
             const dmgType = DT_DR_TYPES[stat - 24]
-            return obj.getStat('DR ' + dmgType) + obj.getArmorDR(dmgType)
+            return obj.damageResistance(dmgType)
         }
         if (stat === 31) return obj.getStat('DR Radiation') // STAT_RADIATION_RESISTANCE
         if (stat === 32) return obj.getStat('DR Poison') // STAT_POISON_RESISTANCE
@@ -584,9 +584,8 @@ export const critterOpcodes = {
         const damageType = DAMAGE_TYPE_NAMES[flags & ~0x300] ?? 'Normal'
         let amount = damage
         if (!bypassArmor) {
-            amount = damage - (obj.getStat('DT ' + damageType) + obj.getArmorDT(damageType))
-            if (amount > 0)
-                amount -= Math.trunc(((obj.getStat('DR ' + damageType) + obj.getArmorDR(damageType)) * amount) / 100)
+            amount = damage - obj.damageThreshold(damageType)
+            if (amount > 0) amount -= Math.trunc((obj.damageResistance(damageType) * amount) / 100)
             if (amount < 0) amount = 0
         }
         // actionDamage: reg_anim_clear(defender) — the walk stops (the goo in the Toxic Caves

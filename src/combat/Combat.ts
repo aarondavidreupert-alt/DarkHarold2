@@ -1196,8 +1196,7 @@ export class Combat {
         // combatant gets its full AP, which counts as AC until it acts (unusedApAC).
         if (this.whoseTurn === 0) this.setMoveAll()
 
-        if (this.player.AP && !this.combatants[this.whoseTurn].isPlayer)
-            drawAC(this.player.getStat('AC') + this.unusedApAC(this.player))
+        if (this.player.AP && !this.combatants[this.whoseTurn].isPlayer) drawAC(this.player.armorClass())
 
         if (this.combatants[this.whoseTurn].isPlayer) {
             // player turn — reset AP
@@ -1208,7 +1207,7 @@ export class Combat {
             if (critterIsProne(this.player)) combatStandup(this.player)
             drawAP(this.player.AP!.getAvailableCombatAP(), this.player.AP!.getTotalMaxAP(), this.player.AP!.move)
             drawHP(this.player.getStat('HP'))
-            drawAC(this.player.getStat('AC'))
+            drawAC(this.player.armorClass())
             // CE ref: combat.cc:3276 / interface.cc interfaceBarEndButtonsRenderGreenLights —
             // green lights + icombat2 when player's turn begins (buttons enabled)
             if (!window.__test?.fastMode) services.audioEngine.playSfxByName('icombat2')

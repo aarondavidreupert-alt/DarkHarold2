@@ -50,7 +50,7 @@ export const PERKS: PerkDef[] = [
         description:
             'You have learned the secret of the Ninja! Your hand-to-hand attacks cost 1 fewer action point to perform.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 15,
         minStats: { AGI: 6 },
     },
     // PERK_BONUS_HTH_DAMAGE = 2
@@ -71,7 +71,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/bonusmve.png',
         description: 'For each rank of Bonus Move, you receive 2 free movement action points per combat turn.',
         maxRanks: 2,
-        minLevel: 3,
+        minLevel: 6,
         minStats: { AGI: 5 },
     },
     // PERK_BONUS_RANGED_DAMAGE = 4
@@ -92,7 +92,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/bonusrat.png',
         description: 'This perk allows you to fire 1 fewer action point per ranged weapon attack.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 15,
         minStats: { PER: 6, INT: 6, AGI: 7 },
     },
     // PERK_EARLIER_SEQUENCE = 6
@@ -216,7 +216,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/mstrtrad.png',
         description: 'You have mastered the art of trading. +25% to the Barter skill.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 12,
         minStats: { CHA: 7 },
         minSkills: { Barter: 75 },
     },
@@ -227,7 +227,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/educated.png',
         description: '+2 additional skill points for every new experience level for each rank of this perk.',
         maxRanks: 3,
-        minLevel: 3,
+        minLevel: 6,
         minStats: { INT: 6 },
     },
     // PERK_HEALER = 19
@@ -237,7 +237,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/healer.png',
         description:
             'The healing of bodies comes naturally. Each rank of this perk improves the hit points healed by 4 when using First Aid or Doctor.',
-        maxRanks: 3,
+        maxRanks: 2,
         minLevel: 3,
         minStats: { PER: 7, INT: 5 },
         minSkills: { 'First Aid': 40 },
@@ -281,7 +281,7 @@ export const PERKS: PerkDef[] = [
         description:
             'The Slayer walks the earth! In hand-to-hand combat, all of your hits are upgraded to critical hits.',
         maxRanks: 1,
-        minLevel: 18,
+        minLevel: 24,
         minStats: { AGI: 8 },
         minSkills: { Unarmed: 80 },
     },
@@ -293,7 +293,7 @@ export const PERKS: PerkDef[] = [
         description:
             'You have mastered the firearm as a source of pain. Any successful hit in combat with a ranged weapon will be upgraded to a critical hit.',
         maxRanks: 1,
-        minLevel: 18,
+        minLevel: 24,
         minStats: { AGI: 8 },
         minSkills: { 'Small Guns': 80 },
     },
@@ -316,7 +316,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/action.png',
         description: '+1 to your Action Points for each rank of this perk.',
         maxRanks: 2,
-        minLevel: 9,
+        minLevel: 12,
         minStats: { AGI: 5 },
     },
     // PERK_MENTAL_BLOCK = 27
@@ -327,7 +327,7 @@ export const PERKS: PerkDef[] = [
         description:
             'You have the ability to tune out any outside mental interference. You are immune to the effects of the Psychic Nullifier.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 310,
     },
     // PERK_LIFEGIVER = 28
     {
@@ -335,8 +335,8 @@ export const PERKS: PerkDef[] = [
         name: 'Lifegiver',
         img: 'art/skilldex/lifegivr.png',
         description: '+4 hit points gained per experience level for each rank of this perk.',
-        maxRanks: 3,
-        minLevel: 9,
+        maxRanks: 2,
+        minLevel: 12,
         minStats: { END: 4 },
     },
     // PERK_DODGER = 29
@@ -355,8 +355,8 @@ export const PERKS: PerkDef[] = [
         name: 'Snakeater',
         img: 'art/skilldex/snakeeat.png',
         description: '+25% to your Poison Resistance for each rank of this perk.',
-        maxRanks: 3,
-        minLevel: 3,
+        maxRanks: 2,
+        minLevel: 6,
         minStats: { END: 3 },
     },
     // PERK_MR_FIXIT = 31
@@ -419,7 +419,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/scroungr.png',
         description: 'You can find more ammo than the normal post-nuclear survivor.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 310,
         minStats: { LUK: 8 },
     },
     // PERK_EXPLORER = 37
@@ -440,7 +440,7 @@ export const PERKS: PerkDef[] = [
         description:
             'You are less likely to be addicted to drugs (50% less likely), and you suffer less from the withdrawal effects.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 310,
         minStats: { END: 5 },
     },
     // PERK_PATHFINDER = 39
@@ -461,7 +461,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/animalfr.png',
         description: "Animals simply won't attack you unless provoked.",
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 310,
         minStats: { INT: 5 },
     },
     // PERK_SCOUT = 41
@@ -471,7 +471,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/scout.png',
         description: 'Your sight range in combat is increased by 2 squares.',
         maxRanks: 1,
-        minLevel: 9,
+        minLevel: 3,
         minStats: { PER: 8 },
     },
     // PERK_MYSTERIOUS_STRANGER = 42
@@ -596,7 +596,7 @@ export const PERKS: PerkDef[] = [
         img: 'art/skilldex/heaveho.png',
         description: '+2 to your effective Strength for the purposes of calculating your Throwing range for each rank.',
         maxRanks: 3,
-        minLevel: 3,
+        minLevel: 6,
     },
     // PERK_FRIENDLY_FOE
     {

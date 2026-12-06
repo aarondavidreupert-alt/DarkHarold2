@@ -193,10 +193,7 @@ export function getHitChance(
     }
 
     // Defender AC (+ ammo AC modifier), floored at 0.
-    const AC = Math.max(
-        0,
-        target.getStat('AC') + target.getArmorAC() + (world.combat?.unusedApAC(target) ?? 0) + ammoACmod,
-    )
+    const AC = Math.max(0, target.armorClass() + ammoACmod)
     toHit -= AC
 
     // hit_location_penalty: full for ranged/throw, half (C truncation) otherwise.
