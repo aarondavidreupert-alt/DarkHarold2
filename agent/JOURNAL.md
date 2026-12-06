@@ -152,6 +152,9 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 184_voice_module | vctyvlt (Ebene 1) | Computer Voice Module aus dem Fußspind (exportiert) |
 | 181, 182, 185, 186 | Weltkarte | Weltkarten-Speicherstände: laden auf der letzten lokalen Karte (AG28), nur mit Vorsicht |
 | 188–198 | Begegnungskarten | Rückweg Vault City → Vault 13; 198 (mountn2, 963,1247 auf der Weltkarte) ist der letzte, mit Voice Module |
+| 201_v13_ankunft – 203_computer_repariert | v13ent / vault13 | Ankunft, Steuercomputer mit dem Voice Module repariert |
+| 204_geck | vault13 | Gruthar: +5000 XP, **GECK** im Gepäck (exportiert) |
+| 206_level9_lockpick | vault13 | Level 9: Bonus HtH Damage, Lockpick 55 (exportiert) |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -357,6 +360,13 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   es dort keine Speichertaste); solche Stände luden auf der letzten lokalen Karte. `save` lehnt das jetzt ab.
   Südlich von ~1000,1200 fast nur Todeskrallen (zweimal tot bzw. neu geladen), dazwischen Gottesanbeterinnen
   und Hunde (gewonnen). Ausruhen über den Pip-Boy (`openPipBoyRest`, „Rest until healed“) heilt zwischendurch.
+
+- **2026-12-06 (36)** — Vault 13 erreicht (Todeskrallen- und Nightkin-Begegnungen mit Karawanen genutzt, um zu
+  fliehen). Vault-Tür über OSDoor1, Aufzug auf Ebene 3, Diagnose am Steuercomputer, Voice Module eingebaut:
+  „The system is repaired.“ Gruthar: +5000 XP und der **GECK**. Level 9: Perk Bonus HtH Damage, 20 Punkte
+  Lockpick (55). Lehre für den Agenten: das Perk-Fenster öffnet mit dem Charakterbogen, Enter wählt dort den
+  ersten Eintrag; Skillpunkte erst danach verteilen; die Anzeige des Reglers hinkt bei gedrosselter Seite nach.
+  CI-Lint-Ratchet nach b246448f rot (7 neue ESLint-Fehler in meinen Zeilen) — behoben, noch nicht committet.
 
 ## Gefundene Bugs
 

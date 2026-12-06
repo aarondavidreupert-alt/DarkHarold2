@@ -164,7 +164,9 @@ export class GameMap {
     destroyObject(obj: Obj, skipDestroyProc = false): void {
         // CE object.cc / opDestroyObject: _combat_delete_critter — out of the turn order
         if (obj.type === 'critter' && world.inCombat) world.combat?.removeCombatant(obj as Critter)
-        if (!skipDestroyProc) Scripting.destroy(obj)
+        if (!skipDestroyProc) {
+            Scripting.destroy(obj)
+        }
         this.removeObject(obj)
         // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source, or a wall /
         // scenery that shaped the light, leaves the lightmap at once

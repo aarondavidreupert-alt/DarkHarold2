@@ -377,7 +377,9 @@ export const objectsOpcodes = {
             if (holder.type === 'critter') unequipForRemoval(holder as Critter, obj)
             arrayRemove(holder.inventory, obj)
             if (holder === world.player) uiDrawWeapon()
-            if (!ownProc) destroy(obj)
+            if (!ownProc) {
+                destroy(obj)
+            }
             return
         }
         world.gMap!.destroyObject(obj, ownProc)
