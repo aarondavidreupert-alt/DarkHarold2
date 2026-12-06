@@ -50,7 +50,7 @@ DarkHarold2/
 ├── play.html        Main entry point (loads js/main.js)
 ├── ui.css           All UI/HUD styling
 ├── tsconfig.json    TypeScript config (target: ES2021, outDir: js/, strict; source maps)
-├── package.json     npm devDeps only: typescript 6, eslint 10 + typescript-eslint (eslint.config.mjs), prettier, playwright; scripts build / lint:ratchet / format / test / parity / smoke / storycrawl / autocheck / questcheck / skillcheck / scriptlint / exitcheck / combatcheck / perkcheck / itemcheck / worldcheck / partycheck / bartercheck / travelcheck
+├── package.json     npm devDeps only: typescript 6, eslint 10 + typescript-eslint (eslint.config.mjs), prettier, playwright; scripts build / lint:ratchet / format / test / parity / smoke / storycrawl / autocheck / questcheck / skillcheck / scriptlint / exitcheck / combatcheck / perkcheck / itemcheck / worldcheck / partycheck / bartercheck / travelcheck / restcheck
 ├── test/            Unit tests (node --test on js/, npm test): formula code vs fallout2-ce; support/ce.mjs reads the vendored CE sources
 ├── .github/workflows/ci.yml  CI on push / PR: tsc, ESLint ratchet (tools/eslintBaseline.json), npm test
 ├── Pipfile          Python deps for asset pipeline
@@ -223,6 +223,7 @@ All UI files render to DOM elements over the WebGL canvas.
 | `src/drugs.ts` | Drug effects and addiction from proto data (`DRUG_DESCRIPTIONS`, withdrawal perks), timed events `drug:`/`withdrawal:` (`item.cc`) |
 | `src/perception.ts` | `canSee` / `isWithinPerception` shared by scripting and the combat AI (`actions.cc _can_see`, `combat_ai.cc isWithinPerception`) |
 | `src/radiation.ts` | `critterAdjustRadiation`, midnight `checkRads`, `processRads` and radiation timed events (`critter.cc`) |
+| `src/rest.ts` | Pip-Boy rest: `pipboyRestSteps` (CE `pipboy.cc pipboyRest`, the frame loop firing the queue up to its head + 1 per frame), the rest options with `_ClacTime`, `_Check4Health` / `_AddHealth`; driven by `uiPipBoy/shell.ts` and `src/restcheck.ts` |
 | `src/random.ts` | Park-Miller RNG with MSVC rand seeding and chi-square check; `randomBetween` (`random.cc`) |
 | `src/gameMovie.ts` | `gameMoviePlay` for the WebM movies (subtitles from `.sve`, fades from `.cfg`, seen-movie set) (`game_movie.cc`) |
 | `src/talkingHead.ts` | Talking heads: fidgets, reactions, lip-synced speech from `.lip` files (`game_dialog.cc`, `lips.cc`) |

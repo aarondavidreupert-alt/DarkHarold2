@@ -863,3 +863,32 @@ A planted-error run (super car −80 %, blower +2 steps, Scout radius 1 in the r
 mismatches in 10 groups out of 500 walks.
 
 Vanilla run: 3 000 walks (176 000 frames), 0 mismatches, in about 23 s.
+
+## 22. Rests (`npm run restcheck`, 2026-12-06)
+
+`tools/restcheck.mjs` makes random rests (seeded, `--cases N --seed S`). Each case gets a start time
+(before day 60), the map update event 1–600 ticks away, SPECIAL, Fast Metabolism / Chem Reliant, Flower
+Child, hit points, poison, radiation with or without the daily radiated flag, sometimes an addiction
+whose withdrawal is on its way (an addictive drug from pro.json, its perk and GVAR), and a rest option
+(pipboy.msg 302–315). Radiation of 400 or more forces SPECIAL ≥ 7 and hit points ≥ 70 % so the rest
+does not kill.
+
+`dh2check.restTry` (`src/restcheck.ts`) sets the dude up, clears the queue, sets the clocks
+(`setQueueClocks`), applies poison (`critterAdjustPoison`) and the addiction, seeds the random
+generator and runs `restOptionSteps` (`src/rest.ts`, the generator the Pip-Boy animates) to the end.
+`map_update_p_proc` is not run (the map's scripts would draw from the generator). It reports the
+clock, hit points, poison, radiation, the flag, SPECIAL and Healing Rate, the GVAR, the queued events
+and the map update / midnight times; everything is put back.
+
+The reference ports `pipboyRest` with its frame loop, `_ClacTime`, `_Check4Health`, `_AddHealth`, the
+queue (`queueAddEvent` after equal times, `queueProcessEvents`), `critterAdjustPoison` and
+`poisonEventProcess`, the midnight event with `_check_rads`, `radiationEventProcess` /
+`_process_rads` / `_clear_rad_damage`, `withdrawalEventProcess` and `critterGetStat` with the trait
+and perk modifiers. "Until healed" skips the case when the Healing Rate is 0 (CE rests forever).
+
+Found and fixed: AG28 (the rest fired every due event each frame; CE fires the queue only up to its
+head + 1 per frame) and AG29 (trait modifiers after the stat limits).
+
+A planted-error run gave 859 mismatches out of 1 000 rests.
+
+Vanilla run: 3 000 rests, 0 mismatches.

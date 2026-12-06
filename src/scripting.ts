@@ -299,6 +299,9 @@ export interface TimedEvent {
     // (false keeps it). Unset: the event is dropped (script timers and the rest).
     leaveMap?: 'keep' | (() => boolean)
     script?: boolean // CE EVENT_TYPE_SCRIPT (add_timer_event)
+    // taken off CE's queue (_queue_clear_type) while a loop may still walk the list: it no
+    // longer counts as the queue's next event (gameTick.ts queueNextEventTime)
+    cancelled?: boolean
 }
 
 // CE queue.cc _queue_leaving_map (map.cc _map_save_in_game): every event type marked
@@ -413,8 +416,9 @@ export function adjustPoison(critter: Critter, amount: number): void {
         // CE: _queue_clear_type(EVENT_TYPE_POISON) — neutralised in place because this
         // also runs from inside the gameTick timed-event loop (via poisonDecayEvent).
         for (const e of timeEventList) {
-            if (e.obj === critter && e.userdata === 'poison' && e.ticks > 0) {
+            if (e.obj === critter && e.userdata === 'poison') {
                 e.userdata = 'poison-cancelled'
+                e.cancelled = true
                 e.fn = () => {}
                 e.ticks = 1
             }

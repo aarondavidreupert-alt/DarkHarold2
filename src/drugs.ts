@@ -263,6 +263,13 @@ function insertWithdrawal(critter: Critter, isStart: boolean, duration: number, 
     scheduleWithdrawal(critter, 600 * duration, isStart, pid, perk)
 }
 
+/** tools/restcheck.mjs (src/restcheck.ts): an addiction whose withdrawal starts in `minutes`
+ *  (CE item.cc _item_d_take_drug: dudeSetAddiction, _insert_withdrawal(obj, 1, onset, perk, pid)). */
+export function addictForCheck(critter: Critter, pid: number, perk: number, minutes: number): void {
+    dudeSetAddiction(pid)
+    insertWithdrawal(critter, true, minutes, perk, pid)
+}
+
 // CE perk.cc:554 perkAddEffect / :594 perkRemoveEffect for the withdrawal perks.
 function applyWithdrawalPerk(critter: Critter, perk: number, sign: 1 | -1): void {
     const def = WITHDRAWAL_PERKS[perk]
@@ -320,11 +327,12 @@ function withdrawalEventProcess(critter: Critter, isStart: boolean, pid: number,
 // timed-event loop, which splices by index).
 function resetWithdrawal(critter: Critter, gvar: number, onset: number): void {
     for (const e of Scripting.timeEventList) {
-        if (e.obj !== critter || e.ticks <= 0) continue
+        if (e.obj !== critter) continue
         const ev = parseWithdrawal(e.userdata)
         if (!ev || gvarForPid(ev.pid) !== gvar) continue
         if (!ev.isStart) performWithdrawalEnd(critter, ev.perk)
         e.userdata = 'withdrawal-cancelled'
+        e.cancelled = true
         e.fn = () => {}
         e.ticks = 1
         insertWithdrawal(critter, true, onset, ev.perk, ev.pid)
@@ -356,6 +364,7 @@ export function useDrug(item: Obj, user: Critter): boolean {
             const ev = e.obj === user ? parseWithdrawal(e.userdata) : null
             if (ev && ev.perk === PERK_JET_ADDICTION) {
                 e.userdata = 'withdrawal-cancelled'
+                e.cancelled = true
                 e.fn = () => {}
                 e.ticks = 1
             }

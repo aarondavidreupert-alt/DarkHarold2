@@ -168,6 +168,7 @@ export class Player extends Critter {
                 if (perk(78)) value += 10 // PERK_VAULT_CITY_INOCULATIONS
                 break
         }
+        const withTrait = (mod: number) => this.stats.clampStat(stat, this.stats.getUnclamped(stat) + mod)
         switch (stat) {
             case 'AP':
                 return Math.max(1, t.includes('Bruiser') ? value - 2 : value) // clamped like CE critterGetStat
@@ -176,8 +177,10 @@ export class Player extends Critter {
                 return t.includes('Kamikaze')
                     ? Math.max(0, value - (this.stats.get('AC') - this.stats.getBonus('AC')))
                     : value
+            // CE critterGetStat: the trait's modifier comes before the stat's limits (a radiation
+            // bonus far below 0 leaves Fast Metabolism's +2 nothing to add to)
             case 'Melee':
-                return t.includes('Heavy Handed') ? value + 4 : value
+                return t.includes('Heavy Handed') ? withTrait(4) : value
             // CE trait.cc: Small Frame −10 × critterGetBaseStat(ST) — the raw base, without the
             // traits' own +ST (Bruiser +2, Gifted +1) or any bonus
             case 'Carry':
@@ -189,13 +192,13 @@ export class Player extends Critter {
                                   (t.includes('Gifted') ? 1 : 0))
                     : value
             case 'Sequence':
-                return t.includes('Kamikaze') ? value + 5 : value
+                return t.includes('Kamikaze') ? withTrait(5) : value
             case 'Healing Rate':
-                return t.includes('Fast Metabolism') ? value + 2 : value
+                return t.includes('Fast Metabolism') ? withTrait(2) : value
             case 'Critical Chance':
-                return t.includes('Finesse') ? value + 10 : value
+                return t.includes('Finesse') ? withTrait(10) : value
             case 'Better Criticals':
-                return t.includes('Heavy Handed') ? value - 30 : value
+                return t.includes('Heavy Handed') ? withTrait(-30) : value
             // CE trait.cc: Fast Metabolism −critterGetBaseStat (the 2·EN / 5·EN part only); Rad-X's
             // bonus and the Inoculations stay
             case 'DR Radiation':

@@ -33,6 +33,7 @@ import { worldTry } from './worldcheck.js'
 import { partySupports, partyTry } from './partycheck.js'
 import { barterTry } from './bartercheck.js'
 import { travelTry } from './travelcheck.js'
+import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -550,6 +551,7 @@ export function installAutocheck(): void {
         partySupports,
         barterTry, // tools/bartercheck.mjs
         travelTry, // tools/travelcheck.mjs
+        restTry, // tools/restcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,
