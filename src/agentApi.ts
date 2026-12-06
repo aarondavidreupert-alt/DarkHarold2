@@ -22,7 +22,7 @@ import globalState from './globalState.js'
 import { Critter, Obj } from './object.js'
 import { playerUse } from './playerUse.js'
 import { beginUseItemOn, usePendingItemOn } from './useItemOn.js'
-import { saveList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
+import { getSave, putSave, saveMetaList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
 import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
@@ -194,6 +194,13 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
             .filter((k) => cond[k])
             .map((k) => `${k}${typeof cond[k] === 'number' ? '=' + cond[k] : ''}`),
         pendingPerk: !!p.pendingPerkPick,
+        // CE characterEditorUpdateLevel: a level's skill points and perk are handed out when
+        // the character screen opens — 'open the character screen' until then
+        levelUp:
+            (p.stats.getBase('Level') > (p.editorLastLevel ?? 1) && 'open the character screen') ||
+            (p.skills.skillPoints > 0 && `${p.skills.skillPoints} skill points to spend`) ||
+            (p.pendingPerkPick && 'a perk to pick') ||
+            null,
     }
     if (globalState.inCombat && globalState.combat) {
         const c = globalState.combat
@@ -312,37 +319,81 @@ function pump(frames = 8): void {
     }
 }
 
+// A macrotask without setTimeout: a hidden tab clamps timers to one a second (Chrome's
+// intensive throttling: one a minute), so settle()'s loop of sleep(0) took its whole 15 s
+// timeout per action in a background pane. MessageChannel messages are not throttled.
+const yieldChannel = new MessageChannel()
+const yieldQueue: (() => void)[] = []
+yieldChannel.port1.onmessage = () => yieldQueue.shift()?.()
+function yieldNow(): Promise<void> {
+    return new Promise<void>((r) => {
+        yieldQueue.push(r)
+        yieldChannel.port2.postMessage(0)
+    })
+}
+
 async function tick(ms: number): Promise<void> {
     if (rafStalled()) {
         pump(Math.max(1, Math.round(ms / 33)))
-        await sleep(0)
+        await yieldNow()
     } else {
-        await sleep(ms)
+        // not setTimeout: a pane behind other windows throttles timers even when not
+        // document.hidden (each 100 ms wait took about 5 s)
+        const end = performance.now() + ms
+        while (performance.now() < end) {
+            await yieldNow()
+        }
     }
 }
 
 /** Resolves once the player stands still and no animation/script is running (or timeout). */
+// The last settle(): how long, how many polls, why it ended (agent timing diagnostics)
+let lastSettle: Record<string, unknown> = {}
+
 async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     const t0 = performance.now()
     await tick(120)
     let still = 0
+    let polls = 0
+    let why = 'timeout'
     while (performance.now() - t0 < timeoutMs) {
+        polls++
         const p = globalState.player
         const busy =
             globalState.isLoading ||
             (p && p.inAnim()) ||
             (globalState.inCombat && globalState.combat && !globalState.combat.inPlayerTurn)
         still = busy ? 0 : still + 1
+        // a screen over the map (loot, dialogue, barter, inventory, a popup box): the game
+        // waits for the player, there is nothing to settle. The dude's use animation opened
+        // the loot screen at its action frame and stays unfinished while it is up (it held
+        // every container open for the whole 15 s timeout)
+        const m = globalState.uiMode
+        if (!globalState.isLoading && (m !== UIMode.none || openPopup())) {
+            why = 'screen'
+            break
+        }
         if (still >= 3) {
+            why = 'still'
             break
         }
         await tick(100)
+    }
+    lastSettle = {
+        ms: Math.round(performance.now() - t0),
+        polls,
+        why,
+        stalled: rafStalled(),
+        hidden: document.hidden,
+        anim: globalState.player?.inAnim() ?? null,
     }
     // Scroll the view to the player, as a human would before the next move (screenshots)
     if (globalState.player && !globalState.isLoading) {
         centerCamera(globalState.player.position)
     }
-    return observe()
+    // every action reports how its wait ended: 'still' (the player stands), 'screen' (a
+    // screen or box waits for input) or 'timeout' (something still runs)
+    return { ...observe(), settled: { why, ms: lastSettle.ms } }
 }
 
 function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown>> {
@@ -532,7 +583,7 @@ interface RouteDoor {
     step: number
 }
 
-function planRoute(to: Point): { path: Point[]; doors: RouteDoor[] } | null {
+function planRoute(to: Point, blockCritters = false): { path: Point[]; doors: RouteDoor[] } | null {
     const p = globalState.player
     if (!p) {
         return null
@@ -572,7 +623,7 @@ function planRoute(to: Point): { path: Point[]; doors: RouteDoor[] } | null {
                 continue
             }
             const o = block.get(k)
-            if (o && k !== goal && !doorAt.has(k) && o.type !== 'critter') {
+            if (o && k !== goal && !doorAt.has(k) && (blockCritters || o.type !== 'critter')) {
                 continue
             }
             if (border && inside(c.x, c.y) && !inside(n.x, n.y)) {
@@ -686,14 +737,69 @@ async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<st
             if (globalState.uiMode !== UIMode.none) {
                 return { stopped: modeName(), ...observe() }
             }
+            // A critter in a doorway or corridor blocks the walk (CE _obj_blocking_at: critters
+            // block the dude's path too). Next to it: push it aside, as the action menu's Push
+            // (CE actions.cc actionPush — companions and most NPCs). Else around all critters if
+            // there is a way, else two hexes aside so a companion follows and clears the way.
+            const critters = (globalState.gMap!.getObjects() as Obj[]).filter(
+                (c) => c.type === 'critter' && c !== globalState.player && !(c as Critter).dead,
+            )
+            const blocker = r.path
+                .slice(1, 5)
+                .map((h) => critters.find((m) => m.position.x === h.x && m.position.y === h.y))
+                .find((m) => m !== undefined)
+            if (blocker && stuck < 3) {
+                stuck++
+                if (hexDistance(here, blocker.position) <= 1) {
+                    await act(() => performObjectAction(blocker, 'push'))
+                    const after = blocker.position
+                    if (!r.path.slice(1, 5).some((q) => q.x === after.x && q.y === after.y)) {
+                        continue
+                    }
+                }
+                const alt = planRoute(t.to, true)
+                const side = hexNeighbors(here)
+                    .flatMap((n) => hexNeighbors(n))
+                    .find(
+                        (h) =>
+                            hexDistance(h, here) === 2 &&
+                            !r.path.slice(0, 6).some((q) => q.x === h.x && q.y === h.y) &&
+                            globalState.gMap!.recalcPath(here, h).length > 0,
+                    )
+                const w = alt ? alt.path[Math.min(alt.path.length - 1, 8)] : side
+                if (w) {
+                    await walk(w.x, w.y)
+                }
+                continue
+            }
             if (++stuck >= 2) {
-                return { error: 'stuck: the walk does not get closer', at: here, next: r.path[1], ...observe() }
+                return {
+                    error: 'stuck: the walk does not get closer',
+                    at: here,
+                    next: r.path[1],
+                    blocker: blocker ? { uid: blocker.uid, name: blocker.name } : null,
+                    ...observe(),
+                }
             }
         } else {
             stuck = 0
         }
     }
     return { error: 'gave up after maxStretches', ...observe() }
+}
+
+/** Push a critter one hex aside — the action menu's Push (CE actions.cc actionPush: party
+ *  members and NPCs whose script allows it). */
+function push(uid: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
+    const o = byUid(uid)
+    if (!o || o.type !== 'critter') {
+        return Promise.resolve({ error: `no critter ${uid}` })
+    }
+    return act(() => performObjectAction(o, 'push'))
 }
 
 /** Use an inventory item on an object (a key on a door, rope on a well…): the use crosshair
@@ -849,17 +955,16 @@ function endTurn(): Promise<Record<string, unknown>> {
 
 // ─── Saves ────────────────────────────────────────────────────────────────────
 
-function allSaves(): Promise<SaveGame[]> {
-    return new Promise((r) => saveList(r))
-}
-
+// The save index (saveload.ts saveMetaList) and single records: a long game's saves hold
+// every visited map each (130 saves of 20–36 MB), and reading all of them to list them or
+// to export one crashed the page (out of memory).
 async function listSaves(): Promise<{ id?: number; name: string; map: string; when: string }[]> {
-    return (await allSaves()).map((s) => ({
-        id: s.id,
-        name: s.name,
-        map: s.currentMap,
-        when: new Date(s.timestamp).toISOString(),
-    }))
+    const metas = await new Promise<{ id?: number; name: string; currentMap: string; timestamp: number }[]>((r) =>
+        saveMetaList(r),
+    )
+    return metas
+        .map((s) => ({ id: s.id, name: s.name, map: s.currentMap, when: new Date(s.timestamp).toISOString() }))
+        .sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
 }
 
 function save(name: string, slot = -1): Promise<number> {
@@ -874,7 +979,7 @@ function fileName(name: string): string {
 }
 
 async function exportSave(id: number): Promise<unknown> {
-    const s = (await allSaves()).find((x) => x.id === id)
+    const s = await new Promise<SaveGame | null>((r) => getSave(id, r))
     if (!s) {
         throw new Error(`no save ${id}`)
     }
@@ -899,15 +1004,18 @@ async function importSave(file: string): Promise<number> {
         throw new Error(`cannot read ${file}: ${res.status}`)
     }
     const s: SaveGame = await res.json()
-    delete s.id
-    const { name } = s
-    return new Promise((r) => {
-        const req = indexedDB.open('darkfo', 1)
-        req.onsuccess = () => {
-            const tx = req.result.transaction('saves', 'readwrite')
-            const put = tx.objectStore('saves').put({ ...s, name })
-            put.onsuccess = () => r(Number(put.result))
-        }
+    // the game's own store (saveload.ts putSave): packs the save and fills the save index. Opening
+    // the database here at version 1 failed once it was at 2, and the promise never settled.
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`importSave ${file}: timeout`)), 60000)
+        putSave(s, (id) => {
+            clearTimeout(timer)
+            if (id < 0) {
+                reject(new Error(`importSave ${file}: not stored`))
+            } else {
+                resolve(id)
+            }
+        })
     })
 }
 
@@ -1008,9 +1116,11 @@ export function installAgentApi(): void {
         inventory,
         stats,
         settle,
+        lastSettle: () => lastSettle,
         walk,
         route,
         goto,
+        push,
         use,
         pickup,
         examine,

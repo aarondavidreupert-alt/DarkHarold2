@@ -102,6 +102,12 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 122_Gecko_Kraftwerk | geckpwpl | im Kraftwerk |
 | 123_Gecko_YellowKey | geckpwpl | Yellow Pass Key aus einem Spind |
 | 124_Gecko_Reaktor_repariert | geckpwpl (64,119) | Festus baut den Regler ein, +4250 XP, Level 6 |
+| 125_Gecko_Plant_loot | geckpwpl | erste Spinde durchsucht |
+| 126_Gecko_Pass_Keys | geckpwpl | Red und Blue Pass Key |
+| 127_Gecko_Plant_geplündert | geckpwpl | Nordteil durchsucht |
+| 128_Gecko_Plant_alles_durchsucht | geckpwpl (125,73) | alle erreichbaren Behälter leer, Big Book of Science |
+| 129_Level6_Educated | geckpwpl | Level 6: Perk Educated, Lockpick 35, Repair 25, First Aid 40 |
+| 130_VC_Buerger | vctycocl | McClure: Bürger von Vault City |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -213,6 +219,21 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   damit die Tür auf. Festus baut den Regler ein (+4250 XP, Level 6). Agent: neuer Routenplaner `route()` /
   `goto()` (plant durch Türen, meldet verschlossene), `useItemOn()`. Bugs: Startbildschirm blieb mit
   `#nomovies` über dem Spiel (AG20); HUD-AC ohne Rüstung nach dem Laden (AG21).
+- **2026-12-06 (22)** — Kraftwerk ausgeräumt: 26 Behälter, darin Red und Blue Pass Key, Alkohol, Essen,
+  ein Kartenspiel und das Big Book of Science (Science 26 → 33). Agent schneller: `use()` auf einen Behälter
+  wartete jedes Mal die vollen 15 s (die Use-Animation bleibt offen, solange der Loot-Bildschirm offen ist),
+  jetzt ~1 s; Warten ohne gedrosselte Timer; `goto` schubst Begleiter und NPCs aus dem Weg (`push(uid)`,
+  CE actionPush). Nächstes Ziel: McClure („I repaired Gecko's plant“), danach Skeeter / Super Tool Kit.
+- **2026-12-06 (23)** — Level 6 lag ungenutzt herum (Hinweis des Nutzers): CE verteilt Skillpunkte und Perk
+  erst beim Öffnen des Charakterbildschirms. Perk Educated (+2 Punkte pro Level), 20 Punkte auf Lockpick,
+  Repair und First Aid. `observe().player.levelUp` meldet das jetzt, damit es nicht wieder untergeht.
+- **2026-12-06 (24)** — Zurück nach Vault City, nach 18 Uhr: Die Wache will mich in den Hof eskortieren
+  (`vcingrd` Node002). Mein Agent hat in einer Schleife jeweils die letzte Option gewählt — „ich bleibe“,
+  „nur über meine Leiche“ — und so den Kampf ausgelöst (kein Spielfehler; das Betreten über die Stadtkarte
+  bei Nacht ist CE-Verhalten, `worldmap.cc` wmTownMapFunc prüft nur den Eingang). Neu geladen, bis 8 Uhr
+  gerastet, dann McClure: „I repaired Gecko's plant“ → Bürgerrecht. Beim Export stürzte die Seite ab: der
+  Agent las alle 130 Spielstände in den Speicher (AG22, behoben). Aktionen melden jetzt `settled`
+  (still / screen / timeout); ich warte per `Promise.race` auf ihr Ende statt fester 40 s.
 
 ## Gefundene Bugs
 

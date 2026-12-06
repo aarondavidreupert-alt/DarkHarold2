@@ -410,6 +410,16 @@ export function saveList(callback: (saves: SaveGame[]) => void): void {
     })
 }
 
+/** One save by id (null when there is none), without reading the others: every save holds
+ *  every visited map, so reading all of them to find one ran a long game out of memory. */
+export function getSave(id: number, callback: (save: SaveGame | null) => void): void {
+    withTransaction((trans) => {
+        const req = trans.objectStore('saves').get(id)
+        req.onsuccess = () => callback(req.result ? readSave(req.result as SaveGame) : null)
+        req.onerror = () => callback(null)
+    })
+}
+
 /** What the save window lists, without reading the saves themselves. The index is filled from
  *  the saves once (a database from before it, or one it misses entries of). */
 export function saveMetaList(callback: (metas: SaveMeta[]) => void): void {

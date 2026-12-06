@@ -21,12 +21,13 @@ then open `http://localhost:8124/play.html#agent&nomovies`.
 ## API
 
 Every action returns a promise of `observe()` taken once the game has settled (player idle, no AI turn
-running, not loading). In a hidden tab (no `requestAnimationFrame`) the actions step the engine
+running, not loading). Its `settled` field says how the wait ended: `still` (the player stands), `screen` (a screen or
+box waits for input) or `timeout` (15 s, something still runs), with `ms`. In a hidden tab (no `requestAnimationFrame`) the actions step the engine
 themselves, so a background browser pane still plays.
 
 | Call | What it does |
 |------|--------------|
-| `observe({radius, log})` | mode (`UIMode` name), map, player (HP, AC, level, XP, weapon, conditions), nearby objects with uids, combat (AP, whose turn, combatants in view), the last log lines, the dialogue (reply + numbered options) |
+| `observe({radius, log})` | mode (`UIMode` name), map, player (HP, AC, level, XP, weapon, conditions, `levelUp`: a level whose skill points and perk wait for the character screen — CE hands them out when it opens), nearby objects with uids, combat (AP, whose turn, combatants in view), the last log lines, the dialogue (reply + numbered options) |
 | `minimap(radius)` | ASCII map around the player: `@` you, `.` reachable, `#` blocked, `E` exit, `D` door, `i` item, `x` corpse, letters = critters/scenery (see `legend`) |
 | `inventory()`, `stats()` | what the inventory and character screens show |
 | `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
@@ -36,6 +37,7 @@ themselves, so a background browser pane still plays.
 | `pickup(uid)` | pick up an item from the ground |
 | `examine(uid)` | the action menu's Look: the description goes to the log (scripts may roll Perception or advance a quest there) |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
+| `push(uid)` | the action menu's Push: the critter steps one hex aside (companions, most NPCs). `goto` pushes whoever blocks its way |
 | `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
 | `wield(uid)` | put an inventory item in the active hand (armor: wear it). To reload, right-click the weapon button (`contextmenu` on `#attackButtonContainer`) until the mode is reload, then click it — CE has no reload key |
@@ -46,6 +48,7 @@ themselves, so a background browser pane still plays.
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
 | `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |
+| `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `timeout`) |
 | `save(name)` | normal save (shows in the in-game Load screen) |
 | `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |
 | `listSaves()`, `exportedSaves()` | saves in IndexedDB / on disk |
