@@ -82,7 +82,7 @@ export function makePID(type: number, pid: number) {
 // Critter animations that CE redirects to the critter's alias art (critters.lst
 // 2nd field — stored as `walk` in lut/lst/art_critters.json).
 // CE ref: art.cc:904 artAliasFid()
-const ALIASED_CRITTER_ANIMS = [27, 29, 30, 55, 57, 58, 33, 64]
+export const ALIASED_CRITTER_ANIMS = [27, 29, 30, 55, 57, 58, 33, 64]
 
 // Port of CE art.cc:544 _art_get_code(). Returns [weaponCode, animCode] or null.
 export function artGetCode(animation: number, weaponType: number): [string, string] | null {
@@ -147,6 +147,16 @@ export function critterArtIndex(art: string): number {
         artIndexCache.set(base, idx)
     }
     return idx
+}
+
+// CE art.cc artAliasFid: the art base (art/critters/<name>) an aliased animation (electrify, burned /
+// electrified to nothing, fire dance, the called-shot picture) is drawn from — the critters.lst alias
+// of the critter's line, a line without one the tribal male's (artInit). npm run deathcheck.
+export function critterAliasBase(base: string): string {
+    const entry = getLstJson('art/critters/critters', critterArtIndex(base))
+    const alias = typeof entry?.walk === 'number' ? entry.walk : critterArtIndex('hmwarr')
+    const frm = getLstJson('art/critters/critters', alias)?.frm
+    return frm ? 'art/critters/' + frm.toLowerCase() : base
 }
 
 // Port of CE art.cc:615 artBuildFilePath() for OBJ_TYPE_CRITTER (without extension).
