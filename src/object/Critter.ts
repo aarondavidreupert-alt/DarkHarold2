@@ -498,6 +498,13 @@ export class Critter extends Obj {
         return armor.pro.extra.AC ?? 0
     }
 
+    /** CE stat.cc critterGetStat(STAT_ARMOR_CLASS): the stat, the worn armor's AC (its bonus stat) and,
+     *  in combat while it isn't this critter's turn, its unused AP (Combat.unusedApAC). The HUD shows
+     *  this (interface.cc interfaceRenderArmorClass) and attackDetermineToHit subtracts it. */
+    armorClass(): number {
+        return this.getStat('AC') + this.getArmorAC() + (world.combat?.unusedApAC?.(this) ?? 0)
+    }
+
     hasPerk(perk: string): boolean {
         return this.perks.indexOf(perk) !== -1
     }

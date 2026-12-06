@@ -657,7 +657,7 @@ export function uiStartCombat(): void {
     })
     const player = world.player!
     drawHP(player.getStat('HP'))
-    drawAC(player.getStat('AC'))
+    drawAC(player.armorClass())
     drawAP(player.AP!.getAvailableCombatAP(), player.AP!.getTotalMaxAP(), player.AP!.move)
     world.combat?.refreshHighlights()
 }

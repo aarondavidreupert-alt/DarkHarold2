@@ -53,7 +53,7 @@ export const critterOpcodes = {
             // STAT_ARMOR_CLASS — CE stat.cc critterGetStat: base + bonus (the worn armor's
             // AC, _adjust_ac) + in combat the unused AP while it isn't the critter's turn
             // (Combat.unusedApAC, HtH Evade included).
-            return obj.getStat('AC') + obj.getArmorAC() + (world.combat?.unusedApAC(obj as Critter) ?? 0)
+            return (obj as Critter).armorClass()
         }
         if (stat === 10) {
             // STAT_UNARMED_DAMAGE — CE ref: stat.cc critterStatBaseGetter (default 0 bonus)

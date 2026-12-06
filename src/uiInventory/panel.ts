@@ -661,8 +661,7 @@ export function showInventory(useOn = false) {
                     playerAny.armor = obj
                 }
                 applyArmorArt(obj)
-                const armorAC = obj?.pro?.extra?.AC ?? 0
-                drawAC(world.player!.getStat('AC') + armorAC)
+                drawAC(world.player!.armorClass())
                 showInventory()
                 break
             }
@@ -672,7 +671,7 @@ export function showInventory(useOn = false) {
                 if (slot === 'armor') {
                     armorPerkSwap(world.player!, obj, null)
                     applyArmorArt(null)
-                    drawAC(world.player!.getStat('AC'))
+                    drawAC(world.player!.armorClass())
                 } else if (slot === 'leftHand' || slot === 'rightHand') {
                     refreshStealthState(world.player!)
                 }
