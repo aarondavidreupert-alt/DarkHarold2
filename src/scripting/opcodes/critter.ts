@@ -9,7 +9,7 @@ import { CE_PERKS, getPerkRank, perkApplyEffect, perkNameById } from '../../perk
 import { Config } from '../../config.js'
 import { Critter, Obj } from '../../object.js'
 import { Player } from '../../player.js'
-import { RollResult, getRandomInt, rollIsCritical, rollIsSuccess } from '../../util.js'
+import { RollResult, getRandomInt, rollIsCritical, rollIsSuccess, hookRoll } from '../../util.js'
 import { SKILL_NAMES } from '../../skills.js'
 import { critterAdjustRadiation } from '../../radiation.js'
 import { dbg, dbgWarn } from '../../logger.js'
@@ -361,7 +361,13 @@ export const critterOpcodes = {
         const value = (typeof critter.getStat === 'function' ? critter.getStat(statName) : 0) + modifier
         const chance = getRandomInt(1, 10)
         this.howMuch = value - chance
-        const roll = chance <= value ? RollResult.Success : RollResult.Failure
+        const roll = hookRoll({
+            type: 'stat',
+            which: statName,
+            chance: value,
+            roll: chance <= value ? RollResult.Success : RollResult.Failure,
+            player: !!(critter as Critter).isPlayer,
+        })
         dbg('script', `do_check: stat=${statName} base=${value} mod=${modifier} roll=${chance} → ${RollResult[roll]}`)
         return roll
     },
