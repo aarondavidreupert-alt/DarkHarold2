@@ -722,3 +722,20 @@ STR are checked against CE too (blindness −5).
 First run: DT / DR with armor were not clamped (AG20). Since: 25 000 cases (seeds 1 and 7), 0
 mismatches, in under a minute. A mismatch prints as `field group: n× — example`; `--baseline FILE`
 and `--update` keep known groups.
+
+## 16. Perks, traits and level-up (`npm run perkcheck`, 2026-12-06)
+
+`tools/perkcheck.mjs` builds random characters (seeded, `--cases N --seed S`): raw SPECIAL, up to two
+traits, up to 16 perks taken one by one (some twice, some past their max rank), level 1–30, skill
+points, tagged skills, and an XP gain. `dh2check.perkTry` (`src/perkcheck.ts`) applies them as the game
+does (`Player.setTraits`, `applyPerk`) and reports the stats, the perks `getValidPerks` offers and the
+level-up (`addExperience`, then `editorUpdateLevel`). The reference reads CE's perk table from the CE
+source (`raw/fallout2-ce/src/perk.cc` `gPerkDescriptions`, `perk_defs.h` for the ids; `--ce DIR`) and
+follows `stat.cc critterGetStat` (the dude's live Gain perks, the overload AP penalty, clamping),
+`critterUpdateDerivedStats`, `trait.cc traitGetStatModifier`, `perk.cc perkCanAdd` / `perkAddEffect`,
+`pcAddExperienceWithOptions` and `characterEditorUpdateLevel`. The skill values (for skill
+requirements) and the inventory weight come from the page.
+
+First run: three max ranks and 16 minimum levels in perks.data.ts (AG21), Kamikaze's AC (AG22) and a
+blocking request per perk in the level-up dialog (AG23). Since: 30 000 characters (seeds 1–3), 0
+mismatches, 30 s each 10 000.

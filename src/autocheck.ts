@@ -27,6 +27,7 @@ import { allTimeErrorLog, gameErrorLog } from './errorLog.js'
 import * as quest from './questcheck.js'
 import * as skill from './skillcheck.js'
 import { combatTry } from './combatcheck.js'
+import { perkTry } from './perkcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -537,6 +538,7 @@ export function installAutocheck(): void {
         skillNames: () => [...SKILL_NAMES],
         exitTry, // tools/exitcheck.mjs --play
         combatTry, // tools/combatcheck.mjs
+        perkTry, // tools/perkcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,
