@@ -999,3 +999,25 @@ and the scripts' own karma changes.
 A planted-error run (Hated from −15 instead of −16) gave 135 mismatches in 300 cases.
 
 Vanilla run: 17 karma entries, 9 titles, 3 000 cases, 0 mismatches, in about 16 s. No DH2 bug found.
+
+## 27. Dialogue reactions (`npm run reactcheck`, 2026-12-06)
+
+NPC reactions are mostly the scripts' own (LVAR 0, the `Reaction.h` macros — the same in both script
+backends, `npm run parity`). The engine decides three things, and `tools/reactcheck.mjs` checks every
+combination (no random cases):
+
+- `giq_option` (`interpreter_extra.cc _op_giq_option`): INT 1–10 × Smooth Talker 0–3 × IQ test −12…12.
+  `dh2check.reactTry` (`src/reactcheck.ts`) runs the real opcode with the dialogue window's add replaced
+  by a recorder;
+- the talking head's starting fidget from the speaker's reaction −100…100 (`reaction.cc
+  reactionTranslateValue` as `opStartGameDialog` uses it; `talkingHead.ts fidgetForReaction`);
+- the head's reaction to an option (`game_dialog.cc _talk_to_critter_reacts`; `talkingHead.ts
+  reactionTransition`): every fidget × `a1` −3…3, the transition played and the fidget after it.
+
+The two head functions were split out of `start_gdialog` and `talkToCritterReacts`, which call them.
+The reaction's other engine uses are checked elsewhere: the barter price modifier
+(`npm run bartercheck`) and the −3 when the dude hits a critter (`combat/whoHitMe.ts`).
+
+A planted-error run (the dull option hidden from −intelligence ≤ iq) gave 39 mismatches.
+
+Vanilla run: 1 236 cases, 0 mismatches, in about 3 s. No DH2 bug found.

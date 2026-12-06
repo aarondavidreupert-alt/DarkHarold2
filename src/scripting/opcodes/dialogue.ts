@@ -4,7 +4,7 @@
 
 import type { Script } from '../../scripting.js'
 import { Critter, Obj } from '../../object.js'
-import { FIDGET_BAD, FIDGET_GOOD, FIDGET_NEUTRAL, startTalkingHead, talkToCritterReacts } from '../../talkingHead.js'
+import { fidgetForReaction, startTalkingHead, talkToCritterReacts } from '../../talkingHead.js'
 import { UIMode } from '../../uiMode.js'
 import { dbg, dbgWarn } from '../../logger.js'
 import { getProtoMsg } from '../../util.js'
@@ -68,7 +68,7 @@ export const dialogueOpcodes = {
             if (headNum !== -1) {
                 const lv0 = this.self_obj._script?.lvars?.[0]
                 const value = typeof lv0 === 'number' ? lv0 : -1
-                fidget = value > 10 ? FIDGET_GOOD : value > -10 ? FIDGET_NEUTRAL : FIDGET_BAD
+                fidget = fidgetForReaction(value)
             }
             startTalkingHead(headNum, fidget, backgroundID)
         }
