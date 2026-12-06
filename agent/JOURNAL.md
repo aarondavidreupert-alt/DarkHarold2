@@ -76,6 +76,9 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 93_Felle_gesammelt | klatrap | 8 Geckofelle, 1 Goldgeckofell |
 | 96_1033_Dollar | denbus1, Tubby | Felle verkauft, 1033 $ |
 | 98_Vic_in_der_Party | denbus2 | Vic freigekauft und in der Party (Sulik, Vic) |
+| 99_Vault_City_Hof | vctyctyd (106,138) | Vault City erreicht, 48/48 HP, 33 $ |
+| 100_Vault_City_vor_Modoc | vctyctyd (106,138) | vor der Reise nach Modoc |
+| 101_Modoc_Ankunft | modmain (133,117) | Modoc erreicht |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -158,6 +161,12 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   optionales Encounter-Popup — mit NEIN beantwortet. Flick (59 $) und Tubby (75 $) kaufen den Rest: 1033 $.
   Metzger nimmt 1000 $, Vic ist frei und kommt mit (+200 XP); er zeigt Vault City auf der Karte. Hängendes
   Dialogfenster nach einem Handel (AG16, behoben). Nächstes Ziel: Vault City.
+- **2026-12-06 (17)** — Reise nach Vault City. Unterwegs die Enclave-Szene (gammovie): Wachen verlangen einen
+  Farmer, er weigert sich, sie erschießen die Familie und schicken mich weg — ich griff nicht ein. Danach eine
+  friedliche Händlerkarawane. Vault City erreicht (Hof).
+- **2026-12-06 (18)** — Modoc übersprungen: `dh2agent.worldmap()` listete nur besuchte Städte, der Bildschirm
+  zeigt aber jede bekannte Stadt, deren Subtile aufgedeckt ist (CE `worldmap.cc`) — behoben (AG17). Zurück nach
+  Modoc, unterwegs eine Vault-City-Patrouille.
 
 ## Gefundene Bugs
 

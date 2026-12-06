@@ -28,7 +28,13 @@ import { hideMainMenu } from './uiMainMenu.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { invenWield, scriptHand } from './inventoryWield.js'
 import { uiDrawWeapon } from './hudRefresh.js'
-import { getWorldmapPlayer, areaCenter, areaIsKnown, withinArea, partyInitWalking } from './worldmap/Worldmap.js'
+import {
+    getWorldmapPlayer,
+    areaCenter,
+    subTileVisitedState,
+    withinArea,
+    partyInitWalking,
+} from './worldmap/Worldmap.js'
 
 const VIEW_RADIUS = 22 // hexes — roughly what fits on the 640x380 iso view around the player
 
@@ -707,7 +713,10 @@ function wield(uid: number): Record<string, unknown> {
 function worldmap(): Record<string, unknown> {
     const wp = getWorldmapPlayer()
     const areas = Object.values(globalState.mapAreas ?? {})
-        .filter((a) => areaIsKnown(a.id)) // what refreshAreaMarkers draws; the rest would be a spoiler
+        // what the screen shows: refreshAreaMarkers draws every known city (CE worldmap.cc
+        // wmInterfaceDrawCircleOverlay for state != CITY_STATE_UNKNOWN) and the fog hides the
+        // ones on an unknown subtile — a city the party passed near is listed before its first visit
+        .filter((a) => a.state === true && subTileVisitedState(a.worldPosition.x, a.worldPosition.y) !== 0)
         .map((a) => ({ id: a.id, name: a.name, center: areaCenter(a), visited: a.visitedState === 2 }))
     return {
         open: globalState.uiMode === UIMode.worldMap,
