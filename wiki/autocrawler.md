@@ -1426,3 +1426,25 @@ Found AG55: `obj_art_fid` returned the map's fid as loaded, and 0 for the dude, 
 old `frmPID` behaviour, all 600 dude cases differ. Run: 0 groups differ.
 
 <!-- audited: 2026-12-07 -->
+
+## 55. Proc dispatch (`npm run proccheck`, 2026-12-07)
+
+`tools/proccheck.mjs` (`src/proccheck.ts`): a probe script, whose every proc records its self_obj,
+source_obj, target_obj and fixed_param, is put on a scenery object, an item and critters next to the
+dude. Before each action their source, target and fixed param are set to stale markers, because CE keeps
+a script's source, target and fixed param until `scriptSetObjects` / `scriptSetFixedParam` change them.
+Then the engine's own paths run:
+- using the scenery, and using the item from the inventory;
+- picking the item up, and dropping it (a critter's `is_dropping_p_proc` too);
+- looking at and examining the scenery;
+- Lockpick on the scenery, and the item used on the scenery;
+- a push and a spatial;
+- a script's `critter_dmg`, a kill by the dude, `kill_critter` and `destroy_object`.
+
+The procs run, their order and what each saw are checked against CE's call sites (`proto_instance.cc`
+`_obj_use` / `_obj_pickup` / `_obj_drop` / `_obj_look_at` / `_obj_examine` / `_obj_use_skill_on` /
+`_protinst_use_item_on`, `actions.cc actionPush` / `actionDamage`, `scripts.cc scriptsCheckSpatials`,
+`combat.cc _damage_object`, `critter.cc critterKill`, `object.cc objectDestroy`). Found AG56 (12
+actions differed). Run: 0 of 15 differ; a use without the target set finds 2.
+
+<!-- audited: 2026-12-07 -->

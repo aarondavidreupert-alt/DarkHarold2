@@ -616,8 +616,16 @@ export const critterOpcodes = {
                 (lethal ? display.damageFlagsDescription(DAM_DEAD, obj) : '') +
                 '.',
         )
+        // CE actionDamage: the attack comes from a hidden object (pid -1, no weapon) on the critter's
+        // tile — its damage_p_proc sees that object as source_obj and no target (AG56)
+        const hidden = new Obj()
+        hidden.pid = -1
+        hidden.type = 'misc'
+        hidden.position = { ...obj.position }
+        hidden.elevation = obj.elevation
         critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, undefined, {
             scriptDamage: true,
+            procSource: hidden,
         })
         // CE actionDamage: animated, the damage goes through _apply_damage → _damage_object, whose
         // death counts by who-hit-me (the hidden attacker is no critter); not animated, critterKill

@@ -62,6 +62,7 @@ import { turnTry } from './turncheck.js'
 import { stealTry } from './stealcheck.js'
 import { queueTry } from './queuecheck.js'
 import { fidMapTry, fidDudeTry } from './fidcheck.js'
+import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
@@ -673,6 +674,7 @@ export function installAutocheck(): void {
         queueTry, // tools/queuecheck.mjs
         fidMapTry, // tools/fidcheck.mjs
         fidDudeTry,
+        procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,

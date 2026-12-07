@@ -86,6 +86,9 @@ export interface KillOptions {
     // CE combat.cc _damage_object's a4: no damage_p_proc (a self-hit from a critical
     // failure, an accidental victim, burst / blast bystanders of a normal attack)
     noDamageProc?: boolean
+    // the damage_p_proc's source when not the attacker: critter_dmg's hidden attacker (actions.cc
+    // actionDamage)
+    procSource?: Obj
     deathFrame?: number
     // The hit's DAM_* results and knockback (CE _show_damage_to_object arguments)
     flags?: number
@@ -533,7 +536,7 @@ export function critterDamage(
         // not when the victim and the attacker are both in the party (the dude included)
         const inParty = (c: Critter | undefined) => !!c && (c.isPlayer || !!world.gParty?.isPartyMember(c))
         if (useScript && obj._script && !killOptions.noDamageProc && !(inParty(obj) && inParty(source)))
-            Scripting.damage(obj, obj, source, damage)
+            Scripting.damage(obj, killOptions.weapon ?? 0, killOptions.procSource ?? source ?? 0, damage)
     }
     // A critical with DAM_DEAD kills whatever the HP (CE combat.cc _apply_damage).
     if (obj.getStat('HP') <= 0 || obj.critDeath) {

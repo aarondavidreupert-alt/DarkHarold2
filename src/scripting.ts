@@ -758,7 +758,7 @@ export class Script {
     returnValue = 0 // CE Script.returnValue (scr_return)
     howMuch = 0 // CE Script.howMuch
     action = 0 // CE Script.action
-    target_obj!: Obj
+    target_obj!: Obj | 0 // CE script->target: what scriptSetObjects last set (0: none)
     action_being_used!: number
     game_time_hour!: number
 
@@ -1100,6 +1100,7 @@ function runViewProc(obj: Obj, source: Obj, proc: 'look_at_p_proc' | 'descriptio
         return false
     }
     script.source_obj = source
+    script.target_obj = obj // CE scriptSetObjects(sid, critter, target)
     script.self_obj = obj as ScriptableObj
     script.cur_map_index = currentMapID
     script._didOverride = false
@@ -1119,7 +1120,9 @@ export function use(obj: Obj, source: Obj): boolean | null {
         return null
     }
 
+    // CE proto_instance.cc _obj_use / _obj_use_door / _obj_use_item: scriptSetObjects(sid, user, obj)
     obj._script.source_obj = source
+    obj._script.target_obj = obj
     obj._script.self_obj = obj as ScriptableObj
     obj._script._didOverride = false
     obj._script.use_p_proc()
@@ -1133,6 +1136,7 @@ export function push(obj: Obj, source: Obj): boolean {
     if (!script || !script.push_p_proc) return false
     script.self_obj = obj as ScriptableObj
     script.source_obj = source
+    script.target_obj = obj // CE actions.cc actionPush: scriptSetObjects(sid, pusher, obj)
     script.cur_map_index = currentMapID
     script._didOverride = false
     script.push_p_proc()
