@@ -133,3 +133,20 @@ test('normalizeTokens: the leading stand and an animation playing on after a pro
         ['walk', 'anim:pickUp', 'proc:pickup_p_proc@during', 'idle'],
     )
 })
+
+test('opUseObject: a critter script makes target_obj do _action_use_an_object; an item as target_obj does nothing; a scenery script uses at once', () => {
+    assert.deepEqual(ceSequence({ action: 'useObj', distance: 5, abort: 'none' }, 4), [
+        'run',
+        'anim:weapon-holster',
+        'anim:use',
+        'proc:use_p_proc@after',
+        'anim:weapon-draw',
+        'idle',
+    ])
+    assert.deepEqual(ceSequence({ action: 'useObjItemTarget', distance: 4, abort: 'none' }, 0), ['idle'])
+    assert.deepEqual(ceSequence({ action: 'useObjFromScenery', distance: 4, abort: 'none' }, 0), [
+        'proc:use_p_proc@after',
+        'idle',
+    ])
+    assert.deepEqual(normalizeTokens(['idle']), ['idle'])
+})
