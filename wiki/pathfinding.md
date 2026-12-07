@@ -242,4 +242,6 @@ step-by-direction algorithm.
 | P8 | ✅ `obj_blocking_at` / `make_straight_path` |
 | — | `hexLine` steps greedily rather than CE's `_make_straight_path_func` (open, low) |
 
+2026-12-06: `npm run pathcheck` (wiki/autocrawler.md §28) compares `pathfinderFindPath` with a CE port on random maps: 3 000 paths, the same rotations.
+
 <!-- audited: 2026-10-17 -->

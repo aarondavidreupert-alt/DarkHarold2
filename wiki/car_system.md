@@ -56,6 +56,11 @@ area, and the town script does the rest.
 Verified in the browser on Den: park, revisit, drive off (the car is removed and the
 trunk travels hidden in the party, its contents kept), and park again.
 
+2026-12-06: `npm run carcheck` (wiki/autocrawler.md §24) enters all 44 maps whose script places the car,
+with fuel and with an empty tank, and checks the car, the trunk and its blocking hexes, and using the car
+against the scripts and CE: 0 mismatches. The trunk keeps its tile across maps (`party_member.cc
+_partyMemberSyncPosition` moves critters only), so a trunk already at its spot gets no new blocking hexes.
+
 ---
 
 ## 1. Overview

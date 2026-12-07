@@ -12,7 +12,7 @@
 import { Critter, Obj } from './object.js'
 import { world } from './state/world.js'
 import { dbg, eventLogPush } from './logger.js'
-import { RollResult, randomRoll, rollIsSuccess, getRandomInt, getMessage } from './util.js'
+import { RollResult, randomRoll, rollIsSuccess, getRandomInt, getMessage, hookRoll } from './util.js'
 import { updateIndicatorBar, drawHP } from './hudRefresh.js'
 import { uiLog } from './messageLog.js'
 import * as GameTime from './gametime.js'
@@ -147,7 +147,9 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
     let skillValue = critter.getSkill(skill)
     if (critter.isPlayer && skill === 'Steal' && critter.isSneaking && critter.sneakWorking) skillValue += 30
     const chance = skillValue + modifier
-    const { roll, delta } = randomRoll(chance, critter.getStat('Critical Chance'))
+    const rolled = randomRoll(chance, critter.getStat('Critical Chance'))
+    const delta = rolled.delta
+    const roll = hookRoll({ type: 'skill', which: skill, chance, roll: rolled.roll, player: !!critter.isPlayer })
     emitSkillRoll(skill, critter, chance, roll, chance - delta)
     if (out) out.howMuch = delta
     return roll
@@ -272,8 +274,8 @@ export function skillUse(
         } else {
             const skillValue = obj.getSkill(skill)
             const r = randomRoll(skillValue, criticalChance)
-            emitSkillRoll(skill, obj, skillValue, r.roll, skillValue - r.delta)
-            roll = r.roll
+            roll = hookRoll({ type: 'skill', which: skill, chance: skillValue, roll: r.roll, player: !!obj.isPlayer })
+            emitSkillRoll(skill, obj, skillValue, roll, skillValue - r.delta)
         }
         if (rollIsSuccess(roll)) {
             healHp(getRandomInt(minimumHpToHeal + 4, maximumHpToHeal + 10))

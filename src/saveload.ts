@@ -264,7 +264,7 @@ export function gatherSaveData(name: string): SaveGame {
             pendingPerkPick: p!.pendingPerkPick,
             levelUpAvailable: p!.levelUpAvailable,
             editorLastLevel: p!.editorLastLevel,
-            dudeScriptLvars: p!._script ? Scripting.saveableLvars(p!._script.lvars) : undefined,
+            dudeScriptLvars: p!._script ? Scripting.varsForSave(p!._script.lvars) : undefined,
             name: p!.name,
             gender: p!.gender,
             activeHand: p!.activeHand,
@@ -275,9 +275,11 @@ export function gatherSaveData(name: string): SaveGame {
             rightHand: p!.rightHand ? p!.rightHand.serialize() : null,
             armor: p!.armor ? p!.armor.serialize() : null,
             condition: Object.fromEntries(PLAYER_CONDITION_PROPS.map((k) => [k, (p as any)[k]])),
-            gvars: Object.assign({}, Scripting.getGlobalVars()),
+            gvars: Scripting.varsForSave(Scripting.getGlobalVars()),
         },
-        mvars: Scripting.getMapVars(),
+        mvars: Object.fromEntries(
+            Object.entries(Scripting.getMapVars() ?? {}).map(([s, v]) => [s, Scripting.varsForSave(v as object)]),
+        ),
         sfallGlobals: serializeSfallGlobals(), // CE loadsave.cc sfall_gl_vars_save
         knownAreas: [...world.knownAreas],
         areaStates: Worldmap.serializeAreaStates(),
@@ -661,7 +663,10 @@ export function load(id: number): void {
                 // Older saves without this field are silently skipped.
                 if (Array.isArray(save.timedEvents)) {
                     // CE queueLoad: the owner by object id (objectFindById); old saves by PID
-                    const mapObjects = [...world.gMap!.getObjects(), ...(world.gMap!.getSpatials() ?? [])]
+                    // (objectFindById walks every elevation: a timer of an object one floor down was
+                    // lost, npm run savecheck)
+                    const gm = world.gMap!
+                    const mapObjects = [0, 1, 2].flatMap((e) => [...gm.getObjects(e), ...(gm.spatials?.[e] ?? [])])
                     const byUid = new Map<number, any>()
                     // (items too, in inventories and bags: a lit flare in a hand; uid -1 is only the dude's)
                     const visited = new Set<any>()
@@ -802,7 +807,7 @@ export function load(id: number): void {
 
                 const p = world.player!
                 drawHP(p.getStat('HP'))
-                drawAC(p.getStat('AC') + p.getArmorAC()) // CE interfaceRenderArmorClass: with the armor (AG21)
+                drawAC(p.armorClass())
                 uiDrawWeapon()
 
                 // CE loadsave.cc: the load ends combat and puts the mouse back in move mode

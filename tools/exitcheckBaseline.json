@@ -1,0 +1,11 @@
+[
+ "blocked area 12 entrance Military Base Entrance (map start) → mbclose 0:20100",
+ "blocked area 40 entrance Special Guardian Encounter (map start) → rndforvr 0:17095",
+ "blocked city5 random start 0 → city5 0:15684",
+ "bounce ncr2 0 exit grid → ncr1 0:30915",
+ "elev coast3 random start 1 → coast3 1:22091",
+ "elev coast3 random start 2 → coast3 2:21701",
+ "elev coast3 random start 3 → coast3 3:19906",
+ "map area 47 entrance Coast Encounter 12 → 07desert",
+ "map area 47 entrance Desert Encounter 13 → dsrt13"
+]

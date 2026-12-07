@@ -4,7 +4,7 @@
 
 import type { Script } from '../../scripting.js'
 import { Critter, Obj } from '../../object.js'
-import { FIDGET_BAD, FIDGET_GOOD, FIDGET_NEUTRAL, startTalkingHead, talkToCritterReacts } from '../../talkingHead.js'
+import { fidgetForReaction, startTalkingHead, talkToCritterReacts } from '../../talkingHead.js'
 import { UIMode } from '../../uiMode.js'
 import { dbg, dbgWarn } from '../../logger.js'
 import { getProtoMsg } from '../../util.js'
@@ -59,7 +59,7 @@ export const dialogueOpcodes = {
             resetFloatMessages() // CE _gdialogInitFromScript → textObjectsReset
             // CE game_dialog.cc _gdialogInitFromScript → animationStop: a walk in progress ends.
             // A dude walking when a critter_p_proc starts a dialogue (the Vault City vault guard)
-            // walked on during it in DH2, onto the exit grid behind the guard (AG19). Walks only:
+            // walked on during it in DH2, onto the exit grid behind the guard (AG65). Walks only:
             // a static animation keeps its callback (DH2's world is not frozen in dialogue).
             for (const c of world.gParty.getPartyMembersAndPlayer()) {
                 if (c.type === 'critter' && (c as Critter).path) {
@@ -77,7 +77,7 @@ export const dialogueOpcodes = {
             if (headNum !== -1) {
                 const lv0 = this.self_obj._script?.lvars?.[0]
                 const value = typeof lv0 === 'number' ? lv0 : -1
-                fidget = value > 10 ? FIDGET_GOOD : value > -10 ? FIDGET_NEUTRAL : FIDGET_BAD
+                fidget = fidgetForReaction(value)
             }
             startTalkingHead(headNum, fidget, backgroundID)
         }

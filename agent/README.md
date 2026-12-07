@@ -101,3 +101,46 @@ per kind with a count; `--all-errors` for all, `--json` keeps them). They are li
 
 The rules that need no game data (`src/autocheck/snapshot.ts`, `src/autocheck/gvarRules.ts`) are
 unit-tested in `npm test` (`test/autocheck.test.mjs`, `test/errorLog.test.mjs`). Exit code 1 when anything fails.
+
+## Quest checker (`npm run questcheck`)
+
+Plays every way the decompiled scripts offer through each quest in `quests.txt`, teleporting from
+step to step: it sets the stats, skills, items and variables the way needs, forces the skill and
+stat rolls on the way, picks the dialogue options by message number and checks that the quest GVAR
+ends where the script sets it. Ways with a roll are played again (`--samples`, default 30) with the
+dice free, and the share that gets through must fit CE's chance. Details: `wiki/autocrawler.md` §11.
+
+```
+npm run questcheck                                      # Arroyo and Klamath
+npm run questcheck -- --locations all                  # every town (~25 min)
+npm run questcheck -- --locations Modoc --verbose      # every way, also blocked / skipped, with reasons
+npm run questcheck -- --quests 183,191 --samples 0 --json out.json
+```
+
+`window.dh2check.quest*` (`src/questcheck.ts`): `questFind(script)`, `questSetup({uid, gvars, lvars,
+mvars, stats, skills, items, caps, rolls})`, `questTrigger(uid, entry, skill?, itemPid?)`,
+`questChoose(list, msg)`, `questRolls()`, `questKeep(uid)` / `questRestore()`, `questEnd()`.
+
+## Skill checker (`npm run skillcheck`)
+
+Four checks (`--checks values,drugs,engine,ways`): every skill against CE's `skillGetValue` for random
+stats, tags, traits, perks, difficulty and blindness; every drug taken and the clock moved past its
+delayed effects (the SPECIAL stats must move as the proto says, the skills follow); the engine's own
+skill uses (First Aid, Doctor: heal ranges, crippled limbs, three uses a day, time taken); and every
+way a script reacts to a skill or an item used on its object (`use_skill_on_p_proc` /
+`use_obj_on_p_proc`: lock, unlock, disarm, repair … with the Skilldex, lockpicks, expanded set,
+electronic, Mk II, crowbar and other items), played with the rolls forced as the way needs, then
+flipped, then sampled with free dice; a lock way also uses the object after. Details:
+`wiki/autocrawler.md` §12.
+
+```
+npm run skillcheck                                     # all four (25–45 min)
+npm run skillcheck -- --checks ways --scripts cidocwch,bssdor1 --verbose
+npm run skillcheck -- --checks ways --skills Lockpick,Traps
+npm run skillcheck -- --checks values,drugs,engine     # under a minute
+```
+
+`window.dh2check.skill*` (`src/skillcheck.ts`): `skillLockState(uid)`, `skillLockPrepare(uid, locked)`,
+`skillOpenTry(uid)`, `skillLogSince(seq)`, `skillValues(cases)`, `skillDrug(pid)`, `skillUseOn(uid, skill)`,
+`skillVars(uid, gvars, mvars)`, `skillMessage(list, n)`, `skillHeal(try)`, `skillWritesStart()` /
+`skillWritesTake(uid)`.

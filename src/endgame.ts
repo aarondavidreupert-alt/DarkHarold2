@@ -46,7 +46,7 @@ export {
 } from './endgame/deathEndings.js'
 
 // CE: endgame.h EndgameEnding struct
-interface EndgameEnding {
+export interface EndgameEnding {
     gvar: number
     value: number
     artNum: number
@@ -70,14 +70,24 @@ async function showContinueDialog(): Promise<boolean> {
 
 // ---------- public API ----------
 
-// CE: endgame.cc:endgamePlaySlideshow (0x43F788)
-// Iterates all entries in lut/endgame.json in order; plays each whose gvar == value.
-// Called by the endgame_slideshow opcode (0x8146 → scriptsRequestEndgame).
-export async function playSlideshow(): Promise<void> {
+// CE: endgame.cc:endgamePlaySlideshow (0x43F788) — the entries of lut/endgame.json, in order,
+// whose gvar == value (also read by tools/endcheck.mjs). null: no table.
+export function slideshowEntries(): EndgameEnding[] | null {
     let endings: EndgameEnding[]
     try {
         endings = getFileJSON('lut/endgame.json') as EndgameEnding[]
     } catch (_e) {
+        return null
+    }
+    return endings.filter((entry) => Scripting.getGlobalVar(entry.gvar) === entry.value)
+}
+
+// CE: endgame.cc:endgamePlaySlideshow (0x43F788)
+// Plays slideshowEntries().
+// Called by the endgame_slideshow opcode (0x8146 → scriptsRequestEndgame).
+export async function playSlideshow(): Promise<void> {
+    const endings = slideshowEntries()
+    if (!endings) {
         dbgWarn('endgame', 'lut/endgame.json not found — skipping slideshow')
         await playMovie()
         return
@@ -88,8 +98,6 @@ export async function playSlideshow(): Promise<void> {
     const overlay = createOverlay()
 
     for (const entry of endings) {
-        if (Scripting.getGlobalVar(entry.gvar) !== entry.value) continue
-
         if (entry.artNum === PANNING_ART_NUM) {
             await showPanningSlide(entry.imagePath, entry.voiceOverBaseName, entry.direction, overlay)
         } else {

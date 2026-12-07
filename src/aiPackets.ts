@@ -20,7 +20,6 @@ export type BestWeapon =
     | 'unarmed' // 5
     | 'unarmed_over_throw' // 6
     | 'random' // 7
-    | 'never' // 8
 export type AreaAttackMode = 'no_pref' | 'always' | 'be_careful' | 'be_sure' | 'be_absolutely_sure' | 'sometimes'
 export type DistanceMode = 'charge' | 'snipe' | 'stay' | 'on_your_own' | 'random' | 'stay_close'
 export type RunAwayMode = 'never' | 'none' | 'bleeding' | 'finger_hurts' | 'not_feeling_good' | 'coward' | 'tourniquet'
@@ -64,7 +63,7 @@ const DISPOSITION_MAP: Disposition[] = ['none', 'custom', 'coward', 'defensive',
 // has no numbers); they follow CE combat_ai_defs.h's enum order, and −1 is the fallback.
 const ATTACK_WHO_MAP: AttackWho[] = ['whomever_attacking_me', 'strongest', 'weakest', 'whomever', 'closest']
 // FO2-CE enum: -1=unset→no_pref, 0=no_pref, 1=melee, 2=melee_over_ranged, 3=ranged_over_melee,
-//              4=ranged, 5=unarmed, 6=unarmed_over_throw, 7=random, 8=never
+//              4=ranged, 5=unarmed, 6=unarmed_over_throw, 7=random
 // parseEnum maps -1 → index 0 ('no_pref'), matching _weapPrefOrderings[best_weapon+1] row 0.
 const BEST_WEAPON_MAP: BestWeapon[] = [
     'no_pref',
@@ -75,7 +74,6 @@ const BEST_WEAPON_MAP: BestWeapon[] = [
     'unarmed',
     'unarmed_over_throw',
     'random',
-    'never',
 ]
 const AREA_ATTACK_MODE_MAP: AreaAttackMode[] = ['always', 'sometimes', 'be_sure', 'be_careful', 'be_absolutely_sure']
 const DISTANCE_MAP: DistanceMode[] = ['stay_close', 'charge', 'snipe', 'on_your_own', 'stay']
@@ -126,17 +124,30 @@ const ATTACK_WHOS: ReadonlySet<string> = new Set<AttackWho>([
     'whomever',
     'whomever_attacking_me',
 ])
-const BEST_WEAPONS: ReadonlySet<string> = new Set<BestWeapon>([
-    'no_pref',
-    'melee',
-    'melee_over_ranged',
-    'ranged_over_melee',
-    'ranged',
-    'unarmed',
-    'unarmed_over_throw',
-    'random',
-    'never',
-])
+// CE combat_ai.cc gBestWeaponKeys, matched by _cai_match_str_to_list (stricmp): ai.txt's
+// "unarmed_over_thrown" is BEST_WEAPON_UNARMED_OVER_THROW; any other string (the Deathclaw's
+// "never") leaves best_weapon at -1 — unset: row 0 of _weapPrefOrderings and the damage override.
+const BEST_WEAPON_KEYS: Record<string, BestWeapon> = {
+    no_pref: 'no_pref',
+    melee: 'melee',
+    melee_over_ranged: 'melee_over_ranged',
+    ranged_over_melee: 'ranged_over_melee',
+    ranged: 'ranged',
+    unarmed: 'unarmed',
+    unarmed_over_thrown: 'unarmed_over_throw',
+    random: 'random',
+}
+function parseBestWeapon(raw: string | undefined): { bestWeapon: BestWeapon; bestWeaponUnset: boolean } {
+    const key = (raw ?? '').toLowerCase().trim()
+    if (Object.prototype.hasOwnProperty.call(BEST_WEAPON_KEYS, key)) {
+        return { bestWeapon: BEST_WEAPON_KEYS[key], bestWeaponUnset: false }
+    }
+    const n = parseInt(key, 10) // a numeric code (DH2 fallback, as parseEnum)
+    if (!isNaN(n) && n >= 0 && n < BEST_WEAPON_MAP.length) {
+        return { bestWeapon: BEST_WEAPON_MAP[n], bestWeaponUnset: false }
+    }
+    return { bestWeapon: 'no_pref', bestWeaponUnset: true }
+}
 // CE combat_ai.cc:162 gAreaAttackModeKeys — always/sometimes/be_sure/be_careful/be_absolutely_sure; anything else → -1 (no_pref).
 const AREA_ATTACK_MODES: ReadonlySet<string> = new Set<AreaAttackMode>([
     'no_pref',
@@ -282,8 +293,7 @@ function buildPacket(sectionName: string, raw: Record<string, string>): AiPacket
         aggression: parseIntField(raw['aggression'], 0),
         disposition: parseEnum(raw['disposition'], DISPOSITIONS, DISPOSITION_MAP, 'none'),
         attackWho: parseEnum(raw['attack_who'], ATTACK_WHOS, ATTACK_WHO_MAP, 'closest'),
-        bestWeapon: parseEnum(raw['best_weapon'], BEST_WEAPONS, BEST_WEAPON_MAP, 'no_pref'),
-        bestWeaponUnset: raw['best_weapon'] === undefined,
+        ...parseBestWeapon(raw['best_weapon']),
         areaAttackMode: parseEnum(raw['area_attack_mode'], AREA_ATTACK_MODES, AREA_ATTACK_MODE_MAP, 'no_pref'),
         distance: parseEnum(raw['distance'], DISTANCE_MODES, DISTANCE_MAP, 'on_your_own'),
         runAwayMode: parseEnum(raw['run_away_mode'], RUN_AWAY_MODES, RUN_AWAY_MODE_MAP, 'none'),

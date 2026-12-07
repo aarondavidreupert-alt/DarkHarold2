@@ -663,6 +663,8 @@ semantics match CE's `OBJECT_HIDDEN` behaviour.
 
 K1–K4 and K6–K9 are fixed (GVAR-backed karma folder from karmavar.txt / genrep.txt with CE town tiers, vault13.gam GVAR defaults, `reaction_influence`, who-hit-me reaction −3).
 
+2026-12-06: `npm run karmacheck` (wiki/autocrawler.md §26) compares the karma folder with CE `characterEditorDrawKarmaFolder` for random GVARs and town states: 0 mismatches.
+
 ### 7.2 Visual Egg Gaps
 
 | # | CE behaviour | DH2 status |

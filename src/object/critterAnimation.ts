@@ -27,7 +27,7 @@ import { world } from '../state/world.js'
 import { assets } from '../state/assets.js'
 import { lazyLoadImage } from '../images.js'
 import { dbg, dbgWarn } from '../logger.js'
-import { artGetCode } from '../pro.js'
+import { ALIASED_CRITTER_ANIMS, artGetCode, critterAliasBase } from '../pro.js'
 import { ANIM, critterWeaponCode, playCharAnimSfx } from '../sfxNames.js'
 import { currentUnarmed } from '../unarmed.js'
 import { Critter } from './Critter.js'
@@ -161,12 +161,14 @@ Critter.prototype.getAnimation = function (this: Critter, anim: string): string 
         // CE buildFid keeps the fid's weapon code (the wielded weapon's animation code);
         // without that FRM, the unarmed one.
         const id = Number(anim.slice(5))
+        // CE art.cc artAliasFid: these animations come from the line's alias art
+        const art = ALIASED_CRITTER_ANIMS.includes(id) ? critterAliasBase(base) : base
         const held = this.holstered ? null : this.equippedWeapon
         const weaponCode = held && held.pid !== undefined ? (held.pro?.extra?.animCode ?? 0) : 0
         const armed = weaponCode ? artGetCode(id, weaponCode) : null
-        if (armed && assets.imageInfo![base + armed[0] + armed[1]] !== undefined) return base + armed[0] + armed[1]
+        if (armed && assets.imageInfo![art + armed[0] + armed[1]] !== undefined) return art + armed[0] + armed[1]
         const code = artGetCode(id, 0)
-        return code ? base + code[0] + code[1] : base + 'aa'
+        return code ? art + code[0] + code[1] : base + 'aa'
     }
 
     // try weapon animation first (not while the weapon isn't drawn: Critter.holstered)
@@ -259,7 +261,8 @@ Critter.prototype.getAnimation = function (this: Critter, anim: string): string 
             return base + 'ae'
         //case "punch": return base + 'aq'
         case 'called-shot':
-            return base + 'na'
+            // CE art.cc artAliasFid: ANIM_CALLED_SHOT_PIC is the alias art's (most critters have none)
+            return critterAliasBase(base) + 'na'
         default:
             throw new Error('Unknown animation: ' + anim)
     }
@@ -273,6 +276,16 @@ Critter.prototype.setIdleArt = function (this: Critter): void {
 }
 
 Critter.prototype.hasAnimation = function (this: Critter, anim: string): boolean {
+    // CE artExists: an animation without an art code (a weapon animation unarmed) has no file —
+    // getAnimation's stand fallback is not it (npm run deathcheck)
+    if (anim.startsWith('anim:')) {
+        const id = Number(anim.slice(5))
+        const held = this.holstered ? null : this.equippedWeapon
+        const weaponCode = held && held.pid !== undefined ? (held.pro?.extra?.animCode ?? 0) : 0
+        if (artGetCode(id, 0) === null && (weaponCode === 0 || artGetCode(id, weaponCode) === null)) {
+            return false
+        }
+    }
     return assets.imageInfo![this.getAnimation(anim)] !== undefined
 }
 
@@ -707,6 +720,18 @@ Critter.prototype.getWalkLerp = function (this: Critter): { hexA: Point; hexB: P
     return { hexA, hexB, t }
 }
 
+// One number per critter, raised by every staticAnimation and clearAnim: a start that waits for its art
+// to load (lazyLoadImage) drops itself when another animation began or was cleared meanwhile — else the
+// late start replaced the newer animation and its callbacks (a pickup after a use whose art was still
+// loading lost objPickup). CE has no deferred start: animation.cc animationRegister* queue the
+// sequence and _object_animate runs it with the art already loaded.
+const animSeq = new WeakMap<Critter, number>()
+const nextAnimSeq = (c: Critter): number => {
+    const n = (animSeq.get(c) ?? 0) + 1
+    animSeq.set(c, n)
+    return n
+}
+
 Critter.prototype.staticAnimation = function (
     this: Critter,
     anim: string,
@@ -774,7 +799,11 @@ Critter.prototype.staticAnimation = function (
         )
     }
 
+    const seq = nextAnimSeq(this)
     const startAnim = () => {
+        if (animSeq.get(this) !== seq) {
+            return
+        }
         // Atomically switch art state so the renderer never sees newArt with a stale offset,
         // and frame 0 is held for a full fps interval (lastFrameTime = now, not 0).
         this.artOffset = pendingArtOffset
@@ -845,6 +874,7 @@ Critter.prototype.playWeaponSwapAnim = function (this: Critter, swapFn: () => vo
 Critter.prototype.clearAnim = function (this: Critter): void {
     // Dead critters stay frozen on their last death frame — never reset to idle.
     if (this.dead) return
+    nextAnimSeq(this)
 
     // Capture old state BEFORE super.clearAnim() resets frame/shift.
     const wasWalking = this.shift !== null

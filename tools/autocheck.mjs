@@ -19,11 +19,17 @@
 // Needs the extracted game data: local only, like smoke / storycrawl. In a git worktree without
 // the data, files are served from the main checkout (agent/server.py --fallback); --data or
 // AUTOCHECK_DATA names another. Environment: AUTOCHECK_PORT (default 8128), PARITY_PYTHON.
-import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import {
+    dataDir,
+    startServer as startServerAt,
+    waitForServer,
+    withTimeout,
+    boot as bootAt,
+    close,
+} from './gameBrowser.mjs'
 import { parseGvarDefines, parseGvarNames } from '../js/autocheck/gvarRules.js'
 import { ErrorLog, errorLogTable } from '../js/errorLog.js'
 
@@ -39,22 +45,7 @@ const backend = arg('--backend') || 'lua'
 const jsonOut = arg('--json')
 const BATCH = 20 // maps per browser: a fresh one now and then keeps memory down
 
-function dataDir() {
-    const named = arg('--data') || process.env.AUTOCHECK_DATA
-    if (named) return named
-    if (existsSync(join(root, 'maps'))) return root
-    try {
-        // the main worktree (the first one listed) has the extracted data
-        const out = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: root, encoding: 'utf8' })
-        const main = out.match(/^worktree (.+)$/m)?.[1]
-        if (main && existsSync(join(main, 'maps'))) return main
-    } catch {
-        // not a git checkout
-    }
-    return null
-}
-
-const data = dataDir()
+const data = dataDir(root, arg('--data') || process.env.AUTOCHECK_DATA)
 if (!data) {
     console.error('autocheck: no maps/ found. Extract the game data first (README.md), or pass --data <checkout>.')
     process.exit(2)
@@ -76,78 +67,8 @@ function gameMaps() {
     return names
 }
 
-function startServer() {
-    const candidates = process.env.PARITY_PYTHON ? [process.env.PARITY_PYTHON] : ['python', 'python3']
-    const args = ['agent/server.py', '--port', String(port), '--root', root, '--fallback', data]
-    return new Promise((resolve, reject) => {
-        const tryNext = (i, lastError) => {
-            if (i >= candidates.length) return reject(new Error(`autocheck: could not start python (${lastError})`))
-            // stdio 'ignore': an unread pipe fills up and blocks the server
-            const proc = spawn(candidates[i], args, { cwd: root, stdio: 'ignore' })
-            proc.once('error', (e) => tryNext(i + 1, e.message))
-            proc.once('spawn', () => resolve(proc))
-        }
-        tryNext(0)
-    })
-}
-
-async function waitForServer(base) {
-    for (let i = 0; i < 100; i++) {
-        try {
-            if ((await fetch(base + 'play.html')).ok) return
-        } catch {
-            // not listening yet
-        }
-        await new Promise((r) => setTimeout(r, 100))
-    }
-    throw new Error(`autocheck: server did not answer on port ${port}`)
-}
-
-async function launchBrowser() {
-    const args = [
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--autoplay-policy=no-user-gesture-required',
-    ]
-    try {
-        return await chromium.launch({ headless: true, args })
-    } catch {
-        return await chromium.launch({ headless: true, args, channel: 'chrome' })
-    }
-}
-
-function withTimeout(promise, ms, what) {
-    let timer
-    return Promise.race([
-        promise,
-        new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error(`${what}: no answer in ${ms / 1000} s`)), ms)
-        }),
-    ]).finally(() => clearTimeout(timer))
-}
-
-/** A browser with the game booted on `map`; `errors` collects page errors. */
-async function boot(base, map) {
-    const browser = await launchBrowser()
-    const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
-    const errors = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await page.goto(`${base}play.html?${map}#agent&nomovies&dev&script_backend=${backend}`, { timeout: 60000 })
-    await page.waitForFunction(
-        () =>
-            window.globalState &&
-            window.globalState.gMap &&
-            window.globalState.player &&
-            window.dh2check &&
-            !window.globalState.isLoading &&
-            !window.globalState.isInitializing,
-        null,
-        { timeout: 120000, polling: 250 },
-    )
-    return { browser, page, errors }
-}
-
-const close = (b) => b && withTimeout(b.close(), 10000, 'browser.close').catch(() => {})
+const startServer = () => startServerAt(root, data, port)
+const boot = (base, map) => bootAt(base, map, backend)
 const report = {}
 // every browser's error log (src/errorLog.ts), added up: listed after the checks
 const sessionErrors = new ErrorLog()
@@ -211,8 +132,8 @@ async function checkSaveLoad(base) {
         if (process.argv.includes('--warnings'))
             for (const m of r.mismatches.filter((x) => x.severity === 'warn').slice(0, 8))
                 console.log(`       warn ${m.what}: ${fmt(m.before)} → ${fmt(m.after)}`)
-        if (r.status === 'error') {
-            // a stuck page: start the next map in a new browser
+        if (r.status === 'error' || r.reason === 'player dead') {
+            // a stuck page, or a map that killed the dude: the next map starts in a new browser
             await closeSession(session)
             session = null
         }

@@ -51,7 +51,7 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
             a.armor = item
             armorPerkSwap(c, old, item)
             uiPort.applyArmorArt(item)
-            drawAC(c.getStat('AC') + ((item as any).pro?.extra?.AC ?? 0))
+            drawAC(c.armorClass())
         } else {
             if (isReal(old)) old.flags = (old.flags ?? 0) & ~OBJECT_WORN
             if (!c.inventory.includes(item)) c.inventory.push(item)
@@ -196,7 +196,7 @@ export function unequipForRemoval(c: Critter, item: Obj): void {
             if (!c.inventory.includes(item)) c.inventory.push(item)
             armorPerkSwap(c, item, null)
             uiPort.applyArmorArt(null)
-            drawAC(c.getStat('AC')) // no armor now
+            drawAC(c.armorClass())
         }
     }
 }
@@ -234,7 +234,7 @@ export function moveAllInventory(from: Obj, to: Obj): void {
         refreshStealthState(c)
         if (c.isPlayer) {
             uiDrawWeapon()
-            drawAC(c.getStat('AC') + c.getArmorAC()) // CE interfaceRenderArmorClass (AG21)
+            drawAC(c.armorClass())
         }
     }
 }

@@ -257,6 +257,24 @@ export function scriptNumberOf(name: string): number {
     return scriptIndexByName.get(String(name ?? '').toLowerCase()) ?? 0
 }
 
+/** A script's `local_vars=` in scripts.lst (CE scripts.cc _scr_find_str_run_info → localVarsCount),
+ *  or null when it has no row or no count. */
+let localVarsByName: Map<string, number> | null = null
+export function scriptLocalVarsCount(name: string): number | null {
+    if (!localVarsByName) {
+        localVarsByName = new Map()
+        const list: string[] = getFileJSON('lut/lst/scripts.json') ?? []
+        for (const line of list) {
+            const n = String(line).split('.')[0].trim().toLowerCase()
+            const m = /local_vars\s*=\s*(\d+)/i.exec(String(line))
+            if (n && m && !localVarsByName.has(n)) {
+                localVarsByName.set(n, Number(m[1]))
+            }
+        }
+    }
+    return localVarsByName.get(String(name ?? '').toLowerCase()) ?? null
+}
+
 export function lookupScriptName(scriptID: number): string {
     dbg('script', 'SID: ' + scriptID)
     const lookupName = getLstId('scripts/scripts', scriptID - 1)

@@ -141,7 +141,7 @@ export function initGame() {
         player.resetInventoryForNewGame()
         uiDrawWeapon()
         drawHP(player.getStat('HP'))
-        drawAC(player.getStat('AC') + player.getArmorAC())
+        drawAC(player.armorClass())
         globalState.backgroundMapLoad = false
         void gameMoviePlay(MOVIE_ELDER, GAME_MOVIE_STOP_MUSIC).then(() => {
             randomSeedPrerandom(-1)

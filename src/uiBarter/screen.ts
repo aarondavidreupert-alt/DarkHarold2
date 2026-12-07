@@ -25,6 +25,7 @@ import { relinkTradedHands, tradeHeldAside } from '../inventoryWield.js'
 import { dbg, dbgWarn } from '../logger.js'
 import { Critter, cloneItem, Obj } from '../object.js'
 import * as Scripting from '../scripting.js'
+import { barterQuote } from './quote.js'
 import { aiAttemptWeaponReload } from '../combat/Combat.js'
 import { endLips } from '../talkingHead.js'
 import { UIMode } from '../uiMode.js'
@@ -279,37 +280,9 @@ export function uiBarterMode(merchant: Critter) {
         return total
     }
 
-    // CE ref: inventory.cc:4673 _barter_compute_value — minimum player-offer for a fair deal.
-    // balancedCost = (160 + npcBarter) / (160 + playerBarter) * costWithoutCaps * 2
-    // result = trunc(barterModMult * balancedCost) + caps
+    // CE inventory.cc _barter_compute_value (uiBarter/quote.ts, checked by npm run bartercheck)
     function barterMinPlayerOffer(merchantTable: Obj[]): number {
-        const player = world.player
-
-        const totalCost = totalAmount(merchantTable)
-        const capsInTable = Scripting.itemGetTotalCaps({ inventory: merchantTable } as unknown as Obj) // itemGetTotalCaps(_btable)
-        const costWithoutCaps = totalCost - capsInTable
-
-        // CE partyGetBestSkillValue(SKILL_BARTER): the best Barter in the party (the dude
-        // included, hidden members not); skillGetValue already holds the difficulty bonus.
-        let playerBarter = 0
-        for (const c of world.gParty?.getPartyMembersAndPlayer() ?? [player]) {
-            if (!c || c.visible === false) continue
-            playerBarter = Math.max(playerBarter, c.getSkill?.('Barter') ?? 0)
-        }
-        const npcBarter = merchant.getSkill?.('Barter') ?? 0
-
-        // Reaction modifier from merchant LVAR 0 (CE ref: reaction.cc:18)
-        const reactionVal = (merchant as any)._script?.lvars?.[0] ?? 0
-        // reactionTranslateValue: > 10 good (−15), > −10 neutral (0), else bad (+25)
-        const reactionMod = reactionVal > 10 ? -15 : reactionVal > -10 ? 0 : 25
-
-        // Combined barterMod: script mod + reaction mod
-        const scriptMod = Scripting.getDialogueBarterMod()
-        const perkBonus = player!.hasPerk?.('Master Trader') ? 25 : 0
-        const barterModMult = Math.max(0.01, (scriptMod + reactionMod + 100 - perkBonus) * 0.01)
-
-        const balancedCost = ((160 + npcBarter) / (160 + playerBarter)) * (costWithoutCaps * 2)
-        return Math.trunc(barterModMult * balancedCost) + capsInTable
+        return barterQuote(merchant, merchantTable)
     }
 
     // DH2: the merchant's refusal of an offered item that is still running (a timed event)

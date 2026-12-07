@@ -1333,7 +1333,7 @@ function save(name: string, slot = -1): Promise<number> {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
     // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
-    // loaded on the last local map, with the party far away on the world map (AG28)
+    // loaded on the last local map, with the party far away on the world map (AG74)
     if (globalState.uiMode === UIMode.worldMap) {
         return Promise.reject(new Error('cannot save on the world map (CE)'))
     }
@@ -1370,19 +1370,9 @@ async function importSave(file: string): Promise<number> {
         throw new Error(`cannot read ${file}: ${res.status}`)
     }
     const s: SaveGame = await res.json()
-    // the game's own store (saveload.ts putSave): packs the save and fills the save index. Opening
-    // the database here at version 1 failed once it was at 2, and the promise never settled.
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`importSave ${file}: timeout`)), 60000)
-        putSave(s, (id) => {
-            clearTimeout(timer)
-            if (id < 0) {
-                reject(new Error(`importSave ${file}: not stored`))
-            } else {
-                resolve(id)
-            }
-        })
-    })
+    // saveload.ts putSave: the game's own connection (database version 2) and the save index
+    // entry; opening 'darkfo' at version 1 here failed with a VersionError and never resolved (AG36)
+    return new Promise((r) => putSave(s, (id) => r(id)))
 }
 
 async function load(idOrName: number | string): Promise<Record<string, unknown>> {
@@ -1391,7 +1381,7 @@ async function load(idOrName: number | string): Promise<Record<string, unknown>>
         return b
     }
     // A save's name works too (listSaves); a name gameLoad doesn't know loaded nothing and
-    // returned the current state as if it had (AG27).
+    // returned the current state as if it had (AG73).
     let id = idOrName
     if (typeof id === 'string') {
         const name = id
@@ -1413,7 +1403,7 @@ async function load(idOrName: number | string): Promise<Record<string, unknown>>
     }
     // CE has no Load on the world map (wmWorldMapFunc takes no save keys); the agent's load
     // from there left the world map open over the loaded map, and the next click on it entered
-    // a town entrance (AG36)
+    // a town entrance (AG82)
     if (globalState.uiMode === UIMode.worldMap) {
         uiPort.uiCloseWorldMap()
     }

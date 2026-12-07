@@ -58,7 +58,7 @@ export function combatAiRating(obj: Critter | null): number {
         if (typeof max === 'number' && damage < max) damage = max
     }
     // STAT_ARMOR_CLASS: with the unused-AP bonus while it isn't the critter's turn
-    return damage + obj.getStat('AC') + obj.getArmorAC() + (world.combat?.unusedApAC?.(obj) ?? 0)
+    return damage + obj.armorClass()
 }
 
 // CE combat_ai.cc _combatai_check_retaliation — switch to the new attacker if it

@@ -523,6 +523,22 @@ export function setObjectOpen(obj: Obj, open: boolean, loot = true, signalEvent 
     return true
 }
 
+// CE object.cc objectGetOwner: the top of the owner chain — the critter carrying `obj`, in its
+// inventory, in a hand or in a bag (bags in bags included). DH2 keeps no owner pointer, so the
+// dude's and the party's inventories are searched (bags are opened in their inventories only).
+export function carriedBy(obj: Obj): Critter | null {
+    const holds = (list: (Obj | undefined)[]): boolean =>
+        list.some((o) => !!o && (o === obj || (o.subtype === 'container' && holds(o.inventory))))
+    const critters = world.gParty?.getPartyMembersAndPlayer() ?? (world.player ? [world.player] : [])
+    for (const c of critters) {
+        const hands = c as unknown as { leftHand?: Obj; rightHand?: Obj }
+        if (holds([...c.inventory, hands.leftHand, hands.rightHand])) {
+            return c
+        }
+    }
+    return null
+}
+
 // CE item.cc itemIsHidden: the proto's ITEM_HIDDEN (extendedFlags 0x08000000 — the high
 // byte tools/proto.py keeps as itemFlags), set on natural weapons (claws, spore spikes,
 // robot and turret guns). Not the object flag OBJECT_HIDDEN.
@@ -550,11 +566,12 @@ function objectFindIndex(obj: Obj): number {
     return world.gMap!.getObjects().findIndex((object) => object === obj)
 }
 
-// CE ref: proto_instance.cc:2171 objectUnjamAll — clears jammed flag on all map objects.
-// Called by the midnight queue event (GTC5).
+// CE ref: proto_instance.cc:2171 objectUnjamAll — clears jammed flag on all map objects, every
+// elevation (objectFindFirst walks the whole object list; DH2 did the current one only, AG40).
+// Called by the midnight queue event (GTC5) and on a revisit after a day (mapLoadSaved).
 export function objectUnjamAll(): void {
-    if (!world.gMap) return
-    for (const obj of world.gMap.getObjects()) {
+    if (!world.gMap?.objects) return
+    for (const obj of world.gMap.objects.flat()) {
         if (obj.jammed) obj.jammed = false
     }
 }
@@ -725,6 +742,21 @@ export interface SerializedObj {
     jammed?: boolean
 }
 
+// CE object.cc objectCreateWithFidPid: a new object takes only these proto flags — flat (0x08),
+// no-block (0x10), multihex (0x800), one transparency (0x8000 none, else wall 0x10000, glass 0x20000,
+// steam 0x40000, energy 0x80000, red 0x4000), light-thru (0x20000000), shoot-thru (0x80000000) —
+// never hidden or the hand / worn bits: six ammo protos have flags 0xFFFFEFFF (known_bugs AG11).
+export function protoObjectFlags(protoFlags: number | undefined): number {
+    const f = (protoFlags ?? 0) >>> 0
+    let flags = f & (0x08 | 0x10 | 0x800 | 0x20000000 | 0x80000000)
+    // the first of the transparency bits, in CE's order
+    const trans = [0x8000, 0x10000, 0x20000, 0x40000, 0x80000, 0x4000].find((bit) => (f & bit) !== 0)
+    if (trans !== undefined) {
+        flags |= trans
+    }
+    return flags | 0 // the int CE keeps (shoot-thru is the sign bit)
+}
+
 // the class + interface merge is intended: the interface carries the methods installed below
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class Obj {
@@ -781,9 +813,9 @@ export class Obj {
     elevation: number = 0 // CE ref: obj_types.h Object.elevation — which map level this object is on
     inventory: Obj[] = []
 
-    // TODO: verify
+    // CE: an object has no light (0, 0) until objectSetLight gives it one
     lightRadius = 0
-    lightIntensity = 655
+    lightIntensity = 0
 
     miscOn?: boolean // CE ref: item.cc miscItemIsOn() — true while trickle event is queued
     miscCharges?: number // CE ref: item.cc — remaining charge count (Stealth Boy / Geiger Counter)
@@ -803,11 +835,11 @@ export class Obj {
         obj.type = getPROTypeName(pidType)
         obj.pid = pid
         obj.pro = pro
-        obj.flags = obj.pro.flags
-        // CE object.cc objectCreateWithFidPid → objectSetLight(proto lightDistance, lightIntensity)
-        const lightDistance = pro.lightDistance ?? 0
-        if (lightDistance > 0) {
-            obj.lightRadius = Math.min(lightDistance, 8)
+        obj.flags = protoObjectFlags(obj.pro.flags)
+        // CE object.cc objectCreateWithFidPid → objectSetLight(proto lightDistance, lightIntensity):
+        // an intensity above 0 lights (the distance capped at 8, 0 lighting the tile alone)
+        if ((pro.lightIntensity ?? 0) > 0) {
+            obj.lightRadius = Math.min(pro.lightDistance ?? 0, 8)
             obj.lightIntensity = pro.lightIntensity ?? 0
         }
 
@@ -831,6 +863,12 @@ export class Obj {
         }
 
         initWeaponAmmo(obj)
+        // CE proto.cc _proto_update_gen: a new ammo object holds a full box (ammo.quantity =
+        // the proto's); left unset, the save wrote nothing and the load took the stack's box
+        // count for rounds (known_bugs AG10)
+        if (obj.subtype === 'ammo') {
+            obj.ammoQuantity = ammoGetCapacity(obj)
+        }
         // CE proto.cc _proto_update_gen: a new scenery object takes its proto's door flags,
         // stairs / ladder destinations and elevator; a new exit grid goes nowhere yet
         const ex = pro?.extra ?? {}
@@ -955,6 +993,23 @@ export class Obj {
             initWeaponAmmo(obj, mobj.extra?.ammoQuantity, mobj.extra?.ammoTypePid)
         }
         obj.flags = mobj.flags // NOTE: Tested with two objects in Mapper, map object flags seem to inherit PROs already and should thus use them
+        // saves from before known_bugs AG11 hold created items with all their proto's flags: hidden,
+        // both hands and worn at once, which no real object has — keep what CE would have given it
+        if (deserializing && ((mobj.flags ?? 0) & 0x07000001) === 0x07000001) {
+            obj.flags = protoObjectFlags(mobj.flags)
+        }
+        // CE object.cc _obj_adjust_light lights an object only with OBJECT_LIGHTING (0x20), which
+        // objectSetLight sets for an intensity above 0; a map keeps the flag, so an unlit lamp of the
+        // map gives no light until a script lights it. DH2 lights whatever has an intensity above
+        // 0 (lightmap.ts): such a lamp starts with no light (known_bugs AG35).
+        if (!deserializing && ((mobj.flags ?? 0) & 0x20) === 0) {
+            obj.lightRadius = 0
+            obj.lightIntensity = 0
+        }
+        // saves from before AG35 hold DH2's old 'no light' default (distance 0, intensity 655)
+        if (deserializing && obj.lightRadius === 0 && obj.lightIntensity === 655) {
+            obj.lightIntensity = 0
+        }
         // CE: an object's visibility is its OBJECT_HIDDEN flag (0x01; objectHide / objectShow,
         // set_obj_visibility keeps `visible` in step). A load left every object visible, so the
         // ones scripts keep hidden came out — Lara's gang waiting for the attack on the Den church
@@ -980,7 +1035,12 @@ export class Obj {
 
             // TODO: Should we load the script if mobj._script does not exist?
         } else if (Config.engine.doLoadScripts) {
-            obj.loadScript()
+            obj.loadScript(-1, false)
+            // CE critterGetName: a critter without a script still takes its name from scrname.msg by
+            // its scriptIndex (fomap.py: nameScript)
+            if (!obj.script && typeof mobj.nameScript === 'string') {
+                obj.nameFromScript(mobj.nameScript)
+            }
         }
 
         return obj
@@ -997,14 +1057,17 @@ export class Obj {
         }
     }
 
-    loadScript(sid = -1): void {
+    // `fromProto` false for an object a map lists: CE object.cc objectLoadAll attaches a script only
+    // through the object's own sid, never the proto's (a new object gets the proto's,
+    // proto_instance.cc _obj_new_sid)
+    loadScript(sid = -1, fromProto = true): void {
         let scriptName = null
 
         if (sid >= 0) {
             scriptName = lookupScriptName(sid)
         } else if (this.script) {
             scriptName = this.script
-        } else if (this.pro?.extra) {
+        } else if (fromProto && this.pro?.extra) {
             // Resolve from proto. Scenery protos store the script id under
             // `scriptPID` (proto.py:65); items/critters use `scriptID`
             // (proto.py:101, 212). -1 means no script.
@@ -1068,6 +1131,18 @@ export class Obj {
 
     // Called once a script is attached (Critter: CE critterGetName's scrname.msg name)
     protected scriptAttached(): void {}
+    /** The object's CE fid (`obj->fid`, what obj_art_fid returns): the map's, else its proto's
+     *  (proto.cc: a new object takes its proto's fid). Critters build theirs (Critter.ceFid). */
+    ceFid(): number {
+        if (this.frmPID !== null && this.frmPID !== undefined) {
+            return this.frmPID >>> 0
+        }
+        return this.pro ? ((this.pro.frmType << 24) | (this.pro.frmPID & 0xffffff)) >>> 0 : 0
+    }
+
+    nameFromScript(script: string): void {
+        void script // (a critter only: Critter.nameFromScript)
+    }
 
     enterMap(): void {
         // TODO: do we updateMap?
@@ -1221,7 +1296,9 @@ export class Obj {
         if (Scripting.timeEventList.some((e) => e.obj === this || e.obj === obj)) return false // OBJECT_QUEUED
         if (this.subtype === 'container') return false
         if ((this.inventory?.length ?? 0) !== 0 || (obj.inventory?.length ?? 0) !== 0) return false
-        if ((this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
+        // (money keeps a pile's amount in the field a misc item's charges share, ItemObjectData's
+        // union: left out like an ammo box's quantity)
+        if (this.pid !== 41 && (this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
         return true
     }
 
@@ -1353,14 +1430,28 @@ export class Obj {
 
     // CE ref: item.cc:253 itemAttemptAdd — critters reject anything that would exceed
     // STAT_CARRY_WEIGHT; item containers reject when containerGetTotalSize + size*qty
-    // reaches proto maxSize (note CE's `>=`, item.cc:269). Other owners always pass.
+    // reaches proto maxSize (note CE's `>=`, item.cc:269), or when the critter carrying the
+    // bag (objectGetOwner) would go past its carry weight. Other owners always pass.
     canCarry(item: Obj, count = 1): boolean {
         if (this.type === 'item' && this.subtype === 'container') {
             const maxSize = this.pro?.extra?.maxSize
-            if (typeof maxSize !== 'number') return true // proto predates the container fields
-            let total = 0
-            for (const it of this.inventory) total += (it.pro?.extra?.size ?? 0) * (it.amount ?? 1)
-            return total + (item.pro?.extra?.size ?? 0) * count < maxSize
+            if (typeof maxSize === 'number') {
+                let total = 0
+                for (const it of this.inventory) {
+                    total += (it.pro?.extra?.size ?? 0) * (it.amount ?? 1)
+                }
+                if (total + (item.pro?.extra?.size ?? 0) * count >= maxSize) {
+                    return false
+                }
+            }
+            const owner = carriedBy(this)
+            if (!owner) {
+                return true
+            }
+            // CE _drop_into_container removes a carried item before itemAttemptAdd: its weight
+            // is not counted twice
+            const moved = carriedBy(item) === owner ? item.stackWeight(count) : 0
+            return owner.getInventoryWeight() - moved + item.stackWeight(count) <= owner.getStat('Carry')
         }
         if (this.type !== 'critter') return true
         // CE item.cc itemAttemptAdd: a non-biped critter takes nothing (-5) unless it has
@@ -1515,7 +1606,9 @@ export class Obj {
             open: this.open || undefined,
             locked: this.locked || undefined,
             jammed: this.jammed || undefined,
-            ammoQuantity: this.ammoQuantity,
+            // an ammo stack always writes its top box (unset is a full box): a record without it
+            // is a save from before the box model (fromMapObject_ → ammoFromRounds)
+            ammoQuantity: this.subtype === 'ammo' ? ammoGetQuantity(this) : this.ammoQuantity,
             ammoTypePid: this.ammoTypePid,
         }
     }
