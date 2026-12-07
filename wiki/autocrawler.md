@@ -1358,3 +1358,17 @@ dude next to it, `[dh2] ladder_down=ce`, and where he stands afterwards. Found A
 (12 walks); with the builtTile's rotation dropped it finds 445 cases and 2 walks.
 
 <!-- audited: 2026-12-07 -->
+
+## 51. Combat turns (`npm run turncheck`, 2026-12-07)
+
+`tools/turncheck.mjs` (`src/turncheck.ts`): 2000 seeded fake combats (as seqcheck's) of the dude and one
+to three proto critters, hostile or not, knocked out / down or losing the turn, with AP spent, the
+dude's HtH Evade and Bonus Move ranks and a weapon or nothing in each hand (brass knuckles and the
+other `WEAPON_ANIMATION_NONE` weapons included). Checked: the AP `Combat.setMoveAll` gives at a round's
+start and the dude's free move (CE `combat.cc _combat_set_move_all`, `_combat_turn`: 2 × Bonus Move),
+`Combat.unusedApAC` while it is someone's turn (`stat.cc critterGetStat(STAT_ARMOR_CLASS)`: the AP,
+twice plus Unarmed / 12 for the dude with HtH Evade and no weapon by its proto's animation code), and
+`Combat.turnSkipped` (`_combat_turn`: knocked out, dead or losing the turn; `DAM_LOSE_TURN` cleared).
+Run: 0 of 2000 differ; with Unarmed / 10 it finds 228.
+
+<!-- audited: 2026-12-07 -->
