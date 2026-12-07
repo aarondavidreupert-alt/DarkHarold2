@@ -1171,6 +1171,14 @@ export class Combat {
     private joinQueue: Critter[] | null = null
 
     nextTurn(): void {
+        // CE combat.cc _combat_turn: with the dude DAM_DEAD it returns -1 and _combat's loop
+        // breaks — the fight is over. Without this the others' turns (no target left, no
+        // action, no animation) re-entered nextTurn synchronously until the stack overflowed
+        // (CA195), before the death scene (critter.cc critterKill) could run.
+        if (this.player.dead) {
+            this.end()
+            return
+        }
         this.refreshHighlights()
         if (this.joinQueue !== null) return this.nextJoinTurn()
 
