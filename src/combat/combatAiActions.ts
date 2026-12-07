@@ -206,36 +206,71 @@ export const combatAiActionMethods = {
         return true
     },
     // CE combat_ai.cc _ai_called_shot: with AP for the aimed attack and an aimable hit
-    // mode, one in called_freq tries a random location if INT reaches 7 / 5 / 3 (easy /
-    // normal / hard combat); below min_to_hit it stays on the torso.
+    // mode (item.cc critterCanAim), one in called_freq tries a random location if INT reaches
+    // 7 / 5 / 3 (easy / normal / hard combat); below min_to_hit it stays on the torso.
     aiCalledShot(this: Combat, obj: Critter, target: Critter): string {
         const wObj = obj.equippedWeapon
         const packet = obj.ai!.packet
-        const cost = !wObj
+        const armed = !!wObj && wObj.pid !== undefined
+        const cost = !armed
             ? unarmedAPCost(obj, currentUnarmed(obj).mode, true)
-            : wObj.weapon!.getAttackAPCost(obj, undefined, true)
+            : wObj!.weapon!.getAttackAPCost(obj, undefined, true)
         if (cost > obj.AP!.getAvailableCombatAP()) return 'torso'
         const weapon: any = wObj?.weapon
-        if (
-            weapon &&
-            wObj!.pid !== undefined &&
-            !weapon.modes.includes(weapon.usesSecondary() ? 'secondaryCalled' : 'called')
-        )
+        if (armed && !weapon.modes.includes(weapon.usesSecondary() ? 'secondaryCalled' : 'called')) {
             return 'torso'
+        }
+        if (!armed) {
+            // critterCanAim: weaponGetDamageType(critter, nullptr) is the critter's own
+            const dmg = obj.pro?.extra?.damageType ?? 0
+            if (dmg === 6 || dmg === 2 || dmg === 5) {
+                return 'torso' // explosion, fire, EMP
+            }
+        }
         if (randomBetween(1, packet.calledFreq) !== 1) return 'torso'
         const d = Config.combat.difficultyModifier
         const intRequired = d === 75 ? 7 : d === 125 ? 3 : 5
         if (obj.getStat('INT') < intRequired) return 'torso'
         const LOCATIONS = ['head', 'leftArm', 'rightArm', 'torso', 'rightLeg', 'leftLeg', 'eyes', 'groin', 'torso']
-        const region = LOCATIONS[randomBetween(0, 8)]
+        const location = randomBetween(0, 8)
         // CE calls _determine_to_hit(attacker, defender, hitMode, hitLocation) against its
-        // (…, hitLocation, hitMode) signature — a vanilla bug kept: the chance tested is the
-        // one for the location numbered like the hit mode (right-hand primary 2 = right arm,
-        // secondary 3 = torso, a punch 4 = right leg)
-        const hitModeIndex = !wObj || wObj.pid === undefined ? 4 : weapon.usesSecondary() ? 3 : 2
-        if (this.getHitChance(obj, target, LOCATIONS[hitModeIndex]).hit < packet.minToHit) return 'torso'
-        return region
+        // (…, hitLocation, hitMode) parameters — a vanilla bug kept: the location drawn is the
+        // hit mode, and the location is the one numbered like the real hit mode (right-hand
+        // primary 2 = right arm, secondary 3 = torso, a punch 4 = right leg).
+        const hitMode = !armed ? 4 : weapon.usesSecondary() ? 3 : 2
+        if (this.calledShotChance(obj, target, location, LOCATIONS[hitMode]) < packet.minToHit) {
+            return 'torso'
+        }
+        return LOCATIONS[location]
     },
+    // combat.cc attackDetermineToHit(attacker, defender, region, hitMode) for any CE hit mode
+    // 0..8: the left hand's item for 0 / 1 / 6 (left primary, secondary, reload), the right
+    // hand's for 2 / 3 / 7 — in its secondary mode for 1, 3, 6, 7 —, unarmed for 4, 5, 8
+    // (punch, kick, strong punch: critterGetWeaponForHitMode gives nothing).
+    calledShotChance(this: Combat, obj: Critter, target: Critter, hitMode: number, region: string): number {
+        const hand = obj.activeHand ?? 'rightHand'
+        const left = hitMode === 0 || hitMode === 1 || hitMode === 6
+        const right = hitMode === 2 || hitMode === 3 || hitMode === 7
+        const held = left ? obj.leftHand : right ? obj.rightHand : undefined
+        const item = held && held.pid !== undefined && held.weapon ? held : undefined
+        const weapon = item?.weapon
+        const keepHand = obj[hand]
+        const keepMode = weapon?.mode
+        try {
+            obj[hand] = item ?? Critter.makeFist()
+            if (weapon) {
+                const primary = hitMode === 0 || hitMode === 2
+                weapon.mode = primary ? 'single' : (Combat.secondaryModeName(weapon) ?? 'secondary')
+            }
+            return this.getHitChance(obj, target, region).hit
+        } finally {
+            obj[hand] = keepHand
+            if (weapon) {
+                weapon.mode = keepMode!
+            }
+        }
+    },
+
     // CE _ai_try_attack (weapon == nullptr) → _ai_switch_weapons: with nothing in hand
     // wield the best inventory weapon, else fetch one lying within reach.
     aiWieldOrRetrieve(this: Combat, obj: Critter, target: Critter, again: () => void): 'acting' | 'retry' | 'done' {
@@ -480,17 +515,9 @@ export const combatAiActionMethods = {
         void target
         return null
     },
-    // CE combat_ai.cc _ai_can_use_weapon (arms, attack FRM, skill, preferred type).
+    // CE combat_ai.cc _ai_can_use_weapon(…, HIT_MODE_RIGHT_WEAPON_PRIMARY).
     aiCanUseWeapon(this: Combat, obj: Critter, item: Obj): boolean {
-        const weapon: any = (item as any).weapon
-        if (!weapon) return false
-        if (obj.crippledLeftArm && obj.crippledRightArm) return false
-        const twoHanded = ((item.pro?.extra?.weaponFlags ?? 0) & 0x02) !== 0
-        if ((obj.crippledLeftArm || obj.crippledRightArm) && twoHanded) return false
-        if (!assets.imageInfo![obj.getBase() + weapon.getAnim('attack')]) return false
-        const packet = obj.ai!.packet
-        if (obj.getSkill(weapon.weaponSkillType) < packet.minToHit) return false
-        return (Combat.WEAP_PREF_ORDERINGS[packet.bestWeapon] ?? []).includes(weaponAttackType(item))
+        return Combat.aiCanUseWeapon(obj, item, false)
     },
     // CE combat_ai.cc _ai_retrieve_object (actionPickUp): walk to the item with this
     // turn's AP and pick it up; if it is out of reach this turn the walk still happens.

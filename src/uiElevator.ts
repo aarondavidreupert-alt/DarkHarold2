@@ -23,7 +23,9 @@ import { world } from './state/world.js'
 import { uiState } from './state/uiState.js'
 import { services } from './state/services.js'
 import { Elevator } from './data.js'
-import { hexesInRadius } from './geometry.js'
+import { hexDistance } from './geometry.js'
+import type { Point } from './geometry.js'
+import { ceElevatorStartLevel } from './ceElevators.js'
 import { lookupInterfaceArt } from './pro.js'
 import { fromTileNum } from './tile.js'
 import { UIMode } from './uiMode.js'
@@ -86,6 +88,11 @@ export function elevatorKey(e: KeyboardEvent): boolean {
     return true
 }
 
+/** The open panel's floors (null: no panel). */
+export function activeElevatorButtons(): Elevator['buttons'] | null {
+    return activeElevator?.buttons ?? null
+}
+
 export function uiElevatorDone() {
     activeElevator = null
     uiState.uiMode = UIMode.none
@@ -106,7 +113,10 @@ const ELEVATOR_SOUNDS: (string | null)[][] = [
     ['elv1_3', 'elv1_3', 'elv2_3', 'elv1_1'],
 ]
 
-export function uiElevator(elevator: Elevator) {
+/** CE elevator.cc elevatorSelectLevel for an elevator of `type` asked at `level` (scripts.cc
+ *  scriptsRequestElevator: the stub's level, else gElevation), then scripts.cc
+ *  scriptsHandleRequests (SCRIPT_REQUEST_ELEVATOR) for the floor picked. */
+export function uiElevator(elevator: Elevator, type: number, level: number) {
     uiState.uiMode = UIMode.elevator
     activeElevator = elevator
     const art = lookupInterfaceArt(elevator.type)
@@ -126,15 +136,9 @@ export function uiElevator(elevator: Elevator) {
     showv($elevatorBox)
     $elevatorBox.style.backgroundImage = `url('${assetUrl(art + '.png')}')`
 
-    // Determine current floor index for gauge init
-    let currentFloorIdx = 0
-    for (let i = 0; i < elevator.buttonCount; i++) {
-        const b = elevator.buttons[i]
-        if (b.mapID === world.gMap!.mapID && (Number(b.level) || 0) === world.currentElevation) {
-            currentFloorIdx = i
-            break
-        }
-    }
+    // the floor the gauge starts on (CE's, not clamped: see ceElevatorStartLevel)
+    const currentFloorIdx = ceElevatorStartLevel(type, world.gMap!.mapID, level)
+    lastElevatorStart = currentFloorIdx
     setGaugeFrame(gaugeFrameForFloor(currentFloorIdx, elevator.buttonCount))
 
     // flip the buttons we need visible
@@ -144,48 +148,75 @@ export function uiElevator(elevator: Elevator) {
         $elevatorButton.onclick = () => {
             const targetFloorIdx = i - 1
             const mapID = elevator.buttons[targetFloorIdx].mapID
-            const level = Number(elevator.buttons[targetFloorIdx].level) || 0
-            const position = fromTileNum(elevator.buttons[targetFloorIdx].tileNum)
+            const toLevel = Number(elevator.buttons[targetFloorIdx].level) || 0
+            const tile = elevator.buttons[targetFloorIdx].tileNum
+            const position = fromTileNum(tile)
 
             const proceed = (): void => {
-                if (mapID !== world.gMap!.mapID) {
-                    // different map
-                    dbg('map', `[Elevator] → map ${mapID}, level ${level} @ (${position.x}, ${position.y})`)
-                    world.gMap!.loadMapByID(mapID, position, level)
-                } else if (level !== world.currentElevation) {
-                    // same map, different elevation
-                    dbg('map', `[Elevator] → level ${level} @ (${position.x}, ${position.y})`)
-                    world.player!.move(position)
-                    world.gMap!.changeElevationFaded(level, true)
-                }
-
-                // CE ref: scripts.cc:926 scriptsHandleRequests SCRIPT_REQUEST_ELEVATOR
-                // reseats nearby elevator-door scenery to closed-frame on arrival.
-                // Door scenery PIDs (CE): 0x99 = 153, 0x1A5 = 421, 0x1D6 = 470.
-                const DOOR_PIDS = new Set([153, 421, 470])
-                const arrivalHexes = hexesInRadius(position, 5)
-                for (const h of arrivalHexes) {
-                    for (const obj of world.gMap!.objectsAtPosition(h)) {
-                        if (obj.type === 'scenery' && DOOR_PIDS.has(obj.pidID as number)) {
-                            obj.frame = 0
-                            obj.open = false
-                        }
-                    }
-                }
-
                 uiElevatorDone()
+                elevatorArrive(mapID, toLevel, tile, position)
             }
 
             if (targetFloorIdx !== currentFloorIdx) {
                 // CE elevator.cc elevatorSelectLevel: the travel sound by the car's floor count
                 // and the floors travelled (gElevatorSoundEffects), before the gauge moves
                 const sfx = ELEVATOR_SOUNDS[elevator.buttonCount - 2]?.[Math.abs(targetFloorIdx - currentFloorIdx)]
+                lastElevatorSound = sfx ?? null
                 if (sfx) services.audioEngine.playSfxByName(sfx)
                 // CE ref: elevator.cc — animate gauge needle before map load
                 animateGauge(currentFloorIdx, targetFloorIdx, elevator.buttonCount, proceed)
             } else {
+                lastElevatorSound = null
                 proceed()
             }
         }
+    }
+}
+
+// (for the elevator checker, src/elevatorcheck.ts: the last panel's start floor and travel sound)
+export let lastElevatorStart = -1
+export let lastElevatorSound: string | null = null
+
+// CE scripts.cc: the elevator door pids (0x2000099, 0x20001A5, 0x20001D6)
+const DOOR_PIDS = new Set([153, 421, 470])
+
+/** CE scripts.cc scriptsHandleRequests, SCRIPT_REQUEST_ELEVATOR: on the same map and elevation the
+ *  dude is only placed (reg_anim_clear, ROTATION_SE, _obj_attempt_placement); else the first
+ *  elevator door within 4 hexes of him on his elevation is shut (frame 0, not open) before he goes
+ *  — placed on the other elevation, or by a map transition facing SE. */
+export function elevatorArrive(mapID: number, level: number, tile: number, position: Point): void {
+    const map = world.gMap!
+    const dude = world.player!
+    const ROTATION_SE = 2
+    const sameLevel = mapID === map.mapID && level === dude.elevation
+    if (!sameLevel) {
+        const door = map
+            .getObjects(dude.elevation)
+            .find(
+                (o) =>
+                    o.type === 'scenery' &&
+                    DOOR_PIDS.has(o.pidID as number) &&
+                    !!o.position &&
+                    hexDistance(o.position, dude.position) <= 4,
+            )
+        if (door) {
+            door.frame = 0
+            door.open = false
+        } else {
+            dbg('map', "[Elevator] couldn't find old elevator doors")
+        }
+    }
+    if (mapID !== map.mapID) {
+        dbg('map', `[Elevator] → map ${mapID}, level ${level} @ (${position.x}, ${position.y})`)
+        map.loadMapByID(mapID, position, level, ROTATION_SE)
+        return
+    }
+    dude.clearAnim()
+    dude.orientation = ROTATION_SE
+    const placed = map.attemptPlacement(tile, level, 0)
+    dbg('map', `[Elevator] → level ${level} @ tile ${placed}`)
+    dude.move(fromTileNum(placed), undefined, true, false) // objectSetLocation: no spatial (AG38)
+    if (level !== map.currentElevation) {
+        map.changeElevationFaded(level, true)
     }
 }

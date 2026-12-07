@@ -145,9 +145,9 @@ WebGLRenderer.prototype.drawLightSourceOverlay = function (): void {
 
     for (const obj of objects) {
         // Same guard as lightmap.ts obj_adjust_light(): a light source is any
-        // object with lightRadius > 0 && lightIntensity > 655 (655 is the DH2
-        // ambient baseline).
-        if (obj.lightRadius <= 0 || obj.lightIntensity <= 655) continue
+        // object with lightIntensity > 0 (CE _obj_adjust_light; radius 0 lights
+        // its own tile).
+        if (!(obj.lightIntensity > 0)) continue
 
         // Objects live on the HEX grid, so project through the same
         // hexToScreen -> worldToScreen path the renderer uses for sprites

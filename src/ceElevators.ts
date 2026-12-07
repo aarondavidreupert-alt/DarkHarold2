@@ -293,3 +293,45 @@ export const CE_ELEVATORS: readonly Elevator[] = [
         ],
     },
 ]
+
+// elevator.h enum Elevator: the types elevatorSelectLevel treats apart
+export const ELEVATOR_MILITARY_BASE_UPPER = 4
+export const ELEVATOR_MILITARY_BASE_LOWER = 5
+export const ELEVATOR_SIERRA_2 = 11
+const ELEVATOR_LEVEL_MAX = 4
+
+/** gElevatorDescriptions[type][i] as CE reads it: rows of ELEVATOR_LEVEL_MAX, the unused ones
+ *  { 0, 0, -1 }, and an index past the row reading on into the next type's (the array is flat). */
+export function ceElevatorDescription(type: number, i: number): { mapID: number; level: number; tileNum: number } {
+    const row = CE_ELEVATORS[type + Math.floor(i / ELEVATOR_LEVEL_MAX)]
+    return row?.buttons[i % ELEVATOR_LEVEL_MAX] ?? { mapID: 0, level: 0, tileNum: -1 }
+}
+
+/** CE elevator.cc elevatorSelectLevel: the floor the gauge starts on (and the travel's start) for
+ *  an elevator of `type` asked on map `mapID` at `level` (scripts.cc scriptsRequestElevator: the
+ *  elevator stub's level, else gElevation). The first floor of the map shifts the level when the
+ *  floor that many on is used; Sierra 2 and the Military Base elevators then step back; past 3
+ *  three come off. Not always the floor the dude is on: the Glow's lower elevator asked on 42 / 2,
+ *  its floor 0, starts on 2. */
+export function ceElevatorStartLevel(type: number, mapID: number, level: number): number {
+    let index = 0
+    while (index < ELEVATOR_LEVEL_MAX && ceElevatorDescription(type, index).mapID !== mapID) {
+        index++
+    }
+    if (index < ELEVATOR_LEVEL_MAX && ceElevatorDescription(type, level + index).tileNum !== -1) {
+        level += index
+    }
+    if (type === ELEVATOR_SIERRA_2) {
+        level -= level <= 2 ? 2 : 3
+    } else if (type === ELEVATOR_MILITARY_BASE_LOWER) {
+        if (level >= 2) {
+            level -= 2
+        }
+    } else if (type === ELEVATOR_MILITARY_BASE_UPPER && level === 4) {
+        level -= 2
+    }
+    if (level > 3) {
+        level -= 3
+    }
+    return level
+}

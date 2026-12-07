@@ -459,42 +459,22 @@ Special elevation remapping is applied for two hardcoded elevators:
 The elevator spatial scripts call metarule 15 (METARULE_ELEVATOR); `requestElevator()` in
 `scripting.ts` ports CE `scriptsRequestElevator`:
 
-1. Scans the 10×10 tiles around the script's self object for the elevator stub (pid `0x200050D`) and takes its `extra.type`, else the explicit type (−1 → nothing)
+1. Scans the 10×10 tiles around the script's self object for the elevator stub (pid `0x200050D`) and takes its `extra.type` and `extra.level`, else the explicit type (−1 → nothing) and the current elevation
 2. Looks the type up in CE's elevator table (`getElevator`, `src/ceElevators.ts`)
-3. Calls `uiElevator(elevator)` once the script has returned
+3. Calls `uiElevator(elevator, type, level)` once the script has returned
 
 (The old `main.ts useElevator()`, which searched around the player for pid 1293, had no caller and was removed 2026-10-26.)
 
-#### `uiElevator(elevator)` (`uiElevator.ts:56`)
+#### `uiElevator(elevator, type, level)` (`uiElevator.ts`)
 
-- Sets `globalState.uiMode = UIMode.elevator` (= 6)
-- Shows `#elevatorBox` DOM element with the background FRM art as a CSS background image
-- Optionally shows `#elevatorLabel` DOM element for the floor-label strip
-- Wires `onclick` handlers for up to 4 `#elevatorButton{N}` elements
+- Sets `uiState.uiMode = UIMode.elevator`, shows `#elevatorBox` (the background FRM) and, when the type has one, `#elevatorLabel` (the floor-label strip)
+- The gauge starts on `ceElevatorStartLevel(type, mapID, level)` (`src/ceElevators.ts`, CE `elevatorSelectLevel`). The stub's level is shifted by the map's first floor when the floor that many on is used. The descriptions are read flat as in CE, so an index past the row reads on into the next type's row. Sierra 2 and the Military Base elevators step back, and past 3, three come off. So the start is not always the floor the dude is on: the Glow's lower elevator asked on 42 / 2 starts on 2
+- A button other than the start plays `gElevatorSoundEffects[floors − 2][floors travelled]`, then the gauge moves (about 276 ms a frame)
+- `elevatorArrive` (CE `scriptsHandleRequests`, SCRIPT_REQUEST_ELEVATOR):
+  - same map and elevation: the dude is only placed (ROTATION_SE, `attemptPlacement`), also when the floor picked is the one he is on;
+  - otherwise, the first elevator door (pids 153 / 421 / 470) within 4 hexes of the dude on his elevation is shut first. Then he goes to the other elevation (ROTATION_SE), or by `loadMapByID(map, tile, elevation, ROTATION_SE)`.
 
-#### Button Handler Logic
-
-```typescript
-const mapID = elevator.buttons[i - 1].mapID
-const level  = elevator.buttons[i - 1].level
-const pos    = fromTileNum(elevator.buttons[i - 1].tileNum)
-
-if (mapID !== gMap.mapID) {
-    // cross-map travel
-    audioEngine.playSfxByName('selevdx1')
-    gMap.loadMapByID(mapID, pos, level)
-} else if (level !== currentElevation) {
-    // same map, elevation change
-    const dist = Math.abs(level - currentElevation)
-    const sfx  = dist === 1 ? 'elv1_1' : dist === 2 ? 'elv1_2' : 'elv1_3'
-    audioEngine.playSfxByName(sfx)
-    player.move(pos)
-    gMap.changeElevation(level, true)
-}
-uiElevatorDone()
-```
-
-Distance-based SFX selection matches CE's `gElevatorSoundEffects` logic.
+Checked by `npm run elevatorcheck` (`wiki/autocrawler.md` §56; known_bugs AG59).
 
 #### `Elevator` JSON Interface (`src/data.ts:62`)
 

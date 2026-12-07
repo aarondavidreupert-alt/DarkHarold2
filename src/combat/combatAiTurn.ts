@@ -98,7 +98,11 @@ export const combatAiTurnMethods = {
                 weapon.mode = prev
             }
         }
-        if (!withSecondary(() => !!assets.imageInfo![attacker.getAnimation('attack')])) return 'primary'
+        // _ai_can_use_weapon(attacker, weapon, HIT_MODE_RIGHT_WEAPON_SECONDARY): arms, the FRM,
+        // the secondary's skill against min_to_hit, the PRIMARY attack type among the preferences
+        if (!Combat.aiCanUseWeapon(attacker, weaponObj, true, packet)) {
+            return 'primary'
+        }
 
         const secondaryToHit = (): number => withSecondary(() => this.getHitChance(attacker, defender, 'torso').hit)
         const safe = () => !this.combatSafetyInvalidateWeapon(attacker, weaponObj, 'secondary', defender, false)
@@ -170,8 +174,8 @@ export const combatAiTurnMethods = {
         const damageType = weapon.getDamageType()
         const maxDamage = weapon.maxDmg ?? 0
         const hurts = (c: Critter) => {
-            const dt = c.getStat('DT ' + damageType) + c.getArmorDT(damageType)
-            const dr = c.getStat('DR ' + damageType) + c.getArmorDR(damageType)
+            const dt = c.damageThreshold(damageType)
+            const dr = c.damageResistance(damageType)
             return Math.trunc((dr * (maxDamage - dt)) / 100) > 0
         }
         const isTeamMate = (c: Critter) =>

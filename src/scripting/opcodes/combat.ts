@@ -7,6 +7,7 @@ import { Combat, isCombatActive } from '../../combat.js'
 import { Config } from '../../config.js'
 import { Critter, Obj } from '../../object.js'
 import * as SfallArrays from '../../sfallArrays.js'
+import { DUDE_PID } from './objects.js'
 import * as SfallHooks from '../../sfallHooks.js'
 import { world } from '../../state/world.js'
 import { info, isGameObject, log, requestScript, scriptingState } from '../../scripting.js'
@@ -105,6 +106,12 @@ export const combatOpcodes = {
     // party
     party_member_obj(this: Script, pid: number) {
         log('party_member_obj', [pid], 'party')
+        // CE interpreter_extra.cc opGetPartyMember → party_member.cc partyMemberFindByPid: the dude is
+        // party member 0 (object.cc partyMemberAdd(gDude)), so the doors' `party_member_obj(obj_pid(
+        // source_obj))` holds for the player (siclsdor's trap and lock test in use_p_proc)
+        if (pid === DUDE_PID && world.player) {
+            return world.player
+        }
         return world.gParty.getPartyMemberByPID(pid) || 0
     },
     party_add(this: Script, obj: Critter) {

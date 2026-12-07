@@ -190,7 +190,7 @@ to companions.
 
 ### DH2
 
-`Party.incLevels()` is CE `_partyMemberIncLevels` (called on each PC level-up): party.txt level-up schedule, `isEarly`, the level PIDs and `_partyMemberCopyLevelInfo`; the state is saved (`serializeLevels`).
+`Party.incLevels()` is CE `_partyMemberIncLevels` (called on each PC level-up): party.txt level-up schedule, `isEarly`, the level PIDs and `_partyMemberCopyLevelInfo`; the state is saved (`serializeLevels`). The step past the last level pid fails to load and ends the call, so the companions after it miss that PC level (CE `return -1`, AG25); a stage proto's charisma is its `CHR` (AG24). Checked by `npm run partycheck` (`wiki/autocrawler.md` §19).
 
 ---
 
