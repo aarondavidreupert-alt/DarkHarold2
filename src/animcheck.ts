@@ -10,7 +10,7 @@ import { world } from './state/world.js'
 import { uiState } from './state/uiState.js'
 import { services } from './state/services.js'
 import { Script } from './scripting.js'
-import type { Obj } from './object.js'
+import type { Critter, Obj } from './object.js'
 import { createObjectWithPID } from './object/factories.js'
 import { playerUse } from './playerUse.js'
 import { uiPrimaryAction } from './uiContextMenu.js'
@@ -38,6 +38,66 @@ export interface AnimSeqResult {
     aborted?: boolean // the abort point was reached and the action cut
     pickedUp?: boolean
     weaponCode?: number // the dude's fid weapon code when the action started (CE (fid & 0xF000) >> 12)
+    offsets?: OffsetSnap[] // the dude's art / frame / CE offset after each change (part offset)
+}
+
+/** The dude's state once a change has settled (a microtask after the assignments of one step). */
+export interface OffsetSnap {
+    art: string
+    frame: number
+    orientation: number
+    anim: string
+    walking: boolean // (Critter.shift set: a walk's own offset model)
+    ceOff: { x: number; y: number } // DH2's CE obj->x/y (Config.engine.animOffsetModel 'ce')
+}
+
+/** Every settled change of the dude's art, frame or CE offset, until stop(). */
+function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
+    const snaps: OffsetSnap[] = []
+    const keys = ['art', 'frame', 'ceOff', 'anim'] as const
+    const own = dude as unknown as Record<string, unknown>
+    const values: Record<string, unknown> = {}
+    let queued = false
+    const snap = () => {
+        queued = false
+        const last = snaps[snaps.length - 1]
+        const now: OffsetSnap = {
+            art: dude.art,
+            frame: dude.frame ?? 0,
+            orientation: dude.orientation ?? 0,
+            anim: dude.anim ?? 'idle',
+            walking: dude.shift !== null,
+            ceOff: { x: dude.ceOff.x, y: dude.ceOff.y },
+        }
+        if (!last || JSON.stringify(last) !== JSON.stringify(now)) {
+            snaps.push(now)
+        }
+    }
+    for (const k of keys) {
+        values[k] = own[k]
+        Object.defineProperty(dude, k, {
+            configurable: true,
+            enumerable: true,
+            get: () => values[k],
+            set: (v: unknown) => {
+                values[k] = v
+                if (!queued) {
+                    queued = true
+                    queueMicrotask(snap)
+                }
+            },
+        })
+    }
+    snap()
+    return {
+        stop: () => {
+            for (const k of keys) {
+                delete own[k]
+                own[k] = values[k]
+            }
+            return snaps
+        },
+    }
 }
 
 const PROCS = ['use_p_proc', 'use_obj_on_p_proc', 'pickup_p_proc', 'use_skill_on_p_proc']
@@ -69,6 +129,7 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
         for (let i = 0; i < cases.length; i++) {
             const c = cases[i]
             const placed: Obj[] = []
+            let recorder: { stop: () => OffsetSnap[] } | null = null
             try {
                 tokens = []
                 dude.clearAnim()
@@ -84,6 +145,8 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
                     invenWield(dude, w, 'rightHand')
                 }
                 dude.setIdleArt?.()
+                dude.clearAnim() // (stand with the hands as set: CE _dude_stand)
+                await sleep(0)
                 const probe = (obj: Obj) => {
                     const s = Object.create(Script.prototype) as Script
                     const any = s as unknown as Record<string, unknown>
@@ -123,6 +186,7 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
                     probe(held)
                 }
                 // run the action as the player does
+                recorder = recordOffsets(dude)
                 const hex = { ...at }
                 const weaponCode = (dude.ceFid() >>> 12) & 0xf
                 if (c.action === 'skill') {
@@ -179,9 +243,12 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
                     }
                     await sleep(25)
                 }
+                const offsets = recorder.stop()
+                recorder = null
                 out.push({
                     case: i,
                     tokens: tokens.slice(),
+                    offsets,
                     aborted,
                     weaponCode,
                     pickedUp: c.action === 'pickup' ? !map.getObjects(dude.elevation).includes(target) : undefined,
@@ -189,6 +256,7 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
             } catch (e) {
                 out.push({ case: i, error: String((e as Error)?.stack ?? e), tokens: tokens.slice() })
             } finally {
+                recorder?.stop()
                 uiState.uiMode = UIMode.none
                 for (const o of placed) {
                     if (map.getObjects(dude.elevation).includes(o)) {

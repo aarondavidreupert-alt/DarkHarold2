@@ -732,6 +732,14 @@ const nextAnimSeq = (c: Critter): number => {
     return n
 }
 
+// CE has no stand between the steps of one animation sequence: after a walk or an animation the
+// next step's art change starts from that art (animation.cc _object_animate adds the old fid's
+// rotation offset) and obj->x / y, and _dude_stand runs only when the sequence ends or is cut
+// (_anim_set_end). DH2 ends each step with clearAnim (idle art, the stand offset) and starts the
+// next from its callback in the same turn — so clearAnim keeps the state it replaced until the
+// turn is over, and a staticAnimation started meanwhile counts from it.
+const ceBeforeStand = new WeakMap<Critter, { art: string; ceOff: Point; walking: boolean }>()
+
 Critter.prototype.staticAnimation = function (
     this: Critter,
     anim: string,
@@ -799,6 +807,20 @@ Critter.prototype.staticAnimation = function (
         )
     }
 
+    // CE _object_animate art change: obj->x/y += the old art's rotation offset; the new start
+    // frame's delta is added in startAnim. A walk ended on the hex centre (objectSetLocation).
+    const before = ceBeforeStand.get(this)
+    const ceFromArt = before ? before.art : oldArt
+    const ceFrom = (before ? before.walking : this.shift !== null) ? { x: 0, y: 0 } : (before?.ceOff ?? this.ceOff)
+    const ceStart = { ...ceFrom }
+    if (newArt !== ceFromArt) {
+        const oldDir = assets.imageInfo![ceFromArt]?.directionOffsets[this.orientation ?? 0]
+        if (oldDir) {
+            ceStart.x += oldDir.x
+            ceStart.y += oldDir.y
+        }
+    }
+
     const seq = nextAnimSeq(this)
     const startAnim = () => {
         if (animSeq.get(this) !== seq) {
@@ -807,15 +829,7 @@ Critter.prototype.staticAnimation = function (
         // Atomically switch art state so the renderer never sees newArt with a stale offset,
         // and frame 0 is held for a full fps interval (lastFrameTime = now, not 0).
         this.artOffset = pendingArtOffset
-        // CE _object_animate art change: obj->x/y += old art's rotation offset + the new
-        // start frame's delta (a walk ended on the hex centre, objectSetLocation).
-        if (this.shift !== null) this.ceOff = { x: 0, y: 0 }
-        if (newArt !== oldArt) {
-            const oldDir = assets.imageInfo![oldArt]?.directionOffsets[this.orientation ?? 0]
-            if (oldDir) {
-                this.ceOff = { x: this.ceOff.x + oldDir.x, y: this.ceOff.y + oldDir.y }
-            }
-        }
+        this.ceOff = { ...ceStart }
         this.art = newArt
         this.lastFrameTime = gameNow()
         if (reversed) {
@@ -880,6 +894,11 @@ Critter.prototype.clearAnim = function (this: Critter): void {
     const wasWalking = this.shift !== null
     const oldArt = this.art
     const oldFrame = this.frame
+    // (the state a CE sequence would go on from — ceBeforeStand above; the first of the turn)
+    if (!ceBeforeStand.has(this)) {
+        ceBeforeStand.set(this, { art: oldArt, ceOff: { ...this.ceOff }, walking: wasWalking })
+        queueMicrotask(() => ceBeforeStand.delete(this))
+    }
 
     // Call the Obj base clearAnim — Critter's own prototype overrides, so use the parent prototype.
     Obj.prototype.clearAnim.call(this)

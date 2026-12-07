@@ -1520,7 +1520,15 @@ Found AG60:
 - a ground pickup played a sound.
 
 Then AG61: `use_obj` from a critter's script used the object at once (now
-`interpreter_extra.cc opUseObject`'s sequence, by target_obj). 84 sequences. Left open: art offsets across animation transitions (see
-`wiki/failed_animation_offset_attempts.md`). Run: 0 groups differ.
+`interpreter_extra.cc opUseObject`'s sequence, by target_obj).
+
+- offset (in the seq runs): every settled change of the dude's art, frame and CE offset
+  (`Critter.ceOff`, CE obj->x/y, `animOffsetModel` 'ce') is recorded. It is matched with obj->x/y
+  computed from the art data as `animation.cc _object_animate` does: at an art change, the old
+  art's rotation offset plus the start frame's delta; at each frame, its delta; at `_dude_stand`, 0,
+  or with a weapon the summed take-out deltas plus the stand art's rotation offset; a walk ends on
+  the hex centre. Found AG63: a stand between the steps of one action. 84 sequences.
+
+Run: 0 groups differ.
 
 <!-- audited: 2026-12-07 -->
