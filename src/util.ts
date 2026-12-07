@@ -179,6 +179,24 @@ export function randomRoll(difficulty: number, criticalSuccessModifier: number):
     return { roll, delta }
 }
 
+// DH2 test hook (npm run questcheck, src/questcheck.ts): sees every script skill roll
+// (skillUse.ts skillRoll) and stat roll (opcodes/critter.ts do_check) and may replace the
+// result. No CE counterpart; null in play.
+export interface RollEvent {
+    type: 'skill' | 'stat'
+    which: string // skill or stat name
+    chance: number // skill + modifier, or stat + modifier
+    roll: RollResult
+    player: boolean
+}
+let rollHook: ((e: RollEvent) => RollResult | undefined) | null = null
+export function setRollHook(h: ((e: RollEvent) => RollResult | undefined) | null): void {
+    rollHook = h
+}
+export function hookRoll(e: RollEvent): RollResult {
+    return rollHook ? (rollHook(e) ?? e.roll) : e.roll
+}
+
 export function rollIsSuccess(roll: RollResult): boolean {
     return roll === RollResult.Success || roll === RollResult.CriticalSuccess
 }

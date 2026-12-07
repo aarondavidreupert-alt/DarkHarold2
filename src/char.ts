@@ -104,7 +104,9 @@ export class SkillSet {
     // So: investedPoints = base - startValue, defaultValue = startValue.
     // Effective = base + statBonus  (for non-tagged)
     // Effective = startValue + 2*invested + 20 + statBonus  (for tagged)
-    get(skill: string, stats: StatSet, options?: SkillCalcOptions): number {
+    // `stats`: anything with get(name) — Critter.getSkill passes its getStat (CE skillGetValue reads
+    // critterGetStat, so blindness lowers PER for the skills too)
+    get(skill: string, stats: Pick<StatSet, 'get'>, options?: SkillCalcOptions): number {
         const base = this.getBase(skill)
         const skillDep = skillDependencies[skill]
 
@@ -249,6 +251,13 @@ export class StatSet {
     constructor(baseStats?: { [name: string]: number }, useBonuses: boolean = true) {
         // Copy construct a StatSet
         if (baseStats) this.baseStats = baseStats
+        // proto/pro.json (proto.py) names charisma CHR; DH2's stat is CHA (CE STAT_CHARISMA). Critters
+        // built from a proto, and saves made before 2026-12-06, had their CHR ignored: CHA read the
+        // default 5 (AG24, npm run partycheck).
+        if (this.baseStats.CHR !== undefined) {
+            this.baseStats.CHA ??= this.baseStats.CHR
+            delete this.baseStats.CHR
+        }
         this.useBonuses = useBonuses
     }
 
@@ -288,6 +297,19 @@ export class StatSet {
     }
 
     get(stat: string): number {
+        return this.clampStat(stat, this.getUnclamped(stat))
+    }
+
+    /** CE stat.cc gStatDescriptions: the stat's limits (critterGetStat clamps last, after the
+     *  dude's trait modifiers — Player.getStat). */
+    clampStat(stat: string, value: number): number {
+        const statDep = statDependencies[stat]
+        if (!statDep) throw Error(`No dependencies for stat '${stat}'`)
+        return clamp(statDep.min, statDep.max, value)
+    }
+
+    /** base + bonus + the derived part, before the limits */
+    getUnclamped(stat: string): number {
         const base = this.getBase(stat)
 
         const statDep = statDependencies[stat]
@@ -307,7 +329,7 @@ export class StatSet {
             statValue += derived
         }
 
-        return clamp(statDep.min, statDep.max, statValue)
+        return statValue
     }
 
     setBase(stat: string, statValue: number) {

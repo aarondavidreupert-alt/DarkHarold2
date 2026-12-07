@@ -59,6 +59,7 @@ import {
 import { scheduleKnockoutEvent } from './combat/results.js'
 import { uiPort } from './uiPort.js'
 import { Combat, type SavedCombat } from './combat/Combat.js'
+import { gameErrorLog, type SavedErrorLog } from './errorLog.js'
 
 // Saving and loading support
 
@@ -69,6 +70,7 @@ export interface SaveGame {
     sfallGlobals?: [string, number][] // sfall global variables (sfallGlobalScripts.ts); older saves: none
     preferences?: SavedPreferences // CE loadsave.cc handler 17 preferencesSave; older saves: none
     combat?: SavedCombat // CE combatSave: a save made in combat; older saves: none
+    errorLog?: SavedErrorLog // DH2 error log of the game (errorLog.ts); older saves: none
     id?: number
     version: number
     name: string
@@ -262,7 +264,7 @@ export function gatherSaveData(name: string): SaveGame {
             pendingPerkPick: p!.pendingPerkPick,
             levelUpAvailable: p!.levelUpAvailable,
             editorLastLevel: p!.editorLastLevel,
-            dudeScriptLvars: p!._script ? Object.assign({}, p!._script.lvars) : undefined,
+            dudeScriptLvars: p!._script ? Scripting.varsForSave(p!._script.lvars) : undefined,
             name: p!.name,
             gender: p!.gender,
             activeHand: p!.activeHand,
@@ -273,9 +275,11 @@ export function gatherSaveData(name: string): SaveGame {
             rightHand: p!.rightHand ? p!.rightHand.serialize() : null,
             armor: p!.armor ? p!.armor.serialize() : null,
             condition: Object.fromEntries(PLAYER_CONDITION_PROPS.map((k) => [k, (p as any)[k]])),
-            gvars: Object.assign({}, Scripting.getGlobalVars()),
+            gvars: Scripting.varsForSave(Scripting.getGlobalVars()),
         },
-        mvars: Scripting.getMapVars(),
+        mvars: Object.fromEntries(
+            Object.entries(Scripting.getMapVars() ?? {}).map(([s, v]) => [s, Scripting.varsForSave(v as object)]),
+        ),
         sfallGlobals: serializeSfallGlobals(), // CE loadsave.cc sfall_gl_vars_save
         knownAreas: [...world.knownAreas],
         areaStates: Worldmap.serializeAreaStates(),
@@ -294,6 +298,7 @@ export function gatherSaveData(name: string): SaveGame {
         currentAreaId: Worldmap.getCurrentAreaId(),
         encounters: Worldmap.serializeEncounters(),
         preferences: currentPreferences(),
+        errorLog: gameErrorLog.toJSON(), // DH2: this game's errors and warnings (errorLog.ts)
         combat: world.inCombat && world.combat ? world.combat.serializeState() : undefined,
     }
 }
@@ -628,6 +633,7 @@ export function load(id: number): void {
                 killCounts.clear()
                 for (const [type, n] of save.kills ?? []) killCounts.set(type, n)
                 deserializeSkillUsage(save.skillUsage)
+                gameErrorLog.restore(save.errorLog) // DH2 error log (older saves: none)
                 world.player?.updateNativeLook() // CE loadsave.cc:1772
                 // the worn armor's look: gameReset left the dude in the native look and the
                 // armor came back without it (CE saves the dude's fid with the armor's art)
@@ -647,7 +653,10 @@ export function load(id: number): void {
                 // Older saves without this field are silently skipped.
                 if (Array.isArray(save.timedEvents)) {
                     // CE queueLoad: the owner by object id (objectFindById); old saves by PID
-                    const mapObjects = [...world.gMap!.getObjects(), ...(world.gMap!.getSpatials() ?? [])]
+                    // (objectFindById walks every elevation: a timer of an object one floor down was
+                    // lost, npm run savecheck)
+                    const gm = world.gMap!
+                    const mapObjects = [0, 1, 2].flatMap((e) => [...gm.getObjects(e), ...(gm.spatials?.[e] ?? [])])
                     const byUid = new Map<number, any>()
                     // (items too, in inventories and bags: a lit flare in a hand; uid -1 is only the dude's)
                     const visited = new Set<any>()
@@ -788,7 +797,7 @@ export function load(id: number): void {
 
                 const p = world.player!
                 drawHP(p.getStat('HP'))
-                drawAC(p.getStat('AC'))
+                drawAC(p.armorClass())
                 uiDrawWeapon()
 
                 // CE loadsave.cc: the load ends combat and puts the mouse back in move mode

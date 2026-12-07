@@ -32,9 +32,11 @@ import { resetSkillUsage } from './skillUse.js'
 import { removeAllGlobalScripts, sfallGlobalVarsReset } from './sfallGlobalScripts.js'
 import { uiLogReset } from './messageLog.js'
 import { sfallHooksReset } from './sfallHooks.js'
+import { gameErrorLog } from './errorLog.js'
 
 export function gameReset(): void {
     uiLogReset() // isoReset → interfaceReset → displayMonitorReset
+    gameErrorLog.clear() // DH2 error log: the game's copy (a load restores the save's)
     // combatReset
     if (world.inCombat) world.combat?.forceEnd()
     world.inCombat = false

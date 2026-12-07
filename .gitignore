@@ -63,3 +63,6 @@ lut/elevators.json
 maps/
 # your settings: write_config writes CE defaults + [dh2] (tools/fallout2Cfg.py) when missing
 /fallout2.cfg
+
+# Exported agent saves (agent/server.py)
+agent_saves/

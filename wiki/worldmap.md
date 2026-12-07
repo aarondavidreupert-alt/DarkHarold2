@@ -437,7 +437,10 @@ mode (`worldmap.cc:3052`). `wmCarUseGas` reduces by 100 per call, modified by:
 (`worldmap.cc:5984–6004`) Each step consumes ~100 car-fuel units.
 
 When fuel reaches 0, the car stops in-place and `CITY_CAR_OUT_OF_GAS` is spawned
-at the current world position. (`worldmap.cc:3054–3082`)
+at the current world position. (`worldmap.cc:3054–3082`) CE decides whether the party is in an area at
+that moment from the mouse's world position (`wmMatchWorldPosToArea(worldX, worldY)`), not the party's.
+With the cursor still on the destination town, the car would be parked in that town. DH2 uses the
+party's position.
 
 ### CE Time Advancement (`wmGameTimeIncrement`)
 
@@ -457,7 +460,9 @@ One rank = 25% less time per frame; two ranks = 50% less.
 
 ### DH2 (`src/worldmap/Worldmap.ts:updateWorldmapPlayer`)
 
-One call is one CE `wmWorldMapFunc` frame, scheduled every 1/60 s (CE's frame limiter):
+One call is one CE `wmWorldMapFunc` frame, scheduled every 1/60 s (CE's frame limiter). Steps 2, 3, 5
+and 6 are `walkFrame()`, run once per step group (`[dh2] worldmap_fps`, §8.3) and checked against CE
+by `npm run travelcheck` (`wiki/autocrawler.md` §21):
 
 1. `scriptsCheckGameEvents` (CE `wmCheckGameEvents`).
 2. While walking: `partyWalkingStep()` — CE `wmPartyWalkingStep`: the Bresenham line set up by `partyInitWalking` (CE `wmPartyInitWalking`), one pixel when `terrainCounter / difficulty >= 1` (the counter cycles 1..4; worldmap.txt `terrain_types` difficulty); a walk-masked pixel ends the walk.

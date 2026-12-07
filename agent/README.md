@@ -1,0 +1,129 @@
+# DH2 Agent Interface
+
+Lets a scripted player — an LLM agent driving the browser, or you in DevTools — play DarkHarold2
+through `window.dh2agent` (`src/agentApi.ts`). DH2 addition; the game itself never depends on it.
+
+## Start
+
+```
+python agent/server.py --port 8124 --fallback <main checkout> --saves <main checkout>/agent_saves
+```
+
+then open `http://localhost:8124/play.html#agent&nomovies`.
+
+- `--fallback`: where files missing from `--root` (default `.`) are served from. A git worktree has the
+  code but not the extracted assets, so point it at the checkout that has `art/`, `maps/`, `proto/` …
+- `--saves`: where exported saves go (default `<fallback>/agent_saves`, gitignored).
+- `#agent` installs `window.dh2agent` (also on with `Config.engine.debug`); `#nomovies` skips every movie
+  (an agent cannot watch them). Use the hash, not `?agent`: the query string is read as a map name.
+- `.claude/launch.json` has this as the `dh2-agent` configuration.
+
+## API
+
+Every action returns a promise of `observe()` taken once the game has settled (player idle, no AI turn
+running, not loading). In a hidden tab (no `requestAnimationFrame`) the actions step the engine
+themselves, so a background browser pane still plays.
+
+| Call | What it does |
+|------|--------------|
+| `observe({radius, log})` | mode (`UIMode` name), map, player (HP, AC, level, XP, weapon, conditions), nearby objects with uids, combat (AP, whose turn, combatants in view), the last log lines, the dialogue (reply + numbered options) |
+| `minimap(radius)` | ASCII map around the player: `@` you, `.` reachable, `#` blocked, `E` exit, `D` door, `i` item, `x` corpse, letters = critters/scenery (see `legend`) |
+| `inventory()`, `stats()` | what the inventory and character screens show |
+| `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
+| `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
+| `pickup(uid)` | pick up an item from the ground |
+| `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
+| `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
+| `wield(uid)` | put an inventory item in the active hand (armor: wear it). To reload, right-click the weapon button (`contextmenu` on `#attackButtonContainer`) until the mode is reload, then click it — CE has no reload key |
+| `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter) |
+| `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
+| `choose(i)` | pick dialogue option `i` |
+| `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
+| `key(k, {ctrl, shift})` | a key press through the normal hotkeys: `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
+| `endTurn()` | end the player's turn and wait for it to come back (or combat to end) |
+| `save(name)` | normal save (shows in the in-game Load screen) |
+| `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |
+| `listSaves()`, `exportedSaves()` | saves in IndexedDB / on disk |
+| `importSave(file)` | read an exported save back into IndexedDB; returns its id |
+| `load(id)` | load a save (also from the main menu; waits for a background map load first) |
+
+## Fair play
+
+`observe()` reports what the screen shows: objects within ~22 hexes that are not hidden, coarse health
+words instead of enemy HP, hit chances as the combat cursor shows them. No GVARs, LVARs or script
+internals. The minimap uses the blocking data the pathfinder uses — the walls you see on screen.
+
+## Saves
+
+Saves are ordinary IndexedDB records (origin `localhost:8124`), exported as JSON (a few MB each: every
+visited map is in it). To continue elsewhere: start the server, `await dh2agent.importSave('<file>.json')`,
+then `dh2agent.load(id)`. Saving in combat is refused, as in CE.
+
+## Automated checks (`npm run autocheck`)
+
+`tools/autocheck.mjs` drives the game headless (Playwright, like `npm run smoke` / `storycrawl`) through
+`window.dh2check` (`src/autocheck.ts`, installed with `#agent` or `#dev`) and prints a pass/fail line per
+item and a summary. It starts `agent/server.py` itself; in a worktree without the extracted data it
+serves the data from the main checkout (`--data <checkout>` or `AUTOCHECK_DATA` to name another).
+
+```
+npm run autocheck                                   # saveload, gvars, barter
+npm run autocheck -- --checks saveload --maps artemple,denbus1 --json out.json
+npm run autocheck -- --checks gvars --gvar-saves 54_den_lara.json   # exported saves in agent_saves/
+```
+
+| Check | What it does | Fails on |
+|-------|--------------|----------|
+| `saveload` | every map in `maps.txt` with a `maps/<name>.json` (or `--maps`): enter it, save, load, compare the state before the save with the state right after the load (frame loop paused in between) | player tile / rotation / elevation / HP, inventory counts, objects missing or new, alive ↔ dead. GVAR, MVAR and object-position changes are warnings: CE runs `map_enter_p_proc` on a load too |
+| `gvars` | the story crawler over `--gvar-maps` (default its own maps), then each `--gvar-saves` save (loaded, then crawled on its map), with a watcher on every `set_global_var` (script and entry procedure) | a `…_COUNT` / `…_COUNTER` / `…_KILLED` GVAR going below 0, and writes by the same script instance and procedure right after it (known_bugs AG8). Story states going back or skipping steps are warnings |
+| `barter` | trades with the nearest NPC on `--barter-map` (default `klamall`) through the barter screen's `BarterControl`: a gift, caps for caps, a refused offer, part of an ammo stack, … | player + merchant item and money totals changing across `offer()`, an accepted offer moving anything but the two tables, a refused one moving anything, an item in both inventories, a merchant's hand changing to a traded item |
+| `errors` | the error log each exported save carries (`agent_saves/`, or `--error-saves a.json,b.json`; no browser) | never: lists only |
+
+After the checks the run lists the errors and warnings its games logged (`src/errorLog.ts`, one line
+per kind with a count; `--all-errors` for all, `--json` keeps them). They are listed, not failed.
+
+The rules that need no game data (`src/autocheck/snapshot.ts`, `src/autocheck/gvarRules.ts`) are
+unit-tested in `npm test` (`test/autocheck.test.mjs`, `test/errorLog.test.mjs`). Exit code 1 when anything fails.
+
+## Quest checker (`npm run questcheck`)
+
+Plays every way the decompiled scripts offer through each quest in `quests.txt`, teleporting from
+step to step: it sets the stats, skills, items and variables the way needs, forces the skill and
+stat rolls on the way, picks the dialogue options by message number and checks that the quest GVAR
+ends where the script sets it. Ways with a roll are played again (`--samples`, default 30) with the
+dice free, and the share that gets through must fit CE's chance. Details: `wiki/autocrawler.md` §11.
+
+```
+npm run questcheck                                      # Arroyo and Klamath
+npm run questcheck -- --locations all                  # every town (~25 min)
+npm run questcheck -- --locations Modoc --verbose      # every way, also blocked / skipped, with reasons
+npm run questcheck -- --quests 183,191 --samples 0 --json out.json
+```
+
+`window.dh2check.quest*` (`src/questcheck.ts`): `questFind(script)`, `questSetup({uid, gvars, lvars,
+mvars, stats, skills, items, caps, rolls})`, `questTrigger(uid, entry, skill?, itemPid?)`,
+`questChoose(list, msg)`, `questRolls()`, `questKeep(uid)` / `questRestore()`, `questEnd()`.
+
+## Skill checker (`npm run skillcheck`)
+
+Four checks (`--checks values,drugs,engine,ways`): every skill against CE's `skillGetValue` for random
+stats, tags, traits, perks, difficulty and blindness; every drug taken and the clock moved past its
+delayed effects (the SPECIAL stats must move as the proto says, the skills follow); the engine's own
+skill uses (First Aid, Doctor: heal ranges, crippled limbs, three uses a day, time taken); and every
+way a script reacts to a skill or an item used on its object (`use_skill_on_p_proc` /
+`use_obj_on_p_proc`: lock, unlock, disarm, repair … with the Skilldex, lockpicks, expanded set,
+electronic, Mk II, crowbar and other items), played with the rolls forced as the way needs, then
+flipped, then sampled with free dice; a lock way also uses the object after. Details:
+`wiki/autocrawler.md` §12.
+
+```
+npm run skillcheck                                     # all four (25–45 min)
+npm run skillcheck -- --checks ways --scripts cidocwch,bssdor1 --verbose
+npm run skillcheck -- --checks ways --skills Lockpick,Traps
+npm run skillcheck -- --checks values,drugs,engine     # under a minute
+```
+
+`window.dh2check.skill*` (`src/skillcheck.ts`): `skillLockState(uid)`, `skillLockPrepare(uid, locked)`,
+`skillOpenTry(uid)`, `skillLogSince(seq)`, `skillValues(cases)`, `skillDrug(pid)`, `skillUseOn(uid, skill)`,
+`skillVars(uid, gvars, mvars)`, `skillMessage(list, n)`, `skillHeal(try)`, `skillWritesStart()` /
+`skillWritesTake(uid)`.

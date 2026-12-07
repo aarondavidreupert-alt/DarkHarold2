@@ -289,6 +289,7 @@ DH2 uses the browser's **IndexedDB API** (`src/saveload.ts:291–308`):
 | Skill use slots | `skillUsage` |
 | Movies seen | `seenMovies` |
 | Event log | `eventLog` |
+| Error log (DH2 addition, no CE counterpart, 2026-12-05): the game's errors and warnings folded by kind, `src/errorLog.ts` | `errorLog` |
 
 Not saved, as in CE or by design: the random generator (CE `randomSave` only resets the roll counter).
 

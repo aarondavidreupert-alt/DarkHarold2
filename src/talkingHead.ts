@@ -232,24 +232,35 @@ function playTransition(anim: number): Promise<void> {
 }
 
 // CE game_dialog.cc:2888 _talk_to_critter_reacts — a1 is -1 (good) / 0 / 1 (bad).
+// CE game_dialog.cc _talk_to_critter_reacts: the transition and the fidget after it for a reaction
+// (a1 + 50 = GAME_DIALOG_REACTION_*) from the current fidget; null: nothing happens (also read by
+// tools/reactcheck.mjs).
+export function reactionTransition(fidget: number, a1: number): [number, number] | null {
+    const v3 = a1 + 50
+    if (v3 === GAME_DIALOG_REACTION_GOOD) {
+        if (fidget === FIDGET_GOOD) return [HEAD_ANIMATION_VERY_GOOD_REACTION, FIDGET_GOOD]
+        if (fidget === FIDGET_NEUTRAL) return [HEAD_ANIMATION_NEUTRAL_TO_GOOD, FIDGET_GOOD]
+        if (fidget === FIDGET_BAD) return [HEAD_ANIMATION_BAD_TO_NEUTRAL, FIDGET_NEUTRAL]
+    } else if (v3 === GAME_DIALOG_REACTION_BAD) {
+        if (fidget === FIDGET_GOOD) return [HEAD_ANIMATION_GOOD_TO_NEUTRAL, FIDGET_NEUTRAL]
+        if (fidget === FIDGET_NEUTRAL) return [HEAD_ANIMATION_NEUTRAL_TO_BAD, FIDGET_BAD]
+        if (fidget === FIDGET_BAD) return [HEAD_ANIMATION_VERY_BAD_REACTION, FIDGET_BAD]
+    }
+    return null
+}
+
+// CE reaction.cc reactionTranslateValue as a head fidget: > 10 good, > -10 neutral, else bad
+// (interpreter_extra.cc opStartGameDialog; also read by tools/reactcheck.mjs).
+export function fidgetForReaction(value: number): number {
+    return value > 10 ? FIDGET_GOOD : value > -10 ? FIDGET_NEUTRAL : FIDGET_BAD
+}
+
 export function talkToCritterReacts(a1: number): void {
     if (!isTalkingHeadActive()) return
     secondsSinceLastInput = 0
-    const v3 = a1 + 50
-    if (v3 === GAME_DIALOG_REACTION_GOOD) {
-        if (fidgetReaction === FIDGET_GOOD)
-            void playTransition(HEAD_ANIMATION_VERY_GOOD_REACTION).then(() => setupFidget(FIDGET_GOOD))
-        else if (fidgetReaction === FIDGET_NEUTRAL)
-            void playTransition(HEAD_ANIMATION_NEUTRAL_TO_GOOD).then(() => setupFidget(FIDGET_GOOD))
-        else if (fidgetReaction === FIDGET_BAD)
-            void playTransition(HEAD_ANIMATION_BAD_TO_NEUTRAL).then(() => setupFidget(FIDGET_NEUTRAL))
-    } else if (v3 === GAME_DIALOG_REACTION_BAD) {
-        if (fidgetReaction === FIDGET_GOOD)
-            void playTransition(HEAD_ANIMATION_GOOD_TO_NEUTRAL).then(() => setupFidget(FIDGET_NEUTRAL))
-        else if (fidgetReaction === FIDGET_NEUTRAL)
-            void playTransition(HEAD_ANIMATION_NEUTRAL_TO_BAD).then(() => setupFidget(FIDGET_BAD))
-        else if (fidgetReaction === FIDGET_BAD)
-            void playTransition(HEAD_ANIMATION_VERY_BAD_REACTION).then(() => setupFidget(FIDGET_BAD))
+    const t = reactionTransition(fidgetReaction, a1)
+    if (t) {
+        void playTransition(t[0]).then(() => setupFidget(t[1]))
     }
 }
 

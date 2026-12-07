@@ -4,6 +4,7 @@
 
 import type { Script } from '../../scripting.js'
 import { Config } from '../../config.js'
+import { scriptLocalVarsCount } from '../../data.js'
 import { FLOAT_MSG_COLOR, addFloatMessage, removeFloatMessagesOf } from '../../floatText.js'
 import * as GameTime from '../../gametime.js'
 import { Obj } from '../../object.js'
@@ -30,7 +31,7 @@ export const coreOpcodes = {
     // Actual scripting engine API implementations
 
     set_global_var(this: Script, gvar: number, value: any) {
-        setGlobalVar(gvar, value)
+        setGlobalVar(gvar, value, this)
         info('set_global_var: ' + gvar + ' = ' + value, 'gvars')
         log('set_global_var', [gvar, value], 'gvars')
         // CE ref: game.cc:995 gameSetGlobalVar — GVAR 0 is the main karma score
@@ -52,6 +53,11 @@ export const coreOpcodes = {
             warn('set_local_var: map scripts have no local vars')
             return
         }
+        // CE scriptSetLocalVar: a script with local_vars=0 in scripts.lst stores nothing
+        // (ecwarpty, ncnikki, nicasmac … write LVAR 0 anyway)
+        if (scriptLocalVarsCount(this.scriptName) === 0) {
+            return
+        }
         this.lvars[lvar] = value
         info('set_local_var: ' + lvar + ' = ' + value + ' [' + this.scriptName + ']', 'lvars')
         log('set_local_var', [lvar, value], 'lvars')
@@ -62,6 +68,10 @@ export const coreOpcodes = {
         // never writes (an unset one is 0 here, not stored); a map script's read is −1
         if (world.gMap?.mapScript === this) {
             warn('local_var: map scripts have no local vars')
+            return -1
+        }
+        // CE opGetLocalVar / scriptGetLocalVar: with local_vars=0 the read stays at its −1
+        if (scriptLocalVarsCount(this.scriptName) === 0) {
             return -1
         }
         return this.lvars[lvar] ?? 0
@@ -119,7 +129,12 @@ export const coreOpcodes = {
         uiLog(msg)
     },
     message_str(this: Script, msgList: number, msgNum: number) {
-        return getScriptMessage(msgList, msgNum)
+        // CE interpreter_extra.cc opGetMessageString: a negative message number or no message
+        // file gives "Error", and the script goes on
+        if (typeof msgNum === 'number' && msgNum < 0) {
+            return 'Error'
+        }
+        return getScriptMessage(msgList, msgNum) ?? 'Error'
     },
     script_overrides(this: Script) {
         log('script_overrides', [])
@@ -197,10 +212,9 @@ export const coreOpcodes = {
     game_time_advance(this: Script, ticks: number) {
         log('game_time_advance', [ticks])
         info('advancing time ' + ticks + ' ticks (' + ticks / 10 + ' seconds)')
-        // CE ref: interpreter_extra.cc:2761 opGameTimeAdvance — advance, then
-        // queueProcessEvents(); GameTime's time-jump hook (gameTick.ts) runs every
-        // crossed midnight and fires the expired timed events in due order.
-        GameTime.advanceTicks(ticks)
+        // CE ref: interpreter_extra.cc:2761 opGameTimeAdvance — a day at a time, then the
+        // rest, queueProcessEvents after each (GameTime's time-jump hook, gameTick.ts)
+        GameTime.advanceTicksByDay(ticks)
     },
     // timing
     add_timer_event(this: Script, obj: Obj, ticks: number, userdata: any) {

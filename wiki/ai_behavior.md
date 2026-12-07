@@ -508,6 +508,8 @@ _ai_best_weapon(attacker, weapon1, weapon2, defender):
 - Critter must have the required animation FID
 - Skill value for the weapon must be ≥ `ai.min_to_hit`
 - Weapon attack type must be in `_weapPrefOrderings[best_weapon+1]`
+- The FID and skill are those of the hit mode asked for; the attack type is always the PRIMARY's — `_ai_pick_hit_mode` asks for the secondary, so a spear's throw needs its thrust (melee) among the preferences (DH2 since 2026-12-06, AG31: `Combat.aiCanUseWeapon(attacker, item, secondary)`)
+- `best_weapon` is matched against CE's `gBestWeaponKeys` (`unarmed_over_thrown`, not `_throw`); any other string — the Deathclaw's `never` — leaves it at -1, unset (AG30)
 
 ### `_ai_pick_hit_mode` (CE ref: `combat_ai.cc:2262`)
 
@@ -682,7 +684,7 @@ DH2 actions are asynchronous: every move, attack, reload or drug is an animation
 | Weapon choice `_ai_switch_weapons` | DONE | Best inventory weapon (`_ai_search_inven_weap` / `_ai_best_weapon`: preference order, average damage × critters a blast would catch, × 2 with a perk, team-unsafe weapons ignored, hidden weapons first, flares last, no weapon = unarmed when the punch reaches; AP and crippled-arm checks), else one from the floor within PER + 5 (`_ai_search_environ` + `_ai_retrieve_object`, then wielded), else the fist if 3 AP remain |
 | Hands | DONE | NPCs fight with the right-hand item (`critterGetItem2`); the invented melee↔ranged hand swapping is gone |
 | Hit mode `_ai_pick_hit_mode` | DONE | Any secondary attack (burst, throw, …) per area_attack_mode / secondary_freq, range and AP |
-| Called shots `_ai_called_shot` | DONE | Aimed AP affordable and aimable mode, 1 in `called_freq`, INT ≥ 7 / 5 / 3 by combat difficulty, random location, torso below `min_to_hit` |
+| Called shots `_ai_called_shot` | DONE | Aimed AP affordable and aimable mode (`critterCanAim`: unarmed, the critter's own damage type), 1 in `called_freq`, INT ≥ 7 / 5 / 3 by combat difficulty, random location, torso below `min_to_hit` — tested the way CE calls `_determine_to_hit` with hit mode and location swapped: the location drawn (0..8) is the hit mode (left hand 0 / 1 / 6, right hand 2 / 3 / 7, unarmed 4 / 5 / 8), the hit mode's number the location (AG32, `calledShotChance`) |
 | `_combat_check_bad_shot` | DONE | Shared with the player (`Combat.checkBadShot`): arms, AP, range (throws capped at 3 × ST), ammo, aim blocked |
 | No ammo | DONE | Reload from the inventory (reload AP, READY sound, magic hands, "reloads the"), else ammo from the floor, else "is out of ammo for the", weapon put away, switch weapons |
 | Out of range | DONE | `_determine_to_hit_no_range` < min_to_hit → flee; weapon → move closer with all AP (CE); fist → switch weapons or move closer |
@@ -707,5 +709,6 @@ DH2 actions are asynchronous: every move, attack, reload or drug is an animation
 | Area | fallout2-ce | DarkHarold2 |
 |------|------------|-------------|
 | Target fallback | none: no target → no attack | DH2 still falls back to the nearest perceived enemy (`findTarget`) for a combatant without a danger source; joining (`_combatai_want_to_join`) and stopping use the CE danger source without it |
+| Shiv in hand | `itemGetType` makes the Shiv `ITEM_TYPE_MISC`: `_ai_try_attack` treats it as no weapon (punches; never found by `_ai_search_inven_weap`) | The search skips it as CE (`ceItemType`), but a Shiv already in hand is attacked with |
 | Punch while holding an unaffordable weapon | `HIT_MODE_PUNCH` with the item still in hand | Punches with the free hand for the rest of the turn (DH2 attacks with the active hand's item, so the in-hand item can't be bypassed) |
 | Turn order | Round 1: attacker, defender, player first; later rounds sorted by Sequence | Sorted by Sequence from the start (the attacker still acts first) |

@@ -43,8 +43,19 @@ export function getScriptMessage(id: number, msg: string | number) {
         return null
     }
 
-    if (scriptMessages[name] === undefined) loadMessageFile(name)
-    if (scriptMessages[name] === undefined) throw new Error('getScriptMessage: loadMessageFile failed?')
+    if (scriptMessages[name] === undefined) {
+        try {
+            loadMessageFile(name)
+        } catch (e) {
+            // CE scripts.cc _scr_get_msg_str_speech: no message file is nullptr ("can't find message
+            // file"); vanilla SIMbox (NCR) has no simbox.msg
+            warn('getScriptMessage: no message file for script ' + id + ' (' + name + '): ' + String(e))
+            return null
+        }
+    }
+    if (scriptMessages[name] === undefined) {
+        return null
+    }
     if (scriptMessages[name][msg] === undefined) {
         // CE scripts.cc _scr_get_msg_str_speech: a missing message is the text "Error"
         // (vccharly asks for 134, which its .msg does not have)
@@ -180,22 +191,38 @@ export function spatial(spatialObj: Obj, source: Obj) {
 
     script.cur_map_index = currentMapID
     script.source_obj = source
+    script.target_obj = 0 // CE scripts.cc scriptsCheckSpatials: scriptSetObjects(sid, object, nullptr)
     script.self_obj = spatialObj as ScriptableObj
     script.spatial_p_proc()
 }
 
+// `source` given: CE combat.cc _damage_object's kill, scriptSetObjects(sid, whoHitMe, nullptr). Not given
+// (object.cc objectDestroy, combat.cc _combatKillCritterOutsideCombat): nothing set, the script keeps
+// the source and target it had.
 export function destroy(obj: Obj, source?: Obj) {
-    if (!obj._script || !obj._script.destroy_p_proc) return null
+    if (!obj._script || !obj._script.destroy_p_proc) {
+        return null
+    }
+    // CE scripts.cc scriptExecProc: no procedure of a program that is inside destroy_object
+    // (PROGRAM_FLAG_0x20) — a script destroying its own object skips its destroy_p_proc
+    if (obj._script._destroying) {
+        return null
+    }
 
     obj._script.self_obj = obj as ScriptableObj
-    obj._script.source_obj = source || 0
+    if (source !== undefined) {
+        obj._script.source_obj = source || 0
+        obj._script.target_obj = 0
+    }
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false
     obj._script.destroy_p_proc()
     return obj._script._didOverride
 }
 
-export function damage(obj: Obj, target: Obj, source: Obj, damage: number) {
+// CE combat.cc _apply_damage: scriptSetObjects(sid, attacker, weapon), then _damage_object's
+// scriptSetFixedParam(sid, damage). `target` the weapon (0 none).
+export function damage(obj: Obj, target: Obj | 0, source: Obj | 0, damage: number) {
     if (!obj._script || obj._script.damage_p_proc === undefined) {
         noteMissingProc(obj._script!, 'damage_p_proc')
         return null
@@ -220,6 +247,7 @@ export function useSkillOn(who: Critter, skillId: number, obj: Obj): boolean {
     )
     obj._script.self_obj = obj as ScriptableObj
     obj._script.source_obj = who
+    obj._script.target_obj = obj // CE _obj_use_skill_on: scriptSetObjects(sid, source, target)
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false
     obj._script.action_being_used = skillId
@@ -229,10 +257,13 @@ export function useSkillOn(who: Critter, skillId: number, obj: Obj): boolean {
     return obj._script._didOverride
 }
 
-export function pickup(obj: Obj, source: Critter): boolean {
+// CE proto_instance.cc _obj_pickup: scriptSetObjects(sid, critter, item); a container looted or a critter
+// caught stealing (inventory.cc inventoryOpenLooting / inventoryOpenStealing): (looter, nullptr) — `target` 0.
+export function pickup(obj: Obj, source: Critter, target: Obj | 0 = obj): boolean {
     if (!obj._script) throw Error('pickup: Object has no script')
     obj._script.self_obj = obj as ScriptableObj
     obj._script.source_obj = source
+    obj._script.target_obj = target
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false
     obj._script.pickup_p_proc()
@@ -248,6 +279,7 @@ export function isDropping(owner: Obj, item: Obj): boolean {
     }
     owner._script.self_obj = owner as ScriptableObj
     owner._script.source_obj = item
+    owner._script.target_obj = 0 // CE _obj_drop: scriptSetObjects(owner->sid, item, nullptr)
     owner._script.cur_map_index = currentMapID
     owner._script._didOverride = false
     owner._script.is_dropping_p_proc()
@@ -261,6 +293,7 @@ export function drop(obj: Obj, source: Obj): boolean {
     }
     obj._script.self_obj = obj as ScriptableObj
     obj._script.source_obj = source
+    obj._script.target_obj = obj // CE _obj_drop: scriptSetObjects(item->sid, owner, item)
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false
     obj._script.drop_p_proc()

@@ -212,6 +212,7 @@ Implemented (audit 2026-10-17):
 - The engine-side reaction change: being hit by the player sets LVAR 0 to −3 (`combat/whoHitMe.ts critterSetWhoHitMe`, CE `_critter_set_who_hit_me` → `reactionSetValue`).
 - Barter reads LVAR 0 through `reactionTranslateValue`: > 10 good (−15 %), > −10 neutral, else bad (+25 %). (Fixed 2026-10-17: −10 itself counted as neutral.)
 - `start_gdialog` with a head uses `reactionTranslateValue` of LVAR 0 for the head's starting mood.
+- `npm run reactcheck` (wiki/autocrawler.md §27, 2026-12-06) checks `giq_option`, the starting fidget and `_talk_to_critter_reacts` against CE in every combination: 0 mismatches.
 
 ---
 
