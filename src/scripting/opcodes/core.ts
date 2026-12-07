@@ -212,10 +212,9 @@ export const coreOpcodes = {
     game_time_advance(this: Script, ticks: number) {
         log('game_time_advance', [ticks])
         info('advancing time ' + ticks + ' ticks (' + ticks / 10 + ' seconds)')
-        // CE ref: interpreter_extra.cc:2761 opGameTimeAdvance — advance, then
-        // queueProcessEvents(); GameTime's time-jump hook (gameTick.ts) runs every
-        // crossed midnight and fires the expired timed events in due order.
-        GameTime.advanceTicks(ticks)
+        // CE ref: interpreter_extra.cc:2761 opGameTimeAdvance — a day at a time, then the
+        // rest, queueProcessEvents after each (GameTime's time-jump hook, gameTick.ts)
+        GameTime.advanceTicksByDay(ticks)
     },
     // timing
     add_timer_event(this: Script, obj: Obj, ticks: number, userdata: any) {
