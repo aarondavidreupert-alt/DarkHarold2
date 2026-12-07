@@ -1332,3 +1332,20 @@ weapon sound), not the item's sound byte, which CE reads only for containers; mi
 (516: 695727660) are in the originals. With `proto_data`'s weight member off by one it finds 531.
 
 <!-- audited: 2026-12-07 -->
+
+## 49. Maps against the originals (`npm run mapfilecheck`, 2026-12-07)
+
+`tools/mapfilecheck.mjs` reads every converted map's original `.map` (the install, as protocheck finds
+it) as CE `map.cc mapLoad` does: `mapHeaderRead`, the map variables, `_square_load`, `scripts.cc
+scriptLoadAll` (16-script extents; a spatial script's tile and radius) and `object.cc objectLoadAll`
+(`objectRead`, `proto.cc objectDataRead` by the proto's type, the inventory recursively). Compared with
+`maps/*.json`: the entrance, every floor and roof square (the JSON's rows run mirrored), the spatials,
+and per object pid, fid, flags, tile, rotation, light, script, critter HP / AI packet / team, weapon
+ammo, misc charges, key, door, stairs, elevator and exit-grid data, and the inventory. Run: 153 maps;
+everything matches but the scripts of 153 objects on 35 maps (AG52, open): `fomap.py` takes the
+script from the object's `scriptIndex` when its sid is −1, while CE `objectLoadAll` attaches a script
+only by the sid (`scriptIndex` is only the name source, `critter.cc critterGetName`), so those objects
+run scripts in DH2 that vanilla never runs (41 `ectravlr` travellers, 46 `ssflxdor` doors, Gordon's
+`gcgordon` …).
+
+<!-- audited: 2026-12-07 -->

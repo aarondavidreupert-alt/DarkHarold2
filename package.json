@@ -50,6 +50,7 @@
     "savecheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/savecheck.mjs",
     "invopcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/invopcheck.mjs",
     "protocheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/protocheck.mjs",
+    "mapfilecheck": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/mapfilecheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\"",
