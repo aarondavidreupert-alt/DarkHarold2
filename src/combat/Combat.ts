@@ -700,7 +700,8 @@ export class Combat {
     perish(obj: Critter, attacker?: Critter, damageType?: string) {
         const victimDisplay = obj.isPlayer ? 'You' : obj.name
         const attackerDisplay = attacker ? (attacker.isPlayer ? 'you' : attacker.name) : 'something'
-        uiLog(`${victimDisplay} is killed by ${attackerDisplay}!`)
+        // no log line of its own: CE combat.cc _combat_display puts the death in the attack's
+        // message ("… and were killed", combat.msg 207 / 257 / 307 / 407, combatDisplay.ts)
         eventLogPush({
             actor: attacker ? actorName(attacker) : null,
             action: 'death',

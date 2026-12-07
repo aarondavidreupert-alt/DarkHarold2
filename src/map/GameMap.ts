@@ -849,7 +849,9 @@ export class GameMap {
     // CE animation.cc _make_path → pathfinderFindPath (src/map/pathfinder.ts). The goal
     // tile must be free unless `isGoalBlocking` is false (CE a5); `mover` (default: the
     // player) decides door use and goo cost and doesn't block itself.
-    recalcPath(start: Point, goal: Point, isGoalBlocking?: boolean, mover?: Obj) {
+    // walkLimit false: a script's walk (animate_move_obj_to_tile, reg_anim moves) ignores the
+    // [dh2] walk_limit border — CE has none, and NPCs leaving by the map edge need it (CA186)
+    recalcPath(start: Point, goal: Point, isGoalBlocking?: boolean, mover?: Obj, walkLimit = true) {
         if (
             start.x < 0 ||
             start.x >= HEX_GRID_SIZE ||
@@ -862,7 +864,14 @@ export class GameMap {
         ) {
             return []
         }
-        return pathfinderFindPathPoints(mover ?? world.player ?? null, start, goal, isGoalBlocking !== false)
+        return pathfinderFindPathPoints(
+            mover ?? world.player ?? null,
+            start,
+            goal,
+            isGoalBlocking !== false,
+            false,
+            walkLimit,
+        )
     }
 
     serialize(): SerializedMap {

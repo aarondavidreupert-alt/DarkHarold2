@@ -463,10 +463,10 @@ export class Player extends Critter {
                     world.inCombat = false
                 }
 
-                if (exitMapID === -1) {
-                    dbg('map', 'exit grid -> town map')
-                    uiWorldMap(true)
-                } else if (exitMapID < 0) {
+                if (exitMapID < 0) {
+                    // CE map.cc mapHandleTransition: -1 → wmTownMap(), -2 → wmWorldMap(); both
+                    // call wmWorldMapFunc, which ignores its argument (worldmap.cc) — the world
+                    // view in both cases, not the town map (CA185)
                     dbg('map', 'exit grid -> worldmap')
                     uiWorldMap()
                 } else {

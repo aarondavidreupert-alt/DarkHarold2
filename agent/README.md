@@ -43,8 +43,14 @@ frames it missed, up to the clock.
 | `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |
 | `useItem(uid)`, `drop(uid)`, `timerDone()` | use an inventory item (e.g. arm an explosive), drop it, confirm the timer dialog |
 | `unwield(hand)` | put what a hand holds back into the inventory (`'left'`, `'right'`, `'both'`); `observe().player.hands` shows both hands |
-| `wield(uid)` | put an inventory item in the active hand (armor: wear it). To reload, right-click the weapon button (`contextmenu` on `#attackButtonContainer`) until the mode is reload, then click it — CE has no reload key |
-| `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter) |
+| `wield(uid \| name)` | put an inventory item in the active hand (armor: wear it); a name matches the first item whose name contains it |
+| `reload()` | reload the active weapon (the weapon button's reload mode, then a click — CE has no reload key); `observe().player.ammo` and `observe().party[i].ammo` show loaded / capacity / spare |
+| `rest(until)` | the Pip-Boy's rest: `'healed'`, `'party'`, `'morning'`, `'noon'`, `'evening'`, `'midnight'`, `'10m'`, `'30m'` or 1–6 hours; refused where CE refuses (enemies near, combat); `interrupted` when an encounter or event stops it |
+| `talkTo(uid)` | walk to a critter and talk (`goto` + `use`), stops at the dialogue |
+| `leaveMap(toMap?)` | walk to the nearest exit grid (to the world map, or the one leading to map `toMap`) |
+| `screenshot(name)` | write the current view to `agent/shots/<name>.jpg` |
+| `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter; `blocked` when masked terrain stops the walk). Opens the world map from a town map first |
+| `activeBarter` | in barter / companion trade: `offerValue()`, `quote()`, `move(data, where, amount)`, `offer()`, `end()` |
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
 | `choose(i)` | pick dialogue option `i` |
 | `popup(label)` | answer the open popup box (`observe().popup`: text + buttons — `'YES'`, `'DONE'` …; the amount box by button id). While one is open, `walk`/`use`/`load` refuse, as the game blocks the map |

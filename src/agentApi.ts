@@ -31,7 +31,10 @@ import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
 import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
+import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
+import { agentRest } from './uiPipBoy.js'
+import { uiPort } from './uiPort.js'
 import {
     getWorldmapPlayer,
     areaCenter,
@@ -157,6 +160,31 @@ function isInteresting(o: Obj): boolean {
 }
 
 /** What the player sees right now. `radius` limits the object list (hexes). */
+// A weapon's rounds as the HUD's ammo bar shows them, and the rounds of ammo in the inventory
+// that would reload it (CE weaponCanBeReloadedWith) — so the agent sees an empty gun before
+// the next fight, not after it
+function weaponAmmoInfo(c: Critter, w: Obj | null | undefined): Record<string, unknown> | null {
+    if (!w || ammoGetCapacity(w) <= 0) {
+        return null
+    }
+    // spare: rounds that reload it now; laterSpare: the same caliber of another ammo type,
+    // which CE item.cc weaponCanBeReloadedWith takes only once the weapon is empty
+    let spare = 0
+    let laterSpare = 0
+    const caliber = w.pro?.extra?.caliber ?? -1
+    for (const a of c.inventory) {
+        if (a.subtype !== 'ammo') {
+            continue
+        }
+        if (weaponCanBeReloadedWith(w, a)) {
+            spare += ammoStackRounds(a)
+        } else if ((a.pro?.extra?.caliber ?? -2) === caliber) {
+            laterSpare += ammoStackRounds(a)
+        }
+    }
+    return { loaded: ammoGetQuantity(w), capacity: ammoGetCapacity(w), spare, laterSpare }
+}
+
 function observe(opts: { radius?: number; log?: number } = {}): Record<string, unknown> {
     const p = globalState.player
     const out: Record<string, unknown> = {
@@ -180,6 +208,7 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         level: p.stats.get('Level'),
         xp: p.stats.get('Experience'),
         weapon: p.equippedWeapon?.name ?? 'unarmed',
+        ammo: weaponAmmoInfo(p, p.equippedWeapon),
         activeHand: p.activeHand,
         // both hands, as the HUD's item button swaps them: scripts check either hand for a
         // drawn weapon (Broken Hills' Steve: "Put your weapons away"), not only the active one
@@ -209,6 +238,19 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
             (p.pendingPerkPick && 'a perk to pick') ||
             null,
     }
+    // the party members: a companion out of rounds fights with its fists (CE ai: no reload
+    // without ammo), and its health decides when to rest
+    const onMap = globalState.gMap.getObjects() as Obj[]
+    out.party = (globalState.gParty?.getPartyMembers() ?? []).map((m: Critter) => ({
+        uid: m.uid,
+        name: m.name,
+        hp: m.getStat('HP'),
+        maxHp: m.getStat('Max HP'),
+        dead: !!m.dead,
+        weapon: m.equippedWeapon?.name ?? 'unarmed',
+        ammo: weaponAmmoInfo(m, m.equippedWeapon),
+        here: onMap.includes(m),
+    }))
     if (globalState.inCombat && globalState.combat) {
         const c = globalState.combat
         out.combat = {
@@ -354,6 +396,38 @@ function catchUp(): void {
     for (let t = last + dt; t <= now; t += dt) {
         heart._stepOnly(t)
         caughtUp++
+    }
+}
+
+// play.html#agent: keep the frames going while the page is in the background, also between
+// agent calls (the agent's own waits are plain timers; a scripted walk or a world-map journey
+// runs on its own). rAF stops in a hidden pane and timers there are clamped, but a worker's
+// timer is not, and its messages wake the page. Each message steps the frames rAF missed, at
+// most 30 (a second) — after a longer stall the game resumes instead of racing. DH2 test
+// tooling, not CE.
+let backgroundClock: Worker | null = null
+function startBackgroundClock(): void {
+    if (backgroundClock || typeof Worker === 'undefined') {
+        return
+    }
+    const src = 'setInterval(() => postMessage(0), 33)'
+    backgroundClock = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })))
+    backgroundClock.onmessage = () => {
+        const last = heart._lastTick
+        const dt = heart._targetTickTime ?? 33
+        if (last === undefined || heart.paused) {
+            return
+        }
+        const now = performance.now()
+        if (now - last < 3 * dt) {
+            return // rAF is running
+        }
+        let t = Math.max(last + dt, now - 30 * dt)
+        heart._lastTick = t - dt
+        for (; t <= now; t += dt) {
+            heart._stepOnly(t)
+            caughtUp++
+        }
     }
 }
 
@@ -934,6 +1008,181 @@ function clickId(id: string): Promise<Record<string, unknown>> {
     return act(() => el.click())
 }
 
+/** Reload the weapon in hand — what the HUD's weapon button does in its reload mode (CE
+ *  interface.cc _intface_use_item, RELOAD: box after box, the AP in combat only when something
+ *  loaded). The key 'r' is not CE's reload. */
+function reload(): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return Promise.resolve(blocked)
+    }
+    const w = globalState.player?.equippedWeapon
+    if (!w?.weapon || ammoGetCapacity(w) <= 0) {
+        return Promise.resolve({ error: 'no weapon that takes ammo in hand', ...observe() })
+    }
+    if (ammoGetQuantity(w) >= ammoGetCapacity(w)) {
+        return Promise.resolve({ error: 'already full', ...observe() })
+    }
+    w.weapon.mode = 'reload'
+    return clickId('attackButtonContainer')
+}
+
+/** Rest as the Pip-Boy's alarm clock does (CE pipboy.cc): `until` 'healed', 'party' (until the
+ *  party is healed), 'morning', 'noon', 'evening', 'midnight', '10m', '30m' or 1–6 hours.
+ *  Refused where CE refuses it (hostiles about: "You cannot rest at this location!"). */
+const REST_OPTIONS: Record<string, number> = {
+    '10m': 0,
+    '30m': 1,
+    morning: 8,
+    noon: 9,
+    evening: 10,
+    midnight: 11,
+    healed: 12,
+    party: 13,
+}
+async function rest(until: string | number = 'party'): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
+    let option = typeof until === 'number' ? (until >= 1 && until <= 6 ? until + 1 : -1) : (REST_OPTIONS[until] ?? -1)
+    // the alarm clock lists "until the party is healed" only with a hurt party member
+    if (
+        option === 13 &&
+        !(globalState.gParty?.getPartyMembers() ?? []).some(
+            (m: Critter) => !m.dead && m.getStat('HP') < m.getStat('Max HP'),
+        )
+    ) {
+        option = 12
+    }
+    if (option < 0) {
+        return { error: `rest: unknown "${String(until)}"`, ...observe() }
+    }
+    const r = await agentRest(option)
+    if (!r.ok) {
+        return { error: r.why, ...observe() }
+    }
+    return { rested: true, interrupted: !!r.interrupted, ...(await settle(5000)) }
+}
+
+/** The map view as a JPEG, written by agent/server.py to agent/shots/<name>.jpg (the canvas
+ *  only — the HUD and the windows are DOM above it). */
+async function screenshot(name: string): Promise<Record<string, unknown>> {
+    const canvas = heart.canvas as HTMLCanvasElement | undefined
+    if (!canvas) {
+        return { error: 'no canvas' }
+    }
+    if (globalState.player && !globalState.isLoading) {
+        centerCamera(globalState.player.position)
+    }
+    heart.draw?.() // the drawing buffer is read in the same task as it is drawn
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+    if (!blob) {
+        return { error: 'the canvas gave no image' }
+    }
+    const file = name.replace(/[^A-Za-z0-9_-]/g, '_') + '.jpg'
+    try {
+        const res = await fetch(`agent_shots/${file}`, { method: 'PUT', body: blob })
+        return (await res.json()) as Record<string, unknown>
+    } catch (e) {
+        return { error: `no agent server (${String(e)})` }
+    }
+}
+
+/** Walk to the nearest hex of an exit grid and through it: to the world map (default), or to
+ *  map `toMap` (an exit's exitMapID, as observe() lists the exits). Tries the nearest hexes of
+ *  that grid in turn. */
+async function leaveMap(toMap?: number): Promise<Record<string, unknown>> {
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
+    const p = globalState.player
+    const gm = globalState.gMap
+    if (!p || !gm) {
+        return { error: 'no map' }
+    }
+    const startMap = gm.name
+    const startEl = globalState.currentElevation
+    const hexes = (gm.getObjects() as Obj[])
+        .filter((o) => {
+            const id = o.extra?.exitMapID
+            return id !== undefined && (toMap === undefined ? id < 0 : id === toMap)
+        })
+        .map((o) => o.position)
+        .sort((u, v) => hexDistance(p.position, u) - hexDistance(p.position, v))
+    if (hexes.length === 0) {
+        return {
+            error: toMap === undefined ? 'no exit to the world map here' : `no exit to map ${toMap}`,
+            ...observe(),
+        }
+    }
+    const gone = () =>
+        globalState.uiMode === UIMode.worldMap ||
+        globalState.gMap?.name !== startMap ||
+        globalState.currentElevation !== startEl
+    if (globalState.inCombat) {
+        // in combat a player walks toward the exit turn by turn: a click on the exit hex moves as
+        // far as the AP allow (CE animation.cc _check_move), then the turn ends
+        for (let turn = 0; turn < 12 && globalState.inCombat && !gone(); turn++) {
+            if (!globalState.combat?.inPlayerTurn) {
+                await settle(15000)
+                continue
+            }
+            const before = `${p.position.x},${p.position.y}`
+            // the nearest exit hex from where the player stands now (the fight moves them around)
+            const near = hexes
+                .slice()
+                .sort((u, v) => hexDistance(p.position, u) - hexDistance(p.position, v))
+                .slice(0, 30)
+            const target = near.find((h) => gm.recalcPath(p.position, h).length > 0) ?? near[0]
+            await walk(target.x, target.y)
+            if (gone()) {
+                break
+            }
+            if (`${p.position.x},${p.position.y}` === before && turn > 0) {
+                return { error: 'cannot move toward the exit in combat', ...observe() }
+            }
+            if (globalState.inCombat && globalState.combat?.inPlayerTurn) {
+                await endTurn()
+            }
+        }
+        if (gone()) {
+            return { left: true, ...observe() }
+        }
+        if (globalState.inCombat) {
+            return { error: 'still in combat after 12 turns', ...observe() }
+        }
+    }
+    let tried = 0
+    for (let i = 0; i < hexes.length && tried < 6; i += 3, tried++) {
+        await goto(hexes[i].x, hexes[i].y)
+        await settle(3000)
+        if (
+            globalState.uiMode === UIMode.worldMap ||
+            globalState.gMap?.name !== startMap ||
+            globalState.currentElevation !== startEl
+        ) {
+            return { left: true, ...observe() }
+        }
+        if (globalState.inCombat) {
+            // combat started on the way: go on turn by turn (the combat branch above returns)
+            return leaveMap(toMap)
+        }
+    }
+    return { error: 'no exit hex reached', ...observe() }
+}
+
+/** Walk up to a critter and talk to it; refuses when combat starts on the way (use() would then
+ *  attack). */
+async function talkTo(uid: number): Promise<Record<string, unknown>> {
+    const g = await goto(uid)
+    if (globalState.inCombat) {
+        return { error: 'combat started on the way', goto: g.error ?? null, ...observe() }
+    }
+    return use(uid)
+}
+
 function invItem(uid: number): Obj | null {
     return globalState.player?.inventory.find((o: Obj) => o.uid === uid) ?? null
 }
@@ -1162,6 +1411,12 @@ async function load(idOrName: number | string): Promise<Record<string, unknown>>
     if (globalState.uiMode === UIMode.mainMenu) {
         hideMainMenu()
     }
+    // CE has no Load on the world map (wmWorldMapFunc takes no save keys); the agent's load
+    // from there left the world map open over the loaded map, and the next click on it entered
+    // a town entrance (AG36)
+    if (globalState.uiMode === UIMode.worldMap) {
+        uiPort.uiCloseWorldMap()
+    }
     gameLoad(id)
     await sleep(500)
     return settle(60000)
@@ -1170,17 +1425,18 @@ async function load(idOrName: number | string): Promise<Record<string, unknown>>
 // Put an inventory item in the active hand (or wear armor) — what dragging it onto the hand
 // slot in the inventory screen does (CE _invenWieldFunc via inventoryWield.ts invenWield).
 // Reload afterwards with key('r') (the normal reload of the weapon in hand).
-function wield(uid: number): Record<string, unknown> {
+// `item`: the uid, or the item's name as inventory() lists it (the first match)
+function wield(item: number | string): Record<string, unknown> {
     const blocked = busy()
     if (blocked) {
         return blocked
     }
     const p = globalState.player
-    const item = p?.inventory.find((o) => o.uid === uid)
-    if (!p || !item) {
+    const found = p?.inventory.find((o) => (typeof item === 'number' ? o.uid === item : o.name === item))
+    if (!p || !found) {
         return { error: 'not in inventory', ...observe() }
     }
-    invenWield(p, item, scriptHand(p))
+    invenWield(p, found, scriptHand(p))
     uiDrawWeapon()
     return observe()
 }
@@ -1228,10 +1484,30 @@ async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Rec
     if (globalState.uiMode !== UIMode.worldMap) {
         return { error: 'world map not open', ...worldmap() }
     }
+    // a town map still open (the view after leaving a city) holds the party: walk on the world
+    // view, as a player switches to it with the view button first (uiWorldmap.ts)
+    const town = document.getElementById('areamap')
+    if (town && town.style.visibility !== 'hidden' && town.style.display !== 'none') {
+        document.getElementById('worldmapViewButton')?.click()
+    }
     partyInitWalking(Math.trunc(x), Math.trunc(y))
+    // CE wmPartyWalkingStep ends a walk at the first step into walk-masked terrain (water,
+    // impassable mountains): say so instead of returning as if the party had arrived
+    if (!getWorldmapPlayer()?.target) {
+        const wp = getWorldmapPlayer()
+        if (wp && (wp.x !== Math.trunc(x) || wp.y !== Math.trunc(y))) {
+            return { blocked: true, ...worldmap() }
+        }
+    }
     const t0 = performance.now()
     while (performance.now() - t0 < timeoutMs) {
         await tick(200)
+        // a spotted encounter (CE wmRndEncounterOccurred: Outdoorsman roll) asks YES / NO on
+        // the world map: hand the box to the caller (popup('YES') / popup('NO'))
+        const pop = openPopup()
+        if (pop) {
+            return { encounter: pop, ...worldmap() }
+        }
         const wp = getWorldmapPlayer()
         if (globalState.uiMode !== UIMode.worldMap || !wp?.target) {
             break
@@ -1240,7 +1516,9 @@ async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Rec
     if (globalState.uiMode !== UIMode.worldMap) {
         return { left: true, ...(await settle(30000)) }
     }
-    return worldmap()
+    const wp = getWorldmapPlayer()
+    const blockedOnWay = !!wp && !wp.target && (Math.abs(wp.x - x) > 1 || Math.abs(wp.y - y) > 1)
+    return blockedOnWay ? { blocked: true, ...worldmap() } : worldmap()
 }
 
 export function installAgentApi(): void {
@@ -1258,6 +1536,11 @@ export function installAgentApi(): void {
         worldTravel,
         wield,
         unwield,
+        reload,
+        rest,
+        screenshot,
+        leaveMap,
+        talkTo,
         observe,
         minimap,
         inventory,
@@ -1290,6 +1573,7 @@ export function installAgentApi(): void {
         },
         help: () =>
             'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'wield(uid or name) unwield(hand) reload() rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
     }
@@ -1298,6 +1582,9 @@ export function installAgentApi(): void {
 
 if (typeof window !== 'undefined' && (Config.engine.debug || /(^|[#&])agent(=1)?(&|$)/.test(location.hash))) {
     installAgentApi()
+    if (/(^|[#&])agent(=1)?(&|$)/.test(location.hash)) {
+        startBackgroundClock()
+    }
     // Fair play: the spatial-trigger debug labels (Config.ui.showSpatials) name hidden traps
     Config.ui.showSpatials = false
     // play.html#agent&nomovies — an agent cannot watch the movies; skip them all

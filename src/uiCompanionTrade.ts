@@ -52,10 +52,16 @@ import {
     itemCountLabel,
 } from './uiInventory.js'
 import { appendItemSlot, $id, clearEl, makeEl } from './uiDom.js'
-import { uiGetAmount, uiSwapItem } from './uiBarter/swap.js'
-import { renderBarterPortrait, startBarterPortraitAnimation, stopBarterPortraitAnimation } from './uiBarter/screen.js'
+import { setAmountOverrides, uiGetAmount, uiSwapItem } from './uiBarter/swap.js'
+import {
+    renderBarterPortrait,
+    setActiveBarter,
+    startBarterPortraitAnimation,
+    stopBarterPortraitAnimation,
+} from './uiBarter/screen.js'
 import * as Scripting from './scripting.js'
 import { getMessage } from './util.js'
+import { aiAttemptWeaponReload } from './combat/Combat.js'
 import { assetUrl } from './modAssets.js'
 
 // CE ref: game_dialog.cc:3178-3186 _barter_end_to_talk_to — barter/trade
@@ -63,10 +69,13 @@ import { assetUrl } from './modAssets.js'
 // entered from the companion control screen's own Trade button (not back to
 // Control — game_dialog.cc:3757-3762 confirms Trade-from-Control just sets
 // _dialogue_switch_mode=2, the same state barter-from-dialogue uses).
-function uiEndCompanionTrade(): void {
+function uiEndCompanionTrade(companion: Critter): void {
     for (const t of ['ctMove', 'ctOffer', 'ctEnd']) {
         setReplayControl(t, null)
     }
+    setActiveBarter(null)
+    // CE _gdialog_barter_destroy_win (the trade window too): the party member reloads
+    aiAttemptWeaponReload(companion)
     stopBarterPortraitAnimation()
     const $barterBox = $id('barterBox')
     $barterBox.style.pointerEvents = 'none'
@@ -123,7 +132,7 @@ export function uiCompanionTrade(companion: Critter): void {
     }
 
     // CE ref: inventory.cc:4710-4722 — weight-only accept check, no money.
-    function offer(): void {
+    function offer(): boolean {
         const player = world.player
 
         const playerCarry = player!.getStat('Carry')
@@ -135,7 +144,7 @@ export function uiCompanionTrade(companion: Critter): void {
             // into the dialogue reply window (DH2: #dialogueBoxReply, which
             // stays visible behind the trade panel — see uiSetSupplementaryMessage).
             uiSetSupplementaryMessage(getMessage('inventry', 31) ?? 'Sorry, you cannot carry that much.')
-            return
+            return false
         }
 
         const companionCarry = companion.getStat('Carry')
@@ -145,7 +154,7 @@ export function uiCompanionTrade(companion: Critter): void {
             // CE ref: inventory.cc:4720-4728 — message 32 "Sorry, that's too
             // much to carry." (gGameDialogSpeakerIsPartyMember branch).
             uiSetSupplementaryMessage(getMessage('inventry', 32) ?? "Sorry, that's too much to carry.")
-            return
+            return false
         }
 
         // Accepted — finalize.
@@ -164,6 +173,7 @@ export function uiCompanionTrade(companion: Critter): void {
         companionBags.length = 0
 
         redraw()
+        return true
     }
 
     function drawInventory($el: HTMLElement, who: 'p' | 'm' | 'l' | 'r', objects: Obj[], scroll: number = 0): void {
@@ -268,7 +278,7 @@ export function uiCompanionTrade(companion: Critter): void {
 
     $id('barterTalkButton').onclick = () => {
         recordAction({ t: 'ctEnd' })
-        uiEndCompanionTrade()
+        uiEndCompanionTrade(companion)
     }
     $id('barterOfferButton').onclick = () => {
         recordAction({ t: 'ctOffer' })
@@ -289,7 +299,32 @@ export function uiCompanionTrade(companion: Critter): void {
         return uiMove(`${String(e.fl)}${idx}`, e.w as 'left' | 'right' | 'leftInv' | 'rightInv')
     })
     setReplayControl('ctOffer', () => offer())
-    setReplayControl('ctEnd', () => uiEndCompanionTrade())
+    setReplayControl('ctEnd', () => uiEndCompanionTrade(companion))
+    // the agent API and the story crawler trade through activeBarter (uiBarter/screen.ts), as at a
+    // shop: no price here (quote 0), offer() is CE's weight check (inventory.cc:4710-4722)
+    setActiveBarter({
+        playerInventory: () => workingPlayerInventory,
+        merchantInventory: () => workingCompanionInventory,
+        quote: () => 0,
+        offerValue: () => 0,
+        put: (side, item, amount) => {
+            if (side === 'player') {
+                uiSwapItem(workingPlayerInventory, item, playerBarterTable, amount)
+            } else {
+                uiSwapItem(workingCompanionInventory, item, companionBarterTable, amount)
+            }
+            redraw()
+        },
+        offer: () => offer(),
+        move: (data, where, amount) => {
+            if (amount !== undefined) {
+                setAmountOverrides([amount])
+            }
+            return uiMove(data, where)
+        },
+        list: (which) => lists()[which],
+        end: () => uiEndCompanionTrade(companion),
+    })
 
     // CE ref: inventory.cc:1086-1225 — outer-inventory scroll buttons, one
     // item per click, clamped so there's always at least one item visible.

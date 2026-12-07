@@ -139,7 +139,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 162_vault13_location | vault15 (Ebene 2) | Wachen per Bluff umgangen, Computer: Standort von Vault 13 |
 | 163_vault13_entrance | v13ent | vor der Tür von Vault 13 |
 | 164_gruthar_job | vault13 | Level 8 (Science 49, First Aid 50); Gruthar: Steuercomputer auf Ebene 3 reparieren |
-| 165–169 | Weltkarte | Etappen NCR → Broken Hills → Vault City (Speichern auf der Weltkarte geht) |
+| 165–169 | Weltkarte | Etappen NCR → Broken Hills → Vault City (damals ging Speichern auf der Weltkarte; seit AG28 nicht mehr, wie CE) |
 | 170_vc_vault_lager | vctyvlt (Ebene 1) | vor der verschlossenen Lagertür mit dem Computer Voice Module |
 | 174_eldridge_tuer | newr3 | vor Eldridges Hintertür (offen, aber verschlossen) |
 | 175_eldridge_innen | newr3 | Sackgasse: im Hinterraum eingeschlossen (Tür zu, verschlossen) — nicht laden |
@@ -157,6 +157,16 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 206_level9_lockpick | vault13 | Level 9: Bonus HtH Damage, Lockpick 55 (exportiert) |
 | 209–215 | Begegnungskarten | Rückweg Vault 13 → Arroyo; 212 Level 10 (Outdoorsman 40), 214 Bridgekeeper's Robes |
 | 216_ardead_hakunin | ardead | Arroyo zerstört, Hakunin: Enklave → Navarro |
+| 218_navarro / 220_navarro_1800 | navarro | Vor Chris' Tankstelle (220: 18 Uhr, so kommt man an den Patrouillen vorbei) |
+| 219_navarro_vent | navarro (Ebene 1) | Durch den Lüftungsschacht in der Basis (Wachen, Kommandant) |
+| 230_redding_doc_stimpaks | reddown | Strahlung geheilt, 4 Stimpaks |
+| 236_redding_hakeswill | reddown | Drei Sheriff-Aufträge erledigt, 937 $; nächster: Frog Morton |
+| 240_wanamingo_mine / 244_mine_pistol | redwame | Vor Frog Mortons Bande (244: mit 10-mm-Pistole, volle HP) |
+| 241_redding_camp | redment | Bergbaulager: Stanwells Karawane (am 11. des Monats) |
+| 242_den_west / 243_den_pistol | denbus1 | Den; 243: 10-mm-Pistole + 2 Schachteln JHP von Tubby, 237 $ |
+| 245_redding_camp2 | redment | Zurück aus der Mine, unverletzt |
+| 246_new_reno / 247_newr2 | newr1 / newr2 | New Reno, Virgin Street; 247: vor dem Jungle Gym (Stuart Little) |
+| 248_boxing_win1 / 249_boxing_win2 | newr2 | Zwei Boxkämpfe gewonnen ("Hurricane"), 337 $ |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -378,6 +388,126 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   (Lauf ohne Callback beendet). Level 10: 20 Punkte Outdoorsman (40). Brückenwächter mit einer Gegenfrage
   besiegt (+500 XP, Bridgekeeper's Robes, AC 30). Strahlung 203 — Rad-Away besorgen. Arroyo ist leer:
   Hakunin erzählt von der Enklave, die alle nach Navarro (177,875) verschleppt hat.
+
+- **2026-12-06 (38)** — Navarro (177,875): Chris' Tankstelle tarnt die Basis. Der Beitrittsweg ("I'm looking to
+  join the Enclave", Speech −10) gibt es erst mit `GVAR_SAN_FRAN_FLAGS` (in San Francisco von der Enklave gehört).
+  Der Lüftungsschacht (`ciVent`) führt direkt in die Basis, voller Wachen — ohne Waffe zu gefährlich. Beim
+  Verlassen tagsüber sechsmal eine Enklave-Patrouille (Powerrüstung, 150 HP) gleich beim ersten Wurf; um 18 Uhr
+  ging es (CE: Häufigkeit je Tageszeit, Ausweichprobe Outdoorsman + Feld-Modifikator — DH2 gleich). Neuladen mit
+  denselben Aktionen bringt dieselben Begegnungen (Action Recorder setzt den Zufall pro Aktion neu) — eine andere
+  Route hilft. Richtung San Francisco Todeskrallen und Feuergeckos; Umweg nach Redding: Doc Johnson heilt die
+  Strahlung (100 $), Lederjacke + 7 Goldgecko-Felle gegen 4 Stimpaks. Nächstes: Waffe/Geld in Redding, dann SF.
+
+- **2026-12-07 (39)** — Redding, Sheriff Marion: Widow Rooneys Miete bezahlt (+1500 XP, 100 $), die Schlägerei im
+  Malamute mit einer Drohung an Bette beendet (Wert 3, +1500 XP, 300 $ — der Verweis auf den Sheriff setzt nur 2 und
+  bringt kein Geld, Vanilla-Skript), Hakeswill in der Morningstar-Mine festgenommen (+1250 XP, 500 $). Ratten in
+  `redwame` verprügelt. Redding hat keinen Waffenhändler. Südlich (≈650,850) Aliens und Todeskrallen gemischt —
+  ohne Waffe kein Durchkommen nach San Francisco. Agent: die Wegsuche reicht nur ~60 Felder, auf großen Karten
+  erst ein Zwischenziel anlaufen.
+
+- **2026-12-07 (40)** — Great Wanamingo Mine: Frog Morton (H&K G11) mit zehn Schlägern (Kampf-/abgesägte
+  Schrotflinten, 70 HP). Eine Sprengfalle im Gang ging hoch, danach hing der Kampf: die Skript-Explosion trug den
+  Sprengstoff als Angreifer ein und die KI griff ein Item an (CA183, behoben — CE `_report_explosion` nur mit
+  Quelle). Mit Fäusten und dann mit der Pistole fallen die drei Schläger im Süden, aber der Rest der Bande ist zu
+  viel (zweimal gestorben bzw. neu geladen). Im Den Tubbys 10-mm-Pistole + Munition gekauft (700 $ + Kram).
+  Agent: Nachladen geht über den Waffenknopf im Nachlademodus (`rl()`), nicht über `r`; eine Stadtkarte nach dem
+  Verlassen hält die Weltkarte an — erst auf die Weltansicht schalten. Stanwells Karawane fährt am 11.
+
+- **2026-12-07 (41)** — Nach San Francisco zweimal abgebrochen: Aliens bei (473,909), Feuergeckos bei (368,825)
+  (Sulik verbrannt) — neu geladen. Über die Ostroute (880,620) ohne Begegnung nach New Reno. Jules schickt zu
+  Eldridge (Waffen, West End). Im Jungle Gym bei Stuart Little als Boxer "Hurricane" angeheuert (50/50): der
+  erste Schlag disqualifizierte — `damage_p_proc` bekam das Opfer statt der Waffe als `target_obj` (CA184,
+  behoben, CE `_apply_damage`). Danach zwei Kämpfe gewonnen (je 50 $ + XP). Kampf 3 (125 HP, DT 4 / DR 30):
+  Schläge mit 0 Schaden zählen nicht (Vanilla: `damage_p_proc` nur bei Schaden) — ohne Plated Gloves verloren,
+  neu geladen. Nachtrag (Hinweis des Nutzers): die Stadtkarte nach dem Verlassen von Redding war nicht CE —
+  `wmTownMap()` und `wmWorldMap()` öffnen in CE beide die Weltansicht (CA185, behoben).
+
+- **2026-12-07 (42)** — West End: Eldridge schlief auch am Tag — sein Skript war an einer Division durch 0 gestorben,
+  weil `animate_move_obj_to_tile` keinen Weg zu einem besetzten Feld bzw. über DH2s Kartenrand-Grenze fand
+  (CA186, behoben; Ethyl Wright traf es genauso). Danach Eldridge: Voice-Modul für 3000 $, Lederrüstung bei
+  Barter 10 für 2115 $ — zu teuer. Bei den Wrights erst Keith gefragt (der zweite Schritt zur Tür ohne Erlaubnis
+  macht die Familie feindlich — Vanilla). Orvilles Auftrag: Renesco, Jules und Jagged Jimmy beschuldigen sich
+  gegenseitig; Keith erlaubt die Durchsuchung von Richards Zimmer → leere Jet-Kapsel (+500 XP); Jimmy riecht
+  Radskorpion-Gift; Renesco gesteht, das Jet für die Salvatores präpariert zu haben. Orville: 2000 XP, 350 $,
+  Munition, Schnaps und die Koordinaten der Sierra Army Depot. Saves 251–256.
+
+- **2026-12-07 (43)** — Bei Eldridge die Lederjacke gekauft (505 $ + Boxhandschuhe; AC 18) und die Pistole
+  angelegt. Mordino-Aufträge: Lil' Jesus schickt nach oben zu Big Jesus (Treppe im Desperado). Paket zu
+  Ramirez bei den Ställen (der Dialog bringt einen direkt hin; 100 $), Anteil bei den Corsican Brothers
+  eingetrieben (250 $, die Hälfte durfte ich behalten). Letzter Auftrag angenommen, aber noch nicht erledigt:
+  Louis Salvatore töten. Stand: Level 11, 407 $, Save 261.
+
+- **2026-12-07 (44)** — Bei Eldridge 10-mm-Munition gekauft (Munition zählt in Schuss, nicht in Schachteln),
+  dann Richtung Sierra Army Depot (Area 8). Unterwegs viele Begegnungen. In einer Wegelagerer-Höhle gab es ein
+  FN FAL; Hunde, Geckos und Radskorpione. Zweimal gestorben bzw. neu geladen. FN-FAL-Salven trafen die Siedler
+  in der Schusslinie, die dann mit G11 und CAWS feindlich wurden (CE: Salven treffen Unbeteiligte). Trapper
+  gegen Geckos: beide Gruppen Team 1 (keine team_num, DH2 behält die Proto-Teams), sie kämpfen über `whoHitMe`
+  wie in CE; der Kampf endet erst mit „Kampf beenden“ (CE `_combat_should_end` / `combatAttemptEnd`).
+  Im Depot (depolv1) bewachen sieben Geschütztürme (75 HP, DR 40, Doppel-Minigun, feuern ab 17 Feldern
+  Sicht, `wcturret`) den Eingang; Munitionskisten bei (131,82) und Stimpaks bei (63,85) liegen außer
+  Reichweite, sind aber nur durch den Turm-Gürtel erreichbar. Ein Umweg im Osten scheitert an DH2s
+  `walk_limit`-Rand. Zu schwach, umgekehrt. Plündern scheiterte mehrmals an „zu schwer“ (Ballast abgeworfen).
+  Wieder bei Eldridge: nachts im West End angekommen, sein Skript starb erneut an `mod(2, 0)`. Diesmal liegt
+  es vermutlich am Vanilla-Skript: `nielddor` `map_enter_p_proc` schließt bei jedem Betreten alle Hintertüren
+  ab, der Weg ins Bett geht durch eine davon, verschlossene Türen sperren auch in CE (`canUseDoor`), und
+  CE `opModulo` beendet das Skript genauso (`programFatalError`). Kein DH2-Fix; Karte verlassen und am Tag
+  neu betreten weckt ihn. FN FAL, 14-mm-Pistole und Felle gegen Metallrüstung (AC 20) und .223-Munition
+  getauscht. Stand: Level 11, 202 $, Save 274.
+
+- **2026-12-07 (45)** — Broken Hills: die Minenteile beim Ballast-Abwerfen versehentlich weggeworfen, per
+  Neuladen (Save 273) zurückgeholt. In der Mine (broken2, Ebene 2) den Luftreiniger repariert: +1500 XP,
+  Level 12. Perk Action Boy (11 AP), Erste Hilfe 62 → 82. Dabei gab das Perk-Fenster bei einem Doppelklick
+  den Perk zweimal (AG29, behoben: DONE / CANCEL laufen nur einmal, wie CE `perkDialogShow`). Mit
+  „Rest until party is healed“ voll geheilt. Stand: Level 12, 88 HP, 524 $, Save 280.
+
+- **2026-12-07 (46)** — Ameisen auf dem Weg aus der Mine; die .223-Pistole war leer (Agent: `wield` nimmt die
+  uid, nicht den Namen). Zaius schenkt für den Luftreiniger eine Kampfschrotflinte. An der Gefängniszelle (Jacob)
+  traf mich bei einem Ameisenkampf die Minigun-Salve eines Wachmanns (52 Schaden) und tötete Aileen; danach war
+  die ganze Stadt im Kampf. Die Salve trifft Unbeteiligte wie in CE, neu geladen. Bei Liz Schrotflinte (keine
+  12er-Munition in der Stadt) gegen 2 Stimpaks und 3 × .223 FMJ getauscht. Marcus (Minigun, 130 HP)
+  schließt sich an. Südroute nach San Francisco: Broken Hills → (950,1150) → (920,1330) → (650,1330) → SF.
+  Unterwegs zweimal Radskorpione (Sulik fiel im zweiten Kampf in der Höhle, Save 286 zeigt ihn tot), Mantis, eine Karawane. Einmal Todeskrallen in einer Höhle, gestorben, neu
+  geladen, dann eine andere Route. Angekommen in Chinatown (sfchina). Stand: Level 12, Save 288.
+
+- **2026-12-07 (47)** — San Francisco: bei Red 888 Guns 10-mm-Pistole und -Munition gegen 5-mm-AP getauscht.
+  Matt (Bruderschaft des Stahls, `fcfmatt`) gibt den Auftrag, in Navarro die Vertibird-Pläne zu stehlen; das
+  setzt `GVAR_SAN_FRAN_FLAGS` Bit 25, und Chris in Navarro bietet den Rekruten-Weg an, aber nur allein
+  (`METARULE_PARTY_COUNT` = 1). Save 290. Weltkarte: nördlich von SF ist alles maskiert (CE `wmPartyWalkingStep`
+  bricht beim ersten gesperrten Schritt ab), die Route führt erst nach Osten (520,1304), dann nach Norden. Drei
+  Anläufe nach Navarro scheiterten: Feuergeckos (tot), Enklave-Patrouille (tot), Floater. Ursache war vor allem,
+  dass Marcus' Minigun leer war und er nur noch mit den Fäusten kämpfte (seine 3 Schachteln 5-mm-JHP waren
+  verbraucht). Zurück in SF 5-mm-JHP gekauft und ihm gegeben. Das Tauschfenster für Begleiter
+  (`uiCompanionTrade`) hat keine Agent-Schnittstelle, deshalb wurden die Gegenstände direkt verschoben, mit
+  demselben Ergebnis wie `offer()`. Save 292, 94 $.
+  Nachtrag: Die Lücken sind geschlossen. Der Begleiter-Tausch setzt jetzt auch `activeBarter` (AG31), `wield`
+  nimmt auch einen Namen, `worldTravel` meldet `blocked` (AG32). Dabei fiel auf, dass DH2 den Begleiter nach dem
+  Tausch nicht nachlud, CE aber schon (`_gdialog_barter_destroy_win` → `aiAttemptWeaponReload`, AG30, behoben).
+  Zweite Runde Agenten-Fixes: das Spiel läuft im ausgeblendeten Bereich jetzt auch zwischen meinen Aufrufen
+  weiter (AG33), `observe()` zeigt Munition und Gruppe, neu `reload()` (AG34), Barter `move(…, amount)` und
+  `offerValue()`, `worldTravel` schaltet von der Stadtkarte auf die Weltansicht (AG35). Aus älteren Einträgen
+  übernommen: Nachladen nur über den Waffenknopf (Eintrag 40) und die anhaltende Stadtkarte (Eintrag 40).
+  Dritte Runde: `rest(until)`, `screenshot(name)` (der Agent-Server schreibt `agent/shots/<name>.jpg`),
+  `leaveMap(toMap?)`, `talkTo(uid)` jetzt fest in der API (AG37). Sweep durchs ganze Journal: `load()` von der
+  Weltkarte ließ die Weltkarte offen, ein späterer Klick betrat Karte 148 (zweimal „sfchina2“, AG36, behoben);
+  „couldn't find player?“ aus Eintrag 33 war ein verzögerter Kampfstart nach einer tödlichen Explosion (CA187,
+  behoben). Noch offen: AG8 (Lara zahlt ohne Kampf), Chuck Stodgers feindlich (Eintrag 30), fliehender Outcast
+  ohne Zugende (Eintrag 37, nicht nachgestellt).
+
+- **2026-12-07 (48)** — Zweiter Versuch nach Navarro, jetzt mit einer Reise-Routine (`trip`): Begegnungen
+  verlassen, statt sie auszukämpfen. Dafür zwei Agenten-Fixes: `leaveMap()` läuft im Kampf Runde für Runde zum
+  nächsten Ausgang (AG39), `worldTravel` meldet ein bemerktes Begegnungsfenster (AG38). Das klappt gegen Aliens,
+  Floater und Geckos auf offenen Karten. In einer Höhle umzingelten mich die Floater, sodass ich nicht weg konnte,
+  und ich starb an ihrem Gift. Der dritte Tod kam durch eine Enklave-Patrouille bei (450,940): vier Treffer,
+  98 Schadenspunkte, noch bevor ich am Zug war. Die Todesmeldung lautete „You is killed by …“, eine Zeile, die
+  CE gar nicht kennt (CA188, entfernt). Fazit: Mit .223-Pistole und Metallrüstung ist die Strecke nördlich von SF
+  Glückssache. Begegnungen fangen dort sofort im Kampf an, sodass auch kein Zwischenspeichern möglich ist.
+
+  Nachtrag: Marcus' „out of ammo“ war kein Nachlade-Bug. Er hatte 50 Schuss 5mm AP geladen, die zwei Schachteln
+  5mm JHP passen erst in eine leere Waffe (CE `weaponCanBeReloadedWith`), und ein Minigun-Feuerstoß braucht bis zu
+  40 Schuss. Irreführend war nur `observe()` mit `spare: 0`; es zeigt jetzt auch `laterSpare` (AG40). `leaveMap`
+  macht auch dann weiter, wenn der Kampf erst unterwegs beginnt (AG39). Kampfgeschwindigkeit steht jetzt auf 50
+  mit Player Speedup (CE-Optionen). Die Robe des Brückenwächters war ein Fehler: Sie hat die Werte der Kampfrüstung
+  (AC 20, nicht 30 wie oben notiert) und ist besser als die Metallrüstung, gegen die ich sie getauscht habe.
 
 ## Gefundene Bugs
 

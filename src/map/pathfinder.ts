@@ -125,6 +125,7 @@ export function pathfinderFindPath(
     to: Point,
     goalMustBeFree: boolean,
     shoot: PathBlockMode = false,
+    walkLimit = true,
 ): number[] {
     const W = HEX_GRID_SIZE
     const fromTile = from.y * W + from.x
@@ -139,7 +140,10 @@ export function pathfinderFindPath(
     // neither the player nor an NPC walks into the black. A mover already outside can
     // still walk; scripts' move_to doesn't path.
     const border =
-        (!shoot || shoot === 'ai') && Config.ui.walkLimitToBorder && elevation === world.gMap?.currentElevation
+        walkLimit &&
+        (!shoot || shoot === 'ai') &&
+        Config.ui.walkLimitToBorder &&
+        elevation === world.gMap?.currentElevation
             ? walkBorderBounds()
             : null
     const inside = (x: number, y: number): boolean => {
@@ -241,9 +245,10 @@ export function pathfinderFindPathPoints(
     to: Point,
     goalMustBeFree: boolean,
     mode: PathBlockMode = false,
+    walkLimit = true,
 ): number[][] {
     if (from.x === to.x && from.y === to.y) return [[from.x, from.y]]
-    const rotations = pathfinderFindPath(mover, from, to, goalMustBeFree, mode)
+    const rotations = pathfinderFindPath(mover, from, to, goalMustBeFree, mode, walkLimit)
     if (rotations.length === 0) return []
     const out: number[][] = [[from.x, from.y]]
     let p = from

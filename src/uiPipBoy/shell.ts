@@ -457,6 +457,30 @@ async function runRest(option: number): Promise<void> {
 }
 setReplayControl('rest', (e) => runRest(e.opt as number))
 
+/** The agent API's rest (play.html#agent; DH2 test tooling): the Z key's alarm clock and one of
+ *  its options (pipboy.msg 302 + `option`: 0 ten minutes … 7 six hours, 8 morning, 9 noon,
+ *  10 evening, 11 midnight, 12 until healed, 13 until the party is healed), then the Pip-Boy
+ *  closes. Refused as CE refuses it (_critter_can_obj_dude_rest, message 215). */
+export async function agentRest(option: number): Promise<{ ok: boolean; why?: string; interrupted?: boolean }> {
+    if (!critterCanDudeRest()) {
+        return { ok: false, why: getMessage('pipboy', 215) ?? 'You cannot rest at this location!' }
+    }
+    if (option < 0 || option > REST_UNTIL_PARTY_HEALED) {
+        return { ok: false, why: `no rest option ${option}` }
+    }
+    openPipBoyRest()
+    if (!pipBoyContainer) {
+        return { ok: false, why: 'the Pip-Boy did not open' }
+    }
+    recordAction({ t: 'rest', opt: option })
+    await runRest(option)
+    const interrupted = restBail
+    if (pipBoyContainer) {
+        closePipBoy()
+    }
+    return { ok: true, interrupted }
+}
+
 async function restFor(duration: number): Promise<void> {
     if (duration === 0) await pipboyRest(0, 10, 0)
     else if (duration === 1) await pipboyRest(0, 30, 0)

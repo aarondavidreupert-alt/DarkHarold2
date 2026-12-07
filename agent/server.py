@@ -9,6 +9,8 @@ Serves the game like `python -m http.server`, with two additions for an agent
   * PUT /agent_saves/<name>.json writes the body to SAVES/<name>.json,
     GET /agent_saves/ lists the exported saves (JSON array), and
     GET /agent_saves/<name>.json reads one back (for import).
+  * PUT /agent_shots/<name>.jpg writes a JPEG screenshot to ROOT/agent/shots/<name>.jpg
+    (dh2agent.screenshot).
 
 Usage:  python agent/server.py [--port 8124] [--root .] [--fallback PATH] [--saves PATH]
 Not part of the asset pipeline; browser code never depends on it (exports fail
@@ -24,6 +26,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
 SAVE_NAME = re.compile(r'^[A-Za-z0-9_.\-]{1,120}\.json$')
+SHOT_NAME = re.compile(r'^[A-Za-z0-9_\-]{1,80}\.jpg$')
 
 
 def make_handler(root: str, fallback: str, saves: str):
@@ -78,7 +81,27 @@ def make_handler(root: str, fallback: str, saves: str):
                 return
             super().do_GET()
 
+        def _put_shot(self) -> None:
+            name = unquote(urlsplit(self.path).path)[len('/agent_shots/'):]
+            if not SHOT_NAME.match(name):
+                self._reply(400, b'{"error":"bad shot name"}')
+                return
+            length = int(self.headers.get('Content-Length') or 0)
+            data = self.rfile.read(length)
+            if data[:2] != bytes((0xFF, 0xD8)):
+                self._reply(400, b'{"error":"body is not a JPEG"}')
+                return
+            shots = os.path.join(root, 'agent', 'shots')
+            os.makedirs(shots, exist_ok=True)
+            target = os.path.join(shots, name)
+            with open(target, 'wb') as f:
+                f.write(data)
+            self._reply(200, json.dumps({'ok': True, 'path': target, 'bytes': len(data)}).encode())
+
         def do_PUT(self) -> None:
+            if unquote(urlsplit(self.path).path).startswith('/agent_shots/'):
+                self._put_shot()
+                return
             target = self._save_path()
             if not target:
                 self._reply(400, b'{"error":"bad save name"}')

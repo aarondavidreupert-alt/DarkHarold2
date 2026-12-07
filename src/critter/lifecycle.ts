@@ -498,8 +498,12 @@ export function critterDamage(
         // CE _damage_object: damage_p_proc only for damage that landed, not with a4 set, and
         // not when the victim and the attacker are both in the party (the dude included)
         const inParty = (c: Critter | undefined) => !!c && (c.isPlayer || !!world.gParty?.isPartyMember(c))
+        // CE _apply_damage: scriptSetObjects(defender->sid, attacker, attack->weapon) first — the
+        // proc's target_obj is the weapon (null unarmed, for explosions and critter_dmg), not the
+        // victim. The New Reno prizefighter (ncPrzFtr) checks it for the ring's own gloves and
+        // disqualified every punch while it got itself (CA184).
         if (useScript && obj._script && !killOptions.noDamageProc && !(inParty(obj) && inParty(source)))
-            Scripting.damage(obj, obj, source, damage)
+            Scripting.damage(obj, (killOptions.weapon ?? null) as Obj, source, damage)
     }
     // A critical with DAM_DEAD kills whatever the HP (CE combat.cc _apply_damage).
     if (obj.getStat('HP') <= 0 || obj.critDeath) {
