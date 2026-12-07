@@ -499,7 +499,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
     }
 
     const time = gameNow()
-    let fps = assets.imageInfo![this.art].fps
+    let fps = assets.imageInfo![this.art].fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
     // CE animation.cc animationComputeTicksPerFrame: in combat ANIM_WALK (not running)
     // gets fps += combat_speed (the 0..50 preference, higher is faster); the dude only
     // with player_speedup.
