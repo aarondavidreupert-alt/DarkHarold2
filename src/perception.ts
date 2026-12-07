@@ -21,6 +21,8 @@ import { world } from './state/world.js'
 import { hexDirectionTo, hexDistance } from './geometry.js'
 import type { Critter, Obj } from './object.js'
 
+const OBJECT_MULTIHEX = 0x800 // obj_types.h
+
 // CE actions.cc _can_see: the target is in front of the critter (its facing ±1).
 export function canSee(obj: Obj, target: Obj): boolean {
     const dir = Math.abs(obj.orientation! - hexDirectionTo(obj.position, target.position))
@@ -32,7 +34,15 @@ export function canSee(obj: Obj, target: Obj): boolean {
 // No line-of-sight test.
 export function isWithinPerception(obj: Critter, target: Obj | null | undefined): boolean {
     if (!target) return false
-    const dist = hexDistance(obj.position, target.position)
+    // CE object.cc objectGetDistanceBetween: one hex less for each OBJECT_MULTIHEX object (npm run perccheck)
+    let dist = hexDistance(obj.position, target.position)
+    if ((((obj.flags ?? 0) >>> 0) & OBJECT_MULTIHEX) !== 0) {
+        dist -= 1
+    }
+    if ((((target.flags ?? 0) >>> 0) & OBJECT_MULTIHEX) !== 0) {
+        dist -= 1
+    }
+    dist = Math.max(0, dist)
     const perception = obj.getStat('PER')
     const sneakSkill = target.type === 'critter' ? (target as Critter).getSkill('Sneak') : 0
     // CE ref: combat_ai.cc:3514-3522 isWithinPerception — sneak detection tiers:

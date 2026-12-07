@@ -81,7 +81,9 @@ export const objectsOpcodes = {
             warn('obj_is_open: not game object: ' + obj, undefined, this)
             return 0
         }
-        return obj.open ? 1 : 0
+        // CE interpreter_extra.cc opObjectIsOpen → proto_instance.cc objectIsOpen: obj->frame != 0 —
+        // for any object, and a door being opened only once its animation leaves frame 0 (AG58)
+        return (obj.frame ?? 0) !== 0 ? 1 : 0
     },
     obj_close(this: Script, obj: Obj) {
         if (!isGameObject(obj)) {
@@ -254,7 +256,7 @@ export const objectsOpcodes = {
         obj.position = fromTileNum(tile)
         zsort(world.gMap!.objects![elev])
         // CE objectCreateWithFidPid → objectSetLight: a lit proto lights its tile
-        if (obj.lightRadius > 0 && obj.lightIntensity > 0 && Config.engine.doFloorLighting) Lightmap.rebuildLight()
+        if (obj.lightIntensity > 0 && Config.engine.doFloorLighting) Lightmap.rebuildLight()
 
         return obj
     },
@@ -374,14 +376,19 @@ export const objectsOpcodes = {
         // CE: a carried object first leaves its owner (objectGetOwner → itemRemove, the
         // dude's interface refreshed), then objectDestroy runs its destroy_p_proc.
         const holder = isGameObject(obj) ? findItemHolder(obj, allCarriers()) : null
-        if (holder) {
-            if (holder.type === 'critter') unequipForRemoval(holder as Critter, obj)
-            arrayRemove(holder.inventory, obj)
-            if (holder === world.player) uiDrawWeapon()
-            destroy(obj)
-            return
+        this._destroying = true
+        try {
+            if (holder) {
+                if (holder.type === 'critter') unequipForRemoval(holder as Critter, obj)
+                arrayRemove(holder.inventory, obj)
+                if (holder === world.player) uiDrawWeapon()
+                destroy(obj)
+                return
+            }
+            world.gMap!.destroyObject(obj)
+        } finally {
+            this._destroying = false
         }
-        world.gMap!.destroyObject(obj)
     },
     set_exit_grids(this: Script, onElev: number, mapID: number, elevation: number, tileNum: number, rotation: number) {
         // CE ref: interpreter_extra.cc:2180 opSetExitGrids — iterates objectFindFirstAtElevation(onElev)
@@ -436,15 +443,15 @@ export const objectsOpcodes = {
         if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
     },
     art_anim(this: Script, fid: number): number {
-        // FO2-CE ref: art.cc artAlias() — anim field is bits 23-16 of the FID
+        // CE interpreter_extra.cc opGetFidAnim: (fid & 0xFF0000) >> 16
         return (fid >>> 16) & 0xff
     },
     obj_art_fid(this: Script, obj: Obj) {
-        // FO2-CE ref: art.cc obj_art_fid() — returns the object's current FID
+        // CE interpreter_extra.cc opGetObjectFid: the object's fid (Obj.ceFid; AG55)
         if (!isGameObject(obj)) {
             warn('obj_art_fid: not game object: ' + obj)
             return 0
         }
-        return obj.frmPID ?? 0
+        return obj.ceFid()
     },
 }

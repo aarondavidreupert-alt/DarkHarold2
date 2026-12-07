@@ -30,12 +30,17 @@ import { makePanelDraggable } from '../uiDrag.js'
 import { getMessage } from '../util.js'
 import { showAlert } from '../uiDialog.js'
 import { mapCanRestHere } from '../data.js'
-import { drawHP, setIndicatorBarHidden, updateIndicatorBar } from '../uiHud.js'
+import { setIndicatorBarHidden } from '../uiHud.js'
 import { gameMovieIsSeen, MOVIE_VSUIT } from '../gameMovie.js'
 import type { Critter } from '../object.js'
-
-// CE critter.h KILL_TYPE_ROBOT
-const KILL_TYPE_ROBOT = 10
+import {
+    REST_UNTIL_HEALED,
+    REST_UNTIL_PARTY_HEALED,
+    resetRestTime,
+    restHealableParty,
+    restOptionSteps,
+    type RestSteps,
+} from '../rest.js'
 
 export type PipBoyTab = 'STATUS' | 'AUTOMAPS' | 'ARCHIVES' | 'CLOSE'
 
@@ -185,33 +190,6 @@ function renderDateTimeBar(): void {
     pipBoyContainer.appendChild(bar)
 }
 
-// CE pipboy.cc _ClacTime — hours and minutes until wakeUpHour:00 (24 h when it's that now).
-function calcTimeUntilHour(wakeUpHour: number): { hours: number; minutes: number } {
-    let hours = GameTime.getHour()
-    let minutes = GameTime.getMinute()
-    if (hours === wakeUpHour && minutes === 0) return { hours: 24, minutes: 0 }
-    hours = wakeUpHour - hours
-    if (hours < 0) {
-        hours += 24
-        if (minutes !== 0) {
-            hours -= 1
-            minutes = 60 - minutes
-        }
-    } else if (minutes !== 0) {
-        hours -= 1
-        minutes = 60 - minutes
-        if (hours < 0) hours = 23
-    }
-    return { hours, minutes }
-}
-
-// CE pipboy.h PIPBOY_REST_DURATION_*: 0-11 fixed / until an hour, 12 until healed,
-// 13 until the party is healed.
-const REST_UNTIL_HEALED = 12
-const REST_UNTIL_PARTY_HEALED = 13
-
-// CE pipboy.cc _rest_time — minutes rested since the last heal (reset when the Pip-Boy opens).
-let restTime = 0
 let restCancelled = false
 let restBail = false
 // CE queueProcessEvents returning 1 (poison at 5 HP or less, radiation, withdrawal,
@@ -219,40 +197,6 @@ let restBail = false
 Events.on('queueBail', () => {
     if (isRestAnimating) restBail = true
 })
-
-// CE party_member.cc partyIsAnyoneCanBeHealedByRest / partyGetMaxWoundToHealByRest:
-// living, visible, non-robot party members (the dude excluded).
-function restHealableParty(): Critter[] {
-    return (world.gParty?.getPartyMembers() ?? []).filter(
-        (c) => c.type === 'critter' && !c.dead && c.visible !== false && c.killType !== KILL_TYPE_ROBOT,
-    )
-}
-function partyMaxWound(): number {
-    let max = 0
-    for (const c of restHealableParty()) max = Math.max(max, c.getStat('Max HP') - c.getStat('HP'))
-    return max
-}
-
-// CE pipboy.cc _Check4Health / _AddHealth → party_member.cc _partyMemberRestingHeal(3):
-// every 180 minutes rested, the dude and each party member heal their Healing Rate.
-function check4Health(minutes: number): boolean {
-    restTime += minutes
-    if (restTime < 180) return false
-    restTime = 0
-    return true
-}
-function addHealth(): void {
-    for (const c of world.gParty?.getPartyMembersAndPlayer() ?? [world.player]) {
-        if (!c || c.type !== 'critter' || c.dead) continue
-        const hp = Math.min(c.getStat('HP') + c.getStat('Healing Rate'), c.getStat('Max HP'))
-        c.stats.setBase('HP', hp)
-    }
-    // CE critterAdjustHp → interfaceRenderHitPoints: the HUD counter follows each heal
-    if (world.player) {
-        drawHP(world.player.getStat('HP'))
-    }
-    updateIndicatorBar()
-}
 
 // CE: queueProcessEvents during the rest returns true (_proc_bail_flag) — an event that
 // starts combat, kills the dude or opens a dialogue ends the rest and closes the Pip-Boy.
@@ -297,71 +241,17 @@ function waitWatchCursor(el: HTMLElement): () => void {
     }
 }
 
-// CE pipboy.cc pipboyRest(hours, minutes, duration): the clock runs at ~20 frames per
-// second over minutes / 1440 × 3.5 + 0.25 seconds, firing the queued events on the
-// way; ESC stops it. Returns true when the rest was cut short.
-async function pipboyRest(hours: number, minutes: number, duration: number): Promise<boolean> {
-    let rc = false
-    if (duration === 0) {
-        const hoursInMinutes = hours * 60
-        const v1 = hoursInMinutes + minutes
-        const v2 = (v1 / 1440) * 3.5 + 0.25
-        const v3 = v1 > 0 ? (minutes / v1) * v2 : 0
-        if (minutes !== 0) {
-            const start = GameTime.getTime()
-            const v4 = v3 * 20
-            for (let i = 0; i < Math.trunc(v4) && !rc; i++) {
-                GameTime.setTime(Math.trunc((i / v4) * (minutes * 600) + start))
-                rc = restInterrupted()
-                if (!rc) {
-                    renderRestClock()
-                    await sleep(50)
-                }
-            }
-            if (!rc) {
-                GameTime.setTime(start + 600 * minutes)
-                if (check4Health(minutes)) addHealth()
-            }
-            renderRestClock()
+// CE pipboy.cc pipboyRest (src/rest.ts): one frame of ~50 ms per step (CE delay_ms(50)), the clock
+// and the hit points drawn after each. Returns true when the rest was cut short.
+async function animateRest(steps: RestSteps): Promise<boolean> {
+    for (;;) {
+        const r = steps.next()
+        renderRestClock()
+        if (r.done) {
+            return r.value
         }
-        if (hours !== 0 && !rc) {
-            const start = GameTime.getTime()
-            const v7 = (v2 - v3) * 20
-            for (let h = 0; h < Math.trunc(v7) && !rc; h++) {
-                rc = restInterrupted()
-                if (rc) break
-                GameTime.setTime(Math.trunc((h / v7) * (hours * GameTime.TICKS_PER_HOUR) + start))
-                rc = restInterrupted()
-                if (!rc) {
-                    if (check4Health(Math.trunc(hoursInMinutes / v7))) addHealth()
-                    renderRestClock()
-                    await sleep(50)
-                }
-            }
-            if (!rc) GameTime.setTime(start + GameTime.TICKS_PER_HOUR * hours)
-            renderRestClock()
-        }
-    } else if (duration === REST_UNTIL_HEALED || duration === REST_UNTIL_PARTY_HEALED) {
-        const player = world.player!
-        const wound = () => player.getStat('Max HP') - player.getStat('HP')
-        if (wound() === 0 && !(duration === REST_UNTIL_PARTY_HEALED && partyMaxWound() > 0)) return false
-        // first pass: the dude
-        let hoursToHeal = Math.trunc((wound() / Math.max(1, player.getStat('Healing Rate'))) * 3)
-        while (!rc && hoursToHeal !== 0) {
-            const h = Math.min(hoursToHeal, 24)
-            rc = await pipboyRest(h, 0, 0)
-            hoursToHeal -= h
-        }
-        // second pass: what's left (and the party), 3 hours at a time. CE tests the wound
-        // measured before the last block, so it rests one more block after the last heal.
-        const left = () => Math.max(wound(), duration === REST_UNTIL_PARTY_HEALED ? partyMaxWound() : 0)
-        let toHeal = left()
-        while (!rc && toHeal !== 0) {
-            toHeal = left()
-            rc = await pipboyRest(3, 0, 0)
-        }
+        await sleep(50)
     }
-    return rc
 }
 
 // CE pipboy.cc pipboyDrawHitPoints + the date / time bar during the rest.
@@ -458,13 +348,7 @@ async function runRest(option: number): Promise<void> {
 setReplayControl('rest', (e) => runRest(e.opt as number))
 
 async function restFor(duration: number): Promise<void> {
-    if (duration === 0) await pipboyRest(0, 10, 0)
-    else if (duration === 1) await pipboyRest(0, 30, 0)
-    else if (duration <= 7) await pipboyRest(duration - 1, 0, 0)
-    else if (duration <= 11) {
-        const t = calcTimeUntilHour([8, 12, 18, 0][duration - 8])
-        await pipboyRest(t.hours, t.minutes, 0)
-    } else await pipboyRest(0, 0, duration)
+    await animateRest(restOptionSteps(duration, restInterrupted))
 }
 
 // CE critter.cc _critter_can_obj_dude_rest: no living critter on the elevation that is
@@ -608,7 +492,7 @@ export function openPipBoy(): void {
         void showAlert(getMessage('misc', 7000) ?? "You aren't wearing the pipboy!")
         return
     }
-    restTime = 0
+    resetRestTime()
     // Remove any stale container left in the DOM
     const existing = document.getElementById('pipBoyContainer')
     if (existing) existing.remove()

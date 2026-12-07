@@ -7,6 +7,7 @@ import { Config } from '../config.js'
 import { Critter } from '../object.js'
 import { DAM_CRITICAL, DAM_DEAD, DAM_HIT } from './results.js'
 import { getLstJson } from '../data.js'
+import { critterArtIndex } from '../pro.js'
 import { getMessage } from '../util.js'
 import { world } from '../state/world.js'
 import { uiLog } from '../messageLog.js'
@@ -165,9 +166,12 @@ export const combatDisplayMethods = {
         if (loc < 0) return null
         // CE: the critter's own fid; a critter created in play (an encounter's bandit) has no
         // map frmPID — its proto's art, else the lookup used alias 0 (no combat.msg 1000+) and
-        // the aimed-shot line read only "."
-        const entry = getLstJson('art/critters/critters', (c.frmPID ?? c.pro?.frmPID ?? 0) & 0xfff)
-        const alias = typeof entry?.walk === 'number' ? entry.walk : 0
+        // the aimed-shot line read only "."; the dude has neither — his art path's index
+        // (npm run logcheck)
+        const idx = c.isPlayer ? critterArtIndex(c.art ?? '') : (c.frmPID ?? c.pro?.frmPID ?? 0) & 0xfff
+        const entry = getLstJson('art/critters/critters', idx)
+        // CE art.cc artInit: a line without an alias gets _art_vault_guy_num (the tribal male)
+        const alias = typeof entry?.walk === 'number' ? entry.walk : critterArtIndex('hmwarr')
         return this.getCombatMsg(1000 + 10 * alias + loc) || null
     },
 }

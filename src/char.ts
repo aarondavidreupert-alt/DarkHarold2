@@ -297,6 +297,19 @@ export class StatSet {
     }
 
     get(stat: string): number {
+        return this.clampStat(stat, this.getUnclamped(stat))
+    }
+
+    /** CE stat.cc gStatDescriptions: the stat's limits (critterGetStat clamps last, after the
+     *  dude's trait modifiers — Player.getStat). */
+    clampStat(stat: string, value: number): number {
+        const statDep = statDependencies[stat]
+        if (!statDep) throw Error(`No dependencies for stat '${stat}'`)
+        return clamp(statDep.min, statDep.max, value)
+    }
+
+    /** base + bonus + the derived part, before the limits */
+    getUnclamped(stat: string): number {
         const base = this.getBase(stat)
 
         const statDep = statDependencies[stat]
@@ -316,7 +329,7 @@ export class StatSet {
             statValue += derived
         }
 
-        return clamp(statDep.min, statDep.max, statValue)
+        return statValue
     }
 
     setBase(stat: string, statValue: number) {

@@ -167,8 +167,9 @@ export function getHitChance(
         toHit = obj.getSkill('Unarmed')
     } else {
         // CE weaponGetSkillValue: the skill of the hit mode (a spear's throw uses Throwing)
+        // (a hit mode without an attack — _ai_called_shot's swapped call — has skill -1: −5)
         const skill = weapon!.skillForMode?.() ?? weapon!.weaponSkillType
-        toHit = skill === undefined ? 0 : obj.getSkill(skill)
+        toHit = weapon!.attackModeOf?.() === 0 ? -5 : skill === undefined ? 0 : obj.getSkill(skill)
         const extra = weaponObj.pro?.extra ?? {}
 
         if (isRanged) {

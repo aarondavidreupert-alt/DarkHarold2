@@ -31,11 +31,47 @@ import { perkTry } from './perkcheck.js'
 import { itemTry } from './itemcheck.js'
 import { worldTry } from './worldcheck.js'
 import { partySupports, partyTry } from './partycheck.js'
+import { barterTry } from './bartercheck.js'
+import { travelTry } from './travelcheck.js'
+import { aiTry } from './aicheck.js'
+import { carTry } from './carcheck.js'
+import { endTables, endTry } from './endcheck.js'
+import { karmaMessages, karmaTry } from './karmacheck.js'
+import { reactTry } from './reactcheck.js'
+import { pathTry } from './pathcheck.js'
+import { invTry } from './invcheck.js'
+import { lightTry } from './lightcheck.js'
+import { statusTry } from './statuscheck.js'
+import { critTry } from './critcheck.js'
+import { burstTry } from './burstcheck.js'
+import { spatialList, spatialTry } from './spatialcheck.js'
+import { pipTexts, pipTry } from './pipcheck.js'
+import { explTry } from './explcheck.js'
+import { ageMaps, ageTry } from './agecheck.js'
+import { xpTry } from './xpcheck.js'
+import { seqTry } from './seqcheck.js'
+import { logTry } from './logcheck.js'
+import { deathTry } from './deathcheck.js'
+import { percTry } from './perccheck.js'
+import { sightTry } from './sightcheck.js'
+import { saveCheck } from './savecheck.js'
+import { invOpTry } from './invopcheck.js'
+import { protoTry } from './protocheck.js'
+import { portalTry, portalWalk } from './portalcheck.js'
+import { turnTry } from './turncheck.js'
+import { stealTry } from './stealcheck.js'
+import { queueTry } from './queuecheck.js'
+import { fidMapTry, fidDudeTry, fidDeathTry } from './fidcheck.js'
+import { elevatorTry } from './elevatorcheck.js'
+import { flagMapTry } from './flagcheck.js'
+import { procTry } from './proccheck.js'
+import { apTry } from './apcheck.js'
+import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
-async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<boolean> {
+export async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<boolean> {
     const t0 = performance.now()
     while (!cond()) {
         if (performance.now() - t0 > timeoutMs) {
@@ -50,13 +86,13 @@ async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<boolea
 
 /** The inventory, the hands and the armor, each object once (an NPC's hand items are in its
  *  inventory list, the dude's are not). */
-function heldItems(c: Critter): (Obj | null | undefined)[] {
+export function heldItems(c: Critter): (Obj | null | undefined)[] {
     return [...new Set([...c.inventory, c.leftHand, c.rightHand, c.armor])]
 }
 
 /** A deep copy of script vars; a var holding an object (scripts keep object pointers in MVARs and
  *  GVARs, CE stores them as numbers) becomes `obj <pid>#<uid>`, which a load must bring back too. */
-function plainVars<T>(vars: T): T {
+export function plainVars<T>(vars: T): T {
     return JSON.parse(
         JSON.stringify(vars, (_k, v) =>
             v instanceof Obj
@@ -102,7 +138,7 @@ export function snapshot(): GameSnapshot {
 // ─── Save / load round trip ───────────────────────────────────────────────────
 
 /** Leave what a map's scripts may have opened on entry: combat, a dialogue, a barter. */
-function quiet(): string | null {
+export function quiet(): string | null {
     if (world.inCombat) {
         world.combat?.forceEnd()
     }
@@ -301,6 +337,59 @@ export function gvarReport(stop = true): { writes: number; flags: GvarFlag[] } {
         watch = null
     }
     return { writes: w?.writes ?? 0, flags: w?.flags ?? [] }
+}
+
+/** Every write to the given GVARs until gvarTrace(): the script, its procedure and its self_obj (AG8). */
+export interface GvarTraceEntry {
+    gvar: number
+    old: number
+    value: number
+    script?: string
+    proc: string
+    self?: { name: string; uid: number; pid: number; dead: boolean; hp: number; tile: number }
+    map?: string
+    tick: number
+}
+let trace: GvarTraceEntry[] | null = null
+
+export function traceGvars(gvars: number[]): void {
+    const want = new Set(gvars)
+    trace = []
+    setGvarWatcher((gvar, old, value, by) => {
+        if (!trace || !want.has(gvar)) {
+            return
+        }
+        const o = by?.self_obj as Obj | undefined
+        const c = o?.type === 'critter' ? (o as Critter) : null
+        trace.push({
+            gvar,
+            old: Number(old),
+            value: Number(value),
+            script: by?.scriptName ?? undefined,
+            proc: by ? scriptProcName(by.action) : 'engine',
+            self: o?.position
+                ? {
+                      name: o.name ?? '',
+                      uid: o.uid ?? -1,
+                      pid: (o.pid as number) ?? -1,
+                      dead: !!c?.dead,
+                      hp: c ? c.getStat('HP') : 0,
+                      tile: o.position.y * 200 + o.position.x,
+                  }
+                : undefined,
+            map: world.gMap?.name ?? undefined,
+            tick: world.gameTickTime,
+        })
+    })
+}
+
+export function gvarTrace(stop = true): GvarTraceEntry[] {
+    const t = trace ?? []
+    if (stop) {
+        setGvarWatcher(null)
+        trace = null
+    }
+    return t
 }
 
 // ─── Barter conservation ──────────────────────────────────────────────────────
@@ -521,6 +610,8 @@ export function installAutocheck(): void {
         saveLoad,
         watchGvars,
         gvarReport,
+        traceGvars,
+        gvarTrace,
         barter,
         // the session's error log (errorLog.ts), for tools/autocheck.mjs
         errorLog: () => allTimeErrorLog.toJSON(),
@@ -546,6 +637,50 @@ export function installAutocheck(): void {
         worldTry, // tools/worldcheck.mjs
         partyTry, // tools/partycheck.mjs
         partySupports,
+        barterTry, // tools/bartercheck.mjs
+        travelTry, // tools/travelcheck.mjs
+        restTry, // tools/restcheck.mjs
+        aiTry, // tools/aicheck.mjs
+        carTry, // tools/carcheck.mjs
+        endTry, // tools/endcheck.mjs
+        endTables,
+        karmaTry, // tools/karmacheck.mjs
+        karmaMessages,
+        reactTry, // tools/reactcheck.mjs
+        pathTry, // tools/pathcheck.mjs
+        invTry, // tools/invcheck.mjs
+        lightTry, // tools/lightcheck.mjs
+        statusTry, // tools/statuscheck.mjs
+        critTry, // tools/critcheck.mjs
+        burstTry, // tools/burstcheck.mjs
+        spatialList, // tools/spatialcheck.mjs
+        spatialTry,
+        pipTexts, // tools/pipcheck.mjs
+        pipTry,
+        explTry, // tools/explcheck.mjs
+        ageMaps, // tools/agecheck.mjs
+        ageTry,
+        xpTry, // tools/xpcheck.mjs
+        seqTry, // tools/seqcheck.mjs
+        logTry, // tools/logcheck.mjs
+        deathTry, // tools/deathcheck.mjs
+        percTry, // tools/perccheck.mjs
+        sightTry, // tools/sightcheck.mjs
+        saveCheck, // tools/savecheck.mjs
+        invOpTry, // tools/invopcheck.mjs
+        protoTry, // tools/protocheck.mjs
+        portalTry, // tools/portalcheck.mjs
+        portalWalk,
+        turnTry, // tools/turncheck.mjs
+        stealTry, // tools/stealcheck.mjs
+        queueTry, // tools/queuecheck.mjs
+        fidMapTry, // tools/fidcheck.mjs
+        fidDudeTry,
+        fidDeathTry,
+        elevatorTry, // tools/elevatorcheck.mjs
+        flagMapTry, // tools/flagcheck.mjs
+        procTry, // tools/proccheck.mjs
+        apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
         skillLockPrepare: skill.skillLockPrepare,

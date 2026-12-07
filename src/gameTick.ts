@@ -89,31 +89,148 @@ export function resetLoopSchedule(): void {
     resetFidgetSchedule(gameNow()) // the fidget ticker and the dude's idle timer
 }
 
-// CE ref: scripts.cc:405 gameTimeEventProcess — midnight queue event.
-// Exported so game_time_advance (scripting.ts) can fire it synchronously for
-// each day that elapses during a scripted time skip (CE: queueProcessEvents
-// per day in opGameTimeAdvance, interpreter_extra.cc:2761).
-// Clock jumped forward by `delta` ticks outside the per-tick loop — run every
-// crossed midnight and fire the timed events that expired, earliest first
-// (CE queueProcessEvents fires overdue events in due-time order).
-function processTimeJump(delta: number): void {
-    const now = world.gameTickTime
-    const dayBefore = Math.floor((now - delta) / GameTime.TICKS_PER_DAY)
-    const dayAfter = Math.floor(now / GameTime.TICKS_PER_DAY)
-    for (let d = dayBefore + 1; d <= dayAfter; d++) processMidnightForDay(d)
-
-    if (!Config.engine.doTimedEvents) return
-    const due = Scripting.timeEventList.filter((e) => e.ticks - delta <= 0).sort((a, b) => a.ticks - b.ticks)
-    for (const e of Scripting.timeEventList) e.ticks -= delta
-    for (const e of due) {
-        const idx = Scripting.timeEventList.indexOf(e)
-        if (idx === -1) continue
-        Scripting.timeEventList.splice(idx, 1)
-        if (e.obj && e.obj instanceof Critter && e.obj.dead) continue
-        e.fn()
+// The clock jumped forward by `delta` ticks outside the per-tick loop (GameTime.advanceTicks: a
+// book, First Aid / Doctor, a combat round, world map travel, game_time_advance a day at a time):
+// as CE's gameTimeAddTicks followed by queue.cc queueProcessEvents — the queue's events whose time
+// has come (the midnight and map update events among them) run in time order, at the new time,
+// events they add included, until one stops the processing (AG54; tools/queuecheck.mjs). The
+// timed events count down, so they first move by the jump (moveClock's half).
+export function processTimeJump(delta: number): void {
+    for (const e of Scripting.timeEventList) {
+        e.ticks -= delta
     }
+    queueProcessEvents()
 }
 GameTime.setTimeJumpHandler(processTimeJump)
+
+// CE queue.cc as a rest walks it (pipboy.cc pipboyRest; src/rest.ts): the clock set without
+// firing anything (gameTimeSetTime), the time of the queue's head (queueGetNextEventTime) and
+// queueProcessEvents. Besides the timed events CE's queue holds the midnight event — queued by
+// scripts.cc gameTimeScheduleUpdateEvent at the next midnight plus the ticks past the minute
+// when it ran — and the map update event, 600 ticks after the last one ran.
+let midnightDrift = 0
+let queueSeq = 0
+const queueStamp = new WeakMap<object, number>() // insertion order: equal times run first in, first out
+let mapUpdateStamp = 0
+let midnightStamp = 0
+
+type QueueHead = { time: number; seq: number; run: () => void; event?: Scripting.TimedEvent }
+
+function stamp(e: object): number {
+    let s = queueStamp.get(e)
+    if (s === undefined) {
+        s = ++queueSeq
+        queueStamp.set(e, s)
+    }
+    return s
+}
+
+function queueHead(): QueueHead | null {
+    const now = world.gameTickTime
+    if (lastMidnightDay === -1) {
+        lastMidnightDay = GameTime.getTotalDays()
+    }
+    let head: QueueHead | null = {
+        time: (lastMidnightDay + 1) * GameTime.TICKS_PER_DAY + midnightDrift,
+        seq: midnightStamp,
+        run: queueMidnight,
+    }
+    const earlier = (time: number, seq: number) => !head || time < head.time || (time === head.time && seq < head.seq)
+    if (world.gMap && earlier(nextMapUpdateTick, mapUpdateStamp)) {
+        head = { time: nextMapUpdateTick, seq: mapUpdateStamp, run: queueMapUpdate }
+    }
+    if (Config.engine.doTimedEvents) {
+        for (const e of Scripting.timeEventList) {
+            if (e.cancelled) {
+                continue
+            }
+            const s = stamp(e)
+            if (earlier(now + e.ticks, s)) {
+                head = { time: now + e.ticks, seq: s, run: e.fn, event: e }
+            }
+        }
+    }
+    return head
+}
+
+// CE scripts.cc gameTimeEventProcess (processMidnightForDay), then gameTimeScheduleUpdateEvent:
+// the next midnight and the next map update counted from now
+function queueMidnight(): void {
+    const now = world.gameTickTime
+    processMidnightForDay(GameTime.getTotalDays())
+    midnightDrift = now % 600
+    midnightStamp = ++queueSeq
+    nextMapUpdateTick = now + 600
+    mapUpdateStamp = ++queueSeq
+}
+
+// CE scripts.cc mapUpdateEventProcess: map_update_p_proc, the next one in 600 ticks
+function queueMapUpdate(): void {
+    nextMapUpdateTick = world.gameTickTime + 600
+    mapUpdateStamp = ++queueSeq
+    world.gMap?.updateMap()
+}
+
+/** CE gameTimeSetTime during a rest: the clock moves (back too), nothing fires. */
+export function moveClock(ticks: number): void {
+    const delta = ticks - world.gameTickTime
+    world.gameTickTime = ticks
+    for (const e of Scripting.timeEventList) {
+        e.ticks -= delta
+    }
+}
+
+/** CE queueGetNextEventTime: the time of the queue's first event. */
+export function queueNextEventTime(): number {
+    return queueHead()?.time ?? 0
+}
+
+/** CE queueProcessEvents: the events due now, earliest first (new ones that are due too), until
+ *  one returns 1 (`queueBail`: poison at 5 HP or less, radiation, withdrawal, a midnight movie). */
+export function queueProcessEvents(): boolean {
+    let stop = false
+    const bail = () => {
+        stop = true
+    }
+    Events.on('queueBail', bail)
+    try {
+        while (!stop) {
+            const head = queueHead()
+            if (!head || head.time > world.gameTickTime) {
+                break
+            }
+            if (head.event) {
+                Scripting.timeEventList.splice(Scripting.timeEventList.indexOf(head.event), 1)
+                const obj = head.event.obj
+                if (obj && obj instanceof Critter && obj.dead) {
+                    continue
+                }
+            }
+            head.run()
+        }
+    } finally {
+        Events.off('queueBail', bail)
+    }
+    return stop
+}
+
+/** tools/restcheck.mjs (src/restcheck.ts): the queue's map update and midnight events as at a
+ *  case's start, and their times for the report. */
+export function setQueueClocks(mapUpdateTick: number, drift: number, day = GameTime.getTotalDays()): void {
+    nextMapUpdateTick = mapUpdateTick
+    midnightDrift = drift
+    lastMidnightDay = day
+    midnightStamp = ++queueSeq
+    mapUpdateStamp = ++queueSeq
+}
+export function queueClocks(): { mapUpdate: number; midnight: number; drift: number; lastMidnightDay: number } {
+    return {
+        mapUpdate: nextMapUpdateTick,
+        midnight: (lastMidnightDay + 1) * GameTime.TICKS_PER_DAY + midnightDrift,
+        drift: midnightDrift,
+        lastMidnightDay,
+    }
+}
 
 /** The story crawler sets the clock back for every map: midnight then fires again
  *  when its time pass crosses it (DH2 test tooling). */

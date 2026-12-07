@@ -188,7 +188,7 @@ export function uiSteal(thief: Critter, target: Critter): void {
                 // pickup_p_proc(self=target, source=thief); the NPC's script
                 // decides the in-fiction reaction (dialogue, hostility, etc.)
                 try {
-                    Scripting.pickup(target, thief)
+                    Scripting.pickup(target, thief, 0) // (looter, nullptr)
                 } catch (e) {
                     dbg('script', 'uiSteal: pickup_p_proc error: %o', e)
                 }

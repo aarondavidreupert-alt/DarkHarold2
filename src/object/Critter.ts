@@ -34,7 +34,7 @@ import { assets } from '../state/assets.js'
 import { dbg, dbgWarn } from '../logger.js'
 import * as Scripting from '../scripting.js'
 import { getMessage, getProtoMsg } from '../util.js'
-import { scriptNumberOf } from '../data.js'
+import { getLstJson, scriptNumberOf } from '../data.js'
 import { drawAP, updateIndicatorBar } from '../hudRefresh.js'
 import { uiLog } from '../messageLog.js'
 import { getAiPacket, AiPacket } from '../aiPackets.js'
@@ -42,6 +42,7 @@ import { getObjectLightIntensity } from '../combat/hitChance.js'
 import { hitSpatialTrigger, Obj, ObjType, objectIsWeapon, SerializedObj, setObjectOpen } from './Obj.js'
 import { WeaponObj } from './items.js'
 import { fixCorpseArt } from '../critter/deathAnim.js'
+import { ALIASED_CRITTER_ANIMS, artGetCode, critterArtIndex, DIRECTION_SPLIT_CRITTER_ART } from '../pro.js'
 
 // CE scripts.cc _scr_SpatialsEnabled — off while a spatial_p_proc runs
 let spatialsBusy = false
@@ -89,6 +90,9 @@ export const SERIALIZED_CRITTER_PROPS = [
     'addictedState',
     'customAiOverrides',
     'holstered',
+    // CE data.critter.combat.results, saved whole by _obj_save_obj: after the cripple accessors
+    // above, so a save that has it wins (older saves: the cripples only; npm run savecheck)
+    'injuryFlags',
 ]
 
 export class Critter extends Obj {
@@ -220,6 +224,14 @@ export class Critter extends Obj {
             // console.trace();
 
             for (const prop of SERIALIZED_CRITTER_PROPS) {
+                if (prop === 'injuryFlags') {
+                    // older saves: the cripples set above, DAM_DEAD from `dead`
+                    obj.injuryFlags =
+                        typeof mobj.injuryFlags === 'number'
+                            ? mobj.injuryFlags >>> 0
+                            : (obj.injuryFlags | (mobj.dead ? 0x80 : 0)) >>> 0
+                    continue
+                }
                 ;(obj as any)[prop] = mobj[prop]
             }
 
@@ -288,7 +300,60 @@ export class Critter extends Obj {
     // the proto name when it is non-empty (the dude keeps his own name).
     protected override scriptAttached(): void {
         if (this.isPlayer || !this.script) return
-        const number = scriptNumberOf(this.script) // scripts.lst index + 1
+        this.nameFromScript(this.script)
+    }
+
+    /** CE art.cc buildFid(OBJ_TYPE_CRITTER, frmId, anim, weaponCode, 0) as obj->fid stands: the art
+     *  line drawn (the dude's armor art, inventory.cc _adjust_fid), the animation playing (its art
+     *  code, art.cc _art_get_code: running is ANIM_RUNNING) and the weapon code — the art's weapon
+     *  letter, else the wielded weapon's animation code (the dude's active hand, a critter's right
+     *  hand: critterGetItem2), also when its FRM is missing and the unarmed one is drawn. A knockdown or
+     *  death animation (20–35, not ANIM_FIRE_DANCE) drawn from a FRM split by direction carries the
+     *  rotation CE's callers pass, obj->rotation + 1 (actions.cc _show_damage_to_object and the other
+     *  buildFid(…, rotation + 1) sites); buildFid falls back to E, then NE, where the file for it is
+     *  missing — every split FRM has all six, others none (DIRECTION_SPLIT_CRITTER_ART; AG55). */
+    override ceFid(): number {
+        const name = (this.art ?? '').split('/').pop() ?? ''
+        const code = name.slice(6, 8)
+        const letter = code.charCodeAt(0) - 'd'.charCodeAt(0) + 1
+        let weaponCode: number
+        if (letter >= 1 && letter <= 10) {
+            weaponCode = letter
+        } else {
+            const held = this.holstered ? null : this.isPlayer ? this.equippedWeapon : this.rightHand
+            weaponCode = objectIsWeapon(held) ? (held?.pro?.extra?.animCode ?? 0) : 0
+        }
+        const is = (c: [string, string] | null) => c !== null && c[0] + c[1] === code
+        let anim = 0
+        for (let a = 0; a <= 64; a++) {
+            if (is(artGetCode(a, weaponCode)) || is(artGetCode(a, 0))) {
+                anim = a
+                break
+            }
+        }
+        // the own line (the map's fid, else the proto's) when it names this art — critters.lst has the
+        // same FRM on more than one line — or when an aliased animation is drawn from the alias line
+        // (art.cc artAliasFid); else the art's first line
+        const own = (this.frmPID ?? this.pro?.frmPID ?? -1) & 0xfff
+        const ownName = (getLstJson('art/critters/critters', own)?.frm ?? '').toLowerCase()
+        let frmId = critterArtIndex(name)
+        if (own > 0 && (ownName === name.slice(0, 6).toLowerCase() || ALIASED_CRITTER_ANIMS.includes(anim))) {
+            frmId = own
+        }
+        let rotation = 0
+        if (
+            anim >= 20 &&
+            anim <= 35 &&
+            anim !== 33 &&
+            DIRECTION_SPLIT_CRITTER_ART.has(name.slice(0, 6).toLowerCase())
+        ) {
+            rotation = (this.orientation ?? 0) + 1 // (art.cc artBuildFilePath: rotation n is the file .fr<n-1>)
+        }
+        return ((rotation << 28) | (1 << 24) | (anim << 16) | (weaponCode << 12) | frmId) >>> 0
+    }
+
+    override nameFromScript(script: string): void {
+        const number = scriptNumberOf(script) // scripts.lst index + 1
         if (number === 0) return
         const name = getMessage('scrname', 100 + number)
         if (name) this.name = name
@@ -385,7 +450,10 @@ export class Critter extends Obj {
         updateIndicatorBar()
     }
 
-    move(position: Point, curIdx?: number, signalEvents = true): boolean {
+    // `spatials`: CE runs scriptsExecSpatialProc only from animation.cc _object_move (a step of a
+    // walk or run), not from _object_straight_move (knockback) or objectSetLocation (placement,
+    // elevators, exit grids on the same map, encounters, move_to) — AG38
+    move(position: Point, curIdx?: number, signalEvents = true, spatials = signalEvents): boolean {
         // CE ref: animation.cc _object_move — doors on the way are opened (canUseDoor)
         if (world.gMap) {
             for (const obj of world.gMap.objectsAtPosition(position)) {
@@ -405,6 +473,7 @@ export class Critter extends Obj {
         // scripts run (_scr_SpatialsEnabled).
         if (
             Config.engine.doSpatials !== false &&
+            spatials &&
             this.visible !== false &&
             ((this.flags ?? 0) & 0x08) === 0 && // OBJECT_FLAT
             toTileNum(position) >= 10 &&

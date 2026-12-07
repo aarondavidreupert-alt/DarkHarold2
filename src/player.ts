@@ -25,6 +25,7 @@ import { services } from './state/services.js'
 import { Critter, createObjectWithPID, Obj, WeaponObj } from './object.js'
 import { centerCamera } from './renderer.js'
 import { fromTileNum } from './tile.js'
+import { MapTransition, transitionPlan } from './mapTransition.js'
 import { drawHP, updateIndicatorBar } from './hudRefresh.js'
 import { uiWorldMap } from './ui.js'
 import { uiLog } from './messageLog.js'
@@ -168,6 +169,7 @@ export class Player extends Critter {
                 if (perk(78)) value += 10 // PERK_VAULT_CITY_INOCULATIONS
                 break
         }
+        const withTrait = (mod: number) => this.stats.clampStat(stat, this.stats.getUnclamped(stat) + mod)
         switch (stat) {
             case 'AP':
                 return Math.max(1, t.includes('Bruiser') ? value - 2 : value) // clamped like CE critterGetStat
@@ -176,8 +178,10 @@ export class Player extends Critter {
                 return t.includes('Kamikaze')
                     ? Math.max(0, value - (this.stats.get('AC') - this.stats.getBonus('AC')))
                     : value
+            // CE critterGetStat: the trait's modifier comes before the stat's limits (a radiation
+            // bonus far below 0 leaves Fast Metabolism's +2 nothing to add to)
             case 'Melee':
-                return t.includes('Heavy Handed') ? value + 4 : value
+                return t.includes('Heavy Handed') ? withTrait(4) : value
             // CE trait.cc: Small Frame −10 × critterGetBaseStat(ST) — the raw base, without the
             // traits' own +ST (Bruiser +2, Gifted +1) or any bonus
             case 'Carry':
@@ -189,13 +193,13 @@ export class Player extends Critter {
                                   (t.includes('Gifted') ? 1 : 0))
                     : value
             case 'Sequence':
-                return t.includes('Kamikaze') ? value + 5 : value
+                return t.includes('Kamikaze') ? withTrait(5) : value
             case 'Healing Rate':
-                return t.includes('Fast Metabolism') ? value + 2 : value
+                return t.includes('Fast Metabolism') ? withTrait(2) : value
             case 'Critical Chance':
-                return t.includes('Finesse') ? value + 10 : value
+                return t.includes('Finesse') ? withTrait(10) : value
             case 'Better Criticals':
-                return t.includes('Heavy Handed') ? value - 30 : value
+                return t.includes('Heavy Handed') ? withTrait(-30) : value
             // CE trait.cc: Fast Metabolism −critterGetBaseStat (the 2·EN / 5·EN part only); Rad-X's
             // bonus and the Inoculations stay
             case 'DR Radiation':
@@ -437,12 +441,18 @@ export class Player extends Critter {
         )
     }
 
-    move(position: Point, curIdx?: number, signalEvents: boolean = true): boolean {
-        if (!super.move(position, curIdx, signalEvents)) return false
+    move(position: Point, curIdx?: number, signalEvents: boolean = true, spatials = signalEvents): boolean {
+        if (!super.move(position, curIdx, signalEvents, spatials)) return false
 
         if (signalEvents) Events.emit('playerMoved', position)
 
-        // check if the player has entered an exit grid
+        return !this.checkExitGrid()
+    }
+
+    /** CE object.cc objectSetLocation: the dude set down on an exit grid starts its transition
+     *  (mapSetTransition, handled by mapHandleTransition). Walking calls it from move; a map
+     *  transition's own placement calls it too (AG18). True when a transition started. */
+    checkExitGrid(): boolean {
         const objs = world.gMap!.objectsAtPosition(this.position)
         for (let i = 0; i < objs.length; i++) {
             if (objs[i].type === 'misc' && objs[i].extra && objs[i].extra.exitMapID !== undefined) {
@@ -454,61 +464,61 @@ export class Player extends Critter {
                 // there with the grid's elevation and rotation (not on the Modoc B&B / Squat A maps:
                 // the header start).
                 const ex = objs[i].extra
-                let exitMapID = Number(ex.exitMapID)
-                if (!Number.isFinite(exitMapID) || exitMapID === 0) exitMapID = -2
-                const tile = Number(ex.startingPosition ?? -1)
-                const startingElevation = Number(ex.startingElevation) || 0
-                const rotation = Number(ex.startingOrientation) || 0
-                this.clearAnim()
-                // CE mapSetTransition in combat: _game_user_wants_to_quit ends the fight first
-                if (world.inCombat && exitMapID < 0) {
-                    world.combat?.forceEnd()
-                    world.inCombat = false
-                }
-
-                if (exitMapID === -1) {
-                    dbg('map', 'exit grid -> town map')
-                    uiWorldMap(true)
-                } else if (exitMapID < 0) {
-                    dbg('map', 'exit grid -> worldmap')
-                    uiWorldMap()
-                } else {
-                    const gMap = world.gMap
-                    const placeOnTile =
-                        tile !== -1 &&
-                        tile !== 0 &&
-                        exitMapID !== 19 /* MAP_MODOC_BEDNBREAKFAST */ &&
-                        exitMapID !== 37 /* MAP_THE_SQUAT_A */ &&
-                        startingElevation >= 0 &&
-                        startingElevation <= 2
-                    const position = placeOnTile ? fromTileNum(tile) : undefined
-                    dbg('map', `exit grid -> map ${exitMapID} elevation ${startingElevation} @ ${tile}`)
-                    if (exitMapID !== gMap!.mapID || gMap!.currentElevation === startingElevation) {
-                        gMap!.loadMapByID(
-                            exitMapID,
-                            position,
-                            placeOnTile ? startingElevation : undefined,
-                            placeOnTile ? rotation : undefined,
-                        )
-                        Events.emit('mapTransition', exitMapID) // CE mapHandleTransition → wmTeleportToArea
-                    } else if (position) {
-                        // same map, another elevation: no reload. CE objectSetLocation sets the
-                        // dude's tile first, then mapSetElevation → _partyMemberSyncPosition
-                        // places the party around it (map.cc:383) — the new tile and rotation
-                        // must be in place before changeElevation's placeParty, or the party
-                        // lands at the old tile's coordinates on the new elevation (in rock).
-                        world.player!.position = position
-                        world.player!.orientation = rotation
-                        gMap!.changeElevation(startingElevation, true)
-                        world.player!.move(position)
-                        centerCamera(world.player!.position)
-                    }
-                }
-
-                return false
+                const exitMapID = Number(ex.exitMapID)
+                this.runTransition({
+                    map: Number.isFinite(exitMapID) ? exitMapID : -2,
+                    tile: Number(ex.startingPosition ?? -1),
+                    elevation: Number(ex.startingElevation) || 0,
+                    rotation: Number(ex.startingOrientation) || 0,
+                })
+                return true
             }
         }
 
-        return true
+        return false
+    }
+
+    /** CE map.cc mapSetTransition / mapHandleTransition (an exit grid, stairs or a ladder to a map,
+     *  src/mapTransition.ts): map 0 → -2; -1 the town map, -2 the world map; another map — or this
+     *  one at the current elevation — is (re)loaded; then a tile other than -1 / 0 places the dude
+     *  there with the transition's elevation and rotation (not on the Modoc B&B / Squat A maps: the
+     *  header start). `afterPlace` runs once he stands there (DH2: the climb down a ladder). */
+    runTransition(t: MapTransition, afterPlace?: () => void): void {
+        this.clearAnim()
+        const gMap = world.gMap!
+        const plan = transitionPlan(t, gMap.mapID, gMap.currentElevation)
+        // CE mapSetTransition in combat: _game_user_wants_to_quit ends the fight first
+        if (world.inCombat && plan.action !== 'stay') {
+            world.combat?.forceEnd()
+            world.inCombat = false
+        }
+        dbg('map', `transition -> map ${t.map} elevation ${t.elevation} @ ${t.tile}: ${plan.action}`)
+        if (plan.action === 'townmap') {
+            uiWorldMap(true)
+        } else if (plan.action === 'worldmap') {
+            uiWorldMap()
+        } else if (plan.action === 'load') {
+            const position = plan.place ? fromTileNum(t.tile) : undefined
+            gMap.loadMapByID(
+                t.map,
+                position,
+                plan.place ? t.elevation : undefined,
+                plan.place ? t.rotation : undefined,
+                afterPlace,
+            )
+            Events.emit('mapTransition', t.map) // CE mapHandleTransition → wmTeleportToArea
+        } else if (plan.place) {
+            // same map, another elevation: no reload. CE objectSetLocation sets the dude's tile
+            // first, then mapSetElevation → _partyMemberSyncPosition places the party around it
+            // (map.cc:383) — the new tile and rotation must be in place before changeElevation's
+            // placeParty, or the party lands at the old tile's coordinates on the new elevation.
+            const position = fromTileNum(t.tile)
+            this.position = position
+            this.orientation = t.rotation
+            gMap.changeElevation(t.elevation, true)
+            this.move(position, undefined, true, false) // objectSetLocation: no spatial (AG38)
+            centerCamera(this.position)
+            afterPlace?.()
+        }
     }
 }
