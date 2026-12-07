@@ -509,6 +509,13 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   mit Player Speedup (CE-Optionen). Die Robe des Brückenwächters war ein Fehler: Sie hat die Werte der Kampfrüstung
   (AC 20, nicht 30 wie oben notiert) und ist besser als die Metallrüstung, gegen die ich sie getauscht habe.
 
+- **2026-12-07 (49)** — `main` hereingemergt (Autochecks, Fehler-Log in den Saves); meine Bug-Nummern AG14–AG40
+  heißen jetzt AG60–AG86. Neu `dh2agent.errors()` (AG87): nur das, was seit dem letzten Aufruf neu ist. Das Log
+  meines bisherigen Durchlaufs durchgesehen und behoben: Laden einer fehlenden Save (CA189), Speichern mit einem
+  Namen als Slot (CA190), Klick auf eine verschwundene Dialogoption (CA191), MVARs erst nach den Start-Procs der
+  Karte (CA192, Gecko-Reaktor). Die MOD-durch-0-Fehler sind Vanilla (Heimweg-Schleife ohne Pfad, CE bricht genauso
+  ab). Nicht nachgestellt: ein Stack-Überlauf in `getStat` (desert8, 1×) und „9-deep AI turn recursion“ (4×).
+
 ## Gefundene Bugs
 
 `wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).

@@ -587,6 +587,12 @@ export function getScriptName(id: number): string {
 
 export function dialogueReply(id: number): void {
     const f = scriptingState.dialogueOptionProcs[id]
+    // a click on an option that is gone (a second click while the reply runs, a stale row): CE
+    // game_dialog.cc _gdProcessChoice only acts on an option of the current list
+    if (typeof f !== 'function') {
+        dbgWarn('dialogue', `dialogueReply: no option ${id}`)
+        return
+    }
     // the action recorder (actionLog.ts): the option, the speaker's script and the option's text
     recordAction({
         t: 'dlg',

@@ -49,6 +49,7 @@ frames it missed, up to the clock.
 | `talkTo(uid)` | walk to a critter and talk (`goto` + `use`), stops at the dialogue |
 | `leaveMap(toMap?)` | walk to the nearest exit grid (to the world map, or the one leading to map `toMap`) |
 | `screenshot(name)` | write the current view to `agent/shots/<name>.jpg` |
+| `errors(all?)` | the game's error log (`src/errorLog.ts`, kept in each save): the kinds new or more frequent since the last call, worst first (`all`: every kind); check it after each stretch of play |
 | `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter; `blocked` when masked terrain stops the walk). Opens the world map from a town map first |
 | `activeBarter` | in barter / companion trade: `offerValue()`, `quote()`, `move(data, where, amount)`, `offer()`, `end()` |
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |

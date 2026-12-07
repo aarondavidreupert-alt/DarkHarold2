@@ -488,6 +488,11 @@ export function save(name: string, slot = -1, callback?: (id: number) => void): 
         } plus dirty maps: ${dirtyMapNames.join(', ')})`,
     )
 
+    // a slot is a save's numeric id; anything else (a name passed as the slot) makes a new save —
+    // a string id went into 'saves' and its index entry got NaN, an invalid key (the put threw)
+    if (!Number.isInteger(slot) || slot < 0) {
+        slot = -1
+    }
     if (slot !== -1) {
         save.id = slot
     }
@@ -546,6 +551,13 @@ export function load(id: number): void {
 
     withTransaction((trans) => {
         trans.objectStore('saves').get(id).onsuccess = function (e) {
+            // no such slot (an id that was never saved or was deleted): CE lsgLoadGameInSlot
+            // fails and the game goes on as it was — not a crash with the view left blank
+            if (!(<any>e.target).result) {
+                dbgWarn('saveload', `[SaveLoad] no save #${id}`)
+                endMapFade()
+                return
+            }
             const save: SaveGame = readSave((<any>e.target).result)
             const savedMap = save.savedMaps[save.currentMap]
 
@@ -566,6 +578,13 @@ export function load(id: number): void {
                 // CE ref: loadsave.cc _PrepLoad — gameReset() before the save is read, so
                 // nothing the save doesn't carry survives from the current session.
                 gameReset()
+
+                // MVARs before the map: CE mapLoadSaved reads the map's MVARs before its scripts
+                // run their start procs (gsreactr's start read map_var with none set and threw).
+                // Older saves lack the field; those get the .mvars.json defaults on first use.
+                if (save.mvars !== undefined) {
+                    Scripting.setMapVars(save.mvars)
+                }
 
                 world.gMap!.deserialize(savedMap)
                 dbg('saveload', '[SaveLoad] Finished map deserialization')
@@ -612,9 +631,6 @@ export function load(id: number): void {
                 world.gParty.deserialize(save.party)
                 world.gParty.deserializeLevels(save.partyLevels)
 
-                // Restore MVARs (map variables). Older saves lack this field; those
-                // will reset to the default .mvars.json values on first script run.
-                if (save.mvars !== undefined) Scripting.setMapVars(save.mvars)
                 deserializeSfallGlobals(save.sfallGlobals) // CE sfall_gl_vars_load
 
                 // Restore discovered worldmap areas.

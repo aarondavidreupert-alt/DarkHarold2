@@ -21,6 +21,7 @@ import {
     log,
     mapVars,
     scriptingState,
+    setMapVars,
     timeEventList,
     timedEvent,
     warn,
@@ -90,7 +91,7 @@ export const coreOpcodes = {
             return
         }
         // CE mapGetGlobalVar: an MVAR the map never set is 0; a read never writes
-        return mapVars[scriptName]?.[mvar] ?? 0
+        return mapVars?.[scriptName]?.[mvar] ?? 0
     },
     set_map_var(this: Script, mvar: number, value: any) {
         // CE mapSetGlobalVar: the current map's MVARs (see map_var)
@@ -104,7 +105,14 @@ export const coreOpcodes = {
             return
         }
         info('set_map_var: ' + mvar + ' = ' + value, 'mvars')
-        if (mapVars[scriptName] === undefined) mapVars[scriptName] = {}
+        // before the map's MVARs are in (a start proc while a map loads): an empty set, as CE's
+        // map has its MVARs from the moment it is read
+        if (mapVars === null) {
+            setMapVars({})
+        }
+        if (mapVars[scriptName] === undefined) {
+            mapVars[scriptName] = {}
+        }
         mapVars[scriptName][mvar] = value
     },
     global_var(this: Script, gvar: number) {

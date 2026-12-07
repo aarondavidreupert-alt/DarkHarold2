@@ -35,6 +35,7 @@ import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedW
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
 import { uiPort } from './uiPort.js'
+import { gameErrorLog, isExpected } from './errorLog.js'
 import {
     getWorldmapPlayer,
     areaCenter,
@@ -1511,6 +1512,36 @@ async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Rec
     return blockedOnWay ? { blocked: true, ...worldmap() } : worldmap()
 }
 
+// ─── Error log ────────────────────────────────────────────────────────────────
+
+// The game's error log (src/errorLog.ts, kept in each save) as the agent reads it between actions:
+// the kinds that are new or happened again since the last call, worst first, expected ones left out.
+let errorsSeen = new Map<string, number>()
+function errors(all = false): { level: string; count: number; added: number; text: string; maps: string }[] {
+    const order = ['uncaught', 'rejection', 'error', 'warn', 'dbgwarn']
+    const rows: { level: string; count: number; added: number; text: string; maps: string }[] = []
+    const seen = new Map<string, number>()
+    for (const [key, e] of Object.entries(gameErrorLog.toJSON().entries)) {
+        seen.set(key, e.count)
+        const added = e.count - (errorsSeen.get(key) ?? 0)
+        if (isExpected(e) || (!all && added <= 0)) {
+            continue
+        }
+        rows.push({
+            level: e.category ? `${e.level}:${e.category}` : e.level,
+            count: e.count,
+            added,
+            text: e.text.split(/\r?\n/)[0].slice(0, 160),
+            maps: e.maps.join(','),
+        })
+    }
+    errorsSeen = seen
+    rows.sort(
+        (a, b) => order.indexOf(a.level.split(':')[0]) - order.indexOf(b.level.split(':')[0]) || b.added - a.added,
+    )
+    return rows
+}
+
 export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
@@ -1529,6 +1560,7 @@ export function installAgentApi(): void {
         reload,
         rest,
         screenshot,
+        errors,
         leaveMap,
         talkTo,
         observe,
@@ -1563,7 +1595,7 @@ export function installAgentApi(): void {
         },
         help: () =>
             'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
-            'wield(uid or name) unwield(hand) reload() rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
+            'errors(all?) wield(uid or name) unwield(hand) reload() rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
     }
