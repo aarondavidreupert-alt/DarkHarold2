@@ -57,6 +57,7 @@ import { sightTry } from './sightcheck.js'
 import { saveCheck } from './savecheck.js'
 import { invOpTry } from './invopcheck.js'
 import { protoTry } from './protocheck.js'
+import { portalTry, portalWalk } from './portalcheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
@@ -661,6 +662,8 @@ export function installAutocheck(): void {
         saveCheck, // tools/savecheck.mjs
         invOpTry, // tools/invopcheck.mjs
         protoTry, // tools/protocheck.mjs
+        portalTry, // tools/portalcheck.mjs
+        portalWalk,
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,

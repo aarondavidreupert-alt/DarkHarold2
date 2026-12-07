@@ -25,6 +25,7 @@ import { computeExplosionDamage, explosionRingCritters, scriptsExplodeScenery } 
 import { dbg, dbgWarn } from '../logger.js'
 import { drawHP } from '../hudRefresh.js'
 import { fromTileNum, toTileNum } from '../tile.js'
+import { portalUse } from '../mapTransition.js'
 import { getProtoMsg, getRandomInt } from '../util.js'
 import globalState from '../globalState.js'
 import { world } from '../state/world.js'
@@ -197,61 +198,40 @@ export const objUseMethods = {
                 )
             toggleObjectOpen(this, true, true)
         } else if (this.isStairs) {
-            // CE proto_instance.cc useStairs: builtTile -1 fails; destinationMap > 0 is
-            // another map, anything else this one.
-            if (this.extra.destination === -1 || this.extra.destination === undefined) return false
-            const destTile = fromTileNum(this.extra.destination & 0xffff)
-            const destElev = ((this.extra.destination >> 28) & 0xf) >> 1
-
-            if (!(this.extra.destinationMap > 0)) {
-                // same map, new destination
-                dbg('object', `[Object] stairs: tile=(${destTile.x}, ${destTile.y}), elev=${destElev}`)
-
-                world.player!.position = destTile
-                world.gMap!.changeElevationFaded(destElev)
+            // CE proto_instance.cc useStairs (src/mapTransition.ts portalUse): builtTile -1 fails;
+            // destinationMap > 0 is a map transition with the builtTile's rotation, anything else a
+            // move on this map
+            const use = portalUse(true, this.extra.destination, this.extra.destinationMap)
+            if (use.kind === 'fail') return false
+            dbg('object', `[Object] stairs: %o`, use)
+            if (use.kind === 'transition') {
+                world.player!.runTransition(use)
+            } else {
+                world.player!.position = fromTileNum(use.tile)
+                world.gMap!.changeElevationFaded(use.elevation)
                 // CE ref: map.cc:386 mapSetElevation fires only map_update_p_proc, not map_enter_p_proc
                 world.gMap!.updateMap()
-            } else {
-                dbg(
-                    'object',
-                    `[Object] stairs → ${this.extra.destinationMap} @ (${destTile.x}, ${destTile.y}), elev=${destElev}`,
-                )
-                world.gMap!.loadMapByID(this.extra.destinationMap, destTile, destElev)
             }
         } else if (this.isLadder) {
             const isTop = this.pro!.extra.subType === 4
-            // CE ref: proto_instance.cc:1512 useLadderDown/useLadderUp — reads tile and
-            // elevation from the packed destinationBuiltTile field (same format as stairs);
-            // builtTile -1 fails, destinationMap != 0 is a map transition (tools/fomap.py
-            // reads it since 2026-10-24; before, every ladder stayed on its map).
-            if (this.extra.destination === -1 || this.extra.destination === undefined) return false
-            const destTile = fromTileNum(this.extra.destination & 0xffff)
-            const destElev = ((this.extra.destination >> 28) & 0xf) >> 1
-            const destMap = this.extra.destinationMap ?? 0
-            dbg(
-                'object',
-                `[Object] ladder (${isTop ? 'top' : 'bottom'} → map ${destMap} tile=${destTile.x},${destTile.y} elev=${destElev})`,
-            )
-
-            if (destMap < 0) {
-                // CE mapHandleTransition: -1 town map, -2 world map — no vanilla ladder has either
-                dbgWarn('object', `[Object] ladder to map ${destMap} (town / world map) not supported`)
-                return false
-            }
+            // CE proto_instance.cc useLadderUp / useLadderDown (portalUse): builtTile -1 fails;
+            // destinationMap != 0 is a map transition (the town map for -1), with the builtTile's
+            // rotation; 0 a move on this map
+            const use = portalUse(false, this.extra.destination, this.extra.destinationMap)
+            if (use.kind === 'fail') return false
+            dbg('object', `[Object] ladder (${isTop ? 'top' : 'bottom'}): %o`, use)
             const transition = () => {
-                if (destMap !== 0) {
-                    // the climb down once the load put the dude on the ladder's tile
-                    const climb = isTop && climbDownWanted() ? () => climbDownArrival(world.player!) : undefined
-                    world.gMap!.loadMapByID(destMap, destTile, destElev, undefined, climb)
+                // the climb down once the dude stands on the ladder's tile
+                const climb = isTop && climbDownWanted() ? () => climbDownArrival(world.player!) : undefined
+                if (use.kind === 'transition') {
+                    world.player!.runTransition(use, climb)
                     return
                 }
-                world.player!.position = destTile
-                world.gMap!.changeElevationFaded(destElev)
+                world.player!.position = fromTileNum(use.tile)
+                world.gMap!.changeElevationFaded(use.elevation)
                 // CE ref: map.cc:386 mapSetElevation fires only map_update_p_proc
                 world.gMap!.updateMap()
-                if (isTop && climbDownWanted()) {
-                    climbDownArrival(world.player!)
-                }
+                climb?.()
             }
 
             const actor = source ?? world.player

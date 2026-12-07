@@ -1344,3 +1344,17 @@ and per object pid, fid, flags, tile, rotation, light, script, critter HP / AI p
 ammo, misc charges, key, door, stairs, elevator and exit-grid data, and the inventory. First run: everything matched but the scripts of 153 objects on 35 maps (AG52: `fomap.py` took the script from `scriptIndex` when the sid was −1; CE `objectLoadAll` attaches one only by the sid). After the fix and a re-run of `export_maps`: 153 maps, 0 differences.
 
 <!-- audited: 2026-12-07 -->
+
+## 50. Stairs, ladders and transitions (`npm run portalcheck`, 2026-12-07)
+
+`tools/portalcheck.mjs` (`src/portalcheck.ts`, `src/mapTransition.ts`): every stairs and ladder object of
+the converted maps (101) and 2000 seeded cases (destination map 0 / −1 / −2 / this map / the Modoc B&B
+and Squat A maps, tile 0 / −1, elevations 0–3, every rotation) go through `portalUse` and
+`transitionPlan` against CE `proto_instance.cc useStairs` (another map when `destinationMap > 0`) /
+`useLadderUp` / `useLadderDown` (when `!= 0`), `obj_types.h builtTileGetTile` / `GetElevation` /
+`GetRotation` and `map.cc mapSetTransition` / `mapHandleTransition` (town map, world map, a reload or
+not, the dude placed or the map's entrance). Then a few are used for real (`--walks N`, default 8): the
+dude next to it, `[dh2] ladder_down=ce`, and where he stands afterwards. Found AG53. Run: 0 differences
+(12 walks); with the builtTile's rotation dropped it finds 445 cases and 2 walks.
+
+<!-- audited: 2026-12-07 -->
