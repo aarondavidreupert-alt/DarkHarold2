@@ -59,6 +59,7 @@ import { invOpTry } from './invopcheck.js'
 import { protoTry } from './protocheck.js'
 import { portalTry, portalWalk } from './portalcheck.js'
 import { turnTry } from './turncheck.js'
+import { stealTry } from './stealcheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
@@ -666,6 +667,7 @@ export function installAutocheck(): void {
         portalTry, // tools/portalcheck.mjs
         portalWalk,
         turnTry, // tools/turncheck.mjs
+        stealTry, // tools/stealcheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,

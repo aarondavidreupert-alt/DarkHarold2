@@ -53,6 +53,7 @@
     "mapfilecheck": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/mapfilecheck.mjs",
     "portalcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/portalcheck.mjs",
     "turncheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/turncheck.mjs",
+    "stealcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/stealcheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\"",

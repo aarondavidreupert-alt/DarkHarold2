@@ -1372,3 +1372,18 @@ twice plus Unarmed / 12 for the dude with HtH Evade and no weapon by its proto's
 Run: 0 of 2000 differ; with Unarmed / 10 it finds 228.
 
 <!-- audited: 2026-12-07 -->
+
+## 52. Stealing (`npm run stealcheck`, 2026-12-07)
+
+`tools/stealcheck.mjs` (`src/stealcheck.ts`): 3000 seeded attempts, stealing or planting, by the dude
+(Pickpocket or not) or a proto critter on a proto critter, a party member or not, with any proto item,
+steal count 1–12, both rotations, the target knocked down / out or not, before or after the first day
+(criticals) and a seeded d100 stream. `skillUse.ts performSteal` against CE `skill.cc
+skillsPerformStealing`: the modifier (`1 − _gStealCount`, −4 × `itemGetSize`, −25 for
+`actions.cc _is_hit_from_front`, skipped for the dude with Pickpocket; +20 knocked down / out), the
+chance capped at 95, the dude's automatic critical success on a party member, and the catch roll
+(the target's Steal − the modifier; none after a critical, caught at once after a critical failure),
+each roll through `random.cc randomRoll` / `randomTranslateRoll` with the case's d100 values. Run: 0 of
+3000 differ; facing 4 apart treated as behind, or the party test on the thief, finds 199.
+
+<!-- audited: 2026-12-07 -->
