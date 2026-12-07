@@ -576,7 +576,7 @@ function setupCritterObjs(base: EncBaseType | undefined, critterCount: number): 
                 base.formation !== FORMATION_SURROUNDING ? tile : gMap.attemptPlacement(tile, elevation, 0)
             obj.elevation = elevation
             gMap.addObject(obj, elevation)
-            obj.move(fromTileNum(placeTile))
+            obj.move(fromTileNum(placeTile), undefined, true, false) // objectSetLocation: no spatial (AG38)
             obj.orientation = rotationTo(placeTile, toTileNum(dude.position))
 
             for (const item of e.items) {

@@ -45,7 +45,7 @@ import { computeDamage } from './damage.js'
 import { critterSetWhoHitMe, noteHit } from './whoHitMe.js'
 import { dbg, eventLogPush } from '../logger.js'
 import { drawHP, uiDrawWeapon } from '../hudRefresh.js'
-import { explosionRingCritters } from './explosion.js'
+import { explosionRingWalk } from './explosion.js'
 import { world } from '../state/world.js'
 import { services } from '../state/services.js'
 import { lazyLoadImage } from '../images.js'
@@ -348,8 +348,8 @@ export const combatAttackMethods = {
         const mode = hitMode ?? (unarmed ? currentUnarmed(attacker).mode : null)
         const wep = (weaponObj as any)?.weapon
         const damageType = unarmed ? unarmedDamageType(attacker) : (wep?.getDamageType?.() ?? 'Normal')
-        let DT = target.getStat('DT ' + damageType) + target.getArmorDT(damageType)
-        let DR = target.getStat('DR ' + damageType) + target.getArmorDR(damageType)
+        let DT = target.damageThreshold(damageType)
+        let DR = target.damageResistance(damageType)
         if ((flags & DAM_BYPASS) !== 0 && damageType !== 'EMP') {
             DT = Math.trunc((20 * DT) / 100)
             DR = Math.trunc((20 * DR) / 100)
@@ -457,19 +457,27 @@ export const combatAttackMethods = {
             center = a.tile ?? a.defender.position
         }
         a.explosionTile = { ...center }
-        // The attacker caught in the blast doesn't count towards the 6 extras.
-        const ring = explosionRingCritters(center, attacker.elevation, centerObj, isGrenade, 6 - a.extras.length + 1)
-        for (const c of ring) {
-            if (c === attacker) {
-                const hit = a.attackerFlags & DAM_HIT
-                a.attackerFlags &= ~DAM_HIT
-                this.attackComputeDamage(a, 1, 2)
-                a.attackerFlags |= hit | DAM_BACKWASH
-            } else if (a.extras.length < 6 && !a.extras.some((x) => x.critter === c)) {
-                const d = this.damageAgainst(attacker, a.weapon, c, 1, 2, 0, true)
-                a.extras.push({ critter: c, damage: d.damage, flags: 0, knockback: d.knockback })
-            }
-        }
+        // CE: the walk goes on while the attack has fewer than 6 extras (the attacker caught in it
+        // does not count; one already an extra is not added again). The attacker takes a round with
+        // DAM_HIT cleared, then DAM_HIT and DAM_BACKWASH are set — DAM_HIT even when the attack had
+        // none (a miss on a tile, DAM_EXPLODE), as CE does (AG39).
+        explosionRingWalk(
+            center,
+            attacker.elevation,
+            centerObj,
+            isGrenade,
+            () => a.extras.length < 6,
+            (c) => {
+                if (c === attacker) {
+                    a.attackerFlags &= ~DAM_HIT
+                    this.attackComputeDamage(a, 1, 2)
+                    a.attackerFlags |= DAM_HIT | DAM_BACKWASH
+                } else if (!a.extras.some((x) => x.critter === c)) {
+                    const d = this.damageAgainst(attacker, a.weapon, c, 1, 2, 0, true)
+                    a.extras.push({ critter: c, damage: d.damage, flags: 0, knockback: d.knockback })
+                }
+            },
+        )
     },
     // Visual only: one explosion sprite at the impact (misc proto 14, as Obj.explode uses).
     spawnExplosionSprite(this: Combat, pos: Point): void {

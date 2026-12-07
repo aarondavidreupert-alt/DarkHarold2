@@ -164,11 +164,12 @@ export class GameMap {
         if (obj.type === 'critter' && world.inCombat) world.combat?.removeCombatant(obj as Critter)
         Scripting.destroy(obj)
         this.removeObject(obj)
-        // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source, or a wall /
+        // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source (any intensity, radius 0
+        // lights its own tile), or a wall /
         // scenery that shaped the light, leaves the lightmap at once
         if (
             Config.engine.doFloorLighting &&
-            ((obj.lightRadius ?? 0) > 0 || obj.type === 'wall' || obj.type === 'scenery')
+            ((obj.lightIntensity ?? 0) > 0 || obj.type === 'wall' || obj.type === 'scenery')
         ) {
             Lightmap.rebuildLight()
         }
@@ -770,11 +771,13 @@ export class GameMap {
         // CE starts and ends at the hex centres: tileToScreenXY (the hex's top-left) + (16, 8).
         // DH2's hexToScreen already is the centre (the hex spans −16…15, −9…6 around it), so
         // CE's +16 / +8 on top of it put both ends into the next hex: the line tested the
-        // neighbours' tiles and could miss the target's own (known_bugs CA77).
+        // neighbours' tiles and could miss the target's own (known_bugs CA77). The centre is
+        // hexToScreen − (0, 1) (the hex spans −9…6 around it, top-left + 8 = −1; AG37), as
+        // Combat.straightPathNodes has it.
         let tileX = fromSc.x,
-            tileY = fromSc.y
+            tileY = fromSc.y - 1
         const toX = toSc.x,
-            toY = toSc.y
+            toY = toSc.y - 1
         const stepX = Math.sign(toX - tileX),
             stepY = Math.sign(toY - tileY)
         const ddx = 2 * Math.abs(toX - tileX),

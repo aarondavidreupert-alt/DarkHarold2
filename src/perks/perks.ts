@@ -30,12 +30,30 @@ export function getValidPerks(player: Player): PerkDef[] {
 
 // The PerkDef of CE perk `id`: the perks.data.ts entry, else one built from perk.msg
 // (name 101 + id, description 1101 + id) and the CE table (the Gain <stat> perks).
+// (cached: getValidPerks asks for every perk, twice — one blocking request each before)
+const defCache = new Map<number, PerkDef>()
+let skilldexList: string[] | null | undefined
 export function perkDefById(id: number): PerkDef | null {
+    const cached = defCache.get(id)
+    if (cached) {
+        return cached
+    }
+    const def = makePerkDef(id)
+    if (def) {
+        defCache.set(id, def)
+    }
+    return def
+}
+
+function makePerkDef(id: number): PerkDef | null {
     const name = perkNameById(id)
     if (!name) return null
     const known = PERKS.find((p) => p.name.toLowerCase() === name.toLowerCase())
     if (known) return known
-    const frm: string | undefined = (getFileJSON('lut/lst/art_skilldex.json') as string[] | null)?.[CE_PERK_REQS[id][6]]
+    if (skilldexList === undefined) {
+        skilldexList = getFileJSON('lut/lst/art_skilldex.json') as string[] | null
+    }
+    const frm: string | undefined = skilldexList?.[CE_PERK_REQS[id][6]]
     return {
         id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
         name,
@@ -121,8 +139,10 @@ export function applyPerk(player: Player, perkName: string): void {
     const def = PERKS.find((p) => p.name === perkName) ?? perkDefById(perkIdByName(perkName))
     if (!def) throw new Error(`applyPerk: unknown perk '${perkName}'`)
 
+    // CE perk.cc perkAdd → perkCanAdd: the CE table's maxRank (perks.data.ts only without perk.msg)
+    const maxRank = CE_PERKS[perkIdByName(perkName)]?.maxRank ?? def.maxRanks
     const rank = getPerkRank(player, perkName)
-    if (rank >= def.maxRanks) throw new Error(`applyPerk: '${perkName}' already at max rank ${def.maxRanks}`)
+    if (rank >= maxRank) throw new Error(`applyPerk: '${perkName}' already at max rank ${maxRank}`)
 
     player.perks.push(perkName)
     player.pendingPerkPick = false

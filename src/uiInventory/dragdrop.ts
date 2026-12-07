@@ -333,8 +333,7 @@ export async function uiMoveSlot(data: string, target: string) {
             services.audioEngine.playSfxByName(armorSound)
         }
         applyArmorArt(target === 'armor' ? obj : null)
-        const armorAC = (world.player as any).armor?.pro?.extra?.AC ?? 0
-        drawAC(world.player!.getStat('AC') + armorAC)
+        drawAC(world.player!.armorClass())
     }
 
     // CE ref: item.cc:353 itemAdd() stealthBoyTurnOn / item.cc:449 stealthBoyTurnOff —
@@ -361,6 +360,9 @@ export function applyArmorArt(armor: Obj | null) {
                         playerAny._baseArt = world.player!.art
                     }
                     world.player!.art = armorArt
+                    // CE inventory.cc _invenWieldFunc: the armor's art with the dude's weapon code
+                    // ((fid & 0xF000) >> 12), standing (npm run savecheck)
+                    world.player!.setIdleArt()
                     return
                 }
             } catch (e) {
@@ -372,5 +374,6 @@ export function applyArmorArt(armor: Obj | null) {
     if (playerAny._baseArt) {
         world.player!.art = playerAny._baseArt
         playerAny._baseArt = null
+        world.player!.setIdleArt()
     }
 }

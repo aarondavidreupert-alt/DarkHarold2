@@ -68,11 +68,14 @@ function zeroArray(arr: any[]) {
 //   across several tiles that sum to the full cone. Both default to no-op.
 function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point | null = null, scale: number = 1): void {
     // CE ref: object.cc:3969 bails if lightIntensity <= 0; 3973 bails if OBJECT_HIDDEN;
-    // 3977 bails if OBJECT_LIGHTING flag absent. DH2 uses 655 as ambient baseline and
-    // visible===false as the hidden-flag equivalent; OBJECT_LIGHTING is modelled as
-    // lightRadius > 0 && lightIntensity > 655.
+    // 3977 bails if OBJECT_LIGHTING flag absent. DH2 uses visible===false as the hidden-flag
+    // equivalent; OBJECT_LIGHTING is modelled as lightIntensity > 0 (objectSetLight /
+    // _obj_turn_on_light set it exactly then). A light of distance 0 still lights its own
+    // tile, and one at or below 655 its cone too (the step goes negative) — as in CE.
     if (obj.visible === false) return
-    if (obj.lightRadius <= 0 || obj.lightIntensity <= 655) return
+    if (!(obj.lightIntensity > 0)) {
+        return
+    }
 
     const baseModifier = isSub ? light_subtract_from_tile : light_add_to_tile
     // Scale the APPLIED amount (not obj.lightIntensity — that would distort the
@@ -98,6 +101,9 @@ function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point |
     lightModifier(srcTile, obj.lightIntensity)
 
     obj.lightIntensity = Math.min(obj.lightIntensity, 65536)
+    if (obj.lightRadius > 8) {
+        obj.lightRadius = 8 // CE object.cc _obj_adjust_light
+    }
 
     ensureLightTableInit()
 
@@ -581,7 +587,7 @@ function playerLightSplits(obj: Obj): { x: number; y: number; w: number }[] | nu
 export function rebuildDynamicLight(): void {
     tile_intensity.set(staticTileIntensity)
     for (const obj of world.gMap!.getObjects()) {
-        if (obj.type === 'critter' && obj.lightRadius > 0) {
+        if (obj.type === 'critter' && obj.lightIntensity > 0) {
             const splits = playerLightSplits(obj)
             if (splits) {
                 for (const s of splits) obj_adjust_light(obj, false, { x: s.x, y: s.y }, s.w)

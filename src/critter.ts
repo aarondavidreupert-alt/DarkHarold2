@@ -31,6 +31,7 @@ export {
     isHitFromFront,
     itemDropAll,
     killCounts,
+    creditKill,
     KillOptions,
 } from './critter/lifecycle.js'
 export {

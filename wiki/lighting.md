@@ -373,6 +373,8 @@ DH2: `getObjectLightIntensity` (`src/combat/hitChance.ts`) is the port — the t
 
 ## 6. Light Blockers
 
+> 2026-12-06: `npm run lightcheck` (wiki/autocrawler.md §30) compares the whole floor light with CE on random maps (2.4 million tiles, the same). The light-source test is now CE's — intensity above 0, `OBJECT_LIGHTING` as the map or objectSetLight gives it, distance 0 lighting the tile alone (known_bugs AG35); the "lightRadius > 0 && lightIntensity > 655" model below is gone. The opaque non-wall `edi` path is live (E, SE, SW arms).
+
 During propagation, each cell in the 36-cell cone is tested against objects
 on that tile. Walls and opaque objects stop light from reaching tiles behind
 them.

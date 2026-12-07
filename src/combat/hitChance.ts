@@ -167,8 +167,9 @@ export function getHitChance(
         toHit = obj.getSkill('Unarmed')
     } else {
         // CE weaponGetSkillValue: the skill of the hit mode (a spear's throw uses Throwing)
+        // (a hit mode without an attack — _ai_called_shot's swapped call — has skill -1: −5)
         const skill = weapon!.skillForMode?.() ?? weapon!.weaponSkillType
-        toHit = skill === undefined ? 0 : obj.getSkill(skill)
+        toHit = weapon!.attackModeOf?.() === 0 ? -5 : skill === undefined ? 0 : obj.getSkill(skill)
         const extra = weaponObj.pro?.extra ?? {}
 
         if (isRanged) {
@@ -193,10 +194,7 @@ export function getHitChance(
     }
 
     // Defender AC (+ ammo AC modifier), floored at 0.
-    const AC = Math.max(
-        0,
-        target.getStat('AC') + target.getArmorAC() + (world.combat?.unusedApAC(target) ?? 0) + ammoACmod,
-    )
+    const AC = Math.max(0, target.armorClass() + ammoACmod)
     toHit -= AC
 
     // hit_location_penalty: full for ranged/throw, half (C truncation) otherwise.
