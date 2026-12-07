@@ -141,10 +141,8 @@ export async function procTry(o: {
         caller.self_obj = scenery as never
         ;(caller as unknown as Record<string, unknown>).scriptName = 'proccheck caller'
 
-        // (picking up first: run after the scenery's use, the pickup animation ended in the checker without
-        // its callbacks — not looked into, the pickup itself works in play)
-        await run('pick up item', () => ground.pickup(dude), true)
         await run('use scenery', () => scenery.use(dude))
+        await run('pick up item', () => ground.pickup(dude), true)
         await run('use item from inventory', () => {
             if (!dude.inventory.includes(ground)) {
                 dude.inventory.push(ground)

@@ -84,6 +84,66 @@ export function makePID(type: number, pid: number) {
 // CE ref: art.cc:904 artAliasFid()
 export const ALIASED_CRITTER_ANIMS = [27, 29, 30, 55, 57, 58, 33, 64]
 
+// The critter art lines whose knockdown and death FRMs (ANIM_FALL_BACK 20 – ANIM_FALL_FRONT_BLOOD 35)
+// come one file per direction (.fr0 – .fr5, all six) instead of one .frm: listed from Fallout 2's
+// critter.dat / master.dat / patch000.dat (the pipeline merges the six into one PNG, so the art map does
+// not say). CE art.cc buildFid gives such an animation's fid the rotation bits (rotation + 1; else E,
+// else NE when that file is missing) — Critter.ceFid. A mod's split FRMs are not known here.
+export const DIRECTION_SPLIT_CRITTER_ART = new Set([
+    'hapowr',
+    'harobe',
+    'hfcmbt',
+    'hfjmps',
+    'hflthr',
+    'hfmaxx',
+    'hfmetl',
+    'hmbjmp',
+    'hmbmet',
+    'hmcmbt',
+    'hmjmps',
+    'hmlthr',
+    'hmmaxx',
+    'hmmetl',
+    'mabrom',
+    'maclaw',
+    'maddog',
+    'mafeye',
+    'mahand',
+    'mamant',
+    'mamrat',
+    'mamtn2',
+    'mamtnt',
+    'mamurt',
+    'marobo',
+    'mascrp',
+    'masphn',
+    'masrat',
+    'mathng',
+    'nablue',
+    'nabrwn',
+    'nachld',
+    'naghul',
+    'naglow',
+    'napowr',
+    'narobe',
+    'nawhit',
+    'nfbrlp',
+    'nfmaxx',
+    'nfmetl',
+    'nfpeas',
+    'nftrmp',
+    'nfvred',
+    'nmbpea',
+    'nmbrlp',
+    'nmbsnp',
+    'nmdocc',
+    'nmgrch',
+    'nmlosr',
+    'nmlthr',
+    'nmmaxx',
+    'nmpeas',
+])
+
 // Port of CE art.cc:544 _art_get_code(). Returns [weaponCode, animCode] or null.
 export function artGetCode(animation: number, weaponType: number): [string, string] | null {
     const chr = (base: string, off: number) => String.fromCharCode(base.charCodeAt(0) + off)

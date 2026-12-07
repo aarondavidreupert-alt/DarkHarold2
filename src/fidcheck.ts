@@ -4,7 +4,8 @@
 //     .map files) — CE map.cc mapLoad keeps the file's fid (objectRead) until something changes it;
 //   - fidDudeTry: the dude with a seeded armor, hand items, active hand and stance (standing, walking
 //     or running: Critter.walkTo), through obj_art_fid and art_anim, with the facts CE's fid needs (the
-//     armor's art, the active hand's weapon animation code, the unarmored art line).
+//     armor's art, the active hand's weapon animation code, the unarmored art line);
+//   - fidDeathTry: critters killed at each rotation, their corpses' fid (rotation bits).
 import { world } from './state/world.js'
 import { Script } from './scripting.js'
 import type { Critter, Obj } from './object.js'
@@ -13,6 +14,7 @@ import { invenWield, invenUnwield } from './inventoryWield.js'
 import { critterArtIndex } from './pro.js'
 import { uiPort } from './uiPort.js'
 import { enterMap } from './autocheck.js'
+import { critterKill } from './critter/lifecycle.js'
 
 export interface FidObject {
     elevation: number
@@ -187,6 +189,60 @@ export function fidDudeTry(cases: FidDudeCase[]): FidDudeResult[] {
         pa.armor = keep.armor
         p.art = keep.art
         p.holstered = keep.holstered
+    }
+    return out
+}
+
+export interface FidDeathCase {
+    pid: number // a critter proto
+    orientation: number
+    animate: boolean // the full death (actions.cc _show_damage_to_object), else a corpse's fall
+}
+
+export interface FidDeathResult {
+    case: number
+    error?: string
+    art?: string
+    fid?: number
+    dead?: boolean // the death animation ran to its end (Critter.anim 'dead')
+}
+
+/** Critters killed by the dude, each at its rotation, after their death animation: the corpse's
+ *  obj_art_fid (the rotation bits of a FRM split by direction, art.cc buildFid). */
+export async function fidDeathTry(cases: FidDeathCase[]): Promise<FidDeathResult[]> {
+    const s = Object.create(Script.prototype) as Script
+    const dude = world.player!
+    const map = world.gMap!
+    const placed: Critter[] = []
+    const out: FidDeathResult[] = []
+    try {
+        cases.forEach((c, i) => {
+            try {
+                const critter = createObjectWithPID(c.pid) as Critter
+                critter.position = { x: dude.position.x + 2 + (i % 8), y: dude.position.y - 4 + Math.floor(i / 8) }
+                critter.orientation = c.orientation
+                map.addObject(critter, dude.elevation)
+                placed[i] = critter
+                critterKill(critter, dude, false, { animate: c.animate, damage: 50 })
+            } catch (e) {
+                out[i] = { case: i, error: String((e as Error)?.stack ?? e) }
+            }
+        })
+        // (up to 15 s for the death animations to end)
+        for (let t = 0; t < 150 && placed.some((c) => c && c.anim !== 'dead'); t++) {
+            await new Promise((r) => setTimeout(r, 100))
+        }
+        placed.forEach((c, i) => {
+            if (c && !out[i]) {
+                out[i] = { case: i, art: c.art, fid: s.obj_art_fid(c) >>> 0, dead: c.anim === 'dead' }
+            }
+        })
+    } finally {
+        for (const c of placed) {
+            if (c && map.getObjects(dude.elevation).includes(c)) {
+                map.removeObject(c)
+            }
+        }
     }
     return out
 }

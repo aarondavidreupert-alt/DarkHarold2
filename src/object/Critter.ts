@@ -42,7 +42,7 @@ import { getObjectLightIntensity } from '../combat/hitChance.js'
 import { hitSpatialTrigger, Obj, ObjType, objectIsWeapon, SerializedObj, setObjectOpen } from './Obj.js'
 import { WeaponObj } from './items.js'
 import { fixCorpseArt } from '../critter/deathAnim.js'
-import { ALIASED_CRITTER_ANIMS, artGetCode, critterArtIndex } from '../pro.js'
+import { ALIASED_CRITTER_ANIMS, artGetCode, critterArtIndex, DIRECTION_SPLIT_CRITTER_ART } from '../pro.js'
 
 // CE scripts.cc _scr_SpatialsEnabled — off while a spatial_p_proc runs
 let spatialsBusy = false
@@ -307,8 +307,11 @@ export class Critter extends Obj {
      *  line drawn (the dude's armor art, inventory.cc _adjust_fid), the animation playing (its art
      *  code, art.cc _art_get_code: running is ANIM_RUNNING) and the weapon code — the art's weapon
      *  letter, else the wielded weapon's animation code (the dude's active hand, a critter's right
-     *  hand: critterGetItem2), also when its FRM is missing and the unarmed one is drawn. The rotation
-     *  bits CE gives a few death FRMs split by direction are not kept (AG55). */
+     *  hand: critterGetItem2), also when its FRM is missing and the unarmed one is drawn. A knockdown or
+     *  death animation (20–35, not ANIM_FIRE_DANCE) drawn from a FRM split by direction carries the
+     *  rotation CE's callers pass, obj->rotation + 1 (actions.cc _show_damage_to_object and the other
+     *  buildFid(…, rotation + 1) sites); buildFid falls back to E, then NE, where the file for it is
+     *  missing — every split FRM has all six, others none (DIRECTION_SPLIT_CRITTER_ART; AG55). */
     override ceFid(): number {
         const name = (this.art ?? '').split('/').pop() ?? ''
         const code = name.slice(6, 8)
@@ -337,7 +340,16 @@ export class Critter extends Obj {
         if (own > 0 && (ownName === name.slice(0, 6).toLowerCase() || ALIASED_CRITTER_ANIMS.includes(anim))) {
             frmId = own
         }
-        return ((1 << 24) | (anim << 16) | (weaponCode << 12) | frmId) >>> 0
+        let rotation = 0
+        if (
+            anim >= 20 &&
+            anim <= 35 &&
+            anim !== 33 &&
+            DIRECTION_SPLIT_CRITTER_ART.has(name.slice(0, 6).toLowerCase())
+        ) {
+            rotation = (this.orientation ?? 0) + 1 // (art.cc artBuildFilePath: rotation n is the file .fr<n-1>)
+        }
+        return ((rotation << 28) | (1 << 24) | (anim << 16) | (weaponCode << 12) | frmId) >>> 0
     }
 
     override nameFromScript(script: string): void {

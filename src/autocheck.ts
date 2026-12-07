@@ -61,7 +61,9 @@ import { portalTry, portalWalk } from './portalcheck.js'
 import { turnTry } from './turncheck.js'
 import { stealTry } from './stealcheck.js'
 import { queueTry } from './queuecheck.js'
-import { fidMapTry, fidDudeTry } from './fidcheck.js'
+import { fidMapTry, fidDudeTry, fidDeathTry } from './fidcheck.js'
+import { elevatorTry } from './elevatorcheck.js'
+import { flagMapTry } from './flagcheck.js'
 import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
@@ -674,6 +676,9 @@ export function installAutocheck(): void {
         queueTry, // tools/queuecheck.mjs
         fidMapTry, // tools/fidcheck.mjs
         fidDudeTry,
+        fidDeathTry,
+        elevatorTry, // tools/elevatorcheck.mjs
+        flagMapTry, // tools/flagcheck.mjs
         procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs

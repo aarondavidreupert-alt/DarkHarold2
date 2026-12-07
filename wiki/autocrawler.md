@@ -1420,6 +1420,12 @@ Run: 0 of 3000 differ; with ties run last in, first out it finds 1769.
   standing, walking or running (`Critter.walkTo`). Checked against `art.cc buildFid(OBJ_TYPE_CRITTER,
   …)`, using the armor proto's art for the dude's gender or the unarmored line (`inventory.cc
   _adjust_fid`), ANIM_STAND / ANIM_WALK / ANIM_RUNNING, and the active hand weapon's animation code.
+- 96 critters killed by the dude at each rotation (`fidDeathTry`, added 2026-12-07), half of them on art
+  lines whose knockdown and death FRMs come one file per direction. Checked: the corpse's rotation bits,
+  per `buildFid` as `actions.cc` calls it (rotation + 1). The expectation is whether the art file for
+  that rotation (`.fr<rotation − 1>`) is in the Fallout 2 install's `critter.dat` / `patch000.dat`
+  (`tools/dat2.mjs`; `DH2_FALLOUT2_DIR`). Without an install, this part is skipped. Without the rotation
+  bits, 3 groups differ.
 
 Found AG55: `obj_art_fid` returned the map's fid as loaded, and 0 for the dude, so the 20 trap scripts'
 `art_anim(obj_art_fid(dude_obj)) == 19` (a running dude does not spot the trap) never held. With the
@@ -1446,5 +1452,40 @@ The procs run, their order and what each saw are checked against CE's call sites
 `_protinst_use_item_on`, `actions.cc actionPush` / `actionDamage`, `scripts.cc scriptsCheckSpatials`,
 `combat.cc _damage_object`, `critter.cc critterKill`, `object.cc objectDestroy`). Found AG56 (12
 actions differed). Run: 0 of 15 differ; a use without the target set finds 2.
+
+<!-- audited: 2026-12-07 -->
+
+## 56. Elevators (`npm run elevatorcheck`, 2026-12-07)
+
+`tools/elevatorcheck.mjs` (`src/elevatorcheck.ts`) covers every elevator stub on the maps (scenery
+0x200050D: 14 maps, 103 floors). Fallout 2's elevator scripts (ZSElev01 / ZSElev02) all ask
+`metarule(METARULE_ELEVATOR, −1)`, so the stub always gives the type. For each floor of the stub's
+type, the dude stands next to the stub on its elevation and the doors there are set open. Then a
+script's request runs (`scripting.ts requestElevator`) and the floor's button is pressed.
+
+Checked against CE:
+- `scripts.cc scriptsRequestElevator`: the stub search, which gives the type and the level.
+- `elevator.cc elevatorSelectLevel`: the start floor (computed by `ceStart`) and
+  `gElevatorSoundEffects`.
+- `scripts.cc scriptsHandleRequests`: the floor's map transition, or the elevation, tile and
+  ROTATION_SE, and which door is shut.
+
+Found AG59. Run: 0 groups differ. Without the stub's level or the rotation, 7 groups differ.
+
+<!-- audited: 2026-12-07 -->
+
+## 57. Flag constants and flag intrinsics (`npm run flagcheck`, 2026-12-07)
+
+`tools/flagcheck.mjs` (`src/flagcheck.ts`) has two parts.
+- Constants: every `#define` and enum member in CE's headers (`obj_types.h`, `proto_types.h`,
+  `combat_defs.h`, the `*_defs.h` files, `interpreter_extra.cc`'s enums and others: 737 names) against
+  any constant of the same name in `src/`. That is RV12's kind of bug (OBJECT_HIDDEN tested as
+  0x01000000). 155 of them are named in `src/`, and all match. This part needs `raw/fallout2-ce`.
+- Intrinsics: every object of the nine fidcheck maps (about 22600) through `obj_type` (the fid's
+  type), `obj_item_subtype`, `obj_is_open` (`objectIsOpen`: frame != 0), `obj_is_locked` (a door's
+  open flags or a container's data flags in the map file; objects with a script of their own are
+  left out) and `critter_state`.
+
+Found AG58: `obj_is_open` was DH2's open flag, not the frame. Run: 0 groups differ.
 
 <!-- audited: 2026-12-07 -->

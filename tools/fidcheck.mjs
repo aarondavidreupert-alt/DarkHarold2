@@ -9,14 +9,21 @@
 //   - the dude with seeded armor, hand items, active hand and stance (dh2check.fidDudeTry): art.cc
 //     buildFid(OBJ_TYPE_CRITTER, the armor proto's fid for the gender, else the unarmored line —
 //     inventory.cc _adjust_fid —, the animation — ANIM_STAND 0, ANIM_WALK 1, ANIM_RUNNING 19 —, the
-//     active hand weapon's animation code, rotation 0).
+//     active hand weapon's animation code, rotation 0);
+//   - critters killed at each rotation (dh2check.fidDeathTry): the corpse's rotation bits, art.cc
+//     buildFid as actions.cc _show_damage_to_object calls it (rotation + 1) — for ANIM_FALL_BACK 20 –
+//     ANIM_FALL_FRONT_BLOOD 35 but ANIM_FIRE_DANCE 33, the rotation when its file (.fr<rotation − 1>,
+//     art.cc artBuildFilePath) exists, else ROTATION_E (.fr0) when that does, else 0 — the files
+//     looked up in the Fallout 2 install's critter.dat / patch000.dat (DH2_FALLOUT2_DIR names it;
+//     without one this part is skipped).
 //
-//   node tools/fidcheck.mjs [--maps a,b] [--cases N] [--seed S] [--verbose] [--json]
+//   node tools/fidcheck.mjs [--maps a,b] [--cases N] [--deaths N] [--seed S] [--verbose] [--json]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dataDir } from './gameBrowser.mjs'
 import { dice } from './combatcheck.mjs'
+import { masterDatPath, openDat } from './dat2.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -37,7 +44,7 @@ export const ceArtAnim = (fid) => (fid & 0xff0000) >>> 16
 export function ceCarried(inventory, pid) {
     let q = 0
     for (const it of inventory ?? []) {
-        if ((it.pid >>> 0) === pid) {
+        if (it.pid >>> 0 === pid) {
             q += it.amount ?? 1
         }
         q += ceCarried(it.inventory, pid)
@@ -54,6 +61,41 @@ export function ceDudeFid(c, r) {
         anim = r.moving === 'run' ? ANIM_RUNNING : r.moving === 'walk' ? ANIM_WALK : ANIM_STAND
     }
     return ceCritterFid(frmId, anim, r.weaponCode)
+}
+
+export const ANIM_FALL_BACK = 20
+export const ANIM_FIRE_DANCE = 33
+export const ANIM_FALL_FRONT_BLOOD = 35
+
+/** art.cc buildFid's rotation for a critter animation asked at `rotation` (actions.cc passes
+ *  obj->rotation + 1); `exists(r)` says whether the art file for rotation r is there. */
+export function ceFidRotation(anim, rotation, exists) {
+    if (anim === ANIM_FIRE_DANCE || anim < ANIM_FALL_BACK || anim > ANIM_FALL_FRONT_BLOOD) {
+        return 0
+    }
+    if (exists(rotation)) {
+        return rotation
+    }
+    return rotation !== 1 && exists(1) ? 1 : 0
+}
+
+/** The critter art files of an install: critter.dat, patch000.dat and loose data/art/critters. */
+export function openCritterArt(installDir) {
+    const dats = ['patch000.dat', 'critter.dat']
+        .map((n) => path.join(installDir, n))
+        .filter((p) => fs.existsSync(p))
+        .map(openDat)
+    const has = (name) => fs.existsSync(path.join(installDir, 'data', name)) || dats.some((d) => d.has(name))
+    return { has, close: () => dats.forEach((d) => d.close()) }
+}
+
+export function makeDeathCases(critterPids, n, seed) {
+    const d = dice(seed)
+    const out = []
+    for (let i = 0; i < n; i++) {
+        out.push({ pid: d.pick(critterPids), orientation: i % 6, animate: d.chance(0.6) })
+    }
+    return out
 }
 
 export function makeDudeCases(armorPids, handPids, n, seed) {
@@ -111,6 +153,19 @@ async function main() {
         return into
     }
     let dudes = 0
+    let deaths = 0
+    const nDeaths = Number(opt('--deaths', 96))
+    const installDir = process.env.DH2_FALLOUT2_DIR || (masterDatPath() ? path.dirname(masterDatPath()) : null)
+    const art = installDir && fs.existsSync(path.join(installDir, 'critter.dat')) ? openCritterArt(installDir) : null
+    // half the deaths among art lines with FRMs split by direction (their ANIM_FALL_BACK one), half not
+    const lst = JSON.parse(fs.readFileSync(path.join(data, 'lut', 'lst', 'art_critters.json'), 'utf8'))
+    const critterProtos = Object.values(pro.critters).filter((p) => p && p.pid !== 0 && lst[p.frmPID & 0xfff]?.frm)
+    const isSplit = (p) => art?.has(`art/critters/${lst[p.frmPID & 0xfff].frm}ba.fr0`)
+    const splitPids = critterProtos.filter(isSplit).map((p) => (0x1000000 | p.pid) >>> 0)
+    const otherPids = critterProtos.filter((p) => !isSplit(p)).map((p) => (0x1000000 | p.pid) >>> 0)
+    const deathCases = art
+        ? [...makeDeathCases(splitPids, nDeaths / 2, seed), ...makeDeathCases(otherPids, nDeaths / 2, seed + 1)]
+        : []
     try {
         const base = `http://localhost:${port}/`
         await waitForServer(base)
@@ -173,7 +228,10 @@ async function main() {
                         const want = ceCarried(jo.inventory, pid)
                         const got = o.carrying[pid] ?? 0
                         if (want !== got) {
-                            note(`obj_is_carrying_obj_pid (${o.type})`, `${where} item 0x${pid.toString(16)}: CE ${want}, DH2 ${got}`)
+                            note(
+                                `obj_is_carrying_obj_pid (${o.type})`,
+                                `${where} item 0x${pid.toString(16)}: CE ${want}, DH2 ${got}`,
+                            )
                         }
                     }
                 }
@@ -195,7 +253,39 @@ async function main() {
                 }
             }
         }
+        for (let i = 0; i < deathCases.length; i += 48) {
+            await session.page.evaluate(() => window.dh2check.enterMap('artemple'))
+            const r = await withTimeout(
+                session.page.evaluate((cs) => window.dh2check.fidDeathTry(cs), deathCases.slice(i, i + 48)),
+                120000,
+                'fidDeathTry',
+            )
+            for (const x of r) {
+                const c = deathCases[x.case + i]
+                if (x.error) {
+                    note('death: error', x.error.split('\n')[0])
+                    continue
+                }
+                if (!x.dead) {
+                    note('death: animation did not end', `pid 0x${c.pid.toString(16)} ${x.art}`)
+                    continue
+                }
+                deaths++
+                const name = x.art.split('/').pop()
+                const want = ceFidRotation(ceArtAnim(x.fid), c.orientation + 1, (r2) =>
+                    art.has(`art/critters/${name}.fr${r2 - 1}`),
+                )
+                const got = x.fid >>> 28
+                if (got !== want) {
+                    note(
+                        `death: obj_art_fid rotation (anim ${ceArtAnim(x.fid)})`,
+                        `pid 0x${c.pid.toString(16)} ${name} rotation ${c.orientation}: CE ${want}, DH2 ${got}`,
+                    )
+                }
+            }
+        }
     } finally {
+        art?.close()
         if (session) {
             await close(session.browser)
         }
@@ -216,7 +306,7 @@ async function main() {
         }
     }
     console.log(
-        `fidcheck: ${objects} map objects on ${maps.length} maps (${carried} inventories), ${dudes}/${n} dude cases (seed ${seed}) in ${Math.round((Date.now() - t0) / 1000)} s, ${keys.length} groups differ`,
+        `fidcheck: ${objects} map objects on ${maps.length} maps (${carried} inventories), ${dudes}/${n} dude cases, ${art ? `${deaths}/${deathCases.length} deaths` : 'no deaths (no Fallout 2 install)'} (seed ${seed}) in ${Math.round((Date.now() - t0) / 1000)} s, ${keys.length} groups differ`,
     )
     if (keys.length) {
         process.exitCode = 1

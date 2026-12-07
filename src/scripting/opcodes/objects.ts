@@ -81,7 +81,9 @@ export const objectsOpcodes = {
             warn('obj_is_open: not game object: ' + obj, undefined, this)
             return 0
         }
-        return obj.open ? 1 : 0
+        // CE interpreter_extra.cc opObjectIsOpen → proto_instance.cc objectIsOpen: obj->frame != 0 —
+        // for any object, and a door being opened only once its animation leaves frame 0 (AG58)
+        return (obj.frame ?? 0) !== 0 ? 1 : 0
     },
     obj_close(this: Script, obj: Obj) {
         if (!isGameObject(obj)) {
