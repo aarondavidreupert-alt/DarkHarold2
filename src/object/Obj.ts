@@ -1548,7 +1548,7 @@ export class Obj {
     }
 
     get canUse(): boolean {
-        if (this._script !== undefined && this._script!.use_p_proc !== undefined) {
+        if (this._script?.use_p_proc !== undefined) {
             return true
         } else if (this.isExplosive) {
             return !(this as any).armed // already armed → only Drop is shown

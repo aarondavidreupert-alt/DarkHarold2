@@ -516,6 +516,12 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Karte (CA192, Gecko-Reaktor). Die MOD-durch-0-Fehler sind Vanilla (Heimweg-Schleife ohne Pfad, CE bricht genauso
   ab). Nicht nachgestellt: ein Stack-Überlauf in `getStat` (desert8, 1×) und „9-deep AI turn recursion“ (4×).
 
+- **2026-12-07 (50)** — Mit Marcus' 140 $ eine Schachtel 5mm JHP bei Red 888 gekauft (348 $ bei Barter 10).
+  Dritter Anlauf nach Navarro: Söldner (400 XP, auf 30 HP), Zentauren, Geckos und wieder eine Enklave-Patrouille,
+  alle per `trip` verlassen. Unterwegs blieb die Gruppe auf der Weltkarte stehen; `errors()` zeigte den Grund: ein
+  Leichen-Skript ist seit AG49 null, und `updateMapScripts` brach daran ab (CA193, behoben). In Navarro über den
+  Tankstellen-Eingang angekommen, 17 HP, Save 298.
+
 ## Gefundene Bugs
 
 `wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).

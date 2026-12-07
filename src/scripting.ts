@@ -1265,9 +1265,15 @@ function updateMapScripts(mapScript: Script, objects: Obj[]) {
 
     for (let i = 0; i < gameObjects.length; i++) {
         const script = gameObjects[i]._script
-        if (script !== undefined && script!.map_update_p_proc === undefined)
-            noteMissingProc(script!, 'map_update_p_proc')
-        if (script !== undefined && script!.map_update_p_proc !== undefined) {
+        // null as well as undefined: a script removed from its object (a corpse's, CE
+        // critterKill → scriptRemove) — its map_update_p_proc read threw and stopped the frame loop
+        if (!script) {
+            continue
+        }
+        if (script.map_update_p_proc === undefined) {
+            noteMissingProc(script, 'map_update_p_proc')
+        }
+        if (script.map_update_p_proc !== undefined) {
             script!.self_obj = gameObjects[i] as ScriptableObj
             // Fallout 2 style HHMM: "8:24 AM" => 824, "3:00 PM" => 1500
             script!.game_time_hour = GameTime.getHourMilitary()
