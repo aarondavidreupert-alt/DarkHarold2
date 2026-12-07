@@ -1131,7 +1131,9 @@ export class Obj {
 
     // Called once a script is attached (Critter: CE critterGetName's scrname.msg name)
     protected scriptAttached(): void {}
-    nameFromScript(_script: string): void {}
+    nameFromScript(script: string): void {
+        void script // (a critter only: Critter.nameFromScript)
+    }
 
     enterMap(): void {
         // TODO: do we updateMap?
