@@ -231,6 +231,79 @@ export function normalizeTokens(tokens) {
     return out
 }
 
+/**
+ * CE's obj->x / y along a recorded run (src/animcheck.ts OffsetSnap[]), from the art data of
+ * art/imageMap.json (`directionOffsets[r]` = artGetRotationOffsets, `frameOffsets[r][f].x / .y` =
+ * artGetFrameOffsets). Returns the first state where DH2's offset differs, or null.
+ *   animation.cc _object_animate: a new fid — x += the old art's rotation offset + the start frame's
+ *     delta (frame 0, or the last one reversed); the next frame — x += its delta; reversed —
+ *     x −= the current frame's delta before stepping back.
+ *   _dude_stand (the end of a sequence, a cut): objectSetLocation (x = 0) and frame 0, then with a
+ *     weapon code in the fid the summed deltas of every ANIM_TAKE_OUT frame plus the unarmed stand
+ *     art's rotation offset.
+ *   A walk moves by its own model (DH2 Critter.shift); it ends on a hex centre (_object_move:
+ *     objectSetLocation), x = 0, and the next art change starts from there.
+ */
+export function ceOffsetTrack(snaps, imageMap) {
+    const info = (art) => imageMap[art]
+    const rot = (art, r) => info(art)?.directionOffsets?.[r] ?? { x: 0, y: 0 }
+    const delta = (art, r, f) => info(art)?.frameOffsets?.[r]?.[f] ?? { x: 0, y: 0 }
+    const stand = (s) => {
+        const skin = s.art.charAt(s.art.length - 2)
+        const base = s.art.slice(0, -2)
+        if (!skin || skin === 'a' || !info(base + skin + 'c') || !info(base + 'aa')) {
+            return { x: 0, y: 0 }
+        }
+        let x = 0
+        let y = 0
+        for (const f of info(base + skin + 'c').frameOffsets[s.orientation] ?? []) {
+            x += f.x
+            y += f.y
+        }
+        const so = rot(base + 'aa', s.orientation)
+        return { x: x + so.x, y: y + so.y }
+    }
+    let x = null
+    for (let i = 0; i < snaps.length; i++) {
+        const s = snaps[i]
+        const p = snaps[i - 1]
+        if (s.walking) {
+            x = null
+            continue
+        }
+        const r = s.orientation
+        if (s.anim === 'idle' && s.frame === 0) {
+            x = stand(s)
+        } else if (x === null) {
+            if (!p?.walking) {
+                x = { ...s.ceOff } // (the first state seen: taken as it is)
+                continue
+            }
+            const d = rot(p.art, r)
+            const f = delta(s.art, r, s.frame)
+            x = { x: d.x + f.x, y: d.y + f.y }
+        } else if (s.art !== p.art) {
+            const d = rot(p.art, r)
+            const f = delta(s.art, r, s.frame)
+            x = { x: x.x + d.x + f.x, y: x.y + d.y + f.y }
+        } else if (s.frame === p.frame + 1) {
+            const f = delta(s.art, r, s.frame)
+            x = { x: x.x + f.x, y: x.y + f.y }
+        } else if (s.frame === p.frame - 1) {
+            const f = delta(p.art, r, p.frame)
+            x = { x: x.x - f.x, y: x.y - f.y }
+        } else if (s.frame !== p.frame) {
+            x = { ...s.ceOff } // (frames skipped between two states: start again from DH2's)
+            continue
+        }
+        if (x.x !== s.ceOff.x || x.y !== s.ceOff.y) {
+            const from = p ? `${p.art.split('/').pop()} f${p.frame}` : 'start'
+            return `${from} → ${s.art.split('/').pop()} f${s.frame} (rotation ${r}): CE ${x.x},${x.y} — DH2 ${s.ceOff.x},${s.ceOff.y}`
+        }
+    }
+    return null
+}
+
 export function makeSeqCases(pro) {
     const sceneryOf = (ground) =>
         (0x2000000 |
@@ -289,6 +362,7 @@ export function makeSeqCases(pro) {
 async function seqPart(root, note, port) {
     const data = dataDir(root, undefined)
     const pro = JSON.parse(fs.readFileSync(path.join(data, 'proto', 'pro.json'), 'utf8'))
+    const imageMap = JSON.parse(fs.readFileSync(path.join(data, 'art', 'imageMap.json'), 'utf8'))
     const cases = makeSeqCases(pro)
     const base = `http://localhost:${port}/`
     const server = await startServer(root, data, port)
@@ -319,6 +393,10 @@ async function seqPart(root, note, port) {
             const got = normalizeTokens(r.tokens).join(' ')
             if (want !== got) {
                 note(`seq: ${c.action}${c.abort !== 'none' ? ' cut' : ''}`, `${name}: CE ${want} — DH2 ${got}`)
+            }
+            const off = ceOffsetTrack(r.offsets ?? [], imageMap)
+            if (off) {
+                note(`offset: ${c.action}${c.abort !== 'none' ? ' cut' : ''}`, `${name}: ${off}`)
             }
             if (c.action === 'pickup' && r.pickedUp !== (c.abort === 'none')) {
                 note('seq: pickup result', `${name}: picked up ${r.pickedUp}`)

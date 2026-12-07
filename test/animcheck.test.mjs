@@ -3,7 +3,7 @@
 // _action_use_an_item_on_object, actionUseSkill) and animation.cc _anim_set_end cuts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseFrm, ceArt, compareArt, ceSequence, normalizeTokens } from '../tools/animcheck.mjs'
+import { parseFrm, ceArt, compareArt, ceSequence, normalizeTokens, ceOffsetTrack } from '../tools/animcheck.mjs'
 
 // A FRM as art.cc artRead reads it (big-endian): version, fps, action frame, frame count, the six
 // x / y offsets and data offsets, the data size, then per frame w, h, size, x, y and the pixels.
@@ -149,4 +149,58 @@ test('opUseObject: a critter script makes target_obj do _action_use_an_object; a
         'idle',
     ])
     assert.deepEqual(normalizeTokens(['idle']), ['idle'])
+})
+
+// A two-rotation-free image map: rotation 0 only. Deltas per frame (artGetFrameOffsets) and the
+// rotation offset (artGetRotationOffsets).
+const art = (dir, deltas) => ({ directionOffsets: { 0: dir }, frameOffsets: { 0: deltas.map(([x, y]) => ({ x, y })) } })
+const IMG = {
+    'art/critters/xxaa': art({ x: 1, y: 2 }, [[0, 0]]), // stand
+    'art/critters/xxal': art({ x: 3, y: 0 }, [
+        [5, 1],
+        [2, 0],
+        [-1, 1],
+    ]), // magic hands
+    'art/critters/xxab': art({ x: 7, y: 7 }, [
+        [4, 0],
+        [4, 0],
+    ]), // walk
+    'art/critters/xxgc': art({ x: 0, y: 0 }, [
+        [1, 0],
+        [2, 0],
+    ]), // spear take out
+    'art/critters/xxga': art({ x: 0, y: 0 }, [[0, 0]]), // spear stand
+}
+const snap = (art, frame, ceOff, extra = {}) => ({
+    art: 'art/critters/' + art,
+    frame,
+    orientation: 0,
+    anim: 'use',
+    walking: false,
+    ceOff,
+    ...extra,
+})
+
+test('_object_animate: a new fid adds the old art’s rotation offset and the start frame’s delta, each frame its delta', () => {
+    // stand (0,0) → xxal f0: + stand rotation (1,2) + delta f0 (5,1) = (6,3); f1: + (2,0) = (8,3)
+    const ok = [
+        snap('xxaa', 0, { x: 0, y: 0 }, { anim: 'idle' }),
+        snap('xxal', 0, { x: 6, y: 3 }),
+        snap('xxal', 1, { x: 8, y: 3 }),
+    ]
+    assert.equal(ceOffsetTrack(ok, IMG), null)
+    const bad = [ok[0], snap('xxal', 0, { x: 5, y: 1 })] // (the stand's rotation offset left out)
+    assert.match(ceOffsetTrack(bad, IMG), /CE 6,3 — DH2 5,1/)
+})
+
+test('a walk ends on the hex centre (objectSetLocation): the next art starts from 0 + the walk art’s rotation offset', () => {
+    const s = [snap('xxab', 1, { x: 0, y: 0 }, { anim: 'walk', walking: true }), snap('xxal', 0, { x: 12, y: 8 })]
+    assert.equal(ceOffsetTrack(s, IMG), null) // 0 + (7,7) + (5,1)
+    // DH2 before AG63: a stand between the walk and the animation — the stand art's rotation offset
+    assert.match(ceOffsetTrack([s[0], snap('xxal', 0, { x: 6, y: 3 })], IMG), /CE 12,8 — DH2 6,3/)
+})
+
+test('_dude_stand: x = 0, with a weapon code the summed take-out deltas plus the unarmed stand rotation offset', () => {
+    assert.equal(ceOffsetTrack([snap('xxga', 0, { x: 4, y: 2 }, { anim: 'idle' })], IMG), null) // (1+2+1, 0+0+2)
+    assert.match(ceOffsetTrack([snap('xxga', 0, { x: 0, y: 0 }, { anim: 'idle' })], IMG), /CE 4,2/)
 })
