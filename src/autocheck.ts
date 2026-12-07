@@ -54,13 +54,15 @@ import { logTry } from './logcheck.js'
 import { deathTry } from './deathcheck.js'
 import { percTry } from './perccheck.js'
 import { sightTry } from './sightcheck.js'
+import { saveCheck } from './savecheck.js'
+import { invOpTry } from './invopcheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
-async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<boolean> {
+export async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<boolean> {
     const t0 = performance.now()
     while (!cond()) {
         if (performance.now() - t0 > timeoutMs) {
@@ -75,13 +77,13 @@ async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<boolea
 
 /** The inventory, the hands and the armor, each object once (an NPC's hand items are in its
  *  inventory list, the dude's are not). */
-function heldItems(c: Critter): (Obj | null | undefined)[] {
+export function heldItems(c: Critter): (Obj | null | undefined)[] {
     return [...new Set([...c.inventory, c.leftHand, c.rightHand, c.armor])]
 }
 
 /** A deep copy of script vars; a var holding an object (scripts keep object pointers in MVARs and
  *  GVARs, CE stores them as numbers) becomes `obj <pid>#<uid>`, which a load must bring back too. */
-function plainVars<T>(vars: T): T {
+export function plainVars<T>(vars: T): T {
     return JSON.parse(
         JSON.stringify(vars, (_k, v) =>
             v instanceof Obj
@@ -127,7 +129,7 @@ export function snapshot(): GameSnapshot {
 // ─── Save / load round trip ───────────────────────────────────────────────────
 
 /** Leave what a map's scripts may have opened on entry: combat, a dialogue, a barter. */
-function quiet(): string | null {
+export function quiet(): string | null {
     if (world.inCombat) {
         world.combat?.forceEnd()
     }
@@ -655,6 +657,8 @@ export function installAutocheck(): void {
         deathTry, // tools/deathcheck.mjs
         percTry, // tools/perccheck.mjs
         sightTry, // tools/sightcheck.mjs
+        saveCheck, // tools/savecheck.mjs
+        invOpTry, // tools/invopcheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,

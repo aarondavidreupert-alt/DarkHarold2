@@ -89,6 +89,9 @@ export const SERIALIZED_CRITTER_PROPS = [
     'addictedState',
     'customAiOverrides',
     'holstered',
+    // CE data.critter.combat.results, saved whole by _obj_save_obj: after the cripple accessors
+    // above, so a save that has it wins (older saves: the cripples only; npm run savecheck)
+    'injuryFlags',
 ]
 
 export class Critter extends Obj {
@@ -220,6 +223,14 @@ export class Critter extends Obj {
             // console.trace();
 
             for (const prop of SERIALIZED_CRITTER_PROPS) {
+                if (prop === 'injuryFlags') {
+                    // older saves: the cripples set above, DAM_DEAD from `dead`
+                    obj.injuryFlags =
+                        typeof mobj.injuryFlags === 'number'
+                            ? mobj.injuryFlags >>> 0
+                            : (obj.injuryFlags | (mobj.dead ? 0x80 : 0)) >>> 0
+                    continue
+                }
                 ;(obj as any)[prop] = mobj[prop]
             }
 

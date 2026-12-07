@@ -1287,3 +1287,32 @@ sight_through=ce`. One object a tile, so a tile list's order is not tested. Run:
 the line's `− 1` centre fix (AG37) or the `OBJECT_NO_BLOCK` test taken out it finds 78 and 424.
 
 <!-- audited: 2026-12-07 -->
+
+## 46. Deep save / load (`npm run savecheck`, 2026-12-07)
+
+`tools/savecheck.mjs` (`src/savecheck.ts`): per map (12 by default, `--all` for maps.txt) seeded changes
+as play makes them — about 12 % of the living critters killed (not one in an animation), 8 % of the
+objects hidden, unscripted doors locked and jammed (a door script sets its lock in `map_enter_p_proc`),
+critters turned, LVARs set past the ones scripts use, script timers added (tagged userdata ≥ 900000),
+the dude given a 10mm pistol with part of its rounds, three boxes of ammo with a part top box and a
+leather jacket worn. A deep snapshot (every object's pid, tile, elevation, orientation, flags,
+visibility, art, name, doors, light, script, LVARs, inventory with loaded ammo and charges; a critter's
+HP, injury flags, hands and corpse pose; the dude; GVARs, MVARs, the tagged timers) is compared after a
+save and a load (CE `loadsave.cc` keeps all of it) and after leaving for another map and coming back
+(CE `map.cc`'s map cache; script timers go, `_queue_leaving_map`). Left out on the way back: what map
+scripts do on entry (GVARs, MVARs, objects they create or destroy, a scripted object's visibility,
+flags and LVARs, scenery they move) and where living critters walk. Found AG47–AG50. Run: 0 fields
+differ on the 12 maps; with `injuryFlags` taken out of the saved fields it finds them on arvillag.
+
+## 47. Inventory operations (`npm run invopcheck`, 2026-12-07)
+
+`tools/invopcheck.mjs` (`src/invopcheck.ts`): 3000 seeded cases of 3–12 operations on a fresh proto
+critter — `add_mult_objs_to_inven` of a new object (an ammo box with a part top box, a weapon with some
+rounds, a misc item or money with charges, a drug; counts −1, 0, 1, 2, 3, 5) and
+`rm_mult_objs_from_inven` of one of its stacks. The inventory after each operation ([pid, quantity,
+rounds, charges]) and what each remove returned are compared with CE `interpreter_extra.cc
+opAddMultipleObjectsToInventory` / `opRemoveMultipleObjectsFromInventory` and `item.cc itemAdd` /
+`itemRemove` / `_item_identical` (a scripted proto's objects have their own sids and never stack).
+Found AG51. Run: 0 of 3000 differ; with money's exception taken out of `approxEq` it finds 460.
+
+<!-- audited: 2026-12-07 -->

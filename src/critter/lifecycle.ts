@@ -130,6 +130,21 @@ export function critterKill(
     if (useScript === undefined || useScript === true) {
         Scripting.destroy(obj, source)
     }
+    // CE critter.cc critterKill: scriptRemove(critter->sid), sid = -1 — the corpse keeps no script:
+    // scripts.cc scriptRemove drops its local variables and its timed events
+    // (queueRemoveEventsByType(EVENT_TYPE_SCRIPT)). Kept, a timer fired on the corpse, and a load
+    // lost it (npm run savecheck).
+    if (obj._script && !obj.isPlayer) {
+        // (neutralised in place: a kill may run inside the gameTick timed-event loop)
+        for (const e of Scripting.timeEventList) {
+            if (e.obj === obj && e.script) {
+                e.fn = () => {}
+                e.script = false
+                e.cancelled = true
+            }
+        }
+        obj._script = null
+    }
 
     let deathAnim: number | null = null
     const finalizeCallback = function () {

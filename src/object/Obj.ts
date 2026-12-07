@@ -1276,7 +1276,9 @@ export class Obj {
         if (Scripting.timeEventList.some((e) => e.obj === this || e.obj === obj)) return false // OBJECT_QUEUED
         if (this.subtype === 'container') return false
         if ((this.inventory?.length ?? 0) !== 0 || (obj.inventory?.length ?? 0) !== 0) return false
-        if ((this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
+        // (money keeps a pile's amount in the field a misc item's charges share, ItemObjectData's
+        // union: left out like an ammo box's quantity)
+        if (this.pid !== 41 && (this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
         return true
     }
 
