@@ -82,7 +82,67 @@ export function makePID(type: number, pid: number) {
 // Critter animations that CE redirects to the critter's alias art (critters.lst
 // 2nd field — stored as `walk` in lut/lst/art_critters.json).
 // CE ref: art.cc:904 artAliasFid()
-const ALIASED_CRITTER_ANIMS = [27, 29, 30, 55, 57, 58, 33, 64]
+export const ALIASED_CRITTER_ANIMS = [27, 29, 30, 55, 57, 58, 33, 64]
+
+// The critter art lines whose knockdown and death FRMs (ANIM_FALL_BACK 20 – ANIM_FALL_FRONT_BLOOD 35)
+// come one file per direction (.fr0 – .fr5, all six) instead of one .frm: listed from Fallout 2's
+// critter.dat / master.dat / patch000.dat (the pipeline merges the six into one PNG, so the art map does
+// not say). CE art.cc buildFid gives such an animation's fid the rotation bits (rotation + 1; else E,
+// else NE when that file is missing) — Critter.ceFid. A mod's split FRMs are not known here.
+export const DIRECTION_SPLIT_CRITTER_ART = new Set([
+    'hapowr',
+    'harobe',
+    'hfcmbt',
+    'hfjmps',
+    'hflthr',
+    'hfmaxx',
+    'hfmetl',
+    'hmbjmp',
+    'hmbmet',
+    'hmcmbt',
+    'hmjmps',
+    'hmlthr',
+    'hmmaxx',
+    'hmmetl',
+    'mabrom',
+    'maclaw',
+    'maddog',
+    'mafeye',
+    'mahand',
+    'mamant',
+    'mamrat',
+    'mamtn2',
+    'mamtnt',
+    'mamurt',
+    'marobo',
+    'mascrp',
+    'masphn',
+    'masrat',
+    'mathng',
+    'nablue',
+    'nabrwn',
+    'nachld',
+    'naghul',
+    'naglow',
+    'napowr',
+    'narobe',
+    'nawhit',
+    'nfbrlp',
+    'nfmaxx',
+    'nfmetl',
+    'nfpeas',
+    'nftrmp',
+    'nfvred',
+    'nmbpea',
+    'nmbrlp',
+    'nmbsnp',
+    'nmdocc',
+    'nmgrch',
+    'nmlosr',
+    'nmlthr',
+    'nmmaxx',
+    'nmpeas',
+])
 
 // Port of CE art.cc:544 _art_get_code(). Returns [weaponCode, animCode] or null.
 export function artGetCode(animation: number, weaponType: number): [string, string] | null {
@@ -128,6 +188,35 @@ export function critterArtShouldRun(art: string): boolean {
         shouldRunCache.set(base, run)
     }
     return run
+}
+
+// The critters.lst index of a critter art path's base (hmwarraa → hmwarr): CE keeps it in the fid
+// (FID & 0xfff); DH2's dude has an art path only. 0 when not listed.
+const artIndexCache = new Map<string, number>()
+export function critterArtIndex(art: string): number {
+    const base = (art.split('/').pop() ?? '').slice(0, 6).toLowerCase()
+    let idx = artIndexCache.get(base)
+    if (idx === undefined) {
+        idx = 0
+        for (let i = 1, e; (e = getLstJson('art/critters/critters', i)) !== null; i++) {
+            if (e?.frm?.toLowerCase() === base) {
+                idx = i
+                break
+            }
+        }
+        artIndexCache.set(base, idx)
+    }
+    return idx
+}
+
+// CE art.cc artAliasFid: the art base (art/critters/<name>) an aliased animation (electrify, burned /
+// electrified to nothing, fire dance, the called-shot picture) is drawn from — the critters.lst alias
+// of the critter's line, a line without one the tribal male's (artInit). npm run deathcheck.
+export function critterAliasBase(base: string): string {
+    const entry = getLstJson('art/critters/critters', critterArtIndex(base))
+    const alias = typeof entry?.walk === 'number' ? entry.walk : critterArtIndex('hmwarr')
+    const frm = getLstJson('art/critters/critters', alias)?.frm
+    return frm ? 'art/critters/' + frm.toLowerCase() : base
 }
 
 // Port of CE art.cc:615 artBuildFilePath() for OBJ_TYPE_CRITTER (without extension).

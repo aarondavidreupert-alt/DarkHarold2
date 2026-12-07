@@ -4,7 +4,14 @@
 
 import type { Script } from '../../scripting.js'
 import { AI } from '../../combat/AI.js'
-import { ANIM_FALL_BACK_SF, ANIM_FALL_FRONT_BLOOD_SF, correctDeath, critterDamage, critterKill } from '../../critter.js'
+import {
+    ANIM_FALL_BACK_SF,
+    ANIM_FALL_FRONT_BLOOD_SF,
+    correctDeath,
+    creditKill,
+    critterDamage,
+    critterKill,
+} from '../../critter.js'
 import { CE_PERKS, getPerkRank, perkApplyEffect, perkNameById } from '../../perks.js'
 import { Config } from '../../config.js'
 import { Critter, Obj } from '../../object.js'
@@ -602,15 +609,33 @@ export const critterOpcodes = {
             damageAmountDescription(c: Critter, damage: number): string
             damageFlagsDescription(flags: number, c: Critter): string
         }
+        const lethalWasDead = obj.dead
         const lethal = !obj.dead && amount >= obj.getStat('HP')
         uiLog(
             display.damageAmountDescription(obj, amount) +
                 (lethal ? display.damageFlagsDescription(DAM_DEAD, obj) : '') +
                 '.',
         )
+        // CE actionDamage: the attack comes from a hidden object (pid -1, no weapon) on the critter's
+        // tile — its damage_p_proc sees that object as source_obj and no target (AG56)
+        const hidden = new Obj()
+        hidden.pid = -1
+        hidden.type = 'misc'
+        hidden.position = { ...obj.position }
+        hidden.elevation = obj.elevation
         critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, undefined, {
             scriptDamage: true,
+            procSource: hidden,
         })
+        // CE actionDamage: animated, the damage goes through _apply_damage → _damage_object, whose
+        // death counts by who-hit-me (the hidden attacker is no critter); not animated, critterKill
+        // comes first and _apply_damage skips the dead critter (AG41)
+        if (animate && obj.dead && !lethalWasDead) {
+            const xp = creditKill(obj)
+            if (world.combat) {
+                world.combat.combatExps += xp
+            }
+        }
         // _apply_damage → interfaceRenderHitPoints
         if (obj.isPlayer) {
             drawHP(obj.getStat('HP'))

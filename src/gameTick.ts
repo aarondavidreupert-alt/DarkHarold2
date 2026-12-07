@@ -89,29 +89,17 @@ export function resetLoopSchedule(): void {
     resetFidgetSchedule(gameNow()) // the fidget ticker and the dude's idle timer
 }
 
-// CE ref: scripts.cc:405 gameTimeEventProcess — midnight queue event.
-// Exported so game_time_advance (scripting.ts) can fire it synchronously for
-// each day that elapses during a scripted time skip (CE: queueProcessEvents
-// per day in opGameTimeAdvance, interpreter_extra.cc:2761).
-// Clock jumped forward by `delta` ticks outside the per-tick loop — run every
-// crossed midnight and fire the timed events that expired, earliest first
-// (CE queueProcessEvents fires overdue events in due-time order).
+// The clock jumped forward by `delta` ticks outside the per-tick loop (GameTime.advanceTicks: a
+// book, First Aid / Doctor, a combat round, world map travel, game_time_advance a day at a time):
+// as CE's gameTimeAddTicks followed by queue.cc queueProcessEvents — the queue's events whose time
+// has come (the midnight and map update events among them) run in time order, at the new time,
+// events they add included, until one stops the processing (AG54; tools/queuecheck.mjs). The
+// timed events count down, so they first move by the jump (moveClock's half).
 export function processTimeJump(delta: number): void {
-    const now = world.gameTickTime
-    const dayBefore = Math.floor((now - delta) / GameTime.TICKS_PER_DAY)
-    const dayAfter = Math.floor(now / GameTime.TICKS_PER_DAY)
-    for (let d = dayBefore + 1; d <= dayAfter; d++) processMidnightForDay(d)
-
-    if (!Config.engine.doTimedEvents) return
-    const due = Scripting.timeEventList.filter((e) => e.ticks - delta <= 0).sort((a, b) => a.ticks - b.ticks)
-    for (const e of Scripting.timeEventList) e.ticks -= delta
-    for (const e of due) {
-        const idx = Scripting.timeEventList.indexOf(e)
-        if (idx === -1) continue
-        Scripting.timeEventList.splice(idx, 1)
-        if (e.obj && e.obj instanceof Critter && e.obj.dead) continue
-        e.fn()
+    for (const e of Scripting.timeEventList) {
+        e.ticks -= delta
     }
+    queueProcessEvents()
 }
 GameTime.setTimeJumpHandler(processTimeJump)
 

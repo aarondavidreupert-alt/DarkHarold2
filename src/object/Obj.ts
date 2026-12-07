@@ -566,11 +566,12 @@ function objectFindIndex(obj: Obj): number {
     return world.gMap!.getObjects().findIndex((object) => object === obj)
 }
 
-// CE ref: proto_instance.cc:2171 objectUnjamAll — clears jammed flag on all map objects.
-// Called by the midnight queue event (GTC5).
+// CE ref: proto_instance.cc:2171 objectUnjamAll — clears jammed flag on all map objects, every
+// elevation (objectFindFirst walks the whole object list; DH2 did the current one only, AG40).
+// Called by the midnight queue event (GTC5) and on a revisit after a day (mapLoadSaved).
 export function objectUnjamAll(): void {
-    if (!world.gMap) return
-    for (const obj of world.gMap.getObjects()) {
+    if (!world.gMap?.objects) return
+    for (const obj of world.gMap.objects.flat()) {
         if (obj.jammed) obj.jammed = false
     }
 }
@@ -1034,7 +1035,12 @@ export class Obj {
 
             // TODO: Should we load the script if mobj._script does not exist?
         } else if (Config.engine.doLoadScripts) {
-            obj.loadScript()
+            obj.loadScript(-1, false)
+            // CE critterGetName: a critter without a script still takes its name from scrname.msg by
+            // its scriptIndex (fomap.py: nameScript)
+            if (!obj.script && typeof mobj.nameScript === 'string') {
+                obj.nameFromScript(mobj.nameScript)
+            }
         }
 
         return obj
@@ -1051,14 +1057,17 @@ export class Obj {
         }
     }
 
-    loadScript(sid = -1): void {
+    // `fromProto` false for an object a map lists: CE object.cc objectLoadAll attaches a script only
+    // through the object's own sid, never the proto's (a new object gets the proto's,
+    // proto_instance.cc _obj_new_sid)
+    loadScript(sid = -1, fromProto = true): void {
         let scriptName = null
 
         if (sid >= 0) {
             scriptName = lookupScriptName(sid)
         } else if (this.script) {
             scriptName = this.script
-        } else if (this.pro?.extra) {
+        } else if (fromProto && this.pro?.extra) {
             // Resolve from proto. Scenery protos store the script id under
             // `scriptPID` (proto.py:65); items/critters use `scriptID`
             // (proto.py:101, 212). -1 means no script.
@@ -1122,6 +1131,18 @@ export class Obj {
 
     // Called once a script is attached (Critter: CE critterGetName's scrname.msg name)
     protected scriptAttached(): void {}
+    /** The object's CE fid (`obj->fid`, what obj_art_fid returns): the map's, else its proto's
+     *  (proto.cc: a new object takes its proto's fid). Critters build theirs (Critter.ceFid). */
+    ceFid(): number {
+        if (this.frmPID !== null && this.frmPID !== undefined) {
+            return this.frmPID >>> 0
+        }
+        return this.pro ? ((this.pro.frmType << 24) | (this.pro.frmPID & 0xffffff)) >>> 0 : 0
+    }
+
+    nameFromScript(script: string): void {
+        void script // (a critter only: Critter.nameFromScript)
+    }
 
     enterMap(): void {
         // TODO: do we updateMap?
@@ -1275,7 +1296,9 @@ export class Obj {
         if (Scripting.timeEventList.some((e) => e.obj === this || e.obj === obj)) return false // OBJECT_QUEUED
         if (this.subtype === 'container') return false
         if ((this.inventory?.length ?? 0) !== 0 || (obj.inventory?.length ?? 0) !== 0) return false
-        if ((this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
+        // (money keeps a pile's amount in the field a misc item's charges share, ItemObjectData's
+        // union: left out like an ammo box's quantity)
+        if (this.pid !== 41 && (this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
         return true
     }
 
