@@ -46,6 +46,7 @@
     "deathcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/deathcheck.mjs",
     "perccheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/perccheck.mjs",
     "apcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/apcheck.mjs",
+    "sightcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/sightcheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js}\"",

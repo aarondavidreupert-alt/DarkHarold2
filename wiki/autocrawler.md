@@ -1273,3 +1273,17 @@ weaponGetActionPointCost` (`_attack_subtype`, `weaponGetRange`) and `combat.cc u
 of 3000 differ.
 
 <!-- audited: 2026-12-07 -->
+
+## 45. Line of sight (`npm run sightcheck`, 2026-12-07)
+
+`tools/sightcheck.mjs` (`src/sightcheck.ts`): the map's objects are swapped for an observer, a target
+(multihex or not) and up to 12 critters, scenery, walls and items with random `OBJECT_HIDDEN`,
+`OBJECT_NO_BLOCK`, `OBJECT_MULTIHEX`, `OBJECT_SHOOT_THRU` and `OBJECT_LIGHT_THRU` flags around the line
+between them. Compared: the first obstacle of `GameMap.straightPathObstacle` against CE `animation.cc
+_make_straight_path_func` (a6 16) with `object.cc _obj_blocking_at` (the screen geometry is burstcheck's
+port of `tile.cc`), and `obj_can_see_obj` against `interpreter_extra.cc opObjectCanSeeObject` (DH2's
+`isWithinPerception`, which perccheck checks, and the obstacle is the target), with `[dh2]
+sight_through=ce`. One object a tile, so a tile list's order is not tested. Run: 0 of 3000 differ; with
+the line's `− 1` centre fix (AG37) or the `OBJECT_NO_BLOCK` test taken out it finds 78 and 424.
+
+<!-- audited: 2026-12-07 -->
