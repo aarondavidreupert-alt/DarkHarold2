@@ -1077,7 +1077,18 @@ async function screenshot(name: string): Promise<Record<string, unknown>> {
         centerCamera(globalState.player.position)
     }
     heart.draw?.() // the drawing buffer is read in the same task as it is drawn
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+    // the black scroll border and floating text are on the 2D overlay canvas
+    // (render/webglDraw.ts renderScrollBorderOverlay): put it over the WebGL picture
+    const shot = document.createElement('canvas')
+    shot.width = canvas.width
+    shot.height = canvas.height
+    const ctx = shot.getContext('2d')!
+    ctx.drawImage(canvas, 0, 0)
+    const overlay = document.getElementById('textOverlay') as HTMLCanvasElement | null
+    if (overlay && overlay.width > 0 && overlay.height > 0) {
+        ctx.drawImage(overlay, 0, 0, shot.width, shot.height)
+    }
+    const blob = await new Promise<Blob | null>((r) => shot.toBlob(r, 'image/jpeg', 0.85))
     if (!blob) {
         return { error: 'the canvas gave no image' }
     }
