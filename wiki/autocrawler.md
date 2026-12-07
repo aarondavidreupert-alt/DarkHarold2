@@ -1489,3 +1489,36 @@ Found AG59. Run: 0 groups differ. Without the stub's level or the rotation, 7 gr
 Found AG58: `obj_is_open` was DH2's open flag, not the frame. Run: 0 groups differ.
 
 <!-- audited: 2026-12-07 -->
+
+## 58. Animations and action sequences (`npm run animcheck`, 2026-12-07)
+
+`tools/animcheck.mjs` (`src/animcheck.ts`) has two parts.
+- data: every FRM in `art/imageMap.json` against the original file in the Fallout 2 install. The
+  originals come from loose `data/`, `patch000.dat`, `critter.dat` and `master.dat`
+  (`DH2_FALLOUT2_DIR` names the install). It compares what CE's `art.cc` reads: frames per second
+  (0 = 10), the action frame, the frame count, the per-rotation offsets, and each frame's size and
+  shift. A FRM split by direction (`.fr0` – `.fr5`) is one file per rotation. 12715 FRMs.
+- seq: the dude's actions on artemple, through the player's own entry points:
+  - the action: picking up an item, using scenery (also one with extendedFlags 0x01), using an item
+    on it, or a skill on it;
+  - the distance: next to it, 4 hexes (a walk) or 5 hexes (a run);
+  - the hands: unarmed or with a spear drawn;
+  - the cut: none, or cut short (`Critter.clearAnim`, CE `reg_anim_clear`) while walking or in the
+    first static animation.
+
+  The animations, the procs (and whether the magic hands were still playing) and the sounds are
+  recorded as tokens. They are matched with the sequence CE registers in `actions.cc` and with
+  what `animation.cc _anim_set_end` keeps after a cut: only forced callbacks (`_is_next_to`), then
+  the dude stands. 66 sequences.
+
+Found AG60:
+- `use_p_proc` ran during the animation, not after it;
+- no weapon was put away or taken out;
+- the run threshold was wrong;
+- the AP for a use-on in combat were taken late;
+- a ground pickup played a sound.
+
+Left open: AG61 (the `use_obj` opcode), and art offsets across animation transitions (see
+`wiki/failed_animation_offset_attempts.md`). Run: 0 groups differ.
+
+<!-- audited: 2026-12-07 -->

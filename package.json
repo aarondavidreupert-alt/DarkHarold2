@@ -58,6 +58,7 @@
     "fidcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/fidcheck.mjs",
     "elevatorcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/elevatorcheck.mjs",
     "flagcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/flagcheck.mjs",
+    "animcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/animcheck.mjs",
     "proccheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/proccheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",
