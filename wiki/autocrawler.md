@@ -1387,3 +1387,20 @@ each roll through `random.cc randomRoll` / `randomTranslateRoll` with the case's
 3000 differ; facing 4 apart treated as behind, or the party test on the thief, finds 199.
 
 <!-- audited: 2026-12-07 -->
+
+## 53. The event queue (`npm run queuecheck`, 2026-12-07)
+
+`tools/queuecheck.mjs` (`src/queuecheck.ts`): 3000 seeded cases of one to eight timed events on four
+owner critters (delays 0 to two days), the clock moved in one to four steps (1 tick to three days) by
+`game_time_advance` (`GameTime.advanceTicksByDay`), by another clock jump (`GameTime.advanceTicks`: a
+book, First Aid / Doctor, a combat round, world map travel) or by a rest (`moveClock` +
+`queueProcessEvents`). An event that runs may take its owner's events off the queue, queue new ones
+(delay 0 included) and stop the processing (`queueBail`); the midnight and map update events are moved
+out of the way. Checked against CE `queue.cc queueAddEvent` (after the events of the same time),
+`queueProcessEvents` (the head while due, new events included, until a handler returns 1),
+`queueRemoveEvents` and `interpreter_extra.cc opGameTimeAdvance` (a day at a time, then the rest):
+which events run, in what order and at what game time, and which are left. Found AG54 (1364 of 3000
+differed: every clock jump ran only the events due before it, at its end time, ignoring a stop).
+Run: 0 of 3000 differ; with ties run last in, first out it finds 1769.
+
+<!-- audited: 2026-12-07 -->
