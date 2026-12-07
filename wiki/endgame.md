@@ -152,6 +152,8 @@ An entry is **enabled** when ALL four conditions hold:
 | `worldAreaNotKnown == -1` OR area NOT known | Skip if known (`endgame.cc:1197`) |
 | `player.level >= min_level` | Skip if below (`endgame.cc:1203`) |
 
+"Known" is `wmAreaIsKnown`: the area's state is known **and** its `visitedState` is not 0 (fixed 2026-12-06, AG33: DH2 read the known state only). `npm run endcheck` (wiki/autocrawler.md §25) checks the tables, the slides and the death ending against CE.
+
 Note: the `gvar` condition skips when `>= value`, meaning entries are enabled when the variable has NOT yet reached the threshold — used for "you died before discovering X" semantics.
 
 ### Weighted random selection (`endgame.cc:1147`)

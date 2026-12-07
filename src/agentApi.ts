@@ -20,7 +20,7 @@ import { blockingMap } from './map/pathfinder.js'
 import globalState from './globalState.js'
 import { Critter, Obj } from './object.js'
 import { playerUse } from './playerUse.js'
-import { saveList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
+import { saveList, save as gameSave, load as gameLoad, deleteSave, putSave, SaveGame } from './saveload.js'
 import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
@@ -604,16 +604,9 @@ async function importSave(file: string): Promise<number> {
         throw new Error(`cannot read ${file}: ${res.status}`)
     }
     const s: SaveGame = await res.json()
-    delete s.id
-    const { name } = s
-    return new Promise((r) => {
-        const req = indexedDB.open('darkfo', 1)
-        req.onsuccess = () => {
-            const tx = req.result.transaction('saves', 'readwrite')
-            const put = tx.objectStore('saves').put({ ...s, name })
-            put.onsuccess = () => r(Number(put.result))
-        }
-    })
+    // saveload.ts putSave: the game's own connection (database version 2) and the save index
+    // entry; opening 'darkfo' at version 1 here failed with a VersionError and never resolved (AG36)
+    return new Promise((r) => putSave(s, (id) => r(id)))
 }
 
 async function load(id: number): Promise<Record<string, unknown>> {

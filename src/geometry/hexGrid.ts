@@ -162,13 +162,15 @@ export function hexLine(a: Point, b: Point): Point[] | null {
 export function hexLineBeyond(from: Point, to: Point, distance: number): Point {
     if (distance <= 0 || (from.x === to.x && from.y === to.y)) return from
 
-    // hexToScreen is the hex centre already — CE's tileToScreenXY + (16, 8) (known_bugs CA77)
+    // CE's start and end: tileToScreenXY + (16, 8). The hex spans −16…15, −9…6 around DH2's
+    // hexToScreen (hexScreen.ts tileFromScreenXY), so that is hexToScreen − (0, 1): one pixel
+    // lower put the side lines of a burst into other hexes (known_bugs CA77, AG37)
     const fromSc = hexToScreen(from.x, from.y)
     let tileX = fromSc.x
-    let tileY = fromSc.y
+    let tileY = fromSc.y - 1
     const toSc = hexToScreen(to.x, to.y)
     const toX = toSc.x
-    const toY = toSc.y
+    const toY = toSc.y - 1
 
     const deltaX = toX - tileX
     const deltaY = toY - tileY

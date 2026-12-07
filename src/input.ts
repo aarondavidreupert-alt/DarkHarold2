@@ -89,7 +89,7 @@ function buildTileInspectorReport(mouseHex: Point): string {
     // as lightmap.ts obj_adjust_light() / the light-source overlay.
     const objects = world.gMap ? world.gMap.getObjects() : []
     const sources = objects
-        .filter((o) => o.lightRadius > 0 && o.lightIntensity > 655)
+        .filter((o) => o.lightIntensity > 0)
         .map((o) => ({ o, dist: hexDistance(o.position, mouseHex) }))
         .filter((s) => s.dist <= s.o.lightRadius)
         .sort((a, b) => a.dist - b.dist)

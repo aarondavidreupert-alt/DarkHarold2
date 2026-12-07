@@ -51,10 +51,17 @@ function loadDeathEndings(): EndgameDeathEnding[] {
 
 // ---------- death ending selection ----------
 
+// CE worldmap.cc wmAreaIsKnown: known (state on) and visited at least once (Worldmap.areaIsKnown,
+// read here from world.mapAreas: the world map module would close an import cycle)
+function areaIsKnown(areaId: number): boolean {
+    const area = world.mapAreas?.[areaId] as { state?: boolean; visitedState?: number } | undefined
+    return !!area && area.state === true && (area.visitedState ?? 0) !== 0
+}
+
 // CE: endgame.cc:endgameDeathEndingValidate (0x440CF4)
 // Marks entries enabled when ALL conditions hold:
 //   gvar === -1 OR getGlobalVar(gvar) < value      [CE skips entry if gvar >= value]
-//   worldAreaKnown === -1 OR area is known
+//   worldAreaKnown === -1 OR area is known (worldmap.cc wmAreaIsKnown: state known and visitedState != 0)
 //   worldAreaNotKnown === -1 OR area is NOT known
 //   player.level >= minLevel
 // Returns sum of enabled entries' percentage weights.
@@ -63,8 +70,8 @@ function validateDeathEndings(entries: EndgameDeathEnding[]): number {
     for (const e of entries) {
         e.enabled = false
         if (e.gvar !== -1 && getGlobalVar(e.gvar) >= e.value) continue
-        if (e.worldAreaKnown !== -1 && !world.knownAreas.has(e.worldAreaKnown)) continue
-        if (e.worldAreaNotKnown !== -1 && world.knownAreas.has(e.worldAreaNotKnown)) continue
+        if (e.worldAreaKnown !== -1 && !areaIsKnown(e.worldAreaKnown)) continue
+        if (e.worldAreaNotKnown !== -1 && areaIsKnown(e.worldAreaNotKnown)) continue
         const lvl = world.player?.getStat('Level') ?? 1
         if (lvl < e.minLevel) continue
         e.enabled = true

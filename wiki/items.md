@@ -145,6 +145,8 @@ data->baseStats[STAT_CARRY_WEIGHT] = 25 * strength + 25;
 - Weapon type → adds loaded ammo weight
 - Otherwise → `proto->item.weight`
 
+2026-12-06: `npm run invcheck` (wiki/autocrawler.md §29) compares `Obj.getWeight` / `getInventoryWeight` / `canCarry`, Carry and the overload AP with CE (3 000 cases, the same); a bag now also checks its carrier's weight (known_bugs AG34). The DH2 code quoted below is older: the weights come from `Obj.getWeight` now.
+
 **DH2 formula** (`src/uiInventory/panel.ts`):
 ```typescript
 const max = 25 + p.getStat('STR') * 25

@@ -86,6 +86,9 @@ export interface KillOptions {
     // CE combat.cc _damage_object's a4: no damage_p_proc (a self-hit from a critical
     // failure, an accidental victim, burst / blast bystanders of a normal attack)
     noDamageProc?: boolean
+    // the damage_p_proc's source when not the attacker: critter_dmg's hidden attacker (actions.cc
+    // actionDamage)
+    procSource?: Obj
     deathFrame?: number
     // The hit's DAM_* results and knockback (CE _show_damage_to_object arguments)
     flags?: number
@@ -124,16 +127,26 @@ export function critterKill(
     removeKnockoutEvents(obj)
     obj.injuryFlags = (obj.injuryFlags | DAM_DEAD) >>> 0
 
-    // CE combat.cc _damage_object — killsIncByType only for kills by the player or the
-    // player's team. (Karma for kills is handled by the critters' scripts, as in CE.)
-    const player = world.player
-    if (!obj.isPlayer && source && player && (source.isPlayer || source.teamNum === player.teamNum)) {
-        const kt = obj.killType ?? 0
-        killCounts.set(kt, (killCounts.get(kt) ?? 0) + 1)
-    }
+    // (The kill counter is CE combat.cc _damage_object's: creditKill, after the death. Karma for
+    // kills is handled by the critters' scripts, as in CE.)
 
     if (useScript === undefined || useScript === true) {
         Scripting.destroy(obj, source)
+    }
+    // CE critter.cc critterKill: scriptRemove(critter->sid), sid = -1 — the corpse keeps no script:
+    // scripts.cc scriptRemove drops its local variables and its timed events
+    // (queueRemoveEventsByType(EVENT_TYPE_SCRIPT)). Kept, a timer fired on the corpse, and a load
+    // lost it (npm run savecheck).
+    if (obj._script && !obj.isPlayer) {
+        // (neutralised in place: a kill may run inside the gameTick timed-event loop)
+        for (const e of Scripting.timeEventList) {
+            if (e.obj === obj && e.script) {
+                e.fn = () => {}
+                e.script = false
+                e.cancelled = true
+            }
+        }
+        obj._script = null
     }
 
     let deathAnim: number | null = null
@@ -470,6 +483,30 @@ function isHitFromFrontOf(obj: Critter, source?: Critter): boolean {
     return !source || source === obj || isHitFromFront(source, obj)
 }
 
+// CE combat.cc _damage_object, a death (combat damage, an explosion, an animated critter_dmg): unless
+// the victim's destroy_p_proc overrode it (script_overrides), a critter whose who-hit-me is the dude or
+// on the dude's team is the dude's kill — killsIncByType — and its proto experience goes to
+// _combat_exps (returned; the caller adds it to the fight's). Who-hit-me, not the attacker: a critter
+// shot by its own teammate after the dude hit it stays the dude's kill when the INT roll keeps the
+// dude as who-hit-me (_critter_set_who_hit_me), and the dude's own teammate killed by him is not his
+// unless it was (AG41).
+export function creditKill(obj: Critter): number {
+    const player = world.player
+    if (!player || obj.isPlayer) {
+        return 0
+    }
+    const who = obj.whoHitMe
+    if (!who || !(who.isPlayer || who.teamNum === player.teamNum)) {
+        return 0
+    }
+    if (obj._script?._didOverride) {
+        return 0
+    }
+    const kt = obj.killType ?? 0
+    killCounts.set(kt, (killCounts.get(kt) ?? 0) + 1)
+    return obj.pro?.extra?.XPValue ?? 0
+}
+
 // CE combat.cc _apply_damage → _set_new_results + _damage_object, and actions.cc
 // _show_damage_to_object for the reaction. `killOptions.flags` are the hit's DAM_*
 // results; `knockback` / `knockbackRotation` the knockback distance and direction.
@@ -499,7 +536,7 @@ export function critterDamage(
         // not when the victim and the attacker are both in the party (the dude included)
         const inParty = (c: Critter | undefined) => !!c && (c.isPlayer || !!world.gParty?.isPartyMember(c))
         if (useScript && obj._script && !killOptions.noDamageProc && !(inParty(obj) && inParty(source)))
-            Scripting.damage(obj, obj, source, damage)
+            Scripting.damage(obj, killOptions.weapon ?? 0, killOptions.procSource ?? source ?? 0, damage)
     }
     // A critical with DAM_DEAD kills whatever the HP (CE combat.cc _apply_damage).
     if (obj.getStat('HP') <= 0 || obj.critDeath) {
