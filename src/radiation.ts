@@ -212,9 +212,10 @@ function radiationEventProcess(obj: Critter, level: number, isHealing: boolean):
         // gameTick timed-event loop, which splices by index after fn() returns.
         for (const e of Scripting.timeEventList) {
             const ev = e.obj === obj ? parseRadiationEvent(e.userdata) : null
-            if (!ev || e.ticks <= 0) continue // ticks <= 0: the event being processed now
+            if (!ev) continue // (the event being processed is off the list already)
             if (ev.isHealing) processRads(obj, ev.level, true)
             e.userdata = 'radiation-cancelled'
+            e.cancelled = true
             e.fn = () => {}
             e.ticks = 1
         }

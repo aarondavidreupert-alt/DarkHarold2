@@ -80,7 +80,8 @@ num_horizontal_tiles=2
 0_0=Desert,No_Fill,None,Rare,Forced,DstN
 [Tile 1]
 encounter_difficulty=10
-6_5=Mountain,No_Fill,Forced,None,None,DstN
+walk_mask_name=wrldmp01
+6_5=Mountain,Fill_W,Forced,None,None,DstN
 `
 const maps = '[Map 000]\nlookup_name=Desert Encounter 1\nmap_name=desert1\n'
 const ce = readCeWorld(txt, maps)
@@ -90,9 +91,15 @@ const base = { seed: 1, difficulty: 1, perks: [], sensor: false, car: false, gva
 test('readCeWorld: frequencies, subtiles x_y, the table and the terrain maps (wmConfigInit, wmParseSubTileInfo)', () => {
     assert.deepEqual(ce.freq, [0, 4, 0, 0, 0, 100]) // wmFreqStrs order: none, rare, uncommon, common, frequent, forced
     // "6_5" is row (x) 6, column (y) 5: subtiles[column][row]
-    assert.deepEqual(ce.tiles[1].subtiles[5][6], { terrain: 1, chance: [5, 0, 0], table: 0 })
+    assert.deepEqual(ce.tiles[1].subtiles[5][6], { terrain: 1, fill: 4, chance: [5, 0, 0], table: 0 })
     assert.equal(ce.tiles[1].difficulty, 10)
     assert.deepEqual(ce.terrains[0].maps, [0])
+    // wmParseTerrainTypes: the difficulty after ':'; the tile's walk_mask_name (wmConfigInit)
+    assert.deepEqual(
+        ce.terrains.map((t) => t.difficulty),
+        [1, 2],
+    )
+    assert.deepEqual([ce.tiles[0].walkMask, ce.tiles[1].walkMask], [null, 'wrldmp01'])
 })
 
 test('wmRndEncounterOccurred: None never rolls; in an area nothing; Horrigan after day 35', () => {
