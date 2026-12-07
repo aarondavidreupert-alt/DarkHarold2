@@ -1362,6 +1362,75 @@ async function runEncounter(roll: EncounterRoll): Promise<void> {
     uiPort.uiCloseWorldMap()
 }
 
+// The walk of one CE wmWorldMapFunc frame, without its real-time parts (the healing once a
+// real second, the view, the encounter roll): one wmPartyWalkingStep, in the car 3 more
+// (+1 blower, +1 New Reno upgrade, +3 super car) and wmCarUseGas(100) — out of gas the party
+// leaves the car —, wmMarkSubTileRadiusVisited, the walk's end, wmGameTimeIncrement(18000).
+// tools/travelcheck.mjs runs it frame by frame against CE.
+export function walkFrame(): void {
+    partyWalkingStep()
+    if (_isInCar) {
+        for (let i = carStepsPerTick() - 1; i > 0; i--) {
+            partyWalkingStep()
+        }
+        updateCarAnimation()
+        carUseGas(100)
+        if (_carFuel <= 0) {
+            carRanOutOfGas()
+        }
+        updateCarUI()
+    }
+    markSubTileRadiusVisited(worldmapPlayer!.x, worldmapPlayer!.y)
+    if (walk.distance <= 0 && walk.isWalking) {
+        stopWalking()
+    }
+    gameTimeIncrement(WALK_FRAME_TICKS)
+    wmDebug.gameTicks += WALK_FRAME_TICKS
+}
+
+// The walk's state, for tools/travelcheck.mjs (src/travelcheck.ts)
+export function walkState(): {
+    x: number
+    y: number
+    isWalking: boolean
+    distance: number
+    lineDelta: number
+    terrainCounter: number
+    remainder: number
+    isInCar: boolean
+    fuel: number
+    currentAreaId: number
+    carAreaId: number
+} {
+    return {
+        x: worldmapPlayer!.x,
+        y: worldmapPlayer!.y,
+        isWalking: walk.isWalking,
+        distance: walk.distance,
+        lineDelta: walk.lineDelta,
+        terrainCounter,
+        remainder: gameTimeIncRemainder,
+        isInCar: _isInCar,
+        fuel: _carFuel,
+        currentAreaId,
+        carAreaId: _currentCarAreaId,
+    }
+}
+
+// tools/travelcheck.mjs: the counters CE keeps from walk to walk (_terrainCounter,
+// gGameTimeIncRemainder)
+export function setWalkCounters(counter: number, remainder: number): void {
+    terrainCounter = counter
+    gameTimeIncRemainder = remainder
+}
+
+// tools/travelcheck.mjs: a walk cut off after its frames ends where the party stands
+export function endWalk(): void {
+    if (walk.isWalking) {
+        stopWalking()
+    }
+}
+
 // One frame of CE wmWorldMapFunc.
 export function updateWorldmapPlayer() {
     // CE wmCheckGameEvents — story events (ARTIMER movies, Arroyo failure)
@@ -1390,21 +1459,10 @@ export function updateWorldmapPlayer() {
         walkCredit += (fps > 0 ? (elapsed * fps) / 1000 : 1) * wmDebug.walkSpeed
         const groups = Math.floor(walkCredit)
         walkCredit -= groups
-        // CE: in the car 4 steps a frame (+1 blower, +1 New Reno upgrade, +3 super car)
-        const stepsPerGroup = _isInCar && _carFuel > 0 ? carStepsPerTick() : 1
-        for (let g = 0; g < groups; g++) {
-            for (let i = 0; i < stepsPerGroup; i++) {
-                partyWalkingStep()
-            }
-        }
-        if (_isInCar && _carFuel > 0) {
-            updateCarAnimation()
-            // wmCarUseGas(100) once per frame — here per step group
-            for (let g = 0; g < groups; g++) {
-                carUseGas(100)
-            }
-            if (_carFuel <= 0) carRanOutOfGas()
-            updateCarUI()
+        // each group one CE frame (steps, fuel, the visited subtiles, the clock); the walk
+        // may end inside the frame's groups
+        for (let g = 0; g < groups && walk.isWalking; g++) {
+            walkFrame()
         }
 
         const now = performance.now()
@@ -1412,13 +1470,6 @@ export function updateWorldmapPlayer() {
             partyRestingHeal()
             partyHealTime = now
         }
-
-        markSubTileRadiusVisited(worldmapPlayer!.x, worldmapPlayer!.y)
-
-        if (walk.distance <= 0 && walk.isWalking) stopWalking()
-
-        gameTimeIncrement(WALK_FRAME_TICKS * groups)
-        wmDebug.gameTicks += WALK_FRAME_TICKS * groups
 
         // CE wmInterfaceScrollPixel — the view follows the party
         applyPan(Math.floor(worldmapPlayer!.x - VIEW_W / 2), Math.floor(worldmapPlayer!.y - VIEW_H / 2))

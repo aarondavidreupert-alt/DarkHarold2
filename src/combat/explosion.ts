@@ -28,28 +28,28 @@ const OBJECT_SHOOT_THRU = 0x80000000
 export const GRENADE_EXPLOSION_RADIUS = 2 // CE item.cc weaponGetGrenadeExplosionRadius default
 export const ROCKET_EXPLOSION_RADIUS = 3 // CE item.cc weaponGetRocketExplosionRadius default
 
-// CE combat.cc _compute_explosion_on_extras, the ring walk: rings around `center` (to
-// radius 2 for a grenade, 3 otherwise) give up to 6 live critters (excluding
-// `centerObj`) that are not shoot-through and have a clear line to the blast. The
-// attacker may be among them (the caller makes that DAM_BACKWASH).
-export function explosionRingCritters(
+// CE combat.cc _compute_explosion_on_extras, the ring walk: rings around `center` (to radius 2 for a
+// grenade, 3 otherwise), asking `more()` before each tile as CE's `while (extrasLength < maxTargets)`;
+// `visit` gets each live critter (not `centerObj`, not shoot-through) with a clear line to the blast,
+// the attacker included. A tile is visited once, so nothing comes twice.
+export function explosionRingWalk(
     center: Point,
     elevation: number,
     centerObj: Obj | null,
     isGrenade: boolean,
-    maxTargets = 6,
-): Critter[] {
+    more: () => boolean,
+    visit: (c: Critter) => void,
+): void {
     const gMap = world.gMap
-    if (!gMap) return []
+    if (!gMap) return
     const same = (p: Point, q: Point) => p.x === q.x && p.y === q.y
-    const victims: Critter[] = []
     let radius = 0
     let rotation = 0
     let tile: Point | null = null
     let ringFirst: Point | null = center
     let ringIdx = 0
     let guard = 0
-    while (victims.length < maxTargets && guard++ < 200) {
+    while (more() && guard++ < 200) {
         if (radius !== 0 && (tile === null || !same((tile = hexInDirection(tile, rotation)), ringFirst!))) {
             ringIdx++
             if (ringIdx % radius === 0) {
@@ -73,8 +73,29 @@ export function explosionRingCritters(
         const c = obstacle as Critter
         if (c.dead || (((c.flags ?? 0) >>> 0) & OBJECT_SHOOT_THRU) !== 0) continue
         if (combatIsShotBlocked(c, c.position, center, null).blocked) continue
-        if (!victims.includes(c)) victims.push(c)
+        visit(c)
     }
+}
+
+// The ring walk's critters, up to `maxTargets` (actionExplode: no extras before, none counted twice).
+export function explosionRingCritters(
+    center: Point,
+    elevation: number,
+    centerObj: Obj | null,
+    isGrenade: boolean,
+    maxTargets = 6,
+): Critter[] {
+    const victims: Critter[] = []
+    explosionRingWalk(
+        center,
+        elevation,
+        centerObj,
+        isGrenade,
+        () => victims.length < maxTargets,
+        (c) => {
+            if (!victims.includes(c)) victims.push(c)
+        },
+    )
     return victims
 }
 
@@ -86,9 +107,8 @@ export function computeExplosionDamage(
     defender: Critter,
     roll: (a: number, b: number) => number,
 ): { damage: number; knockback: number } {
-    let damage = roll(min, max) - (defender.getStat('DT Explosive') + defender.getArmorDT('Explosive'))
-    if (damage > 0)
-        damage -= Math.trunc(((defender.getStat('DR Explosive') + defender.getArmorDR('Explosive')) * damage) / 100)
+    let damage = roll(min, max) - defender.damageThreshold('Explosive')
+    if (damage > 0) damage -= Math.trunc((defender.damageResistance('Explosive') * damage) / 100)
     if (damage < 0) damage = 0
     const multihex = (((defender.flags ?? 0) >>> 0) & 0x800) !== 0
     return { damage, knockback: multihex ? 0 : Math.trunc(damage / 10) }

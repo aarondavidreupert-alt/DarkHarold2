@@ -531,3 +531,5 @@ get_critter_stat(obj, 37)  // STAT_CURRENT_RADIATION_LEVEL → critterGetRadiati
 | Stat layer | Drug / withdrawal / radiation deltas in `bonusStats` | Deltas on the base stats, removed symmetrically by the later events (equivalent) |
 
 Everything else in this doc is implemented. <!-- audited: 2026-10-18 -->
+
+2026-12-06: `npm run statuscheck` (wiki/autocrawler.md §31) compares the knock-out / knock-down / lost-turn / crippled-arm handling (`_set_new_results`, `knockoutEventProcess`, `_combat_standup`, `_combat_turn`, `_combat_check_bad_shot`) with CE: 3 000 cases, the same.

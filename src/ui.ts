@@ -424,7 +424,7 @@ export function initUI() {
     }
 
     drawHP(world.player!.getStat('HP'))
-    drawAC(world.player!.getStat('AC'))
+    drawAC(world.player!.armorClass())
     uiDrawWeapon()
 }
 

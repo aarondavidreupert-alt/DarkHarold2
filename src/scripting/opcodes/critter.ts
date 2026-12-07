@@ -4,7 +4,14 @@
 
 import type { Script } from '../../scripting.js'
 import { AI } from '../../combat/AI.js'
-import { ANIM_FALL_BACK_SF, ANIM_FALL_FRONT_BLOOD_SF, correctDeath, critterDamage, critterKill } from '../../critter.js'
+import {
+    ANIM_FALL_BACK_SF,
+    ANIM_FALL_FRONT_BLOOD_SF,
+    correctDeath,
+    creditKill,
+    critterDamage,
+    critterKill,
+} from '../../critter.js'
 import { CE_PERKS, getPerkRank, perkApplyEffect, perkNameById } from '../../perks.js'
 import { Config } from '../../config.js'
 import { Critter, Obj } from '../../object.js'
@@ -53,7 +60,7 @@ export const critterOpcodes = {
             // STAT_ARMOR_CLASS — CE stat.cc critterGetStat: base + bonus (the worn armor's
             // AC, _adjust_ac) + in combat the unused AP while it isn't the critter's turn
             // (Combat.unusedApAC, HtH Evade included).
-            return obj.getStat('AC') + obj.getArmorAC() + (world.combat?.unusedApAC(obj as Critter) ?? 0)
+            return (obj as Critter).armorClass()
         }
         if (stat === 10) {
             // STAT_UNARMED_DAMAGE — CE ref: stat.cc critterStatBaseGetter (default 0 bonus)
@@ -69,11 +76,11 @@ export const critterOpcodes = {
         const DT_DR_TYPES = ['Normal', 'Laser', 'Fire', 'Plasma', 'Electrical', 'EMP', 'Explosive']
         if (stat >= 17 && stat <= 23) {
             const dmgType = DT_DR_TYPES[stat - 17]
-            return obj.getStat('DT ' + dmgType) + obj.getArmorDT(dmgType)
+            return obj.damageThreshold(dmgType)
         }
         if (stat >= 24 && stat <= 30) {
             const dmgType = DT_DR_TYPES[stat - 24]
-            return obj.getStat('DR ' + dmgType) + obj.getArmorDR(dmgType)
+            return obj.damageResistance(dmgType)
         }
         if (stat === 31) return obj.getStat('DR Radiation') // STAT_RADIATION_RESISTANCE
         if (stat === 32) return obj.getStat('DR Poison') // STAT_POISON_RESISTANCE
@@ -584,9 +591,8 @@ export const critterOpcodes = {
         const damageType = DAMAGE_TYPE_NAMES[flags & ~0x300] ?? 'Normal'
         let amount = damage
         if (!bypassArmor) {
-            amount = damage - (obj.getStat('DT ' + damageType) + obj.getArmorDT(damageType))
-            if (amount > 0)
-                amount -= Math.trunc(((obj.getStat('DR ' + damageType) + obj.getArmorDR(damageType)) * amount) / 100)
+            amount = damage - obj.damageThreshold(damageType)
+            if (amount > 0) amount -= Math.trunc((obj.damageResistance(damageType) * amount) / 100)
             if (amount < 0) amount = 0
         }
         // actionDamage: reg_anim_clear(defender) — the walk stops (the goo in the Toxic Caves
@@ -603,15 +609,33 @@ export const critterOpcodes = {
             damageAmountDescription(c: Critter, damage: number): string
             damageFlagsDescription(flags: number, c: Critter): string
         }
+        const lethalWasDead = obj.dead
         const lethal = !obj.dead && amount >= obj.getStat('HP')
         uiLog(
             display.damageAmountDescription(obj, amount) +
                 (lethal ? display.damageFlagsDescription(DAM_DEAD, obj) : '') +
                 '.',
         )
+        // CE actionDamage: the attack comes from a hidden object (pid -1, no weapon) on the critter's
+        // tile — its damage_p_proc sees that object as source_obj and no target (AG56)
+        const hidden = new Obj()
+        hidden.pid = -1
+        hidden.type = 'misc'
+        hidden.position = { ...obj.position }
+        hidden.elevation = obj.elevation
         critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, undefined, {
             scriptDamage: true,
+            procSource: hidden,
         })
+        // CE actionDamage: animated, the damage goes through _apply_damage → _damage_object, whose
+        // death counts by who-hit-me (the hidden attacker is no critter); not animated, critterKill
+        // comes first and _apply_damage skips the dead critter (AG41)
+        if (animate && obj.dead && !lethalWasDead) {
+            const xp = creditKill(obj)
+            if (world.combat) {
+                world.combat.combatExps += xp
+            }
+        }
         // _apply_damage → interfaceRenderHitPoints
         if (obj.isPlayer) {
             drawHP(obj.getStat('HP'))

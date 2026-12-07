@@ -139,7 +139,7 @@ export function uiLoot(object: Obj) {
     if (object._script?.pickup_p_proc && world.player) {
         let overridden = false
         try {
-            overridden = Scripting.pickup(object, world.player)
+            overridden = Scripting.pickup(object, world.player, 0) // (looter, nullptr)
         } catch (e) {
             dbg('inventory', '[Loot] pickup_p_proc error: ' + e)
         }
