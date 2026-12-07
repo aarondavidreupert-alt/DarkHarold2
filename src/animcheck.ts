@@ -21,7 +21,9 @@ import { UIMode } from './uiMode.js'
 import { Skills } from './skills.js'
 
 export interface AnimSeqCase {
-    action: 'pickup' | 'use' | 'useOn' | 'skill'
+    // useObj*: a script's use_obj on the scenery (CE opUseObject) — from a critter's script (the
+    // dude's, target_obj him), with target_obj an item (not a critter), or from a scenery's script
+    action: 'pickup' | 'use' | 'useOn' | 'skill' | 'useObj' | 'useObjItemTarget' | 'useObjFromScenery'
     distance: number // hexes east of the dude
     weapon: number // a weapon pid in the active hand, −1 none
     abort: 'none' | 'walk' | 'anim'
@@ -130,6 +132,21 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
                 } else if (c.action === 'useOn') {
                     beginUseItemOn(held!)
                     usePendingItemOn(target)
+                } else if (c.action.startsWith('useObj')) {
+                    const s = Object.create(Script.prototype) as Script
+                    const any = s as unknown as Record<string, unknown>
+                    any.scriptName = 'animcheck'
+                    let self: Obj = dude
+                    let targetObj: Obj = dude
+                    if (c.action === 'useObjItemTarget') {
+                        targetObj = createObjectWithPID(c.item) as Obj
+                    } else if (c.action === 'useObjFromScenery') {
+                        self = createObjectWithPID(c.scenery) as Obj
+                        targetObj = self
+                    }
+                    any.self_obj = self
+                    any.target_obj = targetObj
+                    s.use_obj(target)
                 } else {
                     // CE game_mouse.cc _gmouse_handle_event (ARROW): an item is picked up, scenery used
                     uiPrimaryAction(target)

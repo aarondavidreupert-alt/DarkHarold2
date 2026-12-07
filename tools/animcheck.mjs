@@ -6,8 +6,9 @@
 //     width, height and x / y shift, per rotation from dataOffsets[rotation] (art.cc artGetFrame) —
 //     a FRM split by direction (.fr0 – .fr5) one file per rotation.
 //   seq: the dude's actions in the game (src/animcheck.ts animSeqTry, on artemple): picking up an
-//     item, using scenery, using an item on it, a skill on it — next to it, 4 hexes away (a walk) and
-//     5 (a run), unarmed and with a spear drawn — and the same cut short (Critter.clearAnim, CE
+//     item, using scenery, using an item on it, a skill on it, a script's use_obj on it
+//     (interpreter_extra.cc opUseObject: by target_obj; an item as target_obj, a scenery's script)
+//     — next to it, 4 hexes away (a walk) and 5 (a run), unarmed and with a spear drawn — and the same cut short (Critter.clearAnim, CE
 //     reg_anim_clear) while walking or in the first static animation. Each recorded sequence is
 //     matched with the one CE registers (ceSequence below: actions.cc actionPickUp,
 //     _action_use_an_item_on_object, actionUseSkill; animation.cc _anim_set_end for the cut).
@@ -169,7 +170,7 @@ export function openInstall(installDir) {
  */
 export function ceSequence(c, weaponCode, groundUse = false) {
     const move = c.distance > 1 ? [c.distance >= 5 ? 'run' : 'walk'] : []
-    const armed = weaponCode !== 0 && (c.action === 'use' || c.action === 'useOn')
+    const armed = weaponCode !== 0 && (c.action === 'use' || c.action === 'useOn' || c.action === 'useObj')
     const holster = armed ? ['anim:weapon-holster'] : []
     const draw = armed ? ['anim:weapon-draw'] : []
     const core = {
@@ -177,7 +178,20 @@ export function ceSequence(c, weaponCode, groundUse = false) {
         use: [groundUse ? 'anim:pickUp' : 'anim:use', 'proc:use_p_proc@after'],
         useOn: ['proc:use_obj_on_p_proc@after'],
         skill: ['anim:use', 'proc:use_skill_on_p_proc@after'],
+        // interpreter_extra.cc opUseObject: _action_use_an_object(script->target, object) — the use
+        // sequence above, by target_obj
+        useObj: [groundUse ? 'anim:pickUp' : 'anim:use', 'proc:use_p_proc@after'],
+        // (target_obj an item: animationRegisterMoveToObject finds no walk art — nothing happens)
+        useObjItemTarget: [],
+        // (a scenery's script: _obj_use(self, object) at once, nobody moves)
+        useObjFromScenery: ['proc:use_p_proc@after'],
     }[c.action]
+    if (c.action === 'useObjItemTarget') {
+        return ['idle']
+    }
+    if (c.action === 'useObjFromScenery') {
+        return [...core, 'idle']
+    }
     const steps = [...move, ...holster, ...core, ...draw]
     if (c.abort === 'walk' && move.length) {
         return [...move, 'abort', 'idle']
@@ -211,6 +225,9 @@ export function normalizeTokens(tokens) {
             out.push(t)
         }
     }
+    if (!out.length && tokens.includes('idle')) {
+        out.push('idle') // (nothing happened: the dude only stood)
+    }
     return out
 }
 
@@ -240,6 +257,20 @@ export function makeSeqCases(pro) {
     }
     for (const abort of ['none', 'anim']) {
         cases.push({ action: 'use', distance: 1, weapon: -1, abort, scenery: ground, item, groundUse: true })
+    }
+    // a script's use_obj (opUseObject)
+    for (const distance of [1, 4, 5]) {
+        for (const weapon of [-1, 7]) {
+            for (const abort of ['none', 'walk', 'anim']) {
+                if (abort === 'walk' && distance <= 1) {
+                    continue
+                }
+                cases.push({ action: 'useObj', distance, weapon, abort, scenery: plain, item })
+            }
+        }
+    }
+    for (const action of ['useObjItemTarget', 'useObjFromScenery']) {
+        cases.push({ action, distance: 4, weapon: -1, abort: 'none', scenery: plain, item })
     }
     // first, not checked: each animation once, so that its art is loaded (a first load shows the
     // stand frame while the image comes in)
