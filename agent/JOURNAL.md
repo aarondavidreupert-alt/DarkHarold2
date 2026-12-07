@@ -522,6 +522,30 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Leichen-Skript ist seit AG49 null, und `updateMapScripts` brach daran ab (CA193, behoben). In Navarro über den
   Tankstellen-Eingang angekommen, 17 HP, Save 298.
 
+- **2026-12-07 (51)** — Marcus fehlt seit Save 298: laut Event-Log der Save hat ihn die Enklave-Patrouille auf
+  mountn1 getötet (63 Schaden), kein Bug; `trip` meldet tote Begleiter nicht (sollte es). Ein Nachstellen des Wegs
+  endete mit meinem Tod gegen Geckos. In Navarro ausgeruht (88/88, Save 299). Chris: Enklave → „ich will beitreten“
+  → Sprache-Wurf (87 − 10) geschafft, er hält mich für einen Rekruten und nennt das Tor-Passwort. Save 301.
+  Nebenbei: `screenshot()` nahm den schwarzen Scroll-Rand nicht mit (der liegt auf dem 2D-Overlay) — behoben.
+
+- **2026-12-07 (52)** — Durchs Minenfeld (20 `CIMine`-Spatials; der Pathfinder-Weg lief über die Mine bei 107,99,
+  eigene Wegpunkte mit ≥ 3 Feldern Abstand). Torwache: Rekrut + Passwort → drin. Drill Sergeant schickt mich zur
+  Rüstungsausgabe; der Quartiermeister sagt nur „busy“: Vanilla-Skriptfehler in ccqmstr `Node007` (setzt
+  `LVAR_Suited_Up` auf 1 und prüft danach auf 0; das Unofficial Patch behebt das), daher CE-treu belassen. Die
+  Advanced Power Armor aus dem Spind im Hinterraum genommen (Tür 116,62), dazu Plasmagewehr, Granaten, Sprengstoff,
+  blaues Speichermodul. ST 6 → 10, AC 40. Drill Sergeant: neu angefangen, Wachdienst im Hangar. Save „Navarro Wachdienst“.
+  Der erste Aufzug (76,114) führt nur in den abgeschlossenen Computerraum, der Weg nach unten ist der bei 100,48.
+
+- **2026-12-08 (53)** — Vertibird-Pläne: ein Techniker (ccatech, „wo sind die Pläne?“) setzt `MVAR_Plans`, dann
+  Quincy „ein Tech hat mich geschickt“ → „Raul?“ → ja; die Pläne liegen in seinem Spind (ciQunWch meldet ihm
+  sonst den Zugriff). Schwierig ist der Wachdienst: der Drill Sergeant (ccdrill) läuft Runden und meldet jede
+  Sichtung mehr als 10 Felder vom Posten (130,74); beim dritten Mal greift er an. Zweimal erwischt und neu geladen.
+  Geklappt hat: vor jedem Schritt mit `objCanSeeObj` prüfen, ob er die nächsten Felder sieht; zurück über Ebene 1
+  (Aufzug 100,48 → 120,118 → oben bei 129,126), denn Figuren anderer Ebenen stehen still. Er stand am Tor, lief
+  nach meiner Ankunft oben nach Norden; dann per `goto` zum Tor, raus, das Minenfeld rückwärts. Auf der Weltkarte
+  mit den Plänen, letzter Save „Plaene raus“. `errors()` nach dem Neuladen: nur bekannte, schon behobene Einträge
+  aus dem gespeicherten Log.
+
 ## Gefundene Bugs
 
 `wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).
