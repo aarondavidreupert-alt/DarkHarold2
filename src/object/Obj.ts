@@ -769,7 +769,9 @@ export class Obj {
     flags = 0 // Flags from PRO; may be overriden by map objects
     art!: string // TODO: Path // Art path
     frmPID: number | null = null // Art FID
-    orientation: number | null = null // Direction the object is facing
+    // Direction the object is facing: 0 (ROTATION_NE) until set, as CE object.cc objectAllocate memsets a
+    // new Object (objectCreateWithFidPid, create_object_sid); null made the renderer set it on the first draw
+    orientation: number | null = 0
     visible = true // Is the object visible?
     open = false // Is the object open? (Mainly for doors)
     locked = false // Is the object locked? (Mainly for doors)
@@ -924,7 +926,8 @@ export class Obj {
         obj.pid = mobj.pid
         obj.pidID = mobj.pidID
         obj.frmPID = mobj.frmPID
-        obj.orientation = mobj.orientation
+        // (a record without one, a created object from a save before AG62: CE's 0, objectAllocate)
+        obj.orientation = mobj.orientation ?? 0
         if (obj.type === null) {
             obj.type = mobj.type
         }
