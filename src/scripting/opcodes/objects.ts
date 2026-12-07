@@ -81,7 +81,9 @@ export const objectsOpcodes = {
             warn('obj_is_open: not game object: ' + obj, undefined, this)
             return 0
         }
-        return obj.open ? 1 : 0
+        // CE interpreter_extra.cc opObjectIsOpen → proto_instance.cc objectIsOpen: obj->frame != 0 —
+        // for any object, and a door being opened only once its animation leaves frame 0 (AG58)
+        return (obj.frame ?? 0) !== 0 ? 1 : 0
     },
     obj_close(this: Script, obj: Obj) {
         if (!isGameObject(obj)) {
@@ -441,15 +443,15 @@ export const objectsOpcodes = {
         if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
     },
     art_anim(this: Script, fid: number): number {
-        // FO2-CE ref: art.cc artAlias() — anim field is bits 23-16 of the FID
+        // CE interpreter_extra.cc opGetFidAnim: (fid & 0xFF0000) >> 16
         return (fid >>> 16) & 0xff
     },
     obj_art_fid(this: Script, obj: Obj) {
-        // FO2-CE ref: art.cc obj_art_fid() — returns the object's current FID
+        // CE interpreter_extra.cc opGetObjectFid: the object's fid (Obj.ceFid; AG55)
         if (!isGameObject(obj)) {
             warn('obj_art_fid: not game object: ' + obj)
             return 0
         }
-        return obj.frmPID ?? 0
+        return obj.ceFid()
     },
 }

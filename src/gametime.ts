@@ -166,6 +166,21 @@ export function advanceTicks(ticks: number): void {
     world.gameTickTime += ticks
     timeJumpHandler?.(ticks)
 }
+/** CE interpreter_extra.cc opGameTimeAdvance (game_time_advance): a day at a time
+ *  (gameTimeAddTicks + queueProcessEvents), then the rest — the queue runs after it even when the
+ *  rest is 0. */
+export function advanceTicksByDay(ticks: number): void {
+    if (ticks < 0) {
+        return
+    }
+    const days = Math.trunc(ticks / TICKS_PER_DAY)
+    for (let day = 0; day < days; day++) {
+        world.gameTickTime += TICKS_PER_DAY
+        timeJumpHandler?.(TICKS_PER_DAY)
+    }
+    world.gameTickTime += ticks % TICKS_PER_DAY
+    timeJumpHandler?.(ticks % TICKS_PER_DAY)
+}
 export function advanceSeconds(seconds: number): void {
     advanceTicks(seconds * TICKS_PER_SECOND)
 }

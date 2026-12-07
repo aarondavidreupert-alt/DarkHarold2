@@ -455,21 +455,29 @@ def parseObject(f, lstFiles: dict[str, list[bytes]]):
     #if "artPath" in extra:
     #    obj["art"] = extra["artPath"].lower()
 
-    if scriptID != -1 and (scriptID & 0xffffff) >= len(lstFiles["scripts"]):
-        # past the end of scripts.lst: CE scriptsGetFileName fails and the object runs
-        # no script (as for map scripts, parseMapScripts)
-        print("WARNING: object script index %d is past scripts.lst (%d entries) - no script" % (scriptID, len(lstFiles["scripts"])))
-    elif scriptID != -1:
-        scriptName = stripExt(lstFiles["scripts"][scriptID].decode('ascii').split()[0])
-        obj["script"] = scriptName
-    elif scriptID == -1 and mapPID != 0xFFFFFFFF:
-        # try to use the script IDs mapped in parseMapScripts
+    # CE object.cc objectLoadAll: the object's script is the one its sid names (the map's script
+    # list, parseMapScripts); with sid -1 it runs none. scriptIndex is read only for the name
+    # (critter.cc critterGetName: scrname.msg 101 + scriptIndex) - exported as "nameScript".
+    def lstName(index):
+        if index == -1 or (index & 0xffffff) >= len(lstFiles["scripts"]):
+            return None
+        return stripExt(lstFiles["scripts"][index & 0xffffff].decode('ascii').split()[0])
+
+    if mapPID != 0xFFFFFFFF:
         scriptType = (mapPID >> 24) & 0xff
         scriptPID = mapPID & 0xffff
-        print("using map script for %s (script PID %d)" % (art, scriptPID))
-        scriptName = mapScriptPIDs[scriptType][scriptPID].decode('ascii')
-        print("(map script %d type %d = %s)" %  (scriptPID, scriptType, scriptName))
-        obj["script"] = scriptName
+        scriptName = None
+        try:
+            # (the table keeps the scripts.lst line's first word; drop its extension)
+            scriptName = stripExt(mapScriptPIDs[scriptType][scriptPID].decode('ascii'))
+        except (KeyError, IndexError):
+            scriptName = lstName(scriptID)
+        if scriptName:
+            obj["script"] = scriptName
+        else:
+            print("WARNING: object sid %08x names no script - no script" % mapPID)
+    elif lstName(scriptID):
+        obj["nameScript"] = lstName(scriptID)
 
     return obj
 

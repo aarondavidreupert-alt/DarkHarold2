@@ -553,9 +553,9 @@ GameMap.prototype.loadMapByID = function (
     if (mapName !== null) {
         // CE mapHandleTransition (an exit grid's transition): after the map loaded — and its
         // scripts ran, so a script's override_map_start doesn't win — the dude goes to the
-        // transition's tile and elevation and takes its rotation. Ladders and stairs give no
-        // rotation: they still put the dude on their tile (the ghost farm's map script moved him
-        // from the ladder to the farm's entrance, known_bugs CA141)
+        // transition's tile and elevation and takes its rotation — an exit grid's, or the builtTile's
+        // of stairs and ladders (proto_instance.cc useStairs / useLadderUp; the ghost farm's map
+        // script moved the dude from the ladder to the farm's entrance, known_bugs CA141)
         const place =
             startingPosition === undefined
                 ? undefined
