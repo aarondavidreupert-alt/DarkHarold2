@@ -1287,3 +1287,205 @@ sight_through=ce`. One object a tile, so a tile list's order is not tested. Run:
 the line's `− 1` centre fix (AG37) or the `OBJECT_NO_BLOCK` test taken out it finds 78 and 424.
 
 <!-- audited: 2026-12-07 -->
+
+## 46. Deep save / load (`npm run savecheck`, 2026-12-07)
+
+`tools/savecheck.mjs` (`src/savecheck.ts`): per map (12 by default, `--all` for maps.txt) seeded changes
+as play makes them — about 12 % of the living critters killed (not one in an animation), 8 % of the
+objects hidden, unscripted doors locked and jammed (a door script sets its lock in `map_enter_p_proc`),
+critters turned, LVARs set past the ones scripts use, script timers added (tagged userdata ≥ 900000),
+the dude given a 10mm pistol with part of its rounds, three boxes of ammo with a part top box and a
+leather jacket worn. A deep snapshot (every object's pid, tile, elevation, orientation, flags,
+visibility, art, name, doors, light, script, LVARs, inventory with loaded ammo and charges; a critter's
+HP, injury flags, hands and corpse pose; the dude; GVARs, MVARs, the tagged timers) is compared after a
+save and a load (CE `loadsave.cc` keeps all of it) and after leaving for another map and coming back
+(CE `map.cc`'s map cache; script timers go, `_queue_leaving_map`). Left out on the way back: what map
+scripts do on entry (GVARs, MVARs, objects they create or destroy, a scripted object's visibility,
+flags and LVARs, scenery they move) and where living critters walk. Found AG47–AG50. Run: 0 fields
+differ on the 12 maps; with `injuryFlags` taken out of the saved fields it finds them on arvillag.
+
+## 47. Inventory operations (`npm run invopcheck`, 2026-12-07)
+
+`tools/invopcheck.mjs` (`src/invopcheck.ts`): 3000 seeded cases of 3–12 operations on a fresh proto
+critter — `add_mult_objs_to_inven` of a new object (an ammo box with a part top box, a weapon with some
+rounds, a misc item or money with charges, a drug; counts −1, 0, 1, 2, 3, 5) and
+`rm_mult_objs_from_inven` of one of its stacks. The inventory after each operation ([pid, quantity,
+rounds, charges]) and what each remove returned are compared with CE `interpreter_extra.cc
+opAddMultipleObjectsToInventory` / `opRemoveMultipleObjectsFromInventory` and `item.cc itemAdd` /
+`itemRemove` / `_item_identical` (a scripted proto's objects have their own sids and never stack).
+Found AG51. Run: 0 of 3000 differ; with money's exception taken out of `approxEq` it finds 460.
+
+<!-- audited: 2026-12-07 -->
+
+## 48. Protos against the originals (`npm run protocheck`, 2026-12-07)
+
+`tools/protocheck.mjs` (`src/protocheck.ts`) reads the original `.pro` files as CE's database finds
+them (`db.cc`: the install's loose `data/` folder, then `patch000.dat`, then `master.dat`;
+`tools/dat2.mjs` reads DAT2, `DH2_FALLOUT2_DIR` names the install) and parses them as CE `proto.cc
+protoRead` / `protoItemDataRead` / `protoSceneryDataRead` and `critter.cc protoCritterDataRead` do
+(big-endian; a critter's damage type optional). Two comparisons: every field of `proto/pro.json` (the
+pipeline's output; checker 6 of the known-bugs list for protos) and `proto_data(pid, member)` for every
+proto and every member `protoGetDataMember` answers, the name and description from the `pro_*.msg` the
+message id names (tiles, which fall into the misc layout, and misc's description, typed as an int, left
+out). Run: 7650 protos, 0 differences. A weapon's `soundID` in `pro.json` is its `soundCode` (the
+weapon sound), not the item's sound byte, which CE reads only for containers; misc protos' odd charges
+(516: 695727660) are in the originals. With `proto_data`'s weight member off by one it finds 531.
+
+<!-- audited: 2026-12-07 -->
+
+## 49. Maps against the originals (`npm run mapfilecheck`, 2026-12-07)
+
+`tools/mapfilecheck.mjs` reads every converted map's original `.map` (the install, as protocheck finds
+it) as CE `map.cc mapLoad` does: `mapHeaderRead`, the map variables, `_square_load`, `scripts.cc
+scriptLoadAll` (16-script extents; a spatial script's tile and radius) and `object.cc objectLoadAll`
+(`objectRead`, `proto.cc objectDataRead` by the proto's type, the inventory recursively). Compared with
+`maps/*.json`: the entrance, every floor and roof square (the JSON's rows run mirrored), the spatials,
+and per object pid, fid, flags, tile, rotation, light, script, critter HP / AI packet / team, weapon
+ammo, misc charges, key, door, stairs, elevator and exit-grid data, and the inventory. First run: everything matched but the scripts of 153 objects on 35 maps (AG52: `fomap.py` took the script from `scriptIndex` when the sid was −1; CE `objectLoadAll` attaches one only by the sid). After the fix and a re-run of `export_maps`: 153 maps, 0 differences.
+
+<!-- audited: 2026-12-07 -->
+
+## 50. Stairs, ladders and transitions (`npm run portalcheck`, 2026-12-07)
+
+`tools/portalcheck.mjs` (`src/portalcheck.ts`, `src/mapTransition.ts`): every stairs and ladder object of
+the converted maps (101) and 2000 seeded cases (destination map 0 / −1 / −2 / this map / the Modoc B&B
+and Squat A maps, tile 0 / −1, elevations 0–3, every rotation) go through `portalUse` and
+`transitionPlan` against CE `proto_instance.cc useStairs` (another map when `destinationMap > 0`) /
+`useLadderUp` / `useLadderDown` (when `!= 0`), `obj_types.h builtTileGetTile` / `GetElevation` /
+`GetRotation` and `map.cc mapSetTransition` / `mapHandleTransition` (town map, world map, a reload or
+not, the dude placed or the map's entrance). Then a few are used for real (`--walks N`, default 8): the
+dude next to it, `[dh2] ladder_down=ce`, and where he stands afterwards. Found AG53. Run: 0 differences
+(12 walks); with the builtTile's rotation dropped it finds 445 cases and 2 walks.
+
+<!-- audited: 2026-12-07 -->
+
+## 51. Combat turns (`npm run turncheck`, 2026-12-07)
+
+`tools/turncheck.mjs` (`src/turncheck.ts`): 2000 seeded fake combats (as seqcheck's) of the dude and one
+to three proto critters, hostile or not, knocked out / down or losing the turn, with AP spent, the
+dude's HtH Evade and Bonus Move ranks and a weapon or nothing in each hand (brass knuckles and the
+other `WEAPON_ANIMATION_NONE` weapons included). Checked: the AP `Combat.setMoveAll` gives at a round's
+start and the dude's free move (CE `combat.cc _combat_set_move_all`, `_combat_turn`: 2 × Bonus Move),
+`Combat.unusedApAC` while it is someone's turn (`stat.cc critterGetStat(STAT_ARMOR_CLASS)`: the AP,
+twice plus Unarmed / 12 for the dude with HtH Evade and no weapon by its proto's animation code), and
+`Combat.turnSkipped` (`_combat_turn`: knocked out, dead or losing the turn; `DAM_LOSE_TURN` cleared).
+Run: 0 of 2000 differ; with Unarmed / 10 it finds 228.
+
+<!-- audited: 2026-12-07 -->
+
+## 52. Stealing (`npm run stealcheck`, 2026-12-07)
+
+`tools/stealcheck.mjs` (`src/stealcheck.ts`): 3000 seeded attempts, stealing or planting, by the dude
+(Pickpocket or not) or a proto critter on a proto critter, a party member or not, with any proto item,
+steal count 1–12, both rotations, the target knocked down / out or not, before or after the first day
+(criticals) and a seeded d100 stream. `skillUse.ts performSteal` against CE `skill.cc
+skillsPerformStealing`: the modifier (`1 − _gStealCount`, −4 × `itemGetSize`, −25 for
+`actions.cc _is_hit_from_front`, skipped for the dude with Pickpocket; +20 knocked down / out), the
+chance capped at 95, the dude's automatic critical success on a party member, and the catch roll
+(the target's Steal − the modifier; none after a critical, caught at once after a critical failure),
+each roll through `random.cc randomRoll` / `randomTranslateRoll` with the case's d100 values. Run: 0 of
+3000 differ; facing 4 apart treated as behind, or the party test on the thief, finds 199.
+
+<!-- audited: 2026-12-07 -->
+
+## 53. The event queue (`npm run queuecheck`, 2026-12-07)
+
+`tools/queuecheck.mjs` (`src/queuecheck.ts`): 3000 seeded cases of one to eight timed events on four
+owner critters (delays 0 to two days), the clock moved in one to four steps (1 tick to three days) by
+`game_time_advance` (`GameTime.advanceTicksByDay`), by another clock jump (`GameTime.advanceTicks`: a
+book, First Aid / Doctor, a combat round, world map travel) or by a rest (`moveClock` +
+`queueProcessEvents`). An event that runs may take its owner's events off the queue, queue new ones
+(delay 0 included) and stop the processing (`queueBail`); the midnight and map update events are moved
+out of the way. Checked against CE `queue.cc queueAddEvent` (after the events of the same time),
+`queueProcessEvents` (the head while due, new events included, until a handler returns 1),
+`queueRemoveEvents` and `interpreter_extra.cc opGameTimeAdvance` (a day at a time, then the rest):
+which events run, in what order and at what game time, and which are left. Found AG54 (1364 of 3000
+differed: every clock jump ran only the events due before it, at its end time, ignoring a stop).
+Run: 0 of 3000 differ; with ties run last in, first out it finds 1769.
+
+<!-- audited: 2026-12-07 -->
+
+## 54. Art fids, pids and carried items (`npm run fidcheck`, 2026-12-07)
+
+`tools/fidcheck.mjs` (`src/fidcheck.ts`): two parts.
+- Every object of nine maps (artemple, arvillag, klamall, denbus1, modmain, vctycocl, redment, ncr1,
+  sfchina: about 22600) through the scripts' `obj_art_fid`, `art_anim` and `obj_pid`, against the fid
+  and pid the map file gives it (CE `map.cc mapLoad` → `objectRead`; the JSON's `frmPID`, which
+  mapfilecheck checks against the `.map` files). A critter that is playing a script's animation when
+  sampled is left out, since CE's fid follows that animation too. `obj_is_carrying_obj_pid` is checked
+  for every item in the inventory tree against `inventory.cc objectGetCarriedQuantityByPid` over the map
+  JSON's inventory. Only objects that have no script of their own and can be found by pid and tile are
+  checked.
+- 600 seeded dudes: armor or none, any weapon or misc item in either hand, either hand active,
+  standing, walking or running (`Critter.walkTo`). Checked against `art.cc buildFid(OBJ_TYPE_CRITTER,
+  …)`, using the armor proto's art for the dude's gender or the unarmored line (`inventory.cc
+  _adjust_fid`), ANIM_STAND / ANIM_WALK / ANIM_RUNNING, and the active hand weapon's animation code.
+- 96 critters killed by the dude at each rotation (`fidDeathTry`, added 2026-12-07), half of them on art
+  lines whose knockdown and death FRMs come one file per direction. Checked: the corpse's rotation bits,
+  per `buildFid` as `actions.cc` calls it (rotation + 1). The expectation is whether the art file for
+  that rotation (`.fr<rotation − 1>`) is in the Fallout 2 install's `critter.dat` / `patch000.dat`
+  (`tools/dat2.mjs`; `DH2_FALLOUT2_DIR`). Without an install, this part is skipped. Without the rotation
+  bits, 3 groups differ.
+
+Found AG55: `obj_art_fid` returned the map's fid as loaded, and 0 for the dude, so the 20 trap scripts'
+`art_anim(obj_art_fid(dude_obj)) == 19` (a running dude does not spot the trap) never held. With the
+old `frmPID` behaviour, all 600 dude cases differ. Run: 0 groups differ.
+
+<!-- audited: 2026-12-07 -->
+
+## 55. Proc dispatch (`npm run proccheck`, 2026-12-07)
+
+`tools/proccheck.mjs` (`src/proccheck.ts`): a probe script, whose every proc records its self_obj,
+source_obj, target_obj and fixed_param, is put on a scenery object, an item and critters next to the
+dude. Before each action their source, target and fixed param are set to stale markers, because CE keeps
+a script's source, target and fixed param until `scriptSetObjects` / `scriptSetFixedParam` change them.
+Then the engine's own paths run:
+- using the scenery, and using the item from the inventory;
+- picking the item up, and dropping it (a critter's `is_dropping_p_proc` too);
+- looking at and examining the scenery;
+- Lockpick on the scenery, and the item used on the scenery;
+- a push and a spatial;
+- a script's `critter_dmg`, a kill by the dude, `kill_critter` and `destroy_object`.
+
+The procs run, their order and what each saw are checked against CE's call sites (`proto_instance.cc`
+`_obj_use` / `_obj_pickup` / `_obj_drop` / `_obj_look_at` / `_obj_examine` / `_obj_use_skill_on` /
+`_protinst_use_item_on`, `actions.cc actionPush` / `actionDamage`, `scripts.cc scriptsCheckSpatials`,
+`combat.cc _damage_object`, `critter.cc critterKill`, `object.cc objectDestroy`). Found AG56 (12
+actions differed). Run: 0 of 15 differ; a use without the target set finds 2.
+
+<!-- audited: 2026-12-07 -->
+
+## 56. Elevators (`npm run elevatorcheck`, 2026-12-07)
+
+`tools/elevatorcheck.mjs` (`src/elevatorcheck.ts`) covers every elevator stub on the maps (scenery
+0x200050D: 14 maps, 103 floors). Fallout 2's elevator scripts (ZSElev01 / ZSElev02) all ask
+`metarule(METARULE_ELEVATOR, −1)`, so the stub always gives the type. For each floor of the stub's
+type, the dude stands next to the stub on its elevation and the doors there are set open. Then a
+script's request runs (`scripting.ts requestElevator`) and the floor's button is pressed.
+
+Checked against CE:
+- `scripts.cc scriptsRequestElevator`: the stub search, which gives the type and the level.
+- `elevator.cc elevatorSelectLevel`: the start floor (computed by `ceStart`) and
+  `gElevatorSoundEffects`.
+- `scripts.cc scriptsHandleRequests`: the floor's map transition, or the elevation, tile and
+  ROTATION_SE, and which door is shut.
+
+Found AG59. Run: 0 groups differ. Without the stub's level or the rotation, 7 groups differ.
+
+<!-- audited: 2026-12-07 -->
+
+## 57. Flag constants and flag intrinsics (`npm run flagcheck`, 2026-12-07)
+
+`tools/flagcheck.mjs` (`src/flagcheck.ts`) has two parts.
+- Constants: every `#define` and enum member in CE's headers (`obj_types.h`, `proto_types.h`,
+  `combat_defs.h`, the `*_defs.h` files, `interpreter_extra.cc`'s enums and others: 737 names) against
+  any constant of the same name in `src/`. That is RV12's kind of bug (OBJECT_HIDDEN tested as
+  0x01000000). 155 of them are named in `src/`, and all match. This part needs `raw/fallout2-ce`.
+- Intrinsics: every object of the nine fidcheck maps (about 22600) through `obj_type` (the fid's
+  type), `obj_item_subtype`, `obj_is_open` (`objectIsOpen`: frame != 0), `obj_is_locked` (a door's
+  open flags or a container's data flags in the map file; objects with a script of their own are
+  left out) and `critter_state`.
+
+Found AG58: `obj_is_open` was DH2's open flag, not the frame. Run: 0 groups differ.
+
+<!-- audited: 2026-12-07 -->

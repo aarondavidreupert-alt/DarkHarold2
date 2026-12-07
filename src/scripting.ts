@@ -543,6 +543,7 @@ export function requestElevator(self: Obj | null, explicitType: number): void {
     if (!self?.position) return
     let type = explicitType
     const elevation = (self as any).elevation ?? world.gMap!.currentElevation
+    let level = world.currentElevation // (CE: gElevation, else the stub's level)
     const objects: Obj[] = world.gMap!.getObjects(elevation)
     search: for (let dy = -5; dy < 5; dy++) {
         for (let dx = -5; dx < 5; dx++) {
@@ -550,7 +551,9 @@ export function requestElevator(self: Obj | null, explicitType: number): void {
                 y = self.position.y + dy
             const stub = objects.find((o) => o.pid === 0x200050d && o.position?.x === x && o.position?.y === y)
             if (stub) {
-                type = (stub as any).extra?.type ?? type
+                const ex = (stub as Obj & { extra?: { type?: number; level?: number } }).extra
+                type = ex?.type ?? type
+                level = ex?.level ?? level
                 break search
             }
         }
@@ -558,7 +561,7 @@ export function requestElevator(self: Obj | null, explicitType: number): void {
     if (type === -1 || type === undefined) return
     setTimeout(() => {
         const elevator = getElevator(type)
-        if (elevator) uiElevator(elevator)
+        if (elevator) uiElevator(elevator, type, level)
         else warn('metarule(15): no elevator type ' + type)
     }, 0)
 }
@@ -758,7 +761,7 @@ export class Script {
     returnValue = 0 // CE Script.returnValue (scr_return)
     howMuch = 0 // CE Script.howMuch
     action = 0 // CE Script.action
-    target_obj!: Obj
+    target_obj!: Obj | 0 // CE script->target: what scriptSetObjects last set (0: none)
     action_being_used!: number
     game_time_hour!: number
 
@@ -1100,6 +1103,7 @@ function runViewProc(obj: Obj, source: Obj, proc: 'look_at_p_proc' | 'descriptio
         return false
     }
     script.source_obj = source
+    script.target_obj = obj // CE scriptSetObjects(sid, critter, target)
     script.self_obj = obj as ScriptableObj
     script.cur_map_index = currentMapID
     script._didOverride = false
@@ -1119,7 +1123,9 @@ export function use(obj: Obj, source: Obj): boolean | null {
         return null
     }
 
+    // CE proto_instance.cc _obj_use / _obj_use_door / _obj_use_item: scriptSetObjects(sid, user, obj)
     obj._script.source_obj = source
+    obj._script.target_obj = obj
     obj._script.self_obj = obj as ScriptableObj
     obj._script._didOverride = false
     obj._script.use_p_proc()
@@ -1133,6 +1139,7 @@ export function push(obj: Obj, source: Obj): boolean {
     if (!script || !script.push_p_proc) return false
     script.self_obj = obj as ScriptableObj
     script.source_obj = source
+    script.target_obj = obj // CE actions.cc actionPush: scriptSetObjects(sid, pusher, obj)
     script.cur_map_index = currentMapID
     script._didOverride = false
     script.push_p_proc()

@@ -720,6 +720,18 @@ Critter.prototype.getWalkLerp = function (this: Critter): { hexA: Point; hexB: P
     return { hexA, hexB, t }
 }
 
+// One number per critter, raised by every staticAnimation and clearAnim: a start that waits for its art
+// to load (lazyLoadImage) drops itself when another animation began or was cleared meanwhile — else the
+// late start replaced the newer animation and its callbacks (a pickup after a use whose art was still
+// loading lost objPickup). CE has no deferred start: animation.cc animationRegister* queue the
+// sequence and _object_animate runs it with the art already loaded.
+const animSeq = new WeakMap<Critter, number>()
+const nextAnimSeq = (c: Critter): number => {
+    const n = (animSeq.get(c) ?? 0) + 1
+    animSeq.set(c, n)
+    return n
+}
+
 Critter.prototype.staticAnimation = function (
     this: Critter,
     anim: string,
@@ -787,7 +799,11 @@ Critter.prototype.staticAnimation = function (
         )
     }
 
+    const seq = nextAnimSeq(this)
     const startAnim = () => {
+        if (animSeq.get(this) !== seq) {
+            return
+        }
         // Atomically switch art state so the renderer never sees newArt with a stale offset,
         // and frame 0 is held for a full fps interval (lastFrameTime = now, not 0).
         this.artOffset = pendingArtOffset
@@ -858,6 +874,7 @@ Critter.prototype.playWeaponSwapAnim = function (this: Critter, swapFn: () => vo
 Critter.prototype.clearAnim = function (this: Critter): void {
     // Dead critters stay frozen on their last death frame — never reset to idle.
     if (this.dead) return
+    nextAnimSeq(this)
 
     // Capture old state BEFORE super.clearAnim() resets frame/shift.
     const wasWalking = this.shift !== null
