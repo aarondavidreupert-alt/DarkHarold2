@@ -1316,3 +1316,19 @@ opAddMultipleObjectsToInventory` / `opRemoveMultipleObjectsFromInventory` and `i
 Found AG51. Run: 0 of 3000 differ; with money's exception taken out of `approxEq` it finds 460.
 
 <!-- audited: 2026-12-07 -->
+
+## 48. Protos against the originals (`npm run protocheck`, 2026-12-07)
+
+`tools/protocheck.mjs` (`src/protocheck.ts`) reads the original `.pro` files as CE's database finds
+them (`db.cc`: the install's loose `data/` folder, then `patch000.dat`, then `master.dat`;
+`tools/dat2.mjs` reads DAT2, `DH2_FALLOUT2_DIR` names the install) and parses them as CE `proto.cc
+protoRead` / `protoItemDataRead` / `protoSceneryDataRead` and `critter.cc protoCritterDataRead` do
+(big-endian; a critter's damage type optional). Two comparisons: every field of `proto/pro.json` (the
+pipeline's output; checker 6 of the known-bugs list for protos) and `proto_data(pid, member)` for every
+proto and every member `protoGetDataMember` answers, the name and description from the `pro_*.msg` the
+message id names (tiles, which fall into the misc layout, and misc's description, typed as an int, left
+out). Run: 7650 protos, 0 differences. A weapon's `soundID` in `pro.json` is its `soundCode` (the
+weapon sound), not the item's sound byte, which CE reads only for containers; misc protos' odd charges
+(516: 695727660) are in the originals. With `proto_data`'s weight member off by one it finds 531.
+
+<!-- audited: 2026-12-07 -->

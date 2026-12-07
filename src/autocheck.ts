@@ -56,6 +56,7 @@ import { percTry } from './perccheck.js'
 import { sightTry } from './sightcheck.js'
 import { saveCheck } from './savecheck.js'
 import { invOpTry } from './invopcheck.js'
+import { protoTry } from './protocheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
 import { SKILL_NAMES } from './skills.js'
@@ -659,6 +660,7 @@ export function installAutocheck(): void {
         sightTry, // tools/sightcheck.mjs
         saveCheck, // tools/savecheck.mjs
         invOpTry, // tools/invopcheck.mjs
+        protoTry, // tools/protocheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
         skillLockState: skill.skillLockState,
