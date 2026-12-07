@@ -441,15 +441,15 @@ export const objectsOpcodes = {
         if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
     },
     art_anim(this: Script, fid: number): number {
-        // FO2-CE ref: art.cc artAlias() — anim field is bits 23-16 of the FID
+        // CE interpreter_extra.cc opGetFidAnim: (fid & 0xFF0000) >> 16
         return (fid >>> 16) & 0xff
     },
     obj_art_fid(this: Script, obj: Obj) {
-        // FO2-CE ref: art.cc obj_art_fid() — returns the object's current FID
+        // CE interpreter_extra.cc opGetObjectFid: the object's fid (Obj.ceFid; AG55)
         if (!isGameObject(obj)) {
             warn('obj_art_fid: not game object: ' + obj)
             return 0
         }
-        return obj.frmPID ?? 0
+        return obj.ceFid()
     },
 }

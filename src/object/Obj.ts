@@ -1131,6 +1131,15 @@ export class Obj {
 
     // Called once a script is attached (Critter: CE critterGetName's scrname.msg name)
     protected scriptAttached(): void {}
+    /** The object's CE fid (`obj->fid`, what obj_art_fid returns): the map's, else its proto's
+     *  (proto.cc: a new object takes its proto's fid). Critters build theirs (Critter.ceFid). */
+    ceFid(): number {
+        if (this.frmPID !== null && this.frmPID !== undefined) {
+            return this.frmPID >>> 0
+        }
+        return this.pro ? ((this.pro.frmType << 24) | (this.pro.frmPID & 0xffffff)) >>> 0 : 0
+    }
+
     nameFromScript(script: string): void {
         void script // (a critter only: Critter.nameFromScript)
     }

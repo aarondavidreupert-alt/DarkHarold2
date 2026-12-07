@@ -1404,3 +1404,25 @@ differed: every clock jump ran only the events due before it, at its end time, i
 Run: 0 of 3000 differ; with ties run last in, first out it finds 1769.
 
 <!-- audited: 2026-12-07 -->
+
+## 54. Art fids, pids and carried items (`npm run fidcheck`, 2026-12-07)
+
+`tools/fidcheck.mjs` (`src/fidcheck.ts`): two parts.
+- Every object of nine maps (artemple, arvillag, klamall, denbus1, modmain, vctycocl, redment, ncr1,
+  sfchina: about 22600) through the scripts' `obj_art_fid`, `art_anim` and `obj_pid`, against the fid
+  and pid the map file gives it (CE `map.cc mapLoad` → `objectRead`; the JSON's `frmPID`, which
+  mapfilecheck checks against the `.map` files). A critter that is playing a script's animation when
+  sampled is left out, since CE's fid follows that animation too. `obj_is_carrying_obj_pid` is checked
+  for every item in the inventory tree against `inventory.cc objectGetCarriedQuantityByPid` over the map
+  JSON's inventory. Only objects that have no script of their own and can be found by pid and tile are
+  checked.
+- 600 seeded dudes: armor or none, any weapon or misc item in either hand, either hand active,
+  standing, walking or running (`Critter.walkTo`). Checked against `art.cc buildFid(OBJ_TYPE_CRITTER,
+  …)`, using the armor proto's art for the dude's gender or the unarmored line (`inventory.cc
+  _adjust_fid`), ANIM_STAND / ANIM_WALK / ANIM_RUNNING, and the active hand weapon's animation code.
+
+Found AG55: `obj_art_fid` returned the map's fid as loaded, and 0 for the dude, so the 20 trap scripts'
+`art_anim(obj_art_fid(dude_obj)) == 19` (a running dude does not spot the trap) never held. With the
+old `frmPID` behaviour, all 600 dude cases differ. Run: 0 groups differ.
+
+<!-- audited: 2026-12-07 -->

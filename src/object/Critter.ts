@@ -34,7 +34,7 @@ import { assets } from '../state/assets.js'
 import { dbg, dbgWarn } from '../logger.js'
 import * as Scripting from '../scripting.js'
 import { getMessage, getProtoMsg } from '../util.js'
-import { scriptNumberOf } from '../data.js'
+import { getLstJson, scriptNumberOf } from '../data.js'
 import { drawAP, updateIndicatorBar } from '../hudRefresh.js'
 import { uiLog } from '../messageLog.js'
 import { getAiPacket, AiPacket } from '../aiPackets.js'
@@ -42,6 +42,7 @@ import { getObjectLightIntensity } from '../combat/hitChance.js'
 import { hitSpatialTrigger, Obj, ObjType, objectIsWeapon, SerializedObj, setObjectOpen } from './Obj.js'
 import { WeaponObj } from './items.js'
 import { fixCorpseArt } from '../critter/deathAnim.js'
+import { ALIASED_CRITTER_ANIMS, artGetCode, critterArtIndex } from '../pro.js'
 
 // CE scripts.cc _scr_SpatialsEnabled — off while a spatial_p_proc runs
 let spatialsBusy = false
@@ -300,6 +301,43 @@ export class Critter extends Obj {
     protected override scriptAttached(): void {
         if (this.isPlayer || !this.script) return
         this.nameFromScript(this.script)
+    }
+
+    /** CE art.cc buildFid(OBJ_TYPE_CRITTER, frmId, anim, weaponCode, 0) as obj->fid stands: the art
+     *  line drawn (the dude's armor art, inventory.cc _adjust_fid), the animation playing (its art
+     *  code, art.cc _art_get_code: running is ANIM_RUNNING) and the weapon code — the art's weapon
+     *  letter, else the wielded weapon's animation code (the dude's active hand, a critter's right
+     *  hand: critterGetItem2), also when its FRM is missing and the unarmed one is drawn. The rotation
+     *  bits CE gives a few death FRMs split by direction are not kept (AG55). */
+    override ceFid(): number {
+        const name = (this.art ?? '').split('/').pop() ?? ''
+        const code = name.slice(6, 8)
+        const letter = code.charCodeAt(0) - 'd'.charCodeAt(0) + 1
+        let weaponCode: number
+        if (letter >= 1 && letter <= 10) {
+            weaponCode = letter
+        } else {
+            const held = this.holstered ? null : this.isPlayer ? this.equippedWeapon : this.rightHand
+            weaponCode = objectIsWeapon(held) ? (held?.pro?.extra?.animCode ?? 0) : 0
+        }
+        const is = (c: [string, string] | null) => c !== null && c[0] + c[1] === code
+        let anim = 0
+        for (let a = 0; a <= 64; a++) {
+            if (is(artGetCode(a, weaponCode)) || is(artGetCode(a, 0))) {
+                anim = a
+                break
+            }
+        }
+        // the own line (the map's fid, else the proto's) when it names this art — critters.lst has the
+        // same FRM on more than one line — or when an aliased animation is drawn from the alias line
+        // (art.cc artAliasFid); else the art's first line
+        const own = (this.frmPID ?? this.pro?.frmPID ?? -1) & 0xfff
+        const ownName = (getLstJson('art/critters/critters', own)?.frm ?? '').toLowerCase()
+        let frmId = critterArtIndex(name)
+        if (own > 0 && (ownName === name.slice(0, 6).toLowerCase() || ALIASED_CRITTER_ANIMS.includes(anim))) {
+            frmId = own
+        }
+        return ((1 << 24) | (anim << 16) | (weaponCode << 12) | frmId) >>> 0
     }
 
     override nameFromScript(script: string): void {
