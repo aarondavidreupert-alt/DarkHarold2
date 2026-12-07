@@ -299,7 +299,11 @@ export class Critter extends Obj {
     // the proto name when it is non-empty (the dude keeps his own name).
     protected override scriptAttached(): void {
         if (this.isPlayer || !this.script) return
-        const number = scriptNumberOf(this.script) // scripts.lst index + 1
+        this.nameFromScript(this.script)
+    }
+
+    override nameFromScript(script: string): void {
+        const number = scriptNumberOf(script) // scripts.lst index + 1
         if (number === 0) return
         const name = getMessage('scrname', 100 + number)
         if (name) this.name = name

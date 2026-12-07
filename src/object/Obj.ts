@@ -1035,7 +1035,12 @@ export class Obj {
 
             // TODO: Should we load the script if mobj._script does not exist?
         } else if (Config.engine.doLoadScripts) {
-            obj.loadScript()
+            obj.loadScript(-1, false)
+            // CE critterGetName: a critter without a script still takes its name from scrname.msg by
+            // its scriptIndex (fomap.py: nameScript)
+            if (!obj.script && typeof mobj.nameScript === 'string') {
+                obj.nameFromScript(mobj.nameScript)
+            }
         }
 
         return obj
@@ -1052,14 +1057,17 @@ export class Obj {
         }
     }
 
-    loadScript(sid = -1): void {
+    // `fromProto` false for an object a map lists: CE object.cc objectLoadAll attaches a script only
+    // through the object's own sid, never the proto's (a new object gets the proto's,
+    // proto_instance.cc _obj_new_sid)
+    loadScript(sid = -1, fromProto = true): void {
         let scriptName = null
 
         if (sid >= 0) {
             scriptName = lookupScriptName(sid)
         } else if (this.script) {
             scriptName = this.script
-        } else if (this.pro?.extra) {
+        } else if (fromProto && this.pro?.extra) {
             // Resolve from proto. Scenery protos store the script id under
             // `scriptPID` (proto.py:65); items/critters use `scriptID`
             // (proto.py:101, 212). -1 means no script.
@@ -1123,6 +1131,7 @@ export class Obj {
 
     // Called once a script is attached (Critter: CE critterGetName's scrname.msg name)
     protected scriptAttached(): void {}
+    nameFromScript(_script: string): void {}
 
     enterMap(): void {
         // TODO: do we updateMap?

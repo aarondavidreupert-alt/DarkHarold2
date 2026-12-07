@@ -1341,11 +1341,6 @@ scriptLoadAll` (16-script extents; a spatial script's tile and radius) and `obje
 (`objectRead`, `proto.cc objectDataRead` by the proto's type, the inventory recursively). Compared with
 `maps/*.json`: the entrance, every floor and roof square (the JSON's rows run mirrored), the spatials,
 and per object pid, fid, flags, tile, rotation, light, script, critter HP / AI packet / team, weapon
-ammo, misc charges, key, door, stairs, elevator and exit-grid data, and the inventory. Run: 153 maps;
-everything matches but the scripts of 153 objects on 35 maps (AG52, open): `fomap.py` takes the
-script from the object's `scriptIndex` when its sid is −1, while CE `objectLoadAll` attaches a script
-only by the sid (`scriptIndex` is only the name source, `critter.cc critterGetName`), so those objects
-run scripts in DH2 that vanilla never runs (41 `ectravlr` travellers, 46 `ssflxdor` doors, Gordon's
-`gcgordon` …).
+ammo, misc charges, key, door, stairs, elevator and exit-grid data, and the inventory. First run: everything matched but the scripts of 153 objects on 35 maps (AG52: `fomap.py` took the script from `scriptIndex` when the sid was −1; CE `objectLoadAll` attaches one only by the sid). After the fix and a re-run of `export_maps`: 153 maps, 0 differences.
 
 <!-- audited: 2026-12-07 -->
