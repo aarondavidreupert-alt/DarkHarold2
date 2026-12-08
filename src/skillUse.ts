@@ -56,20 +56,28 @@ let timesSkillUsed: number[][] = SKILL_NAMES.map(() => [0, 0, 0])
 function skillGetFreeUsageSlot(skill: number): number {
     const times = timesSkillUsed[skill]
     for (let slot = 0; slot < SKILLS_MAX_USES_PER_DAY; slot++) {
-        if (times[slot] === 0) return slot
+        if (times[slot] === 0) {
+            return slot
+        }
     }
     const hoursSinceLastUsage = Math.floor((GameTime.getTime() - times[0]) / GameTime.TICKS_PER_HOUR)
-    if (hoursSinceLastUsage <= 24) return -1
+    if (hoursSinceLastUsage <= 24) {
+        return -1
+    }
     return SKILLS_MAX_USES_PER_DAY - 1
 }
 
 // skill.cc skillUpdateLastUse
 function skillUpdateLastUse(skill: number): void {
     const slot = skillGetFreeUsageSlot(skill)
-    if (slot === -1) return
+    if (slot === -1) {
+        return
+    }
     const times = timesSkillUsed[skill]
     if (times[slot] !== 0) {
-        for (let i = 0; i < slot; i++) times[i] = times[i + 1]
+        for (let i = 0; i < slot; i++) {
+            times[i] = times[i + 1]
+        }
     }
     times[slot] = GameTime.getTime()
 }
@@ -83,9 +91,13 @@ export function serializeSkillUsage(): number[][] {
 }
 export function deserializeSkillUsage(saved: number[][] | undefined): void {
     resetSkillUsage()
-    if (!Array.isArray(saved)) return
+    if (!Array.isArray(saved)) {
+        return
+    }
     saved.forEach((t, i) => {
-        if (timesSkillUsed[i] && Array.isArray(t)) timesSkillUsed[i] = [t[0] | 0, t[1] | 0, t[2] | 0]
+        if (timesSkillUsed[i] && Array.isArray(t)) {
+            timesSkillUsed[i] = [t[0] | 0, t[1] | 0, t[2] | 0]
+        }
     })
 }
 
@@ -149,7 +161,15 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
     const chance = skillValue + modifier
     const rolled = randomRoll(chance, critter.getStat('Critical Chance'))
     const delta = rolled.delta
-    const roll = hookRoll({ type: 'skill', which: skill, chance, roll: rolled.roll, player: !!critter.isPlayer })
+    const critChance = critter.getStat('Critical Chance')
+    const roll = hookRoll({
+        type: 'skill',
+        which: skill,
+        chance,
+        roll: rolled.roll,
+        player: !!critter.isPlayer,
+        critChance,
+    })
     emitSkillRoll(skill, critter, chance, roll, chance - delta)
     if (out) out.howMuch = delta
     return roll
@@ -274,7 +294,14 @@ export function skillUse(
         } else {
             const skillValue = obj.getSkill(skill)
             const r = randomRoll(skillValue, criticalChance)
-            roll = hookRoll({ type: 'skill', which: skill, chance: skillValue, roll: r.roll, player: !!obj.isPlayer })
+            roll = hookRoll({
+                type: 'skill',
+                which: skill,
+                chance: skillValue,
+                roll: r.roll,
+                player: !!obj.isPlayer,
+                critChance: criticalChance,
+            })
             emitSkillRoll(skill, obj, skillValue, roll, skillValue - r.delta)
         }
         if (rollIsSuccess(roll)) {

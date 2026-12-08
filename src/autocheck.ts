@@ -66,6 +66,7 @@ import { elevatorTry } from './elevatorcheck.js'
 import { flagMapTry } from './flagcheck.js'
 import { animSeqTry } from './animcheck.js'
 import { combatAnimTry } from './combatanimcheck.js'
+import { healTry } from './healcheck.js'
 import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
@@ -683,6 +684,7 @@ export function installAutocheck(): void {
         flagMapTry, // tools/flagcheck.mjs
         animSeqTry, // tools/animcheck.mjs
         combatAnimTry, // tools/combatanimcheck.mjs
+        healTry, // tools/healcheck.mjs
         procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs

@@ -60,6 +60,7 @@
     "flagcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/flagcheck.mjs",
     "animcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/animcheck.mjs",
     "combatanimcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/combatanimcheck.mjs",
+    "healcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/healcheck.mjs",
     "proccheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/proccheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",

@@ -1573,4 +1573,27 @@ Found:
 
 Run (300 attacks, seed 1, ~17 min): 89 deaths, 70 misses, 0 mismatches.
 
+## 60. Healing skills (`npm run healcheck`, 2026-12-08)
+
+`tools/healcheck.mjs` (`src/healcheck.ts`) has the player use First Aid, Doctor, Repair, Traps or
+Science through `skillUse` (what the Skilldex runs once the target's `use_skill_on_p_proc` has not
+overridden), or a medical kit through `objUseItemOn`, on artemple. Seeded cases vary the target
+(the player, an NPC, a robot from the protos), the HP missing, the damage flags (eye, arms, legs),
+a dead target, Healer ranks, the skill's three usage slots filled hours ago (1 to 48, 24.5 among
+them), a party member better at the skill (its own best skill or not), combat for the kits, and the
+rolls (forced success, failure, critical either way, or free dice). The roll hook reports each
+roll's chance and critical chance (`RollEvent.critChance`) and who made it.
+
+Compared with a port of CE's `skill.cc skillUse` (with `skillRoll`, `skillGetFreeUsageSlot`,
+`skillUpdateLastUse`, `_show_skill_use_messages`), `party_member.cc partyMemberGetBestInSkill` /
+`partyMemberGetBestSkill` and `proto_instance.cc _protinst_use_item_on`: rc, the rolls, the damage
+flags left, the HP healed (in CE's random range, capped), the game time, XP, the slots, the message
+log and whether the kit could be used up. CE quirks the reference keeps: the dead take no time
+(CE's `break` leaves the switch before it), First Aid's dead messages are only debug prints, every
+flag roll after a Doctor success gives the XP again, a blinded player's later rolls see again.
+
+Found: nothing — DH2's `skillUse` already matched. Run (600 uses each, seeds 1–3, ~6 s): 0
+mismatches. Two bugs planted in `js/skillUse.js` (Doctor's time per attempt, the party member's
+best-skill test) were caught.
+
 <!-- audited: 2026-12-08 -->
