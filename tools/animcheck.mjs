@@ -18,7 +18,13 @@
 //     _object_move moves it (ceOffsetTrack), and the stand after it. The seq part's walks get the
 //     same check.
 //
-//   node tools/animcheck.mjs [--parts data,seq,walk] [--verbose] [--json]
+//   swap: a weapon change in every rotation (src/animcheck.ts weaponSwapTry) — the change-hand
+//     button (interface.cc interfaceBarSwapHandsAnimatePutAwayTakeOutSequence: ANIM_PUT_AWAY of the
+//     old weapon, ANIM_TAKE_OUT of the new one or the unarmed stand fid), inven_unwield's put-away
+//     (inventory.cc _invenUnwieldFunc) and the AI's wield (_invenWieldFunc); obj->x / y through it
+//     and the stand after it (ceOffsetTrack).
+//
+//   node tools/animcheck.mjs [--parts data,seq,walk,swap] [--verbose] [--json]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -443,6 +449,68 @@ export function makeWalkCases() {
     return cases
 }
 
+/** Weapon changes (src/animcheck.ts SwapCase) — 7: a spear, the only weapon artemple's dude has art for. */
+export function makeSwapCases() {
+    const kinds = [
+        { left: -1, right: 7, active: 'rightHand', action: 'swap', weapon: -1 }, // spear → empty hand
+        { left: -1, right: 7, active: 'leftHand', action: 'swap', weapon: -1 }, // empty hand → spear
+        { left: 7, right: 7, active: 'rightHand', action: 'swap', weapon: -1 }, // spear → spear
+        { left: -1, right: 7, active: 'rightHand', action: 'unwield', weapon: -1 },
+        { left: -1, right: -1, active: 'rightHand', action: 'wield', weapon: 7 },
+        { left: -1, right: 7, active: 'rightHand', action: 'wield', weapon: 7 },
+        { left: -1, right: -1, active: 'rightHand', action: 'script', weapon: 7 },
+    ]
+    const cases = []
+    for (const k of kinds) {
+        for (let rotation = 0; rotation < 6; rotation++) {
+            cases.push({ ...k, rotation })
+        }
+    }
+    return cases
+}
+
+async function swapPart(root, note, port) {
+    const data = dataDir(root, undefined)
+    const imageMap = JSON.parse(fs.readFileSync(path.join(data, 'art', 'imageMap.json'), 'utf8'))
+    const cases = makeSwapCases()
+    const base = `http://localhost:${port}/`
+    const server = await startServer(root, data, port)
+    let s
+    try {
+        await waitForServer(base)
+        s = await boot(base, 'artemple', 'lua')
+        const results = await withTimeout(
+            s.page.evaluate((c) => window.dh2check.weaponSwapTry(c), cases),
+            900000,
+            'weaponSwapTry',
+        )
+        for (const r of results) {
+            const c = cases[r.case]
+            const hands = `left ${c.left < 0 ? '—' : c.left}, right ${c.right < 0 ? '—' : c.right}, ${c.active}`
+            const name = `${c.action}${c.weapon >= 0 ? ` ${c.weapon}` : ''} (${hands}, rotation ${c.rotation})`
+            if (r.error) {
+                note('swap: error', `${name}: ${r.error.split('\n')[0]}`)
+                continue
+            }
+            const anims = new Set((r.offsets ?? []).filter((q) => q.anim !== 'idle').map((q) => q.art.slice(-2)))
+            if (anims.size === 0) {
+                note('swap: no animation recorded', name)
+                continue
+            }
+            const off = ceOffsetTrack(r.offsets ?? [], imageMap)
+            if (off) {
+                note(`swap offset: ${c.action}`, `${name}: ${off}`)
+            }
+        }
+        return cases.length
+    } finally {
+        if (s) {
+            await close(s.browser)
+        }
+        server.kill()
+    }
+}
+
 async function walkPart(root, note, port) {
     const data = dataDir(root, undefined)
     const imageMap = JSON.parse(fs.readFileSync(path.join(data, 'art', 'imageMap.json'), 'utf8'))
@@ -584,7 +652,7 @@ async function main() {
         const i = args.indexOf(name)
         return i >= 0 ? args[i + 1] : def
     }
-    const parts = opt('--parts', 'data,seq,walk').split(',')
+    const parts = opt('--parts', 'data,seq,walk,swap').split(',')
     const root = path.join(here, '..')
     const t0 = Date.now()
     const groups = new Map()
@@ -603,6 +671,9 @@ async function main() {
     }
     if (parts.includes('walk')) {
         summary.push(`${await walkPart(root, note, Number(opt('--port', 8183)) + 1)} walks`)
+    }
+    if (parts.includes('swap')) {
+        summary.push(`${await swapPart(root, note, Number(opt('--port', 8183)) + 2)} weapon changes`)
     }
     const keys = [...groups.keys()].sort()
     if (args.includes('--json')) {

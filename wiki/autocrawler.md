@@ -1492,7 +1492,7 @@ Found AG58: `obj_is_open` was DH2's open flag, not the frame. Run: 0 groups diff
 
 ## 58. Animations and action sequences (`npm run animcheck`, 2026-12-07)
 
-`tools/animcheck.mjs` (`src/animcheck.ts`) has three parts (`--parts data,seq,walk`).
+`tools/animcheck.mjs` (`src/animcheck.ts`) has four parts (`--parts data,seq,walk,swap`).
 - data: every FRM in `art/imageMap.json` against the original file in the Fallout 2 install. The
   originals come from loose `data/`, `patch000.dat`, `critter.dat` and `master.dat`
   (`DH2_FALLOUT2_DIR` names the install). It compares what CE's `art.cc` reads: frames per second
@@ -1535,10 +1535,21 @@ Then AG61: `use_obj` from a critter's script used the object at once (now
   rotation's hex step (`tile.cc _off_tile`, `dword_51D984`) the critter steps a hex, keeps the rest
   and turns. A step DH2 takes on another frame is a mismatch too. The seq runs check their walks the
   same way. A planted error (the rest dropped at a hex step) shows in 4 groups.
+  A walk or run that ends checks the stand after it too (with the spear: the take-out deltas plus
+  the stand's rotation offset).
+- swap (2026-12-08): a weapon change in each of the six rotations (42 changes):
+  - the change-hand button (`interface.cc interfaceBarSwapHandsAnimatePutAwayTakeOutSequence`):
+    spear to empty hand, empty hand to spear, spear to spear;
+  - `inven_unwield`'s put-away (`_invenUnwieldFunc`);
+  - the AI's wield that waits, from an empty hand and over a drawn spear (`_invenWieldFunc`);
+  - a script's animated wield.
+
+  obj->x/y through the put-away, the take-out and the stand after it are checked with the same
+  model. Found AG83.
 - Found AG81: while the next step's art loaded for the first time, DH2 showed the stand for a
   frame (one fetch, ~10 ms): CE goes on from the last step's frame.
 
-Run: 0 groups differ (seq 84 sequences, walk 64 walks).
+Run: 0 groups differ (seq 84 sequences, walk 64 walks, swap 42 weapon changes).
 
 <!-- audited: 2026-12-07 -->
 
