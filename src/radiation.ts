@@ -24,7 +24,7 @@ limitations under the License.
 import * as Events from './events.js'
 import { world } from './state/world.js'
 import { dbg } from './logger.js'
-import type { Critter } from './object.js'
+import type { Critter, Obj } from './object.js'
 import * as Scripting from './scripting.js'
 import { critterKill } from './critter/lifecycle.js'
 import { updateIndicatorBar } from './hudRefresh.js'
@@ -77,10 +77,10 @@ export function critterAdjustRadiation(obj: Critter, amount: number): void {
     if (amount > 0) {
         obj.radiated = true // CE: proto->critter.data.flags |= CRITTER_RADIATED
 
-        const hands = [obj.leftHand, obj.rightHand]
-        const geiger = hands.find(
-            (it) => it && (it.pid === PROTO_ID_GEIGER_COUNTER_I || it.pid === PROTO_ID_GEIGER_COUNTER_II),
-        )
+        // CE: critterGetItem1 (the left hand), then critterGetItem2 (the right) — the right one wins
+        const isGeiger = (it: Obj | undefined | null) =>
+            !!it && (it.pid === PROTO_ID_GEIGER_COUNTER_I || it.pid === PROTO_ID_GEIGER_COUNTER_II)
+        const geiger = isGeiger(obj.rightHand) ? obj.rightHand : isGeiger(obj.leftHand) ? obj.leftHand : null
         if (geiger && geiger.miscOn === true) {
             // 1009 "The geiger counter is clicking wildly." / 1008 "...is clicking."
             const msg = miscMsg(amount > 5 ? 1009 : 1008)
@@ -132,16 +132,23 @@ export function restoreRadiationEvent(obj: Critter, ticks: number, userdata: any
     return true
 }
 
+// the queued radiation events of `obj` in CE's queue order (by time; a tie keeps the order queued)
+function radiationEventsByTime(obj: Critter): typeof Scripting.timeEventList {
+    return Scripting.timeEventList
+        .filter((e) => e.obj === obj && !e.cancelled && parseRadiationEvent(e.userdata) !== null)
+        .sort((a, b) => a.ticks - b.ticks)
+}
+
 // CE critter.cc:495 _critter_check_rads — run once per game midnight (scripts.cc:424).
 export function checkRads(obj: Critter): void {
     if (!isPlayer(obj) || !obj.radiated) return
 
     // CE: _queue_clear_type(EVENT_TYPE_RADIATION, _get_rad_damage_level) keeps every
-    // queued radiation event and leaves _old_rad_level = the last one's level.
+    // queued radiation event and leaves _old_rad_level = the last one's level in the queue's
+    // (time) order (known_bugs AG76: DH2 took the last one queued)
     let oldRadLevel = 0
-    for (const e of Scripting.timeEventList) {
-        const ev = e.obj === obj ? parseRadiationEvent(e.userdata) : null
-        if (ev) oldRadLevel = ev.level
+    for (const e of radiationEventsByTime(obj)) {
+        oldRadLevel = parseRadiationEvent(e.userdata)!.level
     }
 
     let level = radiationLevelFor(obj.radiationLevel ?? 0)
@@ -186,8 +193,11 @@ function processRads(obj: Critter, level: number, isHealing: boolean): void {
     // SFALL fix kept by CE: removing the effects can never kill.
     if (!isHealing && !obj.dead) {
         for (let i = 0; i < RADIATION_EFFECT_PRIMARY_STAT_COUNT; i++) {
-            if (obj.stats.get(RADIATION_EFFECT_STATS[i]) < 1) {
-                // PRIMARY_STAT_MIN
+            // CE: critterGetBaseStatWithTraitModifier + critterGetBonusStat below PRIMARY_STAT_MIN — the
+            // raw sum (the traits' SPECIAL parts are in DH2's base). The clamped stat never went below 1
+            // (known_bugs AG75).
+            const stat = RADIATION_EFFECT_STATS[i]!
+            if (obj.stats.getBase(stat) + obj.stats.getBonus(stat) < 1) {
                 critterKill(obj, undefined, false)
                 break
             }
@@ -210,9 +220,9 @@ function radiationEventProcess(obj: Critter, level: number, isHealing: boolean):
         // other queued radiation event, undoing pending recoveries first.
         // Neutralised in place rather than spliced: this runs from inside the
         // gameTick timed-event loop, which splices by index after fn() returns.
-        for (const e of Scripting.timeEventList) {
-            const ev = e.obj === obj ? parseRadiationEvent(e.userdata) : null
-            if (!ev) continue // (the event being processed is off the list already)
+        // (in the queue's time order; the event being processed is off the list already)
+        for (const e of radiationEventsByTime(obj)) {
+            const ev = parseRadiationEvent(e.userdata)!
             if (ev.isHealing) processRads(obj, ev.level, true)
             e.userdata = 'radiation-cancelled'
             e.cancelled = true

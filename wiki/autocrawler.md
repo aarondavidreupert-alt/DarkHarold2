@@ -1727,3 +1727,33 @@ Run (1000 cases each, seeds 1–4, ~7 s each): 0 mismatches. Planted: the dose l
 Chem Resistant's shorter doses, a shorter withdrawal week, Jet's withdrawal ending — all caught.
 
 <!-- audited: 2026-12-08 -->
+
+## 66. Radiation and poison (`npm run radcheck`, 2026-12-08)
+
+`tools/radcheck.mjs` (`src/radcheck.ts`) runs every case on a stand-in for the player: a fresh critter
+set as `world.player` for the case. The radiation and poison functions act on the dude only, and a
+radiation death here doesn't trigger the real player's death scene (its dialog is closed after the
+run). The case sets SPECIAL, earlier sickness on the bonus layer, HP, the radiation and poison levels,
+Radiation / Poison Resistance, `CRITTER_RADIATED`, Geiger counters in the hands (on or off), queued
+radiation events and the poison event, and seeds the RNG on both sides. Then one action:
+`critterAdjustRadiation`, `adjustPoison`, the poison event, the midnight check (`checkRads`) or the
+earliest radiation event.
+
+Compared with a port of CE `critter.cc` — `critterAdjustRadiation`, `critterAdjustPoison`,
+`poisonEventProcess`, `_critter_check_rads` (`statRoll` on EN), `radiationEventProcess` and
+`_process_rads` (`gRadiationEffectPenalties`, whose row 0 is empty: level 1 changes nothing): the
+messages, both levels, the flag, the queued radiation and poison events, the bonus layer's changes, HP
+and death.
+
+Found and fixed:
+- known_bugs AG75: a sickness that took a primary stat below 1 never killed. DH2 checked the clamped
+  stat; CE checks base + bonus.
+- known_bugs AG76: the midnight check took the last radiation event queued as the old level, and a
+  sickness undid the queued recoveries in the order they were queued. CE goes by the queue's time order.
+- known_bugs AG77: with a Geiger counter in each hand, DH2 listened to the left one. CE checks
+  `critterGetItem2`, the right hand.
+
+Run (1000 cases each, seeds 1 and 2, ~6 s each): 0 mismatches. Planted: each of the three fixes
+undone, and a different poison delay — all caught.
+
+<!-- audited: 2026-12-08 -->
