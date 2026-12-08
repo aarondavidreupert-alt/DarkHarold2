@@ -562,6 +562,67 @@ export function setObjectOpen(obj: Obj, open: boolean, loot = true, signalEvent 
     return true
 }
 
+// CE item.cc itemAdd on an inventory list (a critter's, a bag's, a trade table's): joins a stack of the
+// same item; an ammo stack combines its top boxes (ammoMergeInto). Ammo `amount` counts boxes, as CE's
+// quantity does. Without one, a copy of `count` goes to the end of the list.
+export function listAddItem(list: Obj[], item: Obj, count = 1): void {
+    for (const stack of list) {
+        if (!stack.approxEq(item)) {
+            continue
+        }
+        if (item.subtype === 'ammo') {
+            ammoMergeInto(stack, count, ammoGetQuantity(item))
+        } else {
+            stack.amount += count
+        }
+        return
+    }
+    list.push(item.clone().setAmount(count))
+}
+
+// CE item.cc itemRemove(owner, item, 1) for an item the owner keeps: one of a stack splits off (the
+// stack stays where it is, an ammo stack's next box full), a single item leaves the list. Returns the
+// item taken; listStackItem puts it back (inventory.cc _drop_ammo_into_weapon,
+// GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD).
+export function listTakeOne(list: Obj[], item: Obj): Obj {
+    const i = list.indexOf(item)
+    if (i === -1) {
+        return item
+    }
+    if ((item.amount ?? 1) > 1) {
+        const one = item.clone().setAmount(1)
+        item.amount -= 1
+        if (item.subtype === 'ammo') {
+            item.ammoQuantity = ammoGetCapacity(item)
+        }
+        return one
+    }
+    list.splice(i, 1)
+    return item
+}
+
+// CE item.cc itemAdd for an object the owner already has (a weapon or armor coming back from a hand
+// or the body, inventory.cc _inven_pickup / _switch_hand; an unloaded weapon): it joins a stack of the
+// same item, the object itself goes to the end when there is none
+export function listStackItem(list: Obj[], item: Obj): void {
+    const stack = list.find((s) => s !== item && s.approxEq(item))
+    if (!stack) {
+        if (!list.includes(item)) {
+            list.push(item)
+        }
+        return
+    }
+    const i = list.indexOf(item)
+    if (i !== -1) {
+        list.splice(i, 1)
+    }
+    if (item.subtype === 'ammo') {
+        ammoMergeInto(stack, item.amount, ammoGetQuantity(item))
+    } else {
+        stack.amount += item.amount
+    }
+}
+
 // CE object.cc objectGetOwner: the top of the owner chain — the critter carrying `obj`, in its
 // inventory, in a hand or in a bag (bags in bags included). DH2 keeps no owner pointer, so the
 // dude's and the party's inventories are searched (bags are opened in their inventories only).
@@ -1358,61 +1419,19 @@ export class Obj {
         return cloneItem(this)
     }
 
-    // CE item.cc itemAdd — joins a stack of the same item; an ammo stack combines its top
-    // boxes (ammoMergeInto). Ammo `amount` counts boxes, as CE's quantity does.
+    // CE item.cc itemAdd — joins a stack of the same item (listAddItem)
     addInventoryItem(item: Obj, count = 1): void {
-        for (let i = 0; i < this.inventory.length; i++) {
-            const stack = this.inventory[i]
-            if (!stack.approxEq(item)) continue
-            if (item.subtype === 'ammo') ammoMergeInto(stack, count, ammoGetQuantity(item))
-            else stack.amount += count
-            return
-        }
-        // no existing item, add new inventory object
-        this.inventory.push(item.clone().setAmount(count))
+        listAddItem(this.inventory, item, count)
     }
 
-    // CE item.cc itemRemove(owner, item, 1) for an item the owner keeps: one of a stack splits off
-    // (the stack stays where it is, an ammo stack's next box full), a single item leaves the list.
-    // Returns the item taken; stackInventoryItem puts it back (inventory.cc _drop_ammo_into_weapon,
-    // GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD).
+    // CE item.cc itemRemove(owner, item, 1) for an item the owner keeps (listTakeOne)
     takeOneInventoryItem(item: Obj): Obj {
-        const i = this.inventory.indexOf(item)
-        if (i === -1) {
-            return item
-        }
-        if ((item.amount ?? 1) > 1) {
-            const one = item.clone().setAmount(1)
-            item.amount -= 1
-            if (item.subtype === 'ammo') {
-                item.ammoQuantity = ammoGetCapacity(item)
-            }
-            return one
-        }
-        this.inventory.splice(i, 1)
-        return item
+        return listTakeOne(this.inventory, item)
     }
 
-    // CE item.cc itemAdd for an object the critter already owns (a weapon or armor coming back
-    // from a hand or the body, inventory.cc _inven_pickup / _switch_hand): it joins a stack of
-    // the same item, the object itself when there is none
+    // CE item.cc itemAdd for an object the critter already owns (listStackItem)
     stackInventoryItem(item: Obj): void {
-        const stack = this.inventory.find((s) => s !== item && s.approxEq(item))
-        if (!stack) {
-            if (!this.inventory.includes(item)) {
-                this.inventory.push(item)
-            }
-            return
-        }
-        const i = this.inventory.indexOf(item)
-        if (i !== -1) {
-            this.inventory.splice(i, 1)
-        }
-        if (item.subtype === 'ammo') {
-            ammoMergeInto(stack, item.amount, ammoGetQuantity(item))
-        } else {
-            stack.amount += item.amount
-        }
+        listStackItem(this.inventory, item)
     }
 
     // CE item.cc itemGetWeight — the proto weight (0 when hidden); power armors weigh

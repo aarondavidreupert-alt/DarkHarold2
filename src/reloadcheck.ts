@@ -150,7 +150,7 @@ export async function reloadTry(cases: ReloadCase[]): Promise<ReloadResult[]> {
                     setAmountOverrides([])
                 } else {
                     // uiInventory/panel.ts 'unload'
-                    unloadInventoryWeapon(p, w, c.where !== 'hand')
+                    unloadInventoryWeapon(p.inventory, w, c.where !== 'hand')
                 }
                 out.push({
                     case: i,
