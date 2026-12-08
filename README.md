@@ -353,6 +353,7 @@ Checks (node.js 22 or later; GitHub Actions runs the first five on every push an
 | `npm run build` | `tsc -p .`, must report 0 errors (writes `js/` with source maps) |
 | `npm run format:check` | Prettier (`npm run format` rewrites) |
 | `npm run cycles` | the import cycles between modules; CI fails if the largest grows (`--max 73`) |
+| `npm run checks` | every `npm run *check` below in one go: tsc once, then each check, one summary (`--only a,b`, `--skip a,b`, `--verbose`); a check without the game data counts as skipped. Local, like parity |
 | `npm run lint:ratchet` | ESLint over `src/`; fails only if errors or warnings rise above `tools/eslintBaseline.json` (`-- --update` lowers it) |
 | `npm test` | unit tests (`test/*.test.mjs`, `node --test`) of formula code against values from fallout2-ce |
 | `npm run smoke` | boots `play.html?<map>` headless (artemple, klamall, denbus1) and fails on page errors; `SMOKE_SYNC_XHR=1` counts blocking requests. Needs the game data |
