@@ -148,9 +148,9 @@ ambient brightness instead (both CE and DH2: `max(ambient, tileIntensity)`).
 > 24576 / 100), so its 60 is brighter than the caves' 50 (40960, 62.5 %) — and the drawn pixels follow CE
 > `_setIntensityTableColor`. A bright tanker is CE's.
 >
-> `[dh2] light_dim` (default 5, 0 = CE): below full light the shaders get the ambient light minus that many percent
-> of full light (`getAmbientLightNormalized`; full light stays full), so caves (62.5 % → 57.5 %), the tanker
-> (85 % → 80 %) and nights (40 % → 35 %) are drawn a little darker. Only the picture: `getAmbientLight` — the darkness to-hit penalty, flares, the Solar Scorcher —
+> `[dh2] light_dim` (default 5, 0 = CE): the shaders get the ambient light darkened on a straight line
+> (`getAmbientLightNormalized`): full light stays full, the outdoor night drops by that many percent of full light
+> (40 % → 35 %), so caves (62.5 % → 59.4 %) and the tanker (85 % → 83.75 %) are drawn a little darker. Only the picture: `getAmbientLight` — the darkness to-hit penalty, flares, the Solar Scorcher —
 > stays CE's.
 
 ---

@@ -146,7 +146,7 @@ export function applyCfg(cfg: CfgSections): void {
     if (ls === 'ce' || ls === 'smooth') {
         Config.engine.lightShading = ls
     }
-    //   light_dim=N   a light below full drawn N percent of full light darker (default 5; 0 = CE)
+    //   light_dim=N   the dark drawn darker, linearly: night 40 % → 40−N %, full stays (default 5; 0 = CE)
     const dim = int(dh2['light_dim'])
     if (dim !== null && dim >= 0 && dim <= 50) {
         Config.engine.lightDim = dim
