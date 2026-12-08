@@ -21,6 +21,7 @@ limitations under the License.
 // screen persist through localStorage (preferences.ts), which is applied after
 // this and so takes precedence.
 
+import { applyProfile } from './ceProfile.js'
 import { Config, DRAG_WINDOWS } from '../config.js'
 import { services } from '../state/services.js'
 import { dbg } from '../logger.js'
@@ -185,7 +186,9 @@ export function applyCfg(cfg: CfgSections): void {
     if (badKeys.length > 0) {
         dbg('load', `[fallout2.cfg] [keys] ignored: ${badKeys.join(', ')}`)
     }
-    const dh2 = cfg['dh2'] ?? {}
+    //   profile=ce  every switch below that has a CE setting takes it; a key set here still wins
+    //               (ceProfile.ts CE_PROFILE; default: none)
+    const dh2 = applyProfile(cfg['dh2'] ?? {})
     const dnc = int(dh2['day_night_cycle'])
     if (dnc !== null) {
         Config.engine.dayNightCycle = dnc !== 0
