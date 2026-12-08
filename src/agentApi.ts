@@ -13,6 +13,7 @@
 // which agent/server.py writes to disk. importSave(file) reads one back into IndexedDB.
 
 import { Config } from './config.js'
+import { objCanSeeObj } from './scripting.js'
 import { heart } from './heart.js'
 import { centerCamera } from './renderer.js'
 import { hexDistance, hexNeighbors, hexToScreen, Point } from './geometry.js'
@@ -20,7 +21,7 @@ import { blockingMap } from './map/pathfinder.js'
 import { walkBorderBounds } from './render/camera.js'
 import globalState from './globalState.js'
 import { Critter, Obj, WeaponObj } from './object.js'
-import { playerUse } from './playerUse.js'
+import { forgetMoveClick, playerUse } from './playerUse.js'
 import { beginUseItemOn, usePendingItemOn } from './useItemOn.js'
 import { getSave, putSave, saveMetaList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
 import { Skills, SKILL_NAMES } from './skills.js'
@@ -187,6 +188,48 @@ function weaponAmmoInfo(c: Critter, w: Obj | null | undefined): Record<string, u
     return { loaded: ammoGetQuantity(w), capacity: ammoGetCapacity(w), spare, laterSpare }
 }
 
+function endgameShowing(): boolean {
+    return !!document.getElementById('endgame-overlay')
+}
+
+/**
+ * Who would see the player standing on (x, y) — default where the player stands: every living
+ * critter on the elevation that is not in the party, or only `uid`, by the scripts' own test
+ * (obj_can_see_obj: perception, the sneak tiers, a straight line; scripting.ts objCanSeeObj). For
+ * sneaking past a guard whose script reacts on sight. Nothing in the game moves.
+ */
+function canSee(x?: number, y?: number, uid?: number): Record<string, unknown> {
+    const p = globalState.player
+    const gMap = globalState.gMap
+    if (!p || !gMap) {
+        return { error: 'no game' }
+    }
+    const tile = { x: x ?? p.position.x, y: y ?? p.position.y }
+    const party = globalState.gParty
+    const watchers = (gMap.getObjects() as Obj[]).filter(
+        (o): o is Critter =>
+            o.type === 'critter' &&
+            o !== p &&
+            !(o as Critter).dead &&
+            (uid === undefined ? !party?.isPartyMember(o as Critter) : o.uid === uid),
+    )
+    const here = p.position
+    p.position = tile
+    try {
+        const seenBy = watchers
+            .filter((c) => objCanSeeObj(c, p))
+            .map((c) => ({
+                uid: c.uid,
+                name: c.name,
+                pos: [c.position.x, c.position.y],
+                dist: hexDistance(c.position, tile),
+            }))
+        return { tile: [tile.x, tile.y], sneaking: !!p.isSneaking, seen: seenBy.length > 0, seenBy }
+    } finally {
+        p.position = here
+    }
+}
+
 function observe(opts: { radius?: number; log?: number } = {}): Record<string, unknown> {
     const p = globalState.player
     const out: Record<string, unknown> = {
@@ -317,6 +360,11 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
     }
     if (uiState.gameUIDisabled) {
         out.inputDisabled = true // a scripted scene runs: CE gameUiDisable
+    }
+    if (endgameShowing()) {
+        // the ending slides or the credits (endgame.ts, #endgame-overlay) play for minutes; the
+        // "continue playing?" box comes after them as a popup
+        out.endgame = true
     }
     if (globalState.uiMode === UIMode.dialogue) {
         out.dialogue = {
@@ -451,6 +499,8 @@ async function tick(ms: number): Promise<void> {
 /** Resolves once the player stands still and no animation/script is running (or timeout). */
 // The last settle(): how long, how many polls, why it ended (agent timing diagnostics)
 let lastSettle: Record<string, unknown> = {}
+// an NPC standing on its turn this long with nothing changing is reported (settle → stalled)
+const STALL_MS = 8000
 
 async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     const t0 = performance.now()
@@ -459,8 +509,35 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     let still = 0
     let polls = 0
     let why = 'timeout'
+    // An NPC turn that neither acts nor ends (known_bugs CA197): the same combatant with the same
+    // AP, standing, for STALL_MS — reported as `stalled` instead of a silent timeout
+    let turnKey = ''
+    let turnSince = performance.now()
+    let stalled: Record<string, unknown> | null = null
     while (performance.now() - t0 < timeoutMs) {
         polls++
+        const c = globalState.inCombat ? globalState.combat : null
+        const who = c && !c.inPlayerTurn ? (c.combatants[c.whoseTurn] as Critter | undefined) : undefined
+        if (who) {
+            const k = `${who.uid}/${c!.whoseTurn}/${who.AP?.getAvailableCombatAP()}/${who.anim}/${who.position.x},${who.position.y}`
+            if (k !== turnKey) {
+                turnKey = k
+                turnSince = performance.now()
+            } else if (!who.inAnim() && performance.now() - turnSince > STALL_MS) {
+                stalled = {
+                    uid: who.uid,
+                    name: who.name,
+                    ap: who.AP?.getAvailableCombatAP(),
+                    anim: who.anim,
+                    art: who.art,
+                    ms: Math.round(performance.now() - turnSince),
+                }
+                why = 'stalled'
+                break
+            }
+        } else {
+            turnKey = ''
+        }
         const p = globalState.player
         const busy =
             globalState.isLoading ||
@@ -474,6 +551,10 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
         const m = globalState.uiMode
         if (!globalState.isLoading && (m !== UIMode.none || openPopup())) {
             why = 'screen'
+            break
+        }
+        if (endgameShowing()) {
+            why = 'endgame' // minutes of slides and credits: poll observe().endgame instead
             break
         }
         if (still >= 3) {
@@ -498,7 +579,7 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     }
     // every action reports how its wait ended: 'still' (the player stands), 'screen' (a
     // screen or box waits for input) or 'timeout' (something still runs)
-    return { ...observe(), settled: { why, ms: lastSettle.ms } }
+    return { ...observe(), settled: { why, ms: lastSettle.ms, ...(stalled ? { stalled } : {}) } }
 }
 
 function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown>> {
@@ -556,12 +637,28 @@ function busy(loading = false): Record<string, unknown> | null {
         : null
 }
 
-async function walk(x: number, y: number): Promise<Record<string, unknown>> {
+async function walk(x: number, y: number, opts: { run?: boolean } = {}): Promise<Record<string, unknown>> {
     const b = busy()
     if (b) {
         return b
     }
-    const o = await act(() => playerUse(null, { hex: { x, y } }))
+    // Walk or run as asked; by default walk while sneaking — a run ends Sneak (CE _dude_run), and
+    // [dh2] always-run (Config.engine.doAlwaysRun, back on after every reload) or a second click
+    // on the same tile (a double click) made every agent move a run
+    const p = globalState.player
+    const run = opts.run ?? (p?.isSneaking ? false : !!Config.engine.doAlwaysRun)
+    const o = await act(() => {
+        const always = Config.engine.doAlwaysRun
+        Config.engine.doAlwaysRun = run
+        if (!run) {
+            forgetMoveClick()
+        }
+        try {
+            playerUse(null, { hex: { x, y } })
+        } finally {
+            Config.engine.doAlwaysRun = always
+        }
+    })
     const pos = globalState.player?.position
     return { reached: !!pos && pos.x === x && pos.y === y, ...o }
 }
@@ -1776,6 +1873,7 @@ export function installAgentApi(): void {
         leaveMap,
         talkTo,
         observe,
+        canSee,
         minimap,
         inventory,
         stats,
@@ -1806,7 +1904,7 @@ export function installAgentApi(): void {
             return o ? describeObj(o) : null
         },
         help: () =>
-            'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',

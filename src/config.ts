@@ -428,7 +428,11 @@ export const Config = {
 
     combat: {
         allowWalkDuringAnyTurn: false, // Allows the player to walk AP-free out of their turn
-        maxAIDepth: 8, // Maximum number of turns the AI can consider (as a bail-out instead of infinitely recursing)
+        // Safety net only: re-entries of one AI turn (doAITurn) before it is ended. CE combat_ai.cc _combat_ai
+        // has no such cap — a turn is bounded by its AP, _ai_try_attack's 10 attempts and the end-of-turn
+        // steps. At 8 it cut real turns short ("Bailing out of 9-deep AI turn recursion", a 20-AP critter
+        // losing the rest of its turn; known_bugs CA199).
+        maxAIDepth: 100,
         // FO2-CE ref: settings.h game_difficulty — 0=Easy/1=Normal/2=Hard → modifier 75/100/125.
         // Affects skill checks, barter, and worldmap encounter rolls (not combat damage).
         gameDifficultyModifier: 100 as 75 | 100 | 125,

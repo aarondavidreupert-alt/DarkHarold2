@@ -22,16 +22,17 @@ then open `http://localhost:8124/play.html#agent&nomovies`.
 
 Every action returns a promise of `observe()` taken once the game has settled (player idle, no AI turn
 running, not loading). Its `settled` field says how the wait ended: `still` (the player stands), `screen` (a screen or
-box waits for input) or `timeout` (15 s, something still runs), with `ms`. In a hidden tab (no `requestAnimationFrame`) the actions step the engine
+box waits for input), `endgame` (the ending slides or credits play — minutes; poll `observe().endgame`, the "continue playing?" box follows as a popup), `stalled` (an NPC's combat turn stood still for 8 s with the same AP — `settled.stalled` names it, its AP, animation and art: report it, `globalState.combat.nextTurn()` moves on) or `timeout` (15 s, something still runs), with `ms`. In a hidden tab (no `requestAnimationFrame`) the actions step the engine
 themselves, so a background browser pane still plays; behind other windows (rAF only every ~200 ms) they step the
 frames it missed, up to the clock.
 
 | Call | What it does |
 |------|--------------|
-| `observe({radius, log})` | mode (`UIMode` name), map, player (HP, AC, level, XP, weapon, conditions, `levelUp`: a level whose skill points and perk wait for the character screen — CE hands them out when it opens), nearby objects with uids, combat (AP, whose turn, combatants in view), the last log lines, the dialogue (reply + numbered options) |
+| `observe({radius, log})` | mode (`UIMode` name), map, player (HP, AC, level, XP, weapon, conditions, `levelUp`: a level whose skill points and perk wait for the character screen — CE hands them out when it opens), nearby objects with uids, combat (AP, whose turn, combatants in view), the last log lines, the dialogue (reply + numbered options), `endgame: true` while the ending slides or credits play |
 | `minimap(radius)` | ASCII map around the player: `@` you, `.` reachable, `#` blocked, `E` exit, `D` door, `i` item, `x` corpse, letters = critters/scenery (see `legend`) |
 | `inventory()`, `stats()` | what the inventory and character screens show |
-| `walk(x, y)` | walk as a click on that hex does (`playerUse`); result has `reached` |
+| `walk(x, y, {run})` | walk as a click on that hex does (`playerUse`); result has `reached`. While sneaking it walks (a run ends Sneak, CE `_dude_run`), otherwise it follows always-run; `{run: true/false}` decides. `goto` walks the same way |
+| `canSee(x, y, uid?)` | who would see the player standing on that hex (default: where they stand) by the scripts' own `obj_can_see_obj` test (perception, sneak, straight line): `seenBy` with uids and distance; `uid` checks one critter. Nothing moves — for planning a sneak past a guard |
 | `route(x, y)` / `route(uid)` | the route there over the whole elevation, without moving: `steps`, the `doors` on it (open, locked) and the first `lockedDoor`. Plans through closed doors; the game's path finder stops after 2000 nodes and treats a closed door as a wall for the player |
 | `goto(x, y)` / `goto(uid)` | walk the route in stretches the game's path finder takes, opening closed doors on the way; next to an object for a uid (an object no route reaches: the nearest reachable hex within two, reported as `near`). A locked door is used once first (scripted gates open from the right side); stops with `arrived`, `blockedBy` (a locked door, `tried: 'use'`), `stopped` (dialogue, combat, another map) or `error` (stuck) |
 | `use(uid)` | click on an object: talk, open, pick up, loot a corpse — in combat: attack |
@@ -52,7 +53,7 @@ frames it missed, up to the clock.
 | `talkTo(uid)` | walk to a critter and talk (`goto` + `use`), stops at the dialogue |
 | `leaveMap(toMap?)` | walk to the nearest exit grid (to the world map, or the one leading to map `toMap`) |
 | `screenshot(name)` | write the current view to `agent/shots/<name>.jpg` |
-| `errors(all?)` | the game's error log (`src/errorLog.ts`, kept in each save): the kinds new or more frequent since the last call, worst first (`all`: every kind); check it after each stretch of play |
+| `errors(all?)` | the game's error log (`src/errorLog.ts`, kept in each save): the kinds new or more frequent since the last call, worst first (`all`: every kind); check it after each stretch of play. Errors thrown by code you evaluate yourself (innermost frame `<anonymous>`) are not logged |
 | `worldmap()`, `worldTravel(x, y)` | world map: party position, destination, known places / travel there (a map click; waits for arrival or an encounter; `blocked` when masked terrain stops the walk). Opens the world map from a town map first |
 | `activeBarter` | in barter / companion trade: `offerValue()`, `quote()`, `move(data, where, amount)`, `offer()`, `end()` |
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
@@ -61,7 +62,7 @@ frames it missed, up to the clock.
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
 | `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end); refused while a screen is open (the called-shot window, a box), as for a player |
-| `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `timeout`), `caughtUp` (frames the agent stepped because the window's frame loop ran slow) |
+| `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `endgame`, `stalled`, `timeout`), `caughtUp` (frames the agent stepped because the window's frame loop ran slow) |
 | `save(name)` | normal save (shows in the in-game Load screen) |
 | `saveAndExport(name)` | save, then write it to `agent_saves/<name>.json` |
 | `listSaves()`, `exportedSaves()` | saves in IndexedDB / on disk |

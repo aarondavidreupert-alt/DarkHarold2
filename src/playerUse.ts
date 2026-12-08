@@ -675,6 +675,11 @@ window.addEventListener('blur', () => {
 // CE animation.cc _dude_move: a second walk click on the same tile runs (lastDestination;
 // a run click leaves it alone)
 let lastMoveDest = -2
+/** DH2 agent: forget the last move click, so the next click on the same tile walks (a second click
+ *  there runs, as a double click does) — the agent's sneaking walks must not turn into a run. */
+export function forgetMoveClick(): void {
+    lastMoveDest = -2
+}
 function moveClickRuns(tile: number): boolean {
     if (Config.engine.doAlwaysRun !== shiftHeld) return true
     if (lastMoveDest === tile) return true

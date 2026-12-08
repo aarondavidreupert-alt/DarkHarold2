@@ -136,7 +136,9 @@ export function sfxBuildWeaponName(
     const typeCode = 'RAOFH'[effectType] ?? 'A'
     const sid = weapon?.pro?.extra?.soundID
     const weaponCode = typeof sid === 'number' ? String.fromCharCode(sid) : 'A'
-    const variant = (effectType === 1 || effectType === 4) && secondaryMode ? 2 : 1
+    // CE game_sound.cc sfxBuildWeaponName: variant 2 for a secondary hit mode in every effect but
+    // READY (0) and OUT_OF_AMMO (2) — AMMO_FLYING (3) included
+    const variant = effectType !== 0 && effectType !== 2 && secondaryMode ? 2 : 1
     const dmg = weapon?.pro?.extra?.dmgType
     let material = 'X'
     if (effectType === 4 && target && dmg !== 3 /* plasma */ && dmg !== 5 /* EMP */ && dmg !== 6 /* explosion */) {

@@ -283,6 +283,16 @@ export function noteDbgWarn(category: string, args: unknown[], print: () => void
     }
 }
 
+/** An error thrown by code typed into the console or evaluated by an agent (its innermost frame is
+ *  `<anonymous>`, no game file): not the game's — it filled the log with the agent's own aborts. */
+function fromConsole(err: unknown): boolean {
+    if (!(err instanceof Error) || !err.stack) {
+        return false
+    }
+    const top = err.stack.split('\n').find((l) => /^\s*at /.test(l)) ?? ''
+    return top.includes('<anonymous>') && !/\.js:\d/.test(top)
+}
+
 /** Patch console.error / console.warn and listen for uncaught errors; load the all-time log and
  *  write it back every few seconds while it changes (and when the page goes away). */
 export function installErrorCapture(): void {
@@ -303,8 +313,16 @@ export function installErrorCapture(): void {
         }
         warn(...args)
     }
-    window.addEventListener('error', (e) => noteError('uncaught', [e.error ?? e.message]))
-    window.addEventListener('unhandledrejection', (e) => noteError('rejection', [e.reason]))
+    window.addEventListener('error', (e) => {
+        if (!fromConsole(e.error)) {
+            noteError('uncaught', [e.error ?? e.message])
+        }
+    })
+    window.addEventListener('unhandledrejection', (e) => {
+        if (!fromConsole(e.reason)) {
+            noteError('rejection', [e.reason])
+        }
+    })
     try {
         allTimeErrorLog.restore(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'))
     } catch {
