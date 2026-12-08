@@ -1,6 +1,6 @@
 {
     "pattern": "src/**/*.ts",
-    "errors": 4106,
+    "errors": 4098,
     "warnings": 3,
-    "problems": 4109
+    "problems": 4101
 }

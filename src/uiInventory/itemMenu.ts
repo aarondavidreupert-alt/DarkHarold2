@@ -83,6 +83,17 @@ export function unloadWeapon(weapon: Obj, giveAmmo: (ammo: Obj) => void): void {
     }
 }
 
+/** CE inventory.cc GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD: a weapon in `owner`'s list is taken out
+ *  (itemRemove(owner, item, 1): one of a stack splits off), unloaded into `owner`, and added back
+ *  (itemAdd: an identical stack, else the end of the list); one in a hand stays where it is. */
+export function unloadInventoryWeapon(owner: Obj, weapon: Obj, inList: boolean): void {
+    const one = inList ? owner.takeOneInventoryItem(weapon) : weapon
+    unloadWeapon(one, (ammo) => owner.addInventoryItem(ammo, 1))
+    if (inList) {
+        owner.stackInventoryItem(one)
+    }
+}
+
 /** The action menu at the mouse (#itemContextMenu); `run` gets the picked action (Cancel and
  *  clicks elsewhere just close it). */
 export function showItemMenu(e: MouseEvent, actions: ItemMenuAction[], run: (action: ItemMenuAction) => void): void {

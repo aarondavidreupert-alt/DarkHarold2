@@ -1573,4 +1573,130 @@ Found:
 
 Run (300 attacks, seed 1, ~17 min): 89 deaths, 70 misses, 0 mismatches.
 
+## 60. Healing skills (`npm run healcheck`, 2026-12-08)
+
+`tools/healcheck.mjs` (`src/healcheck.ts`) has the player use First Aid, Doctor, Repair, Traps or
+Science through `skillUse` (what the Skilldex runs once the target's `use_skill_on_p_proc` has not
+overridden), or a medical kit through `objUseItemOn`, on artemple. Seeded cases vary the target
+(the player, an NPC, a robot from the protos), the HP missing, the damage flags (eye, arms, legs),
+a dead target, Healer ranks, the skill's three usage slots filled hours ago (1 to 48, 24.5 among
+them), a party member better at the skill (its own best skill or not), combat for the kits, and the
+rolls (forced success, failure, critical either way, or free dice). The roll hook reports each
+roll's chance and critical chance (`RollEvent.critChance`) and who made it.
+
+Compared with a port of CE's `skill.cc skillUse` (with `skillRoll`, `skillGetFreeUsageSlot`,
+`skillUpdateLastUse`, `_show_skill_use_messages`), `party_member.cc partyMemberGetBestInSkill` /
+`partyMemberGetBestSkill` and `proto_instance.cc _protinst_use_item_on`: rc, the rolls, the damage
+flags left, the HP healed (in CE's random range, capped), the game time, XP, the slots, the message
+log and whether the kit could be used up. CE quirks the reference keeps: the dead take no time
+(CE's `break` leaves the switch before it), First Aid's dead messages are only debug prints, every
+flag roll after a Doctor success gives the XP again, a blinded player's later rolls see again.
+
+Found: nothing — DH2's `skillUse` already matched. Run (600 uses each, seeds 1–3, ~6 s): 0
+mismatches. Two bugs planted in `js/skillUse.js` (Doctor's time per attempt, the party member's
+best-skill test) were caught.
+
+## 61. Reloading and unloading (`npm run reloadcheck`, 2026-12-08)
+
+`tools/reloadcheck.mjs` (`src/reloadcheck.ts`) lays out the player's inventory — ammo stacks (a few
+boxes, the top one part-used) of the weapon's caliber and of others, a drug, another weapon, another
+one of the same weapon (empty, or with other rounds) — and acts on a weapon through the player's own
+paths, on artemple:
+- `hud`: the weapon in the active hand, the attack button in reload mode (`ui.ts`), in combat with
+  0–4 AP or out of it;
+- `drag`: an ammo stack dropped on the weapon (`dragdrop.ts tryLoadAmmoIntoWeapon`), the Move Items
+  window answering a number of boxes (`setAmountOverrides`);
+- `unload`: the item menu's Unload (`itemMenu.ts unloadInventoryWeapon`, as `panel.ts` calls it).
+The weapon is in the hand or in the list, alone or in a stack of two. The Solar Scorcher (light)
+is left out.
+
+Compared with a port of CE's `item.cc weaponAttemptReload` / `weaponCanBeReloadedWith` /
+`weaponReload` / `weaponUnload` / `itemAdd` / `itemRemove` / `_item_identical`, `interface.cc
+_intface_use_item` / `_intface_item_reload` (the AP: 2, 1 for a fast-reload weapon, spent only when
+something loaded) and `inventory.cc _drop_ammo_into_weapon` and the UNLOAD action: the weapon, the
+whole list afterwards (order, counts, top boxes, rounds and ammo types), the AP, the sounds (READY)
+and the message log.
+
+Found:
+- AG69: unloading or drag-reloading one weapon of a stack acted on the whole stack; CE splits one
+  off and adds it back (an identical stack, else the end of the list).
+
+Run (400 cases each, seeds 1–3, ~5 s): 0 mismatches. Planted: the weapon stacking test
+(`WeaponObj.approxEq`) made a stack of a loaded and an empty pistol — caught (51 cases).
+
+## 62. Explosive timers (`npm run trapcheck`, 2026-12-08)
+
+`tools/trapcheck.mjs` (`src/trapcheck.ts`) puts dynamite or plastic explosives in the player's hand or
+inventory list (one, a stack, maybe already armed and ticking, maybe a spare of the same and a drug
+beside it) and uses it as the player does — from the hand on the interface bar (`Obj.use`) or from
+the inventory window (`Obj.use` fromInventory) — on artemple. The Set Timer window answers 10–180
+seconds or Cancel (`setTimerOverrides`), the Traps roll is forced, sometimes with Demolition Expert or a
+party member better at Traps. Explosions are recorded, not run (`Obj.explode`), and a combat the
+dropped explosive would start is recorded too (`Combat.start`).
+
+Compared with a port of CE's `proto_instance.cc _obj_use_explosive` (590 / 589, `explosiveActivate`,
+the roll and the event: 10 × seconds, a failure at half, a critical failure at 0, rc 2 always),
+`_obj_use_item` (out of the hand, `itemReplace`, at the feet), `inventory.cc` ITEM_USE (one off the
+list and back with `itemAdd`) and `queue.cc explosionFailureEventProcess`: the messages, the rolls,
+where every explosive ends up (hand, list position, the ground at the player's feet) with its pid
+and queued explosion, the inventory list, the explosions at once and their damage range.
+
+Found:
+- AG70: an explosive used from the hand stayed there after Cancel or when ticking, and an armed one
+  took a spare into the hand;
+- AG71: an armed explosive in a hand went off at its stale position and stayed in the hand.
+
+Run (300 uses each, seeds 1–2, ~12 s): 0 mismatches. Planted: the bar no longer taking it out of the
+hand — caught (107).
+
+<!-- audited: 2026-12-08 -->
+
+## 63. Sneak (`npm run sneakcheck`, 2026-12-08)
+
+`tools/sneakcheck.mjs` (`src/sneakcheck.ts`) sets the player's Sneak skill (around each of CE's retry
+thresholds), sneaking or not (its event queued), sometimes Silent Running, Silent Death or a party
+member better at Sneak, and does one thing on artemple: Sneak from the skilldex (`skillUse`), the
+queued sneak event firing, leaving the map (the event's leave-map proc), the run command
+(`stopSneakToRun`), a running `walkTo` (the move art is withheld so nothing moves; the player carries
+nothing — the boot inventory overloads it), or Silent Death's condition (`Combat.silentDeathApplies`)
+for the two rotations and who-hit-me. The Sneak roll is forced.
+
+Compared with a port of CE's `critter.cc` `dudeEnableState` / `dudeDisableState` / `sneakEventProcess`
+/ `_critter_sneak_clear`, `skill.cc skillRoll` (the party member best at Sneak), `animation.cc`
+`_dude_run` / `animationRegisterRunToTile` and `combat.cc attackCompute` (`actions.cc
+_is_hit_from_front`): sneaking and working afterwards, the rolls, the queued sneak events' delays,
+whether the walk ran, whether Silent Death applied. (CE keeps `_sneak_working` when Sneak goes off;
+DH2 clears it — nothing reads it while not sneaking.)
+
+Found nothing: DH2 already matched CE.
+
+Run (300 and 500 cases, seeds 1 and 7, ~4 s): 0 mismatches. Planted: run ending Sneak despite Silent
+Running and Silent Death ignoring who-hit-me — caught (45); the 135 threshold as `>=` — caught
+(14, seed 3, 1500 cases; the default is 600).
+
+<!-- audited: 2026-12-08 -->
+
+## 64. Doors and containers (`npm run doorcheck`, 2026-12-08)
+
+`tools/doorcheck.mjs` (`src/doorcheck.ts`) puts a door (scenery 2) and a container (item 42) down
+beside the player on artemple (which has neither), and in each case sets one open or closed (frame
+and DH2's open flag, a door's `OBJECT_OPEN_DOOR` flags), maybe locked or jammed, with a stand-in
+script (none, a `use_p_proc` that runs, one that overrides), maybe a critter in the doorway, then uses
+it as the player or another critter does (`Obj.use`) or opens / closes it as a script does
+(`obj_open` / `obj_close`). The checker waits until the animation is done and records only the object's
+own sounds (the map's ambient sounds go on, and the message window's rate-limited `monitor` beep is
+left out). The loot window is recorded, not opened, and not compared (CE opens it in the action
+layer).
+
+Compared with a port of CE's `proto_instance.cc` `_obj_use_door` (the locked sound, the script, 597 for
+a blocked doorway, the toggle), `_obj_use_container` (locked: the sound, 487, no script; 485 / 486 by
+the frame before the animation) and `objectOpen` / `objectClose` → `objectOpenClose` (only from the
+right frame; locked: nothing; `objectUnjamLock`): the messages, the sounds, whether the script ran,
+open (the frame and DH2's flag), passable, locked and jammed.
+
+Found nothing: DH2 already matched CE.
+
+Run (300 cases each, seeds 1 and 2, ~2 min each — the door animation is waited for): 0 mismatches.
+Planted: no doorway check and `obj_open` ignoring the lock — caught (75).
+
 <!-- audited: 2026-12-08 -->
