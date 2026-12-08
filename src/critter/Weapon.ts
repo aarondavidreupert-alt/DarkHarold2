@@ -237,6 +237,18 @@ export class Weapon {
         this.mode = this.modes[0]
     }
 
+    /** The attack modes the item button cycles through (reload left out). CE item.cc
+     *  critterCanAim: the player's Fast Shot trait forbids aimed attacks. */
+    attackModes(): string[] {
+        const item = this.weapon as Obj
+        const player = world.player
+        const fastShot =
+            !!player &&
+            (player.traits ?? []).includes('Fast Shot') &&
+            (player.leftHand === item || player.rightHand === item)
+        return fastShot ? this.modes.filter((m) => m !== 'called' && m !== 'secondaryCalled') : this.modes
+    }
+
     cycleMode(): void {
         // Dynamically append 'reload' when magazine is not full (Fallout 2 cycle order:
         // single → called/aimed → [burst] → reload → single)
@@ -244,13 +256,7 @@ export class Weapon {
         const item = this.weapon as Obj
         const maxAmmo = ammoGetCapacity(item)
         const canReload = maxAmmo > 0 && ammoGetQuantity(item) < maxAmmo
-        // CE item.cc critterCanAim: the player's Fast Shot trait forbids aimed attacks.
-        const player = world.player
-        const fastShot =
-            !!player &&
-            (player.traits ?? []).includes('Fast Shot') &&
-            (player.leftHand === item || player.rightHand === item)
-        const modes = fastShot ? this.modes.filter((m) => m !== 'called' && m !== 'secondaryCalled') : this.modes
+        const modes = this.attackModes()
         const effectiveModes = canReload ? [...modes, 'reload'] : modes
 
         const idx = effectiveModes.indexOf(this.mode)

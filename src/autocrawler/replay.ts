@@ -20,7 +20,7 @@ import globalState from '../globalState.js'
 import { heart } from '../heart.js'
 import { Critter, Obj } from '../object.js'
 import { playerAttackDoor, playerKeyAttack, playerUse } from '../playerUse.js'
-import { randomDraws, randomSeedExact } from '../random.js'
+import { randomDraws, randomSeedAction, randomSeedExact } from '../random.js'
 import { deleteSave, load, putSave, saveList, type SaveGame } from '../saveload.js'
 import * as Scripting from '../scripting.js'
 import { uiState } from '../state/uiState.js'
@@ -48,6 +48,16 @@ import {
     type RecordedEntry,
     type Recording,
 } from './recording.js'
+
+/** Reseed as the recorder did: version 1 recordings with CE's exact seeding (first draw 0),
+ *  later ones with randomSeedAction (known_bugs CA196). */
+function reseedAs(rec: { version?: number }, seed: number): void {
+    if ((rec.version ?? 1) >= 2) {
+        randomSeedAction(seed)
+    } else {
+        randomSeedExact(seed)
+    }
+}
 
 export interface ReplayOptions {
     /** stop at the first divergence (default false: report all, up to maxDivergences) */
@@ -336,7 +346,7 @@ export async function runReplay(rec: Recording, options: ReplayOptions = {}): Pr
     }
     const labels = new ObjectLabels()
     labels.reset()
-    randomSeedExact(entrySeed(rec.seed, -1))
+    reseedAs(rec, entrySeed(rec.seed, -1))
     useVirtualClock(true)
     resetLoopSchedule()
     frameTimes = decodeFrameTimes(rec.frames ?? '')
@@ -359,7 +369,7 @@ export async function runReplay(rec: Recording, options: ReplayOptions = {}): Pr
         while (j < rec.entries.length && rec.entries[j].t !== 'map') {
             j++
         }
-        randomSeedExact(entrySeed(rec.seed, j))
+        reseedAs(rec, entrySeed(rec.seed, j))
         lastDraws = randomDraws
     })
     // a called shot's callback, for the 'region' entry after it
@@ -693,7 +703,7 @@ export async function runReplay(rec: Recording, options: ReplayOptions = {}): Pr
             }
             // as the recorder: reseed, the recorded clock, the recorded Move Items quantities
             snapPlayer(e.pl)
-            randomSeedExact(entrySeed(rec.seed, i))
+            reseedAs(rec, entrySeed(rec.seed, i))
             if (!world.inCombat) {
                 world.gameTickTime = rec.startTick + e.k
             }

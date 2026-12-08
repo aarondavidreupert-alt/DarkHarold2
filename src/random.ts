@@ -86,6 +86,22 @@ export function randomSeedExact(seed: number): void {
     seedPrerandomInternal(seed)
 }
 
+/** DH2 action recorder ([dh2] record_actions) and its replay: reseed before every action.
+ *  CE seeds once at start-up, where its unwritten _iv[0] costs one zero draw; a fresh exact
+ *  seed per action made the first draw of *every* action 0 — the first encounter roll of
+ *  each world-map leg always hit, the first to-hit roll of an action always succeeded
+ *  (known_bugs CA196). Here _iv[0] gets the next Park-Miller step, so the sequence stays
+ *  determined by `seed` alone but starts at a real number. */
+export function randomSeedAction(seed: number): void {
+    randomSeedExact(seed)
+    let num = 16807 * (_idum % 127773) - 2836 * Math.trunc(_idum / 127773)
+    if (num < 0) {
+        num &= 0x7fffffff
+    }
+    _iv[0] = num
+    _iy = num
+}
+
 // CE random.cc:225 randomValidatePrerandom — chi-squared over 25 buckets.
 function validatePrerandom(): void {
     const results = new Array<number>(25).fill(0)

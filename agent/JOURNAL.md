@@ -546,6 +546,111 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   mit den Plänen, letzter Save „Plaene raus“. `errors()` nach dem Neuladen: nur bekannte, schon behobene Einträge
   aus dem gespeicherten Log.
 
+- **2026-12-08 (54)** — Mit den Plänen nach San Francisco. Mehrere Anläufe starben an der Enklave-Patrouille
+  (Nav_D/M/O: AMBUSH, 100 % Chance, vanilla). Dabei fiel auf, dass die erste Begegnungs-Probe jeder Reiseetappe
+  immer traf: Der Aktions-Recorder setzt vor jeder Aktion einen frischen Seed, und CE schreibt `_iv[0]` nie, also
+  war die erste Zahl stets 0 (CA196, behoben mit `randomSeedAction`). Danach mit `encounter_rate` 20 aus der
+  Navarro-Zone (x < 350), dann wieder 100. Feuergeckos (mountn4): sechs Stück, zuerst die Puls-Granaten
+  verschwendet (EMP trifft in CE nur Roboter, `combat.cc` damageType EMP → DR 100 bei Nicht-Robotern), dann mit
+  der .223-Pistole gewonnen, Level 13. Der Charakterbildschirm arbeitet auf einer Kopie (`viewer.ts`
+  `newSkillSet`), Escape bricht wie in CE ab; Skillpunkte also über die Knöpfe, Enter = Fertig. Energiewaffen
+  10 → 50 (für das Plasmagewehr). Der Weg nach SF ist nördlich gesperrt, Umweg über (540,1250) → (560,1340) →
+  (520,1340). Todeskrallen-Herde (city4): zum Ausgang geflohen, unverletzt. In Chinatown Matt die Pläne gegeben:
+  +20.000 EP, voller Zugang zur Bruderschaft, Level 14. Save 312 „Plaene an Matt, Level 14“.
+
+- **2026-12-08 (55)** — Tanker: Laut `fcronmey` braucht er Treibstoff (Shi oder Hubologen), den FOB für den
+  Navigationsraum und NavCom-Teile (pid 479, einziger Fundort `vault13.json` Ebene 3, Spind 97,106). Den FOB gibt der
+  Navarro-Kommandant frei (`ccmandr` Node003, wenn `MVAR_Secure` gesetzt ist). Dazu muss man am Kommunikationscomputer
+  (`ccncomp`) nach dem Enklave-Hauptquartier fragen, das setzt `GVAR_NAVARRO_FOB` 1; dann den Türwächter (`ccdrgrd`
+  Node007) mit Rede −20 überzeugen. Das Passwort „Snookie“ gab der Techniker (`cccomp2`, Rede −10); Hacken (Wissenschaft
+  −50) hätte Alarm ausgelöst. Zurück nach Navarro: zweimal gestorben (Feuergeckos auf der Flucht, Enklave-Patrouille);
+  danach in der Navarro-Zone `encounter_rate` 5 in kurzen Etappen. Der Drill Sergeant hatte aus dem alten Stand schon
+  zwei Verwarnungen, die dritte Sichtung bedeutete Angriff. Geholfen hat ein vorausschauendes Schleichen, das vor
+  jedem Abschnitt prüft, ob er die nächsten Felder sieht (`straightPathObstacle` + 40 Felder Sichtweite bei PE 8).
+  Der erste Rede-Wurf beim Wächter scheiterte; der Recorder setzt den Seed pro Aktion, darum ein Extraschritt vor dem
+  zweiten Versuch (gelungen). FOB aus dem Spind, +3500 EP. Südroute nach Vault 13, eine Hubologen-Begegnung verlassen.
+  Den Spind geknackt (Lockpick 55, ohne Dietrich −20, beim fünften Versuch). Save 321 „NavCom geholt“: FOB und
+  NavCom-Teile im Gepäck, Level 14. `errors()`: nur alte Einträge aus dem gespeicherten Log.
+
+- **2026-12-08 (56)** — Treibstoff: Der Shi-Computer (`fsempter`, Chinatown 2 Ebene 1) leitet ihn zum Tanker, wenn
+  `GVAR_SAN_FRAN_TANKER` Bit 1 gesetzt ist (Kapitän `fcronmey` / Tankercomputer, `sftanker` Ebene 2). Zugang zum
+  Computer mit Ken Lees Passwort (Bit 2048) oder durch Hacken (Wissenschaft); Ken Lees „ich brauche Treibstoff“ hat
+  einen Rede-Wurf mit −70. Zurück nach SF: Eine Pressbande (8 Mann) brachte mich auf 3 HP, neu geladen. In Chinatown
+  verkauft: Plasmagewehr, Kampfschrotflinte, Metallrüstung, Zellen. Gekauft: FN FAL HPFA + 7 × 7,62 mm (Red 888) und
+  7 Stimpaks (Dr. Fung). Fehler meinerseits: Das HPFA macht 11–22 Schaden, Tough Aliens auf dem Tanker (Ebene 1)
+  haben DT 12, DR 40, 160 HP, also 0–7 pro Treffer. CE-treu, kein Bug. Im Kampf lässt sich die Treppe nicht benutzen.
+  Lehre für den Agenten: Objekt-uids ändern sich nach dem Laden (die Treppe war erst 270133, dann 270132), also
+  Objekte nach Position suchen. Stand: Save 324 „Tanker vor Treppe“, Deck des Tankers.
+
+- **2026-12-08 (57)** — `sftanker.json` nach Skripten durchsucht: Die FOB-Tür (`FSFobDor`, Terminal `FSFobTer`) liegt auf
+  Ebene 1 bei (125,89), zwischen 22 `FCMonst` (Aliens, Zentauren, Floater). Der Kapitän und der Status-Terminal stehen
+  auf Ebene 2, der Deck-Terminal (116,69) ist ummauert. Ohne die Monster auf Ebene 1 geht also nichts. Shi-Weg: Ken Lee
+  gab den Test „Vertibird-Pläne“ (`SHI_WHIRLY` 2), Dr. Wong nahm sie (+5000 EP), jetzt verlangt Ken Lee als zweiten Test,
+  AHS-9 zu töten, den Anführer der Hubologen. Level 15: Perk Action Boy (Rang 2, 12 AP), Kleinwaffen 121 %. Save 327.
+
 ## Gefundene Bugs
 
 `wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).
+
+## 58 — Gezielte Schüsse für den Agenten (AG88)
+
+Neu: `attackModes()`, `hitChances(uid)`, `attack(uid,{hand,mode,region})` — alle Modi beider Hände (waffenlos
+Haupt-/Zweittechnik je gezielt, Waffe Einzel/gezielt/Feuerstoß) und die Chance pro Zone mit den Zonennamen des
+Ziels ("the left tentacle"). Test auf dem Tanker Ebene 1: Tough Alien Augen 49–74 %, kritische Treffer 16 und 50
+Schaden durch die Rüstung. Aber 16 Monster auf einmal: HP 103 → 48 in wenigen Runden, abgebrochen. Save 328
+"Tanker Deck L15" (Deck, vor der Treppe). Nächster Versuch: an der Treppe einzeln stellen statt mitten hinein.
+
+## 59 — Tanker fahrbereit (TANKER=15)
+
+Die zweite Deck-Treppe (58,106) führt direkt auf Ebene 2: Status-Terminal → Bit 1 (der Kapitän redet erst
+danach). Der NavCom-Raum auf dem Deck ist nur über die Leiter (124,83) auf Ebene 1 erreichbar, gleich hinter der
+FOB-Tür. Lauf über Ebene 1 (89 Felder von der Leiter 82,104, 8 Runden, die Aliens holen nicht auf, HP 103 → 101):
+FOB auf das Terminal (127,91) → Bit 2, +2000 EP; die Tür geht 2 Ticks später auf (fsfobdor Timer). Leiter auch
+im Kampf benutzbar. NavCom-Teile aufs Terminal (116,69) → Bit 4, +2000 EP. Suze (Badgers Freundin, Ebene 1)
+hatte ein Tough Alien schon getötet, als ich ankam → BADGER=16: Badger hackt die Shi umsonst, aber 3 Tage.
+Gewartet, Bit 8, +5000 EP. Save 336 "Tanker fahrbereit" auf dem Deck. Nächstes Ziel: die Ölplattform.
+
+## 60 — Mega Power Fist, Abfahrt zur Ölplattform
+
+Ich trage längst Advanced Power Armor (Navarro). Gegen Enclave-Rüstung taugt 7,62 mm kaum, also beim Tanker-
+Händler (FCTnkGmr, Aufschlag ×2,8 bei Barter 10) eine Mega Power Fist gekauft (6917) gegen .223-Pistole und 4
+Plastiksprengstoff (6908) + 9 $. Bei Red 888 zwei Small Energy Cells (je 829) gegen Kleinkram und 2 Plasmagranaten.
+Fehler dabei: „7.62mm x7“ sind sieben Kisten (123 Schuss), nicht sieben Patronen — einmal mitverkauft, Save neu
+geladen. Am Terminal Ebene 2 „Go.“ → encdock. Save 340 "Enclave Dock".
+
+## 61 — Ölplattform: Reaktor aus, Granite, Frank Horrigan
+
+Weg: encdock → encfite → Treppe (101,117) → encdet → enctrp (G.E.C.K.-Tür) → encpres → encrctr. Reaktor über Tom
+Murray abgeschaltet (`ENCLAVE_REACTOR` 1, Countdown läuft), auf dem Rückweg Sgt. Granite mit drei Soldaten
+angeworben (in APA allein: `ENCLAVE_GRANITE_JOINED` 1; seine Antwort „erst aufwärmen“ macht den Trupp feindlich).
+Zurück über encgd → encfite von Osten. Frank (qcfrank) sieht durch die offene Tür (80,96) 36 Felder weit
+(PER 10 × 5) und sperrt sie im Dialog (`obj_lock` auf Kachel 19280) — von Osten kommend steht man dann draußen,
+Schlösserknacken hilft nicht (QIEndDor hat keinen use_skill_on, CE skill.cc tut für Lockpick nichts), und
+encpres hat zurück nach unten nur eine Druckschleuse ohne Öffner. Gleich wie CE (interpreter_extra.cc
+opObjectCanSeeObject). Lösung: im Kampfmodus (CE scripts.cc `_script_chk_critters` läuft weder im Kampf noch im
+Dialog) mit 12 AP in einem Zug durch die Tür, Save 353 "Hinter der Tuer". Schleichen half nicht: Sneak 25, und
+`walk`/`goto` rennen (`doAlwaysRun`), Rennen beendet Schleichen (CE `_dude_run`).
+
+Kampf: Mein FAL macht Frank 0 Schaden, die Mega Power Fist auf die Augen 7. Granites Trupp bringt ihn von 999 auf
+641, aber Frank (20 AP, zwei Angriffe pro Runde, Krits bis 49) tötet erst sie, dann mich: 113 HP und 7 Stimpaks
+reichen für drei Runden im Nahkampf. Zweimal gestorben. Bei Wissenschaft 49 und ohne Präsidentenschlüssel kann ich
+die Geschütztürme (qiturtrm Node022, `ENCLAVE_TURRET_HELP_PLAYER`) nicht umdrehen. Ein KI-Zug blieb hängen (CA197).
+Stand: Save 353, Countdown ~7 Minuten.
+
+## 62 — Präsidentenschlüssel, Geschütztürme, Frank tot, Endsequenz
+
+Älteren Save geladen. Stehlen geht beim Präsidenten nicht: der Schlüssel liegt in seiner Hand, und CE
+(inventory.cc `inventoryOpenLooting` mit `_gIsSteal`) lässt Hand- und Rüstungsgegenstände weg. Also nach dem
+Abschalten des Reaktors (erst dann gehen die Druckschleusen QIBstDr2 auf) schleichend mit einem Feuerstoß getötet —
+offen getötet werden Roboter, Vizepräsident und Wachen feindlich (einmal gestorben). Schlüssel genommen.
+
+Granite vor dem Umdrehen der Türme angeworben; seine Sprachproben (12 % bei −75, 0 % bei −100) misslangen 34-mal,
+geprüft: Würfel und `entrySeed`-Verteilung sind in Ordnung, nur Pech — beim 35. Versuch dabei. Dann wie in 61 im
+Kampfmodus durch Franks Tür, und schleichend (`doAlwaysRun` aus, Schleichen nur auf Feldern umgeschaltet, die Frank
+nicht sieht) auf einem Weg, dessen für Frank sichtbare Felder alle ≥ 13 Felder entfernt liegen (Wahrnehmung beim
+gelungenen Schleichen PER×5÷4) zum Terminal: mit dem Schlüssel `ENCLAVE_TURRET_HELP_PLAYER` 1. Die Türme
+(qcturret) wechseln in Team 0 und greifen Frank an, sobald ihr Zähler 10 erreicht; mit Granites Trupp
+827 → 0 HP, ich blieb versteckt bei 112 HP. Save 363 "Frank tot".
+
+Ausgang → sfdock (Karte 136) → `endgame_slideshow`: 14 Endbilder (u. a. New Reno), dann Abspann. Spiel beendet.
+Danach „Do you wish to continue playing?“ → Ja (CE endgame.cc endgameEndingHandleContinuePlaying), zurück auf sfdock, Save 364 "Spielende". Fehlerlog: nur die bekannte has_trait-Warnung und eine fehlende Audiodatei.

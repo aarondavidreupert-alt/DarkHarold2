@@ -159,6 +159,25 @@ function actionValid(critter: Critter, hand: 'leftHand' | 'rightHand', action: U
     }
 }
 
+/** The actions the item button cycles through for an empty `hand` (CE interfaceCycleItemAction),
+ *  each with its hit mode — the agent API lists and picks them. */
+export function unarmedActions(
+    critter: Critter,
+    hand: 'leftHand' | 'rightHand',
+): { action: UnarmedAction; mode: UnarmedMode; aiming: boolean }[] {
+    return ACTIONS.filter((a) => actionValid(critter, hand, a)).map((action) => ({
+        action,
+        mode: unarmedHitMode(critter, handFamily(hand), action === 'secondary' || action === 'secondaryAim'),
+        aiming: action === 'primaryAim' || action === 'secondaryAim',
+    }))
+}
+
+/** The selected action of an empty `hand` (falls back to 'primary' as currentUnarmed does). */
+export function unarmedSelectedAction(critter: Critter, hand: 'leftHand' | 'rightHand'): UnarmedAction {
+    const action = getAction(hand)
+    return actionValid(critter, hand, action) ? action : 'primary'
+}
+
 /** The empty hand's current hit mode and whether it is aimed (CE gInterfaceItemStates). */
 export function currentUnarmed(critter: Critter): { mode: UnarmedMode; aiming: boolean } {
     if (!critter.isPlayer) return { mode: PUNCH, aiming: false }

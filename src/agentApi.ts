@@ -19,7 +19,7 @@ import { hexDistance, hexNeighbors, hexToScreen, Point } from './geometry.js'
 import { blockingMap } from './map/pathfinder.js'
 import { walkBorderBounds } from './render/camera.js'
 import globalState from './globalState.js'
-import { Critter, Obj } from './object.js'
+import { Critter, Obj, WeaponObj } from './object.js'
 import { playerUse } from './playerUse.js'
 import { beginUseItemOn, usePendingItemOn } from './useItemOn.js'
 import { getSave, putSave, saveMetaList, save as gameSave, load as gameLoad, deleteSave, SaveGame } from './saveload.js'
@@ -36,6 +36,7 @@ import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
+import { unarmedActions, unarmedSelectedAction, unarmedAPCost } from './unarmed.js'
 import {
     getWorldmapPlayer,
     areaCenter,
@@ -1028,6 +1029,203 @@ function reload(): Promise<Record<string, unknown>> {
     return clickId('attackButtonContainer')
 }
 
+// ─── Attack modes, hit chances, aimed attacks ────────────────────────────────
+// DH2 agent tool: what the player sees and does with the item buttons — B swaps the active hand,
+// a right-click on the item button cycles its actions (CE interface.cc interfaceCycleItemAction:
+// a weapon's single / aimed / burst or secondary / secondary aimed, an empty hand's primary /
+// aimed / secondary / secondary aimed move), and an aimed attack opens the called-shot window
+// with a chance per location (CE combat.cc calledShotSelectHitLocation).
+
+type AgentHand = 'left' | 'right'
+const HIT_REGIONS = ['torso', 'head', 'eyes', 'groin', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg']
+
+interface AttackMode {
+    hand: AgentHand
+    mode: string
+    name: string
+    aimed: boolean
+    ap: number
+    active: boolean
+}
+
+function handSlot(hand: AgentHand): 'leftHand' | 'rightHand' {
+    return hand === 'right' ? 'rightHand' : 'leftHand'
+}
+
+/** The weapon item in a hand, null for an empty hand (or the fist stub), undefined for another item. */
+function handWeapon(hand: AgentHand): WeaponObj | null | undefined {
+    const item = globalState.player![handSlot(hand)]
+    if (!item || item.pid === undefined) {
+        return null
+    }
+    return item.weapon ? item : undefined
+}
+
+function activeAgentHand(): AgentHand {
+    return globalState.player?.activeHand === 'rightHand' ? 'right' : 'left'
+}
+
+/** The selected mode of a hand: a weapon's mode name, or an empty hand's action. */
+function selectedMode(hand: AgentHand): string | null {
+    const item = handWeapon(hand)
+    if (item) {
+        return item.weapon!.mode
+    }
+    return item === null ? unarmedSelectedAction(globalState.player!, handSlot(hand)) : null
+}
+
+/** Run fn with `hand` active and `mode` selected, then put both back (no animation, no redraw). */
+function withMode<T>(hand: AgentHand, mode: string, fn: () => T): T {
+    const p = globalState.player!
+    const slot = handSlot(hand)
+    const item = handWeapon(hand)
+    const prevHand = p.activeHand
+    const prevWeaponMode = item?.weapon?.mode
+    const prevIdx = [uiState.punchModeIdx, uiState.kickModeIdx]
+    try {
+        p.activeHand = slot
+        if (item?.weapon) {
+            item.weapon.mode = mode
+        } else {
+            const idx = ['primary', 'primaryAim', 'secondary', 'secondaryAim'].indexOf(mode)
+            if (slot === 'rightHand') {
+                uiState.kickModeIdx = idx
+            } else {
+                uiState.punchModeIdx = idx
+            }
+        }
+        return fn()
+    } finally {
+        p.activeHand = prevHand
+        if (item?.weapon && prevWeaponMode !== undefined) {
+            item.weapon.mode = prevWeaponMode
+        }
+        ;[uiState.punchModeIdx, uiState.kickModeIdx] = prevIdx
+    }
+}
+
+/** Every attack the item buttons offer, both hands: mode id, name, aimed, AP cost. */
+function attackModes(): AttackMode[] {
+    const p = globalState.player
+    if (!p) {
+        return []
+    }
+    const out: AttackMode[] = []
+    for (const hand of ['left', 'right'] as AgentHand[]) {
+        const slot = handSlot(hand)
+        const item = handWeapon(hand)
+        const active = activeAgentHand() === hand
+        const current = selectedMode(hand)
+        if (item) {
+            const w = item.weapon!
+            for (const mode of w.attackModes()) {
+                const ap = withMode(hand, mode, () => w.getAttackAPCost(p, undefined, w.isCalled()))
+                const aimed = mode === 'called' || mode === 'secondaryCalled'
+                out.push({ hand, mode, name: `${item.name} ${mode}`, aimed, ap, active: active && current === mode })
+            }
+        } else if (item === null) {
+            for (const a of unarmedActions(p, slot)) {
+                out.push({
+                    hand,
+                    mode: a.action,
+                    name: a.mode.name + (a.aiming ? ' (aimed)' : ''),
+                    aimed: a.aiming,
+                    ap: unarmedAPCost(p, a.mode, a.aiming),
+                    active: active && current === a.action,
+                })
+            }
+        }
+    }
+    return out
+}
+
+/** The to-hit (and crit) chance of every attack mode against a critter: aimed modes per location,
+ *  with the target's own location names (an ant's antennae); `bad` is why the attack would be
+ *  refused now (out of range, AP, no ammo — CE _combat_check_bad_shot), else 'ok'. */
+function hitChances(uid: number): Record<string, unknown> {
+    const p = globalState.player
+    const t = byUid(uid)
+    if (!p || !t || t.type !== 'critter') {
+        return { error: `no critter ${uid}` }
+    }
+    const combat = globalState.combat
+    if (!combat) {
+        return { error: 'not in combat' }
+    }
+    const target = t as Critter
+    const modes = attackModes().map((m) =>
+        withMode(m.hand, m.mode, () => {
+            const chance = (region: string) => {
+                const c = combat.getHitChance(p, target, region)
+                return { hit: c.hit, crit: c.crit }
+            }
+            const row: Record<string, unknown> = { ...m, bad: combat.checkBadShot(p, target, m.aimed) }
+            if (m.aimed) {
+                const regions: Record<string, unknown> = {}
+                for (const r of HIT_REGIONS) {
+                    regions[r] = { ...chance(r), name: combat.hitLocationName(target, r) ?? r }
+                }
+                row.regions = regions
+            } else {
+                Object.assign(row, chance('torso'))
+            }
+            return row
+        }),
+    )
+    return { target: describeObj(target), modes }
+}
+
+/** Attack a critter as the player would: swap to `hand` (the hand button), cycle the item button
+ *  to `mode` (an id from attackModes()), click the critter, and for an aimed mode pick `region`
+ *  in the called-shot window. Omitted options keep the current hand / mode; region defaults to
+ *  the torso. */
+async function attack(
+    uid: number,
+    opts: { hand?: AgentHand; mode?: string; region?: string } = {},
+): Promise<Record<string, unknown>> {
+    const b = busy()
+    if (b) {
+        return b
+    }
+    const o = byUid(uid)
+    if (!o || o.type !== 'critter') {
+        return { error: `no critter ${uid}` }
+    }
+    if (!globalState.inCombat || !globalState.combat?.inPlayerTurn) {
+        return { error: 'not your turn in combat', ...observe() }
+    }
+    const region = opts.region ?? 'torso'
+    if (!HIT_REGIONS.includes(region)) {
+        return { error: `region must be one of ${HIT_REGIONS.join(', ')}` }
+    }
+    if (opts.hand && opts.hand !== activeAgentHand()) {
+        await clickId('handSwapButton')
+        if (opts.hand !== activeAgentHand()) {
+            return { error: 'could not swap hands', ...observe() }
+        }
+    }
+    const hand = activeAgentHand()
+    if (opts.mode !== undefined) {
+        const offered = attackModes().filter((m) => m.hand === hand)
+        if (!offered.some((m) => m.mode === opts.mode)) {
+            return { error: `mode ${opts.mode} not offered`, modes: offered.map((m) => m.mode) }
+        }
+        const button = document.getElementById('attackButtonContainer')
+        for (let i = 0; i < 8 && selectedMode(hand) !== opts.mode; i++) {
+            button?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+        }
+        if (selectedMode(hand) !== opts.mode) {
+            return { error: `could not select mode ${opts.mode}`, ...observe() }
+        }
+    }
+    return act(() => {
+        playerUse(o)
+        if (globalState.uiMode === UIMode.calledShot) {
+            document.getElementById(`calledShot-${region}-label`)?.click()
+        }
+    })
+}
+
 /** Rest as the Pip-Boy's alarm clock does (CE pipboy.cc): `until` 'healed', 'party' (until the
  *  party is healed), 'morning', 'noon', 'evening', 'midnight', '10m', '30m' or 1–6 hours.
  *  Refused where CE refuses it (hostiles about: "You cannot rest at this location!"). */
@@ -1569,6 +1767,9 @@ export function installAgentApi(): void {
         wield,
         unwield,
         reload,
+        attackModes,
+        hitChances,
+        attack,
         rest,
         screenshot,
         errors,
@@ -1606,7 +1807,7 @@ export function installAgentApi(): void {
         },
         help: () =>
             'observe({radius,log}) minimap(r) inventory() stats() walk(x,y) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
-            'errors(all?) wield(uid or name) unwield(hand) reload() rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
+            'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
     }

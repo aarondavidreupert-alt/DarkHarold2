@@ -67,7 +67,7 @@ import { resetLoopSchedule } from '../gameTick.js'
 import globalState from '../globalState.js'
 import { dbg } from '../logger.js'
 import { Obj } from '../object.js'
-import { randomDraws, randomSeedExact } from '../random.js'
+import { randomDraws, randomSeedAction } from '../random.js'
 import { gatherSaveData, saveList, type SaveGame } from '../saveload.js'
 import { uiState } from '../state/uiState.js'
 import { world } from '../state/world.js'
@@ -158,7 +158,7 @@ function push(entry: RecordedEntry): RecordedEntry {
     const rec = current!
     rec.entries.push(entry)
     if (!NO_RESEED.has(entry.t)) {
-        randomSeedExact(entrySeed(rec.seed, rec.entries.length - 1))
+        randomSeedAction(entrySeed(rec.seed, rec.entries.length - 1))
     }
     lastDraws = randomDraws
     return entry
@@ -225,7 +225,7 @@ function beginPiece(
     lastGvars = gvarSnapshot()
     lastMap = world.gMap?.name ?? ''
     lastElevation = world.currentElevation
-    randomSeedExact(entrySeed(s, -1))
+    randomSeedAction(entrySeed(s, -1))
     resetLoopSchedule() // the replay restarts the loop's schedule at the same point
     lastDraws = randomDraws
     setActionSink(sink)
@@ -287,7 +287,7 @@ function onMapReady(): void {
     entry.mp = lastMap = world.gMap?.name ?? ''
     entry.el = lastElevation = world.currentElevation
     push(entry)
-    randomSeedExact(entrySeed(current.seed, current.entries.length - 1))
+    randomSeedAction(entrySeed(current.seed, current.entries.length - 1))
     lastDraws = randomDraws
 }
 
