@@ -69,6 +69,7 @@ import { combatAnimTry } from './combatanimcheck.js'
 import { healTry } from './healcheck.js'
 import { reloadTry } from './reloadcheck.js'
 import { trapTry } from './trapcheck.js'
+import { sneakTry } from './sneakcheck.js'
 import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
@@ -689,6 +690,7 @@ export function installAutocheck(): void {
         healTry, // tools/healcheck.mjs
         reloadTry, // tools/reloadcheck.mjs
         trapTry, // tools/trapcheck.mjs
+        sneakTry, // tools/sneakcheck.mjs
         procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs

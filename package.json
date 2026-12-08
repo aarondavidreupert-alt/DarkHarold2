@@ -63,6 +63,7 @@
     "healcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/healcheck.mjs",
     "reloadcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/reloadcheck.mjs",
     "trapcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/trapcheck.mjs",
+    "sneakcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/sneakcheck.mjs",
     "proccheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/proccheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",

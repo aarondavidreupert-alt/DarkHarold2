@@ -1650,3 +1650,28 @@ Run (300 uses each, seeds 1–2, ~12 s): 0 mismatches. Planted: the bar no longe
 hand — caught (107).
 
 <!-- audited: 2026-12-08 -->
+
+## 63. Sneak (`npm run sneakcheck`, 2026-12-08)
+
+`tools/sneakcheck.mjs` (`src/sneakcheck.ts`) sets the player's Sneak skill (around each of CE's retry
+thresholds), sneaking or not (its event queued), sometimes Silent Running, Silent Death or a party
+member better at Sneak, and does one thing on artemple: Sneak from the skilldex (`skillUse`), the
+queued sneak event firing, leaving the map (the event's leave-map proc), the run command
+(`stopSneakToRun`), a running `walkTo` (the move art is withheld so nothing moves; the player carries
+nothing — the boot inventory overloads it), or Silent Death's condition (`Combat.silentDeathApplies`)
+for the two rotations and who-hit-me. The Sneak roll is forced.
+
+Compared with a port of CE's `critter.cc` `dudeEnableState` / `dudeDisableState` / `sneakEventProcess`
+/ `_critter_sneak_clear`, `skill.cc skillRoll` (the party member best at Sneak), `animation.cc`
+`_dude_run` / `animationRegisterRunToTile` and `combat.cc attackCompute` (`actions.cc
+_is_hit_from_front`): sneaking and working afterwards, the rolls, the queued sneak events' delays,
+whether the walk ran, whether Silent Death applied. (CE keeps `_sneak_working` when Sneak goes off;
+DH2 clears it — nothing reads it while not sneaking.)
+
+Found nothing: DH2 already matched CE.
+
+Run (300 and 500 cases, seeds 1 and 7, ~4 s): 0 mismatches. Planted: run ending Sneak despite Silent
+Running and Silent Death ignoring who-hit-me — caught (45); the 135 threshold as `>=` — caught
+(14, seed 3, 1500 cases; the default is 600).
+
+<!-- audited: 2026-12-08 -->
