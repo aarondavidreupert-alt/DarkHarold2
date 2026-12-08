@@ -117,15 +117,20 @@ if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
 }
 ```
 
-`frameDue` (`src/frameClock.ts`) lets a step come up to `FRAME_SLACK_MS` (4 ms) early. DH2's logic runs at
-30 Hz on the display's refreshes, which jitter by a fraction of a millisecond. Without the slack, a 100 ms
+`frameDue` (`src/frameClock.ts`) lets a step come up to `FRAME_SLACK_MS` (4 ms) early. DH2's logic ran at
+30 Hz (60 Hz since AG80) on the display's refreshes, which jitter by a fraction of a millisecond. Without the slack, a 100 ms
 walk frame due after three frames often found 99.9 ms gone and waited a fourth: walk frames lasted 100 / 117 /
 133 ms in turn, a visible hitch in the cycle (known_bugs AG79). The heartbeat (`heart.ts _stepOnly`), the
 10 Hz game tick and projectile flight use the same slack. Measured with the loop driven at 60 Hz (±0.4 ms):
 walk frames 98–102 ms, run frames 65–69 ms.
 
-At 30 Hz a run FRM (22 fps, 45 ms) still advances every second frame, 66.7 ms (15 fps); CE's 60 fps loop
-gives 50 ms (20 fps).
+The game loop (`heart.ts`, logic and drawing) runs at 60 frames a second, as CE's `sharedFpsLimiter`
+(`fps_limiter.h FpsLimiter(60)`), since 2026-12-08 (known_bugs AG80; it was 30). At 30 a run FRM (22 fps,
+45 ms) advanced every second frame, 66.7 ms (15 fps): the dude ran a quarter slower than in CE. At 60 it
+advances every third frame, 50 ms (20 fps), as in CE. Everything else was already timed in ms (the 10 Hz game
+tick, critter scripts, the world map, the replay); the smooth edge scroll (`[dh2] scroll_mode=dh2`) now
+scales its 15 px by the frame's time. Measured with the loop driven at 60 Hz: run frames 49–52 ms, walk 98–102
+ms, 10 game ticks and 451 px of edge scroll a second.
 
 `Critter.updateStaticAnim()` (`object.ts`) **hardcodes fps = 8** — see gap AN1 in §9.
 

@@ -24,6 +24,7 @@ import { Obj } from '../object.js'
 import { Config } from '../config.js'
 import { tileToScreen, TILE_WIDTH, TILE_HEIGHT } from '../tile.js'
 import { dbg } from '../logger.js'
+import { frameDue } from '../frameClock.js'
 
 // Sprite half-extents added to each object's screen position so the bbox
 // covers the full art footprint, not just the anchor point.
@@ -1170,7 +1171,7 @@ let lastMapScroll = 0
 export function ceMapScroll(dx: number, dy: number): boolean {
     if (dx === 0 && dy === 0) return false
     const now = performance.now()
-    if (now - lastMapScroll < 33) return false
+    if (!frameDue(now, lastMapScroll, 33)) return false // (CE: the 60 fps loop's second frame)
     lastMapScroll = now
     view.cameraPosition.x += dx * 32
     view.cameraPosition.y += dy * 24

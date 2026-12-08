@@ -19,9 +19,8 @@ export function setFrameTime(t: number): void {
 
 /** DH2: how early (ms) a frame step may come and still count as due. The game's frames land on the
  *  display's refreshes, which jitter by a fraction of a millisecond: a 100 ms walk frame due after
- *  three 30 Hz frames found 99.9 ms gone and waited a fourth, so frame lengths went 50 / 67 / 83 ms
- *  in turn — a visible hitch in walk and run cycles. Well under one frame (33 ms), so no step comes
- *  a frame early. (CE compares whole getTicks() ms on a 60 fps loop, animation.cc _object_animate.) */
+ *  six 60 Hz frames found 99.9 ms gone and waited a seventh — a visible hitch in walk and run
+ *  cycles. Well under one frame (16.7 ms), so no step comes a frame early. (CE compares whole getTicks() ms on a 60 fps loop, animation.cc _object_animate.) */
 export const FRAME_SLACK_MS = 4
 
 /** Whether a step of `interval` ms that last ran at `last` is due at `time` (FRAME_SLACK_MS). */
