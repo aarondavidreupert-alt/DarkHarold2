@@ -1675,3 +1675,28 @@ Running and Silent Death ignoring who-hit-me — caught (45); the 135 threshold 
 (14, seed 3, 1500 cases; the default is 600).
 
 <!-- audited: 2026-12-08 -->
+
+## 64. Doors and containers (`npm run doorcheck`, 2026-12-08)
+
+`tools/doorcheck.mjs` (`src/doorcheck.ts`) puts a door (scenery 2) and a container (item 42) down
+beside the player on artemple (which has neither), and in each case sets one open or closed (frame
+and DH2's open flag, a door's `OBJECT_OPEN_DOOR` flags), maybe locked or jammed, with a stand-in
+script (none, a `use_p_proc` that runs, one that overrides), maybe a critter in the doorway, then uses
+it as the player or another critter does (`Obj.use`) or opens / closes it as a script does
+(`obj_open` / `obj_close`). The checker waits until the animation is done and records only the object's
+own sounds (the map's ambient sounds go on, and the message window's rate-limited `monitor` beep is
+left out). The loot window is recorded, not opened, and not compared (CE opens it in the action
+layer).
+
+Compared with a port of CE's `proto_instance.cc` `_obj_use_door` (the locked sound, the script, 597 for
+a blocked doorway, the toggle), `_obj_use_container` (locked: the sound, 487, no script; 485 / 486 by
+the frame before the animation) and `objectOpen` / `objectClose` → `objectOpenClose` (only from the
+right frame; locked: nothing; `objectUnjamLock`): the messages, the sounds, whether the script ran,
+open (the frame and DH2's flag), passable, locked and jammed.
+
+Found nothing: DH2 already matched CE.
+
+Run (300 cases each, seeds 1 and 2, ~2 min each — the door animation is waited for): 0 mismatches.
+Planted: no doorway check and `obj_open` ignoring the lock — caught (75).
+
+<!-- audited: 2026-12-08 -->
