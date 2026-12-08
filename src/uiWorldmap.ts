@@ -27,6 +27,7 @@ import * as Worldmap from './worldmap.js'
 import { UIMode } from './uiMode.js'
 import { $id, clearEl, show, hide, showv, hidev, appendHTML, makeEl } from './uiDom.js'
 import { dbg } from './logger.js'
+import { prefetchMap } from './map/prefetch.js'
 import { fromTileNum } from './tile.js'
 import { assetUrl } from './modAssets.js'
 import { setWorldmapEntryPending } from './map/worldmapEntry.js'
@@ -151,6 +152,13 @@ export function uiWorldMapShowArea(area: Area) {
     const WM_VIEW_X = 22
     const WM_VIEW_Y = 21
     const positioned = area.entrances.filter((e) => e.state && e.x !== -1 && e.y !== -1)
+    // DH2 (code_quality Q13): fetch the entrances' maps while the player picks one, so loadMap
+    // finds them prefetched instead of loading them synchronously
+    for (const e of positioned) {
+        if (e.mapName) {
+            void prefetchMap(e.mapName)
+        }
+    }
 
     function makeEntrance(entrance: (typeof area.entrances)[0], left: number, top: number): void {
         dbg('worldmap', '[Worldmap] area entrance:', entrance.mapLookupName, `@ (${left}, ${top})`)

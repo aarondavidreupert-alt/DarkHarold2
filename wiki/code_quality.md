@@ -63,8 +63,11 @@ which `src/uiPortInstall.ts` fills at boot, instead of importing the UI modules 
 encounters and the death endings read it without the scripting engine; `scripting.ts` re-exports it). CI
 limit 90 → 25. Tests, lint, parity, smoke and storycrawl unchanged.
 
-Open:the world-map map entries in Q13 (still loaded synchronously), and two Q13 leftovers by design (scripts
-a script spawns later, dialogue `.msg` on first talk).
+World-map map entries (Q13, 2026-12-08): a town map fetches its entrances' maps while it is shown
+(`uiWorldmap.ts uiWorldMapShowArea`), and a random encounter waits for its map's files before `loadMap`
+(`Worldmap.ts runEncounter`). Still synchronous, on purpose: an area without a town map and the wilderness
+(`enterArea`, `enterWilderness`) — the action recorder's replay calls them and needs the map loaded on return —
+plus the two Q13 leftovers by design (scripts a script spawns later, dialogue `.msg` on first talk).
 
 ## Scorecard (as assessed before the pass)
 

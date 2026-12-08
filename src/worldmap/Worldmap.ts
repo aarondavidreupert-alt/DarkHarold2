@@ -31,6 +31,7 @@ import { showConfirm } from '../uiDialog.js'
 import { clamp, getFileBinarySync, getFileText, getMessage } from '../util.js'
 import { Config } from '../config.js'
 import { dbg } from '../logger.js'
+import { prefetchMap } from '../map/prefetch.js'
 import { Worldmap as WorldmapData, WorldmapPlayer } from './types.js'
 import { parseWorldmap } from './parser.js'
 import {
@@ -1544,6 +1545,9 @@ async function runEncounter(roll: EncounterRoll): Promise<void> {
     walk.isWalking = false
     walk.distance = 0
     worldmapPlayer!.target = null
+    // DH2 (code_quality Q13): the encounter map's files first, so loadMap reads them prefetched
+    // (travel is already stopped; the timer is not rescheduled while this waits)
+    await prefetchMap(mapName)
     world.gMap!.loadMap(mapName, undefined, undefined, roll.forced ? undefined : () => setupRandomEncounter())
     uiPort.uiCloseWorldMap()
 }
