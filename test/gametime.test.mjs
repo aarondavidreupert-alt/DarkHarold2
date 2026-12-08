@@ -91,3 +91,41 @@ test('time string matches CE scripts.cc gameTimeGetTimeString ("%d:%02d")', () =
     withTime((20 * 60 + 5) * 600, () => assert.equal(GameTime.getTimeString(), '20:05'))
     withTime(TICKS_PER_DAY - 1, () => assert.equal(GameTime.getTimeString(), '23:59'))
 })
+
+/** interpreter_extra.cc opSetLightLevel: 50 → the middle, else a percentage of the half below / above. */
+function ceSetLightLevel(data) {
+    const MIN = 16384 // light.h LIGHT_INTENSITY_MIN
+    const MAX = 65536 // light.h LIGHT_INTENSITY_MAX
+    const MID = cdiv(MIN + MAX, 2)
+    if (data === 50) return MID
+    return data > 50 ? MID + cdiv(data * (MAX - MID), 100) : MIN + cdiv(data * (MID - MIN), 100)
+}
+
+test('set_light_level maps 0–100 as CE opSetLightLevel (the tanker 60, the caves 50, outdoor nights 40)', () => {
+    for (const level of [0, 1, 40, 49, 50, 51, 60, 75, 99, 100]) {
+        GameTime.setLightLevelOverride(level)
+        GameTime.markClockLitMap() // (a map without the clock: the script level alone)
+        GameTime.clearLightLevelOverride()
+        GameTime.setLightLevelOverride(level)
+        assert.equal(GameTime.getAmbientLight(), ceSetLightLevel(level), `level ${level}`)
+    }
+    // hand-checked: 60 → 40960 + 60 * 24576 / 100 = 55705 (85 %), 50 → 40960, 40 → 26214
+    assert.deepEqual([60, 50, 40].map(ceSetLightLevel), [55705, 40960, 26214])
+    GameTime.clearLightLevelOverride()
+})
+
+test('the DH2 day/night curve keeps to CE outdoor bounds: night = set_light_level(40), day = 100 (AG73)', () => {
+    // the clock-lit maps' Lighting macro: 40 at night, 100 by day
+    assert.equal(GameTime.LIGHT_CURVE_NIGHT_FLOOR, ceSetLightLevel(40))
+    const at = (hour, level) =>
+        withTime(hour * GameTime.TICKS_PER_HOUR, () => {
+            GameTime.clearLightLevelOverride()
+            GameTime.setLightLevelOverride(level)
+            GameTime.markClockLitMap()
+            return GameTime.getAmbientLight()
+        })
+    assert.equal(at(0, 40), ceSetLightLevel(40))
+    assert.equal(at(2, 40), ceSetLightLevel(40))
+    assert.equal(at(12, 100), ceSetLightLevel(100))
+    GameTime.clearLightLevelOverride()
+})
