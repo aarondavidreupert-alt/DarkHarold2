@@ -73,6 +73,7 @@ import { sneakTry } from './sneakcheck.js'
 import { doorTry } from './doorcheck.js'
 import { drugTry } from './drugcheck.js'
 import { radTry } from './radcheck.js'
+import { charTry } from './charcheck.js'
 import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
@@ -697,6 +698,7 @@ export function installAutocheck(): void {
         doorTry, // tools/doorcheck.mjs
         drugTry, // tools/drugcheck.mjs
         radTry, // tools/radcheck.mjs
+        charTry, // tools/charcheck.mjs
         procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
