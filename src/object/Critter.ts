@@ -126,7 +126,7 @@ export class Critter extends Obj {
     AP: ActionPoints | null = null
 
     aiNum = -1 // AI packet number
-    teamNum = -1 // AI team number (TODO: implement this)
+    teamNum = -1 // AI team number (proto / OBJECT_TEAM_NUM)
     ai: AI | null = null // AI packet
     // Per-field overrides on top of the resolved AI packet, set via the
     // companion "Custom" behavior screen (uiCompanion.ts /

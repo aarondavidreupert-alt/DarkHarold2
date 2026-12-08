@@ -84,14 +84,6 @@ export { uiContextMenu, uiHideContextMenu } from './uiContextMenu.js'
 
 // UI system
 
-// TODO: reduce code duplication, circular references,
-//       and general badness/unmaintainability.
-// TODO: combat UI on main bar
-// TODO: stats/info view in inventory screen
-// TODO: fix inventory image size
-// TODO: fix style for inventory image amount
-// TODO: option for scaling the UI
-
 function uiInit() {
     // WindowFrame.show() appends to $uiContainer; point it at #uiStage so
     // all skilldex/character/save-load/worldmap windows inherit the 800×600

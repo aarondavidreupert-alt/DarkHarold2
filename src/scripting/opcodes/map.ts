@@ -13,7 +13,7 @@ import { fromTileNum, toTileNum } from '../../tile.js'
 import { getCenterTile } from '../../render/camera.js'
 import { world } from '../../state/world.js'
 import { uiState } from '../../state/uiState.js'
-import { hexDistance, hexInDirection, hexNearestNeighbor } from '../../geometry.js'
+import { hexDirectionTo, hexDistance, hexInDirection } from '../../geometry.js'
 import { lookupMapName, setMapMusicOverride } from '../../data.js'
 
 import { uiPort } from '../../uiPort.js'
@@ -130,14 +130,10 @@ export const mapOpcodes = {
             : 0
     },
     rotation_to_tile(this: Script, srcTile: number, destTile: number) {
-        const src = fromTileNum(srcTile),
-            dest = fromTileNum(destTile)
-        const hex = hexNearestNeighbor(src, dest)
-        if (hex !== null) {
-            return hex.direction
-        }
-        warn('rotation_to_tile: invalid hex: ' + srcTile + ' / ' + destTile)
-        return -1 // TODO/XXX: what does this return if invalid?
+        // CE interpreter_extra.cc opGetRotationToTile → tile.cc tileGetRotationTo: the screen-space
+        // angle in 60° sectors, never -1 (the same tile gives ROTATION_SE). DH2 took the neighbour
+        // hex nearest to dest, which differs from CE's sector for some far tiles.
+        return hexDirectionTo(fromTileNum(srcTile), fromTileNum(destTile))
     },
     move_to(this: Script, obj: Obj, tileNum: number, elevation: number): number {
         if (!isGameObject(obj)) {

@@ -164,6 +164,19 @@ What Phase 1 delivered (2026-10-27):
 | Q16 | ✅ Split files > 800 lines per `ts-split-refactor.md` (CA41), file renames to camelCase (CA40). | yes | no file > 1500 lines |
 | Q17 | ✅ Toolchain upgrade: TypeScript 5.x, ESLint 9 flat config + `typescript-eslint` 8, Python ≥ 3.11 for the pipeline (CA24). After Phase 1 so CI catches the fallout. | yes | CI green on the new versions |
 
+## Release checklist (2026-12-08)
+
+CI covers build, cycles, Prettier, the lint ratchet and `npm test`. What needs the extracted game data runs only
+locally, so before a release (or a merge that touches scripting, combat, maps or saves), on a checkout with the data:
+
+1. `npm run parity` — must print the luadiff baseline line (VM = Lua on every procedure).
+2. `npm run smoke` — the boot maps load without page errors (`SMOKE_SYNC_XHR=1` counts blocking requests).
+3. `npm run storycrawl` — both backends identical; `--compare` against the last saved run.
+4. `npm run checks` — every CE comparison script in one run; a failure lists its last lines.
+5. After a decompiler change: `decompile_scripts` must print no `script fix not applied` WARNING that the install's
+   `.int` does not explain (wiki/lua_scripts.md "Script fixes").
+6. `[dh2] profile=ce` once: the game as CE plays it (src/uiOptions/ceProfile.ts).
+
 ## How to re-measure
 
 ```bash
