@@ -65,6 +65,8 @@
     "trapcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/trapcheck.mjs",
     "sneakcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/sneakcheck.mjs",
     "doorcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/doorcheck.mjs",
+    "drugcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/drugcheck.mjs",
+    "radcheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/radcheck.mjs",
     "proccheck": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/proccheck.mjs",
     "scriptlint": "tsc -p . && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/scriptlint.mjs --baseline tools/scriptlintBaseline.json",
     "format": "prettier --write \"src/**/*.{ts,js}\"",

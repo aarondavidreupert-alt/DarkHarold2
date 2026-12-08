@@ -71,6 +71,8 @@ import { reloadTry } from './reloadcheck.js'
 import { trapTry } from './trapcheck.js'
 import { sneakTry } from './sneakcheck.js'
 import { doorTry } from './doorcheck.js'
+import { drugTry } from './drugcheck.js'
+import { radTry } from './radcheck.js'
 import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
@@ -693,6 +695,8 @@ export function installAutocheck(): void {
         trapTry, // tools/trapcheck.mjs
         sneakTry, // tools/sneakcheck.mjs
         doorTry, // tools/doorcheck.mjs
+        drugTry, // tools/drugcheck.mjs
+        radTry, // tools/radcheck.mjs
         procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs

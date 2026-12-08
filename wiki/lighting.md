@@ -46,7 +46,7 @@ residual value (655, ≈ 1 % of max) rather than zero.
 |---|---|---|
 | `LIGHT_INTENSITY_MIN` | 16384 | Exact match with CE |
 | `LIGHT_INTENSITY_MAX` | 65536 | Exact match |
-| `LIGHT_CURVE_NIGHT_FLOOR` | ≈ 22938 (= 0.35 × 65536) | DH2-only night floor; deliberately above MIN so nights are visible |
+| `LIGHT_CURVE_NIGHT_FLOOR` | 26214 (= CE `set_light_level(40)`) | the DH2 curve's night floor: CE's outdoor night (known_bugs AG73; was 0.35 × 65536, darker) |
 | tile floor | 655 | Set by `Lightmap.light_reset()` (`lightmap.ts:33`) |
 
 The fragment shader uses the **normalized** form (`0.0 – 1.0`) via
@@ -114,10 +114,10 @@ ambient brightness instead (both CE and DH2: `max(ambient, tileIntensity)`).
   known_bugs CA93):
 
   ```
-  LIGHT_CURVE_NIGHT_FLOOR ≈ 35 %
+  LIGHT_CURVE_NIGHT_FLOOR = 26214 (40 %, CE set_light_level(40))
   
   00:00 ─┐
-         │  night (35 %)
+         │  night (40 %)
   04:00 ─┤
            \_ dawn ramp (4 h)
   08:00 ─┐
@@ -125,7 +125,7 @@ ambient brightness instead (both CE and DH2: `max(ambient, tileIntensity)`).
   18:00 ─┤
            \_ dusk ramp (4 h)
   22:00 ─┐
-         │  night (35 %)
+         │  night (40 %)
   24:00 ─┘
   ```
 
@@ -141,6 +141,17 @@ ambient brightness instead (both CE and DH2: `max(ambient, tileIntensity)`).
 
 
 - **Night Vision perk**: not applied to ambient in DH2 (CE gap — see §10 #3).
+
+> 2026-12-08 (known_bugs AG73): the curve's night floor is CE's outdoor night, `set_light_level(40)` = 26214; the top is
+> 65536 (`set_light_level(100)`). Interiors were checked in game: the ambient is CE's `opSetLightLevel` value — the
+> tanker (sftanker, `set_light_level(60)`) is 55705 = 85 %, because CE maps 51–100 onto the upper half (40960 + level ×
+> 24576 / 100), so its 60 is brighter than the caves' 50 (40960, 62.5 %) — and the drawn pixels follow CE
+> `_setIntensityTableColor`. A bright tanker is CE's.
+>
+> `[dh2] light_lift` (default 5, 0 = CE): the shaders get the ambient light plus that many percent of full light
+> (`getAmbientLightNormalized`), so caves (62.5 % → 67.5 %), the tanker (85 % → 90 %) and nights (40 % → 45 %) are drawn
+> a little less dark. Only the picture: `getAmbientLight` — the darkness to-hit penalty, flares, the Solar Scorcher —
+> stays CE's.
 
 ---
 
