@@ -30,8 +30,12 @@ export const combatDisplayMethods = {
 
         if (attacker.isPlayer && a.weapon && a.weapon.pid !== undefined) {
             let strengthRequired = a.weapon.pro?.extra?.minST ?? 0
-            if (attacker.hasPerk('Weapon Handling')) strengthRequired -= 3
-            if (strengthRequired > attacker.getStat('STR')) uiLog(msg(107))
+            if (attacker.hasPerk('Weapon Handling')) {
+                strengthRequired -= 3
+            }
+            if (strengthRequired > attacker.getStat('STR')) {
+                uiLog(msg(107))
+            }
         }
 
         const hit = (a.attackerFlags & DAM_HIT) !== 0
@@ -123,7 +127,9 @@ export const combatDisplayMethods = {
         }
 
         for (const x of a.extras) {
-            if (x.critter.dead) continue
+            if (x.critter.dead) {
+                continue
+            }
             uiLog(
                 this.damageAmountDescription(x.critter, x.damage) +
                     this.damageFlagsDescription(x.flags, x.critter) +
@@ -145,25 +151,37 @@ export const combatDisplayMethods = {
     },
     // CE combat.cc combatAddDamageFlagsDescription — ", knocked down and blinded".
     damageFlagsDescription(this: Combat, flags: number, c: Critter): string {
-        if (flags === 0) return ''
+        if (flags === 0) {
+            return ''
+        }
         const msg = (id: number) => this.getCombatMsg(id) || ''
         const male = c.isPlayer ? c.gender !== 'female' : (c.getStat('Gender') ?? 0) === 0
         const num = c.isPlayer ? (male ? 200 : 250) : male ? 300 : 400
-        if ((flags & DAM_DEAD) !== 0) return msg(108) + msg(num + 7)
+        if ((flags & DAM_DEAD) !== 0) {
+            return msg(108) + msg(num + 7)
+        }
         const bits: number[] = []
         for (let i = 0; i < 32; i++) {
             const bit = (1 << i) >>> 0
-            if (bit !== DAM_CRITICAL && bit !== DAM_HIT && (flags & bit) !== 0) bits.push(i)
+            if (bit !== DAM_CRITICAL && bit !== DAM_HIT && (flags & bit) !== 0) {
+                bits.push(i)
+            }
         }
-        if (bits.length === 0) return ''
+        if (bits.length === 0) {
+            return ''
+        }
         let text = ''
-        for (let i = 0; i < bits.length - 1; i++) text += ', ' + msg(num + bits[i])
+        for (let i = 0; i < bits.length - 1; i++) {
+            text += ', ' + msg(num + bits[i])
+        }
         return text + msg(108) + msg(num + bits[bits.length - 1])
     },
     // CE combat.cc hitLocationGetName — combat.msg 1000 + 10 × art alias + location.
     hitLocationName(this: Combat, c: Critter, region: string): string | null {
         const loc = HIT_LOCATIONS.indexOf(region)
-        if (loc < 0) return null
+        if (loc < 0) {
+            return null
+        }
         // CE: the critter's own fid; a critter created in play (an encounter's bandit) has no
         // map frmPID — its proto's art, else the lookup used alias 0 (no combat.msg 1000+) and
         // the aimed-shot line read only "."; the dude has neither — his art path's index

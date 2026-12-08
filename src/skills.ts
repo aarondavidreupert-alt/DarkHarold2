@@ -226,11 +226,21 @@ statDependencies['One'] = new Stat(1, 1, 1, [])
 // FO2-CE ref: skill.cc skillsGetCost() — cost based on *effective* (computed) skill value
 export function skillImprovementCost(effectiveSkillValue: number): number {
     // Fallout 2 specific, in FO1 it's always 1
-    if (effectiveSkillValue >= 201) return 6
-    if (effectiveSkillValue >= 176) return 5
-    if (effectiveSkillValue >= 151) return 4
-    if (effectiveSkillValue >= 126) return 3
-    if (effectiveSkillValue >= 101) return 2
+    if (effectiveSkillValue >= 201) {
+        return 6
+    }
+    if (effectiveSkillValue >= 176) {
+        return 5
+    }
+    if (effectiveSkillValue >= 151) {
+        return 4
+    }
+    if (effectiveSkillValue >= 126) {
+        return 3
+    }
+    if (effectiveSkillValue >= 101) {
+        return 2
+    }
     return 1
 }
 
@@ -253,11 +263,17 @@ const DIFFICULTY_AFFECTED_SKILLS: Set<string> = new Set([
 ])
 
 export function skillGetGameDifficultyModifier(skill: string): number {
-    if (!DIFFICULTY_AFFECTED_SKILLS.has(skill)) return 0
+    if (!DIFFICULTY_AFFECTED_SKILLS.has(skill)) {
+        return 0
+    }
     const diff = Config.combat.gameDifficultyModifier
     // FO2-CE: Easy = +20, Normal = 0, Hard = -10
-    if (diff === 75) return 20
-    if (diff === 125) return -10
+    if (diff === 75) {
+        return 20
+    }
+    if (diff === 125) {
+        return -10
+    }
     return 0
 }
 
@@ -284,10 +300,14 @@ export function perkGetSkillModifier(perks: string[], skill: string, lightIntens
     let mod = 0
     for (const perk of new Set(perks)) {
         const entry = PERK_SKILL_MODIFIERS[perk]
-        if (entry && entry[skill] !== undefined) mod += entry[skill]
+        if (entry && entry[skill] !== undefined) {
+            mod += entry[skill]
+        }
     }
     // CE: Ghost +20 Sneak only while objectGetLightIntensity(gDude) > 45875 (literal CE test).
-    if (skill === 'Sneak' && perks.includes('Ghost') && (lightIntensity ?? 0) > 45875) mod += 20
+    if (skill === 'Sneak' && perks.includes('Ghost') && (lightIntensity ?? 0) > 45875) {
+        mod += 20
+    }
     return mod
 }
 

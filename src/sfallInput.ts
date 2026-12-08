@@ -125,13 +125,17 @@ let mouseButtons = 0 // bit 0 left, bit 1 right (CE MOUSE_EVENT_LEFT / RIGHT_BUT
 
 let installed = false
 function install(): void {
-    if (installed || typeof window === 'undefined') return
+    if (installed || typeof window === 'undefined') {
+        return
+    }
     installed = true
     window.addEventListener(
         'keydown',
         (e) => {
             const dik = DIK_BY_CODE[e.code]
-            if (dik !== undefined) held.add(dik)
+            if (dik !== undefined) {
+                held.add(dik)
+            }
         },
         true,
     )
@@ -139,23 +143,31 @@ function install(): void {
         'keyup',
         (e) => {
             const dik = DIK_BY_CODE[e.code]
-            if (dik !== undefined) held.delete(dik)
+            if (dik !== undefined) {
+                held.delete(dik)
+            }
         },
         true,
     )
     window.addEventListener(
         'mousedown',
         (e) => {
-            if (e.button === 0) mouseButtons |= 1
-            else if (e.button === 2) mouseButtons |= 2
+            if (e.button === 0) {
+                mouseButtons |= 1
+            } else if (e.button === 2) {
+                mouseButtons |= 2
+            }
         },
         true,
     )
     window.addEventListener(
         'mouseup',
         (e) => {
-            if (e.button === 0) mouseButtons &= ~1
-            else if (e.button === 2) mouseButtons &= ~2
+            if (e.button === 0) {
+                mouseButtons &= ~1
+            } else if (e.button === 2) {
+                mouseButtons &= ~2
+            }
         },
         true,
     )

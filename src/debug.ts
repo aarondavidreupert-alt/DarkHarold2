@@ -24,7 +24,9 @@ let _crawlerModeSnapshot: {
 } | null = null
 
 function guardPlayer(method: string): import('./player.js').Player | null {
-    if (!Config.engine.debug) return null
+    if (!Config.engine.debug) {
+        return null
+    }
     const p = world.player
     if (!p) {
         console.warn(`[debug.${method}] No active player — start a game first.`)
@@ -69,7 +71,9 @@ export const debug = {
     /** Add XP to the player. Triggers level-up and perk picker if threshold crossed. */
     addXP(n: number): void {
         const p = guardPlayer('addXP')
-        if (!p) return
+        if (!p) {
+            return
+        }
         p.addExperience(n)
         console.log(`[debug] +${n} XP. Level: ${p.getStat('Level')}, XP: ${p.getStat('Experience')}`)
     },
@@ -77,7 +81,9 @@ export const debug = {
     /** Directly set player current HP. */
     setHP(n: number): void {
         const p = guardPlayer('setHP')
-        if (!p) return
+        if (!p) {
+            return
+        }
         p.stats.setBase('HP', n)
         console.log(`[debug] HP set to ${n}`)
     },
@@ -85,7 +91,9 @@ export const debug = {
     /** Set player karma. Clamped to the Karma stat's ±99999999 bounds. */
     setKarma(n: number): void {
         const p = guardPlayer('setKarma')
-        if (!p) return
+        if (!p) {
+            return
+        }
         const clamped = Math.max(-99999999, Math.min(99999999, n))
         p.stats.setBase('Karma', clamped)
         console.log(`[debug] Karma set to ${clamped}`)
@@ -93,13 +101,17 @@ export const debug = {
 
     /** Returns the current event log array (same data shown in the UI event log). */
     combatLog(): typeof globalState.eventLog {
-        if (!Config.engine.debug) return []
+        if (!Config.engine.debug) {
+            return []
+        }
         return globalState.eventLog
     },
 
     /** Load a map by name (e.g. 'artemple', 'modmeeting'). */
     teleport(map: string): void {
-        if (!Config.engine.debug) return
+        if (!Config.engine.debug) {
+            return
+        }
         const gMap = world.gMap
         if (!gMap) {
             console.warn('[debug.teleport] No active map — start a game first.')
@@ -113,9 +125,13 @@ export const debug = {
      *  (map 4, tile 11683, elevation 0, artemple.map exit grids past Cameron). Nothing
      *  else is changed; the village scripts take it from there as after the real exit. */
     skipTemple(): void {
-        if (!guardPlayer('skipTemple')) return
+        if (!guardPlayer('skipTemple')) {
+            return
+        }
         const gMap = world.gMap
-        if (!gMap) return
+        if (!gMap) {
+            return
+        }
         console.log('[debug] Skipping the Temple of Trials → arvillag')
         gMap.loadMapByID(4, fromTileNum(11683), 0)
     },
@@ -123,13 +139,17 @@ export const debug = {
     /** Add an item to player inventory by prototype ID. Optional amount for stackables. */
     giveItem(pid: number, amount: number = 1): void {
         const p = guardPlayer('giveItem')
-        if (!p) return
+        if (!p) {
+            return
+        }
         const item = createObjectWithPID(pid)
         if (!item) {
             console.warn(`[debug.giveItem] Could not create item with PID ${pid}`)
             return
         }
-        if (amount > 1) item.setAmount(amount)
+        if (amount > 1) {
+            item.setAmount(amount)
+        }
         p.inventory.push(item)
         console.log(
             `[debug] Added PID ${pid}${amount > 1 ? ` x${amount}` : ''} (${item.name || '?'}) to inventory. Inventory size: ${p.inventory.length}`,
@@ -140,7 +160,9 @@ export const debug = {
      *  (Restored 2026-10-06; lost in b282cca.) */
     giveItemByName(name: string, amount: number = 1): void {
         const p = guardPlayer('giveItemByName')
-        if (!p) return
+        if (!p) {
+            return
+        }
         const pid = ITEM_ALIASES[name.trim().toLowerCase()]
         if (pid === undefined) {
             console.warn(
@@ -154,15 +176,21 @@ export const debug = {
     /** Drive one engine tick without waiting for requestAnimationFrame.
      *  Used by the AutoCrawler to advance game state at engine speed. */
     step(dtMs: number = (heart._targetTickTime ?? 33) + 1): void {
-        if (!Config.engine.debug) return
-        if (heart._lastTick === undefined) return
+        if (!Config.engine.debug) {
+            return
+        }
+        if (heart._lastTick === undefined) {
+            return
+        }
         heart._stepOnly(heart._lastTick + dtMs)
     },
 
     /** Teleport player to a tile by tile number without changing maps. */
     movePlayer(tileNum: number): void {
         const p = guardPlayer('movePlayer')
-        if (!p) return
+        if (!p) {
+            return
+        }
         p.position = fromTileNum(tileNum)
         zsortObject(p)
         centerCamera(p.position)
@@ -172,7 +200,9 @@ export const debug = {
     /** Toggle crawler mode: silences noisy logs and sets neutral combat difficulty.
      *  Enabling snapshots the current flag values; disabling restores them exactly. */
     crawlerMode(on: boolean): void {
-        if (!Config.engine.debug) return
+        if (!Config.engine.debug) {
+            return
+        }
         if (on && _crawlerModeSnapshot === null) {
             _crawlerModeSnapshot = {
                 stub: Config.scripting.debugLogShowType.stub,

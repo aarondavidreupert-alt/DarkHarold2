@@ -132,7 +132,9 @@ function build(): void {
 }
 
 function onKey(e: KeyboardEvent): void {
-    if (!overlay || overlay.style.display === 'none') return
+    if (!overlay || overlay.style.display === 'none') {
+        return
+    }
     switch (e.key) {
         case 'ArrowLeft':
             sfx('ib2p1xx1')
@@ -168,15 +170,21 @@ function onKey(e: KeyboardEvent): void {
 // From NEW GAME the selector starts on Narg (PREMADE_CHARACTER_NARG); returning from
 // the editor keeps the premade that was shown.
 export function showCharacterSelector(fromMainMenu = true): void {
-    if (!overlay) build()
+    if (!overlay) {
+        build()
+    }
     uiState.uiMode = UIMode.characterCreator
     overlay!.style.display = 'block'
-    if (fromMainMenu) current = 0
+    if (fromMainMenu) {
+        current = 0
+    }
     refresh()
 }
 
 function hide(): void {
-    if (overlay) overlay.style.display = 'none'
+    if (overlay) {
+        overlay.style.display = 'none'
+    }
 }
 
 function step(delta: number): void {
@@ -196,35 +204,49 @@ function refresh(): void {
 function applyToPlayer(p: PremadeCharacter): void {
     const player = world.player!
     const stats = new StatSet()
-    for (const s of STATS) stats.setBase(s, p.special[s])
+    for (const s of STATS) {
+        stats.setBase(s, p.special[s])
+    }
     const skills = new SkillSet()
-    for (const t of p.tagged) skills.tag(t)
+    for (const t of p.tagged) {
+        skills.tag(t)
+    }
     player.applyCreationStats(stats, skills, p.name, p.age, p.sex, p.traits)
     dbg('object', `[CharSelect] premade ${current}: ${p.name}`)
 }
 
 // Face first, then stats and bio on top of it (CE refresh order).
 function draw(): void {
-    if (!canvas || !premade) return
+    if (!canvas || !premade) {
+        return
+    }
     const index = current
     const face = new Image()
     face.onload = face.onerror = () => {
-        if (index === current) drawPage(face.naturalWidth > 0 ? face : null)
+        if (index === current) {
+            drawPage(face.naturalWidth > 0 ? face : null)
+        }
     }
     face.src = assetUrl(PREMADE_CHARACTERS[index].face)
 }
 
 function drawPage(face: HTMLImageElement | null): void {
-    if (!canvas || !premade) return
+    if (!canvas || !premade) {
+        return
+    }
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, W, H)
     // Face — characterSelectorWindowRenderFace, blitted at (27, 23).
-    if (face) ctx.drawImage(face, 27, 23)
+    if (face) {
+        ctx.drawImage(face, 27, 23)
+    }
     const player = world.player!
     const lineH = font1.renderCanvas('Ag', COLOR).height
 
     const text = (s: string, x: number, y: number, align: 'left' | 'right' | 'center' = 'left') => {
-        if (!s) return
+        if (!s) {
+            return
+        }
         const c = font1.renderCanvas(s, COLOR)
         const dx = align === 'right' ? x - c.width : align === 'center' ? x - Math.trunc(c.width / 2) : x
         ctx.drawImage(c, dx, y)
@@ -235,7 +257,9 @@ function drawPage(face: HTMLImageElement | null): void {
     text(premade.name, NAME_MID_X, y, 'center')
     y += lineH * 3
     STATS.forEach((stat, i) => {
-        if (i > 0) y += lineH
+        if (i > 0) {
+            y += lineH
+        }
         const value = player.getStat(stat)
         const name = getMessage('stat', 100 + i) ?? stat
         text(`${name} ${String(value).padStart(2, '0')}`, PRIMARY_STAT_MID_X, y, 'right')
@@ -269,7 +293,9 @@ function drawPage(face: HTMLImageElement | null): void {
     // characterSelectorWindowRenderBio — lines from y=40 while y < 260.
     let by = 40
     for (const line of loadPremadeBio(current)) {
-        if (by >= 260) break
+        if (by >= 260) {
+            break
+        }
         text(line, BIO_X, by)
         by += lineH
     }
@@ -284,7 +310,9 @@ function take(): void {
 // MODIFY — characterEditorShow(1) on the loaded premade; DONE starts the game,
 // CANCEL comes back to the selector.
 function modify(): void {
-    if (!premade) return
+    if (!premade) {
+        return
+    }
     const initial: CreatorInitialState = {
         ...premade,
         special: { ...premade.special },

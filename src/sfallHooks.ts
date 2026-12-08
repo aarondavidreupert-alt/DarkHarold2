@@ -66,18 +66,21 @@ export function sfallHooksReset(): void {
  *  script registers at most one procedure per hook (a second call replaces it). */
 export function registerHookProc(hookId: number, owner: object, run: (() => void) | null): void {
     const list = (registry.get(hookId) ?? []).filter((h) => h.owner !== owner)
-    if (run) list.push({ owner, run })
+    if (run) {
+        list.push({ owner, run })
+    }
     registry.set(hookId, list)
     dbg('script', `hook ${hookId}: ${run ? 'registered' : 'unregistered'} (${list.length} procedures)`)
 }
 
 /** Unregisters every hook of a script (its global script is removed). */
 export function unregisterHooksOf(owner: object): void {
-    for (const [id, list] of registry)
+    for (const [id, list] of registry) {
         registry.set(
             id,
             list.filter((h) => h.owner !== owner),
         )
+    }
 }
 
 export function hasHook(hookId: number): boolean {
@@ -90,7 +93,9 @@ export function hasHook(hookId: number): boolean {
  *  one's). */
 export function runHook(hookId: number, args: any[]): any[] {
     const list = registry.get(hookId)
-    if (!list || list.length === 0) return []
+    if (!list || list.length === 0) {
+        return []
+    }
     const ctx: HookContext = { args: args.slice(), next: 0, returns: [] }
     for (const h of list.slice().reverse()) {
         ctx.next = 0
@@ -104,7 +109,9 @@ export function runHook(hookId: number, args: any[]): any[] {
             contexts.pop()
         }
         // set_sfall_return sets return values from the first on, for each procedure
-        if (ctx.returns.length > before) ctx.returns = ctx.returns.slice(before)
+        if (ctx.returns.length > before) {
+            ctx.returns = ctx.returns.slice(before)
+        }
     }
     return ctx.returns
 }
@@ -114,7 +121,9 @@ const current = (): HookContext | null => contexts[contexts.length - 1] ?? null
 /** get_sfall_arg: the next argument, 0 when there are no more. */
 export function hookArg(): any {
     const c = current()
-    if (!c || c.next >= c.args.length) return 0
+    if (!c || c.next >= c.args.length) {
+        return 0
+    }
     return c.args[c.next++]
 }
 
@@ -132,7 +141,9 @@ export function hookArgs(): any[] {
 /** set_sfall_arg(n, value) */
 export function setHookArg(n: number, value: any): void {
     const c = current()
-    if (c && n >= 0 && n < c.args.length) c.args[n] = value
+    if (c && n >= 0 && n < c.args.length) {
+        c.args[n] = value
+    }
 }
 
 /** set_sfall_return(value) */
@@ -197,7 +208,9 @@ export function gameMode(): number {
     }
     if (world.inCombat) {
         mode |= M.COMBAT
-        if (world.combat?.inPlayerTurn) mode |= M.PCOMBAT
+        if (world.combat?.inPlayerTurn) {
+            mode |= M.PCOMBAT
+        }
     }
     return (mode | special) >>> 0
 }
@@ -206,10 +219,14 @@ export function gameMode(): number {
  *  LoadGameHook GameModeChange; args: 0, the previous mode). */
 export function pollGameMode(): void {
     const mode = gameMode()
-    if (mode === lastGameMode) return
+    if (mode === lastGameMode) {
+        return
+    }
     const prev = lastGameMode
     lastGameMode = mode
-    if (hasHook(HOOK_GAMEMODECHANGE)) runHook(HOOK_GAMEMODECHANGE, [0, prev | 0])
+    if (hasHook(HOOK_GAMEMODECHANGE)) {
+        runHook(HOOK_GAMEMODECHANGE, [0, prev | 0])
+    }
 }
 
 /** sfall sets SPECIAL around the dialogue panel's animations: when the dialogue ends
@@ -220,9 +237,13 @@ export function gameModeSpecial(inDialogue: boolean): void {
     const mode = inDialogue ? (gameMode() | GAME_MODE.DIALOG) >>> 0 : GAME_MODE.SPECIAL >>> 0
     const prev = lastGameMode
     lastGameMode = mode
-    if (hasHook(HOOK_GAMEMODECHANGE)) runHook(HOOK_GAMEMODECHANGE, [0, prev | 0])
+    if (hasHook(HOOK_GAMEMODECHANGE)) {
+        runHook(HOOK_GAMEMODECHANGE, [0, prev | 0])
+    }
     special = 0
     // sfall clears the flag without a mode change event; leaving the dialogue then
     // changes the mode to the next one (pollGameMode)
-    if (inDialogue) lastGameMode = gameMode()
+    if (inDialogue) {
+        lastGameMode = gameMode()
+    }
 }

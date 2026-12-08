@@ -239,23 +239,33 @@ export function setLastMidnightDay(day: number): void {
 }
 
 export function processMidnightForDay(day: number): void {
-    if (lastMidnightDay === -1 || day <= lastMidnightDay) return
+    if (lastMidnightDay === -1 || day <= lastMidnightDay) {
+        return
+    }
     lastMidnightDay = day
     dbg('map', 'QUEUE PROCESS: Midnight!')
     objectUnjamAll()
     // CE gameTimeEventProcess: not while a dialogue is up (no movie plays here: it pauses the tick)
-    if (!Scripting.dialogueActive()) scriptsCheckGameEvents(day)
+    if (!Scripting.dialogueActive()) {
+        scriptsCheckGameEvents(day)
+    }
     // CE ref: scripts.cc:424 gameTimeEventProcess → critter.cc:495 _critter_check_rads(gDude)
     const player = world.player as Critter | null
-    if (player && !player.dead) checkRads(player)
+    if (player && !player.dead) {
+        checkRads(player)
+    }
 }
 
 /** End a map load once its assets are in: clear isLoading and run the loaded
  *  callback (map_enter_p_proc & co.). False while assets are still loading.
  *  Also called by the story crawler, which loads maps with the frame loop paused. */
 export function finishLoadingIfReady(): boolean {
-    if (!globalState.isLoading) return true
-    if (assets.loadingAssetsLoaded !== assets.loadingAssetsTotal) return false
+    if (!globalState.isLoading) {
+        return true
+    }
+    if (assets.loadingAssetsLoaded !== assets.loadingAssetsTotal) {
+        return false
+    }
     globalState.isLoading = false
     notifyMapReady() // the action recorder names the map's objects (before map_enter_p_proc)
     if (assets.loadingLoadedCallback) {
@@ -327,7 +337,9 @@ export function tickGame(): void {
 
     // CE game loop: a script's load_map transition, then game state 4 (a script's
     // dialogue_system_enter) opening the dialogue
-    if (Scripting.processMapTransition(true)) return
+    if (Scripting.processMapTransition(true)) {
+        return
+    }
     Scripting.processScriptRequests()
     Scripting.doProgramEvents()
     Scripting.processDialogueRequest()
@@ -337,7 +349,9 @@ export function tickGame(): void {
     // run every frame wherever the game is (CE's input ticker), type 2 / 3 on the world map
     pollGameMode()
     globalScriptsProcessInput()
-    if (uiState.uiMode === UIMode.worldMap) globalScriptsProcessWorldmap()
+    if (uiState.uiMode === UIMode.worldMap) {
+        globalScriptsProcessWorldmap()
+    }
 
     // FO2-CE ref: Skill targeting mode keeps the game loop running so the
     // player can scroll the map and see hover feedback while picking a target.
@@ -353,7 +367,9 @@ export function tickGame(): void {
     endTurnWithoutAP(time)
 
     const $fps = services.$fpsOverlay
-    if ($fps) $fps.style.display = Config.ui.showFPS ? '' : 'none'
+    if ($fps) {
+        $fps.style.display = Config.ui.showFPS ? '' : 'none'
+    }
     if (Config.ui.showFPS && time - globalState.lastFPSTime >= 500) {
         services.$fpsOverlay!.textContent = 'fps: ' + heart.timer.getFPS()
         globalState.lastFPSTime = time
@@ -437,7 +453,9 @@ export function tickGame(): void {
     // CE scripts.cc _script_chk_timed_events: every 30000 ms of real time,
     // scriptsExecMapUpdateScripts(MAP_UPDATE), in combat too — not while a dialogue runs
     // (GAME_STATE_4), which the uiMode gate above already ensures
-    if (lastRealTimeMapUpdate < 0) lastRealTimeMapUpdate = time
+    if (lastRealTimeMapUpdate < 0) {
+        lastRealTimeMapUpdate = time
+    }
     if (world.gMap && time - lastRealTimeMapUpdate >= 30000) {
         lastRealTimeMapUpdate = time
         world.gMap.updateMap()
@@ -460,13 +478,16 @@ export function tickGame(): void {
         globalState.lastGameTick = time
         // CE scripts.cc _script_chk_timed_events: the clock advances only out of combat;
         // combat time is the 5 s per round (combat.cc gameTimeAddSeconds)
-        if (!world.inCombat) world.gameTickTime++
+        if (!world.inCombat) {
+            world.gameTickTime++
+        }
 
         // CE main.cc mainLoop: the dude dead or knocked out outside combat ends the game.
         // (Death goes through critterKill's death animation → dudeDeathScene.)
         const dude = world.player
-        if (dude && !world.inCombat && !dude.dead && ((dude.injuryFlags ?? 0) & DAM_KNOCKED_OUT) !== 0)
+        if (dude && !world.inCombat && !dude.dead && ((dude.injuryFlags ?? 0) & DAM_KNOCKED_OUT) !== 0) {
             Endgame.dudeDeathScene()
+        }
 
         // CE ref: scripts.cc:405 gameTimeEventProcess — midnight queue event.
         // Fires once per in-game day: unjams all doors and checks story-movie triggers.
@@ -535,7 +556,9 @@ export function tickGame(): void {
     // scripts (game_time_hour checks; party.h follow macros using tile_distance_objs /
     // rotation_to_tile / animate_move_obj_to_tile) — CE has no engine-side schedule,
     // wander or follow logic, so the DH2 inventions for those were removed 2026-10-06.
-    if (critterLoopLast < 0 || world.inCombat) critterLoopLast = time
+    if (critterLoopLast < 0 || world.inCombat) {
+        critterLoopLast = time
+    }
     if (Config.engine.doUpdateCritters && !world.inCombat) {
         // As many CE loop passes as have elapsed since the last frame (capped, so a
         // stalled tab doesn't burst).
@@ -551,7 +574,9 @@ export function tickGame(): void {
                 Scripting.updateCritter(critter._script!, critter)
             }
         }
-        if (time - critterLoopLast > 8 * CE_LOOP_MS) critterLoopLast = time
+        if (time - critterLoopLast > 8 * CE_LOOP_MS) {
+            critterLoopLast = time
+        }
     }
 
     for (const obj of world.gMap!.getObjects()) {
@@ -584,7 +609,9 @@ export function scriptsCheckGameEvents(day: number): void {
         // GVAR_ENEMY_ARROYO non-zero → Arroyo destroyed by the Enclave. CE plays
         // MOVIE_AFAILED (FADE_IN | STOP_MUSIC) once and sets _game_user_wants_to_quit = 2:
         // the game ends straight back to the main menu (no slides).
-        if (gameEndingTriggered) return
+        if (gameEndingTriggered) {
+            return
+        }
         gameEndingTriggered = true
         const seen = world.seenMovies.has(MOVIE_AFAILED)
         dbg('map', 'ARTIMER: AFAILED — Arroyo destroyed, game over')
@@ -607,10 +634,14 @@ export function scriptsCheckGameEvents(day: number): void {
             break
         }
     }
-    if (movieIdx === -1) return
+    if (movieIdx === -1) {
+        return
+    }
 
     const movieId = ARTIMER_MOVIE_BASE + movieIdx
-    if (world.seenMovies.has(movieId)) return // already fired
+    if (world.seenMovies.has(movieId)) {
+        return
+    } // already fired
 
     dbg('map', `ARTIMER: ARTIMER${movieIdx + 1} triggered (day ${day})`)
     // CE: gameMoviePlay(movie, FADE_IN | FADE_OUT | PAUSE_MUSIC) — marks it seen.

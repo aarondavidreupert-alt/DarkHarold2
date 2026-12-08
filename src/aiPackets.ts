@@ -100,10 +100,16 @@ export const CHEM_USE_MAP: ChemUse[] = [
 // last of _hp_run_away_value {0, 25, 40, 60, 75, 100} that 100 × min_hp / Max HP reaches
 const HP_RUN_AWAY_VALUE = [0, 25, 40, 60, 75, 100]
 export function aiGetRunAwayMode(packet: AiPacket, maxHp: number): RunAwayMode {
-    if (!packet.runAwayModeUnset) return packet.runAwayMode
+    if (!packet.runAwayModeUnset) {
+        return packet.runAwayMode
+    }
     const ratio = Math.trunc((100 * packet.minHp) / Math.max(1, maxHp))
     let mode = -1
-    for (let i = 0; i < 6; i++) if (ratio >= HP_RUN_AWAY_VALUE[i]) mode = i
+    for (let i = 0; i < 6; i++) {
+        if (ratio >= HP_RUN_AWAY_VALUE[i]) {
+            mode = i
+        }
+    }
     return RUN_AWAY_MODE_MAP[Math.max(0, mode)]
 }
 
@@ -191,23 +197,33 @@ function parseEnum<T extends string>(
     numericMap: T[],
     fallback: T,
 ): T {
-    if (!raw || raw === '') return fallback
+    if (!raw || raw === '') {
+        return fallback
+    }
     const lower = raw.toLowerCase().trim()
-    if (validSet.has(lower)) return lower as T
+    if (validSet.has(lower)) {
+        return lower as T
+    }
     // a numeric code (CE enum value; −1 = unset → the fallback)
     const n = parseInt(raw, 10)
-    if (!isNaN(n) && n >= 0 && n < numericMap.length) return numericMap[n]
+    if (!isNaN(n) && n >= 0 && n < numericMap.length) {
+        return numericMap[n]
+    }
     return fallback
 }
 
 function parseIntField(raw: string | undefined, fallback: number): number {
-    if (!raw || raw === '') return fallback
+    if (!raw || raw === '') {
+        return fallback
+    }
     const n = parseInt(raw, 10)
     return isNaN(n) ? fallback : n
 }
 
 function parseStringList(raw: string | undefined): string[] {
-    if (!raw || raw.trim() === '' || raw.trim().toLowerCase() === 'none') return []
+    if (!raw || raw.trim() === '' || raw.trim().toLowerCase() === 'none') {
+        return []
+    }
     return raw
         .split(',')
         .map((s) => s.trim())
@@ -233,7 +249,9 @@ function loadText(path: string): string {
     const xhr = new XMLHttpRequest()
     xhr.open('GET', path, false)
     xhr.send(null)
-    if (xhr.status !== 200) throw new Error(`[aiPackets] HTTP ${xhr.status} loading '${path}'`)
+    if (xhr.status !== 200) {
+        throw new Error(`[aiPackets] HTTP ${xhr.status} loading '${path}'`)
+    }
     return xhr.responseText
 }
 
@@ -242,14 +260,20 @@ function parseIniText(text: string): Record<string, Record<string, string>> {
     let section: string | null = null
     for (const rawLine of text.split('\n')) {
         const line = rawLine.replace(/\r$/, '').replace(/\s*;.*/, '')
-        if (line.trim() === '') continue
+        if (line.trim() === '') {
+            continue
+        }
         if (line[0] === '[') {
             section = line.trim().slice(1, -1)
             continue
         }
         const eq = line.indexOf('=')
-        if (eq === -1 || section === null) continue
-        if (!ini[section]) ini[section] = {}
+        if (eq === -1 || section === null) {
+            continue
+        }
+        if (!ini[section]) {
+            ini[section] = {}
+        }
         ini[section][line.slice(0, eq).trim()] = line.slice(eq + 1).trim()
     }
     return ini
@@ -320,7 +344,9 @@ export const aiPackets: Map<number, AiPacket> = new Map()
 let _initialized = false
 
 function ensureInit(): void {
-    if (_initialized) return
+    if (_initialized) {
+        return
+    }
     _initialized = true
     try {
         const text = loadText('data/data/ai.txt')
@@ -328,7 +354,9 @@ function ensureInit(): void {
         for (const section in ini) {
             const packet = buildPacket(section, ini[section])
             aiPackets.set(packet.packetNum, packet)
-            if (_firstPacket === null) _firstPacket = packet
+            if (_firstPacket === null) {
+                _firstPacket = packet
+            }
         }
         console.log(`[aiPackets] Loaded ${aiPackets.size} AI packets`)
     } catch (e) {
@@ -403,7 +431,9 @@ const DISPOSITION_WORD: Record<Disposition, string> = {
 let _packetsByName: Map<string, AiPacket> | null = null
 
 function ensureNameIndex(): Map<string, AiPacket> {
-    if (_packetsByName) return _packetsByName
+    if (_packetsByName) {
+        return _packetsByName
+    }
     ensureInit()
     _packetsByName = new Map()
     for (const packet of aiPackets.values()) {
@@ -423,7 +453,9 @@ function ensureNameIndex(): Map<string, AiPacket> {
 export function findCompanionPacketForDisposition(currentPacket: AiPacket, disposition: Disposition): AiPacket | null {
     const currentWord = DISPOSITION_WORD[currentPacket.disposition]
     const upperName = currentPacket.name.toUpperCase()
-    if (!upperName.endsWith(currentWord)) return null
+    if (!upperName.endsWith(currentWord)) {
+        return null
+    }
     const prefix = upperName.slice(0, upperName.length - currentWord.length)
     const targetName = prefix + DISPOSITION_WORD[disposition]
     return ensureNameIndex().get(targetName) ?? null

@@ -17,7 +17,9 @@ import type { CrawlerReport, MapResult } from './types.js'
 async function discoverMapNames(): Promise<string[]> {
     try {
         const res = await fetch('maps/')
-        if (!res.ok) return []
+        if (!res.ok) {
+            return []
+        }
         const html = await res.text()
         const names = new Set<string>()
         for (const m of html.matchAll(/href="([^"]+\.json)"/g)) {
@@ -148,10 +150,18 @@ export async function runMapCrawler(): Promise<CrawlerReport | null> {
     setLastReport(report)
     const s = report.summary
     const parts: string[] = [`${s.ok} ok`]
-    if (s.exceptions > 0) parts.push(`${s.exceptions} exception${s.exceptions !== 1 ? 's' : ''}`)
-    if ((s.timeout ?? 0) > 0) parts.push(`${s.timeout} timeout`)
-    if (s.stuck > 0) parts.push(`${s.stuck} stuck`)
-    if ((s.playerMissing ?? 0) > 0) parts.push(`${s.playerMissing} player-missing`)
+    if (s.exceptions > 0) {
+        parts.push(`${s.exceptions} exception${s.exceptions !== 1 ? 's' : ''}`)
+    }
+    if ((s.timeout ?? 0) > 0) {
+        parts.push(`${s.timeout} timeout`)
+    }
+    if (s.stuck > 0) {
+        parts.push(`${s.stuck} stuck`)
+    }
+    if ((s.playerMissing ?? 0) > 0) {
+        parts.push(`${s.playerMissing} player-missing`)
+    }
     console.log(`[AutoCrawler] Crawl complete. ${parts.join(', ')} of ${s.total} total.`)
     return report
 }

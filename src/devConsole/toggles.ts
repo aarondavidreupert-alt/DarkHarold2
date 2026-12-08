@@ -76,7 +76,9 @@ export function registerToggleCommands(): void {
     }
     devWindow.setFpsOverlay = (on: boolean) => {
         Config.ui.showFPS = !!on
-        if (services.$fpsOverlay) services.$fpsOverlay.style.display = on ? '' : 'none'
+        if (services.$fpsOverlay) {
+            services.$fpsOverlay.style.display = on ? '' : 'none'
+        }
         console.log(`[DH2] fps overlay ${on ? 'on' : 'off'}`)
     }
     // Console: CE's 480×400 px scroll limit around the player (fallout2.cfg [dh2] scroll_player_limit)
@@ -156,8 +158,12 @@ export function registerCacheAndOutlineCommands(): void {
     devWindow.setDialogueHighlights = (upper: number, lower: number) => {
         const u = document.getElementById('dialogueHighlightUpper') as HTMLElement | null
         const l = document.getElementById('dialogueHighlightLower') as HTMLElement | null
-        if (u) u.style.opacity = String(upper)
-        if (l) l.style.opacity = String(lower)
+        if (u) {
+            u.style.opacity = String(upper)
+        }
+        if (l) {
+            l.style.opacity = String(lower)
+        }
         console.log(`[DialogueHighlight] upper=${upper} lower=${lower}`)
     }
 }

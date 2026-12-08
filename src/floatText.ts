@@ -34,9 +34,17 @@ const TEXT_OBJECTS_MAX_COUNT = 20
 // owner stood on (no owner: the centre tile, unbounded). False when not added.
 export function addFloatMessage(fm: any): boolean {
     const list = uiState.floatMessages as any[]
-    if (list.length >= TEXT_OBJECTS_MAX_COUNT) return false
-    if (!fm.msg) return false
-    for (let i = list.length - 1; i >= 0; i--) if (list[i].obj === fm.obj) list.splice(i, 1)
+    if (list.length >= TEXT_OBJECTS_MAX_COUNT) {
+        return false
+    }
+    if (!fm.msg) {
+        return false
+    }
+    for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].obj === fm.obj) {
+            list.splice(i, 1)
+        }
+    }
     fm.tile = fm.obj?.position ? { ...fm.obj.position } : null
     list.push(fm)
     return true
@@ -100,7 +108,9 @@ interface FloatSpec {
 // CE word_wrap.cc wordWrap (WRAP-01): a line breaks after the last space (any whitespace,
 // '\n' included) or hyphen that still fits; a word wider than the line breaks mid-word.
 function wordWrap(font: FontRenderer, text: string, width: number): string[] {
-    if (font.measureText(text) < width) return [text]
+    if (font.measureText(text) < width) {
+        return [text]
+    }
     const gap = font.letterSpacing
     const lines: string[] = []
     let start = 0
@@ -110,7 +120,9 @@ function wordWrap(font: FontRenderer, text: string, width: number): string[] {
         const ch = text[i]
         accum += gap + font.measureText(ch)
         if (accum <= width) {
-            if (/\s/.test(ch) || ch === '-') prevBreak = i
+            if (/\s/.test(ch) || ch === '-') {
+                prevBreak = i
+            }
             continue
         }
         if (prevBreak >= 0) {
@@ -137,10 +149,14 @@ function hexRgb(hex: string): [number, number, number] {
 
 function buildCanvas(spec: FloatSpec, fm?: any): HTMLCanvasElement | null {
     const font = spec.font === 103 ? font3 : font1
-    if (!font.isLoaded()) return null
+    if (!font.isLoaded()) {
+        return null
+    }
     const color = NAMED[spec.color] ?? spec.color
     const lines = wordWrap(font, spec.msg, WRAP_WIDTH)
-    if (fm) fm.lines = lines.length // CE linesCount, used for the display time
+    if (fm) {
+        fm.lines = lines.length
+    } // CE linesCount, used for the display time
     const lineCanvases = lines.map((l) => font.renderCanvas(l, color))
     const step = font.lineHeight + 1
     const pad = spec.outline ? 1 : 0
@@ -157,7 +173,9 @@ function buildCanvas(spec: FloatSpec, fm?: any): HTMLCanvasElement | null {
     const d = img.data
     for (let i = 0; i < d.length; i += 4) {
         const a = d[i + 3]
-        if (a === 0) continue
+        if (a === 0) {
+            continue
+        }
         d[i] = Math.round((d[i] * a) / 255)
         d[i + 1] = Math.round((d[i + 1] * a) / 255)
         d[i + 2] = Math.round((d[i + 2] * a) / 255)
@@ -167,22 +185,30 @@ function buildCanvas(spec: FloatSpec, fm?: any): HTMLCanvasElement | null {
     if (spec.outline) {
         const [or, og, ob] = hexRgb(spec.outline)
         const filled = new Uint8Array(w * h)
-        for (let p = 0; p < w * h; p++) filled[p] = d[p * 4 + 3] ? 1 : 0
+        for (let p = 0; p < w * h; p++) {
+            filled[p] = d[p * 4 + 3] ? 1 : 0
+        }
         const mark = new Uint8Array(w * h)
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const f = filled[y * w + x],
                     prev = x > 0 ? filled[y * w + x - 1] : 0
-                if (f && !prev && x > 0) mark[y * w + x - 1] = 1
-                else if (!f && prev) mark[y * w + x] = 1
+                if (f && !prev && x > 0) {
+                    mark[y * w + x - 1] = 1
+                } else if (!f && prev) {
+                    mark[y * w + x] = 1
+                }
             }
         }
         for (let x = 0; x < w; x++) {
             for (let y = 0; y < h; y++) {
                 const f = filled[y * w + x],
                     prev = y > 0 ? filled[(y - 1) * w + x] : 0
-                if (f && !prev && y > 0) mark[(y - 1) * w + x] = 1
-                else if (!f && prev) mark[y * w + x] = 1
+                if (f && !prev && y > 0) {
+                    mark[(y - 1) * w + x] = 1
+                } else if (!f && prev) {
+                    mark[y * w + x] = 1
+                }
             }
         }
         for (let p = 0; p < w * h; p++) {
@@ -222,7 +248,9 @@ let layer: HTMLDivElement | null = null
 const canvases = new Map<object, HTMLCanvasElement>()
 
 function ensureLayer(): HTMLDivElement {
-    if (layer) return layer
+    if (layer) {
+        return layer
+    }
     layer = document.createElement('div')
     layer.id = 'floatTextLayer'
     Object.assign(layer.style, {
@@ -257,7 +285,9 @@ function findPlacement(
     const fits = (x: number, y: number) => x >= 0 && x + w - 1 < viewW && y >= 0 && y + h - 1 < viewH
     let x = tx + 16 * z - Math.trunc(w / 2)
     let y = ty
-    if (!unbounded) y -= h + 60 * z
+    if (!unbounded) {
+        y -= h + 60 * z
+    }
     const tries: [number, number][] = []
     tries.push([x, y])
     x -= Math.trunc(w / 2)
@@ -276,7 +306,11 @@ function findPlacement(
     tries.push([x, y])
     x += w
     tries.push([x, y])
-    for (const [px, py] of tries) if (fits(px, py)) return { x: px - tx, y: py - ty }
+    for (const [px, py] of tries) {
+        if (fits(px, py)) {
+            return { x: px - tx, y: py - ty }
+        }
+    }
     return { x: tx + 16 * z - Math.trunc(w / 2) - tx, y: -(h + 60 * z) }
 }
 

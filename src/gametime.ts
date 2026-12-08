@@ -71,7 +71,9 @@ export function setTime(ticks: number): void {
     const before = world.gameTickTime
     world.gameTickTime = Math.max(1, ticks)
     const delta = world.gameTickTime - before
-    if (delta > 0) timeJumpHandler?.(delta)
+    if (delta > 0) {
+        timeJumpHandler?.(delta)
+    }
 }
 
 // Total elapsed seconds / minutes / hours / days since Jan 1 of year 1 of
@@ -162,7 +164,9 @@ export function setTimeJumpHandler(fn: (deltaTicks: number) => void): void {
 }
 
 export function advanceTicks(ticks: number): void {
-    if (ticks <= 0) return
+    if (ticks <= 0) {
+        return
+    }
     world.gameTickTime += ticks
     timeJumpHandler?.(ticks)
 }
@@ -258,7 +262,9 @@ function setAmbientIntensity(intensity: number): void {
 
 // Ambient light intensity in Fallout 2's 0..65536 range.
 export function getAmbientLight(): number {
-    if (!Config.engine.dayNightCycle || !clockLitMap) return ambientIntensity
+    if (!Config.engine.dayNightCycle || !clockLitMap) {
+        return ambientIntensity
+    }
     const curve = curveAt(getHour() + getMinute() / 60) + nightVisionBonus()
     if (restLight) {
         return Math.min(LIGHT_INTENSITY_MAX, curve)

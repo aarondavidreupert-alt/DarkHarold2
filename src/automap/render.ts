@@ -147,37 +147,57 @@ export function drawAutomapInto(canvas: HTMLCanvasElement, opts: RenderOptions =
         SPECIAL = '#f89040'
     const colorForLive = (obj: any): string | null => {
         if (obj.type === 'critter') {
-            if (obj.isPlayer) return null // the marker below
+            if (obj.isPlayer) {
+                return null
+            } // the marker below
             return opts.scanner && !obj.dead && obj.visible !== false ? DUDE : null
         }
-        if (obj.pid === 0x2000031) return SPECIAL
-        if (obj.type === 'wall') return WALL
-        if (obj.type === 'scenery') return opts.highDetail && obj.pid !== 0x2000158 ? SCENERY : null
+        if (obj.pid === 0x2000031) {
+            return SPECIAL
+        }
+        if (obj.type === 'wall') {
+            return WALL
+        }
+        if (obj.type === 'scenery') {
+            return opts.highDetail && obj.pid !== 0x2000158 ? SCENERY : null
+        }
         return null
     }
     const colorForSnapshot = (t: ObjType): string | null => {
-        if (t === 'w') return WALL
-        if (t === 'd' || t === 's') return opts.highDetail ? SCENERY : null
+        if (t === 'w') {
+            return WALL
+        }
+        if (t === 'd' || t === 's') {
+            return opts.highDetail ? SCENERY : null
+        }
         return null // 'i'
     }
 
     if (isCurrentMap && map) {
         for (const obj of map.getObjects()) {
-            if (!obj || !obj.position) continue
+            if (!obj || !obj.position) {
+                continue
+            }
             const c = colorForLive(obj)
-            if (!c) continue
+            if (!c) {
+                continue
+            }
             renderObjects.push({ x: obj.position.x, y: obj.position.y, color: c, anyTile: obj.type === 'critter' })
         }
     } else {
         for (const e of getObjectSnapshot(mapName, elevation)) {
             const c = colorForSnapshot(e.t)
-            if (c) renderObjects.push({ x: e.x, y: e.y, color: c })
+            if (c) {
+                renderObjects.push({ x: e.x, y: e.y, color: c })
+            }
         }
     }
 
     for (const o of renderObjects) {
         const tileKey = `${o.x},${o.y}`
-        if (!o.anyTile && !seen.has(tileKey)) continue
+        if (!o.anyTile && !seen.has(tileKey)) {
+            continue
+        }
         ctx.fillStyle = o.color
         ctx.fillRect(ox + o.x * scale - 1, oy + o.y * scale - 1, objSize, objSize)
     }

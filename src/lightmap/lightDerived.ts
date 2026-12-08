@@ -54,8 +54,12 @@ export type LightWriter = (tileNum: number, intensity: number) => void
 // cleanly to BFS coordinates). A non-flat, non-LightThru wall fully blocks
 // propagation here regardless of which side it's approached from.
 export function obj_adjust_light_derived(obj: Obj, addLight: LightWriter): void {
-    if (obj.visible === false) return
-    if (obj.lightRadius <= 0 || obj.lightIntensity <= 655) return
+    if (obj.visible === false) {
+        return
+    }
+    if (obj.lightRadius <= 0 || obj.lightIntensity <= 655) {
+        return
+    }
 
     const sourcePos = obj.position
     const sourceTileNum = toTileNum(sourcePos)
@@ -81,14 +85,22 @@ export function obj_adjust_light_derived(obj: Obj, addLight: LightWriter): void 
         for (const cell of frontier) {
             for (const neighbor of hexNeighbors(cell)) {
                 const tileNum = toTileNum(neighbor)
-                if (tileNum <= 0 || tileNum >= 40000) continue
-                if (blocked.has(tileNum) || layer.has(tileNum)) continue
-                if (hexDistance(sourcePos, neighbor) !== dist) continue
+                if (tileNum <= 0 || tileNum >= 40000) {
+                    continue
+                }
+                if (blocked.has(tileNum) || layer.has(tileNum)) {
+                    continue
+                }
+                if (hexDistance(sourcePos, neighbor) !== dist) {
+                    continue
+                }
                 layer.set(tileNum, neighbor)
             }
         }
 
-        if (layer.size === 0) break
+        if (layer.size === 0) {
+            break
+        }
 
         for (const [tileNum, cell] of layer) {
             let reachable = false
@@ -108,8 +120,12 @@ export function obj_adjust_light_derived(obj: Obj, addLight: LightWriter): void 
 
             let tileBlocksLight = false
             for (const curObj of world.gMap!.objectsAtPosition(cell)) {
-                if (!curObj.pro) continue
-                if ((curObj.flags & 1) !== 0) continue // internal flag, same skip as literal mode
+                if (!curObj.pro) {
+                    continue
+                }
+                if ((curObj.flags & 1) !== 0) {
+                    continue
+                } // internal flag, same skip as literal mode
                 if (!(curObj.flags & 0x20000000 /* OBJECT_LIGHT_THRU */)) {
                     tileBlocksLight = true
                 }

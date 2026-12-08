@@ -86,7 +86,9 @@ function parseAreas(data: string): AreaMap {
     for (const _area in areas) {
         const area = areas[_area]
         const match = _area.match(/Area (\d+)/)
-        if (match === null) throw new Error('city.txt: invalid area name: ' + area.area_name)
+        if (match === null) {
+            throw new Error('city.txt: invalid area name: ' + area.area_name)
+        }
         const areaID = parseInt(match[1])
         const worldPos = area.world_pos.split(',').map((x: string) => parseInt(x))
 
@@ -104,8 +106,12 @@ function parseAreas(data: string): AreaMap {
         const mapArtIdx = parseInt(area.townmap_art_idx)
         const labelArtIdx = parseInt(area.townmap_label_art_idx)
 
-        if (mapArtIdx !== -1) newArea.mapArt = lookupInterfaceArt(mapArtIdx)
-        if (labelArtIdx !== -1) newArea.labelArt = lookupInterfaceArt(labelArtIdx)
+        if (mapArtIdx !== -1) {
+            newArea.mapArt = lookupInterfaceArt(mapArtIdx)
+        }
+        if (labelArtIdx !== -1) {
+            newArea.labelArt = lookupInterfaceArt(labelArtIdx)
+        }
 
         // entrances
         for (const _key in area) {
@@ -119,7 +125,9 @@ function parseAreas(data: string): AreaMap {
 
                 const mapLookupName = s[3].trim()
                 const mapName = lookupMapNameFromLookup(mapLookupName)
-                if (!mapName) throw Error("Couldn't look up map name")
+                if (!mapName) {
+                    throw Error("Couldn't look up map name")
+                }
 
                 const entrance = {
                     startState: s[0],
@@ -146,11 +154,15 @@ function parseAreas(data: string): AreaMap {
 }
 
 export function areaContainingMap(mapName: string) {
-    if (!world.mapAreas) throw Error('globalState.mapAreas not loaded')
+    if (!world.mapAreas) {
+        throw Error('globalState.mapAreas not loaded')
+    }
     for (const area in world.mapAreas) {
         const entrances = world.mapAreas[area].entrances
         for (let i = 0; i < entrances.length; i++) {
-            if (entrances[i].mapName === mapName) return world.mapAreas[area]
+            if (entrances[i].mapName === mapName) {
+                return world.mapAreas[area]
+            }
         }
     }
     return null
@@ -178,23 +190,37 @@ export function parseMsgFile(src: string, fileName = ''): MsgEntry[] {
     // CE _message_load_field: 0 = a field, 1 = end of file, else an error
     const field = (): string | 1 | null => {
         for (;;) {
-            if (pos >= src.length) return 1
+            if (pos >= src.length) {
+                return 1
+            }
             const ch = src[pos++]
-            if (ch === '}') return null
-            if (ch === '{') break
+            if (ch === '}') {
+                return null
+            }
+            if (ch === '{') {
+                break
+            }
         }
         let text = ''
         for (;;) {
-            if (pos >= src.length) return null
+            if (pos >= src.length) {
+                return null
+            }
             const ch = src[pos++]
-            if (ch === '}') return text
+            if (ch === '}') {
+                return text
+            }
             // the file is read in text mode: \r\n is a newline, and newlines are dropped
-            if (ch !== '\n' && ch !== '\r') text += ch
+            if (ch !== '\n' && ch !== '\r') {
+                text += ch
+            }
         }
     }
     for (;;) {
         const num = field()
-        if (num === 1) break
+        if (num === 1) {
+            break
+        }
         const audio = num === null ? null : field()
         const text = typeof audio === 'string' ? field() : null
         const n = typeof num === 'string' ? Number(num.trim()) : NaN
@@ -211,8 +237,12 @@ export function parseMsgFile(src: string, fileName = ''): MsgEntry[] {
 export function loadMessage(name: string) {
     name = name.toLowerCase()
     const msg = getFileText('data/text/english/game/' + name + '.msg')
-    if (assets.messageFiles[name] === undefined) assets.messageFiles[name] = {}
-    for (const e of parseMsgFile(msg, name)) assets.messageFiles[name][e.num] = e.text
+    if (assets.messageFiles[name] === undefined) {
+        assets.messageFiles[name] = {}
+    }
+    for (const e of parseMsgFile(msg, name)) {
+        assets.messageFiles[name][e.num] = e.text
+    }
 }
 
 function loadLst(lst: string): string[] {
@@ -220,8 +250,12 @@ function loadLst(lst: string): string[] {
 }
 
 export function getLstId(lst: string, id: number): string | null {
-    if (lstFiles[lst] === undefined) lstFiles[lst] = loadLst(lst)
-    if (lstFiles[lst] === undefined) return null
+    if (lstFiles[lst] === undefined) {
+        lstFiles[lst] = loadLst(lst)
+    }
+    if (lstFiles[lst] === undefined) {
+        return null
+    }
 
     return lstFiles[lst][id]
 }
@@ -231,14 +265,20 @@ function lstToJsonName(lst: string): string {
     const parts = lst.split('/')
     const deduped: string[] = []
     for (const part of parts) {
-        if (deduped.length === 0 || deduped[deduped.length - 1] !== part) deduped.push(part)
+        if (deduped.length === 0 || deduped[deduped.length - 1] !== part) {
+            deduped.push(part)
+        }
     }
     return deduped.join('_')
 }
 
 export function getLstJson(lst: string, id: number): any {
-    if (!(lst in lstJsonFiles)) lstJsonFiles[lst] = getFileJSON('lut/lst/' + lstToJsonName(lst) + '.json') ?? null
-    if (lstJsonFiles[lst] == null) return null
+    if (!(lst in lstJsonFiles)) {
+        lstJsonFiles[lst] = getFileJSON('lut/lst/' + lstToJsonName(lst) + '.json') ?? null
+    }
+    if (lstJsonFiles[lst] == null) {
+        return null
+    }
     return lstJsonFiles[lst]![id] ?? null
 }
 
@@ -251,7 +291,9 @@ export function scriptNumberOf(name: string): number {
         const list: string[] = getFileJSON('lut/lst/scripts.json') ?? []
         list.forEach((line, i) => {
             const n = String(line).split('.')[0].trim().toLowerCase()
-            if (n && !scriptIndexByName!.has(n)) scriptIndexByName!.set(n, i + 1)
+            if (n && !scriptIndexByName!.has(n)) {
+                scriptIndexByName!.set(n, i + 1)
+            }
         })
     }
     return scriptIndexByName.get(String(name ?? '').toLowerCase()) ?? 0
@@ -278,14 +320,18 @@ export function scriptLocalVarsCount(name: string): number | null {
 export function lookupScriptName(scriptID: number): string {
     dbg('script', 'SID: ' + scriptID)
     const lookupName = getLstId('scripts/scripts', scriptID - 1)
-    if (lookupName === null) throw Error('lookupScriptName: failed to look up script name')
+    if (lookupName === null) {
+        throw Error('lookupScriptName: failed to look up script name')
+    }
     return lookupName.split('.')[0].toLowerCase()
 }
 
 // Map info (data/data/maps.txt)
 
 function parseMapInfo() {
-    if (mapInfo !== null) return
+    if (mapInfo !== null) {
+        return
+    }
 
     // parse map info from data/data/maps.txt
     mapInfo = {}
@@ -293,17 +339,23 @@ function parseMapInfo() {
     const ini = parseIni(text)
     for (let category in ini) {
         const m = category.match(/Map (\d+)/)
-        if (!m) throw Error('maps.txt: invalid category: ' + category)
+        if (!m) {
+            throw Error('maps.txt: invalid category: ' + category)
+        }
 
         let id: string | number = m[1]
-        if (id === null) throw new Error('maps.txt: invalid category: ' + category)
+        if (id === null) {
+            throw new Error('maps.txt: invalid category: ' + category)
+        }
         id = parseInt(id)
 
         const randomStartPoints = []
         for (const key in ini[category]) {
             if (key.indexOf('random_start_point_') === 0) {
                 const startPoint = ini[category][key].match(/elev:(\d), tile_num:(\d+)/)
-                if (startPoint === null) throw new Error('invalid random_start_point: ' + ini[category][key])
+                if (startPoint === null) {
+                    throw new Error('invalid random_start_point: ' + ini[category][key])
+                }
                 randomStartPoints.push({ elevation: parseInt(startPoint[1]), tileNum: parseInt(startPoint[2]) })
             }
         }
@@ -338,67 +390,95 @@ function parseMapInfo() {
 }
 
 export function lookupMapFromLookup(lookupName: string) {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
 
     for (const mapID in mapInfo!) {
-        if (mapInfo![mapID].lookupName === lookupName) return mapInfo![mapID]
+        if (mapInfo![mapID].lookupName === lookupName) {
+            return mapInfo![mapID]
+        }
     }
     return null
 }
 
 // CE worldmap.cc wmParseFindMapIdxMatch: maps.txt index by lookup_name (any case), or -1.
 export function mapIndexFromLookup(lookupName: string): number {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
     for (const mapID in mapInfo!) {
-        if ((mapInfo![mapID].lookupName ?? '').toLowerCase() === lookupName.toLowerCase()) return Number(mapID)
+        if ((mapInfo![mapID].lookupName ?? '').toLowerCase() === lookupName.toLowerCase()) {
+            return Number(mapID)
+        }
     }
     return -1
 }
 
 // maps.txt entry by index
 export function getMapInfoById(mapID: number): MapInfo | null {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
     return mapInfo![mapID] ?? null
 }
 
 export function lookupMapNameFromLookup(lookupName: string) {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
 
     for (const mapID in mapInfo!) {
-        if (mapInfo![mapID].lookupName.toLowerCase() === lookupName.toLowerCase()) return mapInfo![mapID].name
+        if (mapInfo![mapID].lookupName.toLowerCase() === lookupName.toLowerCase()) {
+            return mapInfo![mapID].name
+        }
     }
     return null
 }
 
 export function lookupMapName(mapID: number): string | null {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
 
     return mapInfo![mapID].name || null
 }
 
 // maps.txt index of a map by file name, or -1.
 export function mapIndexOf(mapName: string): number {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
     for (const mapID in mapInfo!) {
-        if (mapInfo![mapID].name.toLowerCase() === mapName.toLowerCase()) return Number(mapID)
+        if (mapInfo![mapID].name.toLowerCase() === mapName.toLowerCase()) {
+            return Number(mapID)
+        }
     }
     return -1
 }
 
 function getMapInfo(mapName: string) {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
 
     for (const mapID in mapInfo!) {
-        if (mapInfo![mapID].name.toLowerCase() === mapName.toLowerCase()) return mapInfo![mapID]
+        if (mapInfo![mapID].name.toLowerCase() === mapName.toLowerCase()) {
+            return mapInfo![mapID]
+        }
     }
     return null
 }
 
 // CE ref: worldmap.cc wmSetMapMusic — script override of a map's music (maps.txt index).
 export function setMapMusicOverride(mapIndex: number, music: string): void {
-    if (mapInfo === null) parseMapInfo()
+    if (mapInfo === null) {
+        parseMapInfo()
+    }
     const info = mapInfo![mapIndex]
-    if (info) info.music = music.trim().toLowerCase()
+    if (info) {
+        info.music = music.trim().toLowerCase()
+    }
 }
 
 // CE worldmap.cc wmMapMarkVisited: is MAP_SAVED set for this map?

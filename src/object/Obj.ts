@@ -134,7 +134,9 @@ export function explosiveGetDamage(pid: number, plainOnly = false): { min: numbe
         return isNaN(v) ? null : v
     }
     for (const [p, d] of Object.entries(EXPLOSIVES)) {
-        if (Number(p) !== pid && (plainOnly || d.active !== pid)) continue
+        if (Number(p) !== pid && (plainOnly || d.active !== pid)) {
+            continue
+        }
         const name = Number(p) === 51 ? 'Dynamite' : 'PlasticExplosive'
         const max = Math.max(0, Math.min(9999, ini(name + '_DmgMax') ?? d.max))
         const min = Math.max(0, Math.min(max, ini(name + '_DmgMin') ?? d.min))
@@ -152,11 +154,15 @@ export function explosiveGetDamage(pid: number, plainOnly = false): { min: numbe
 // or put in a container; used from the hand on the interface bar it is put down at the user's
 // feet (CE _obj_use_item rc 2: _obj_connect at the owner's tile).
 export async function useExplosive(obj: Obj, source: Critter, fromInventory = false): Promise<void> {
-    if (!source.isPlayer) return
+    if (!source.isPlayer) {
+        return
+    }
     const desc = EXPLOSIVES[obj.pid]
     if (!desc) {
         // An armed explosive (206 / 209): CE OBJECT_QUEUED → "The timer is already ticking!"
-        if (obj.pid === 206 || obj.pid === 209) uiLog(getMessage('proto', 590) ?? 'The timer is already ticking!')
+        if (obj.pid === 206 || obj.pid === 209) {
+            uiLog(getMessage('proto', 590) ?? 'The timer is already ticking!')
+        }
         return
     }
     if (
@@ -168,7 +174,9 @@ export async function useExplosive(obj: Obj, source: Critter, fromInventory = fa
         return
     }
     const seconds = await uiGetTimer(obj)
-    if (seconds === -1) return
+    if (seconds === -1) {
+        return
+    }
     uiLog(getMessage('proto', 589) ?? 'You set the timer.')
 
     const inHand = source.leftHand === obj || source.rightHand === obj
@@ -211,14 +219,18 @@ export async function useExplosive(obj: Obj, source: Critter, fromInventory = fa
     if (delay === 0) {
         const dmg = explosiveGetDamage(obj.pid) ?? desc
         explosiveDetonate(obj, dmg.min, dmg.max, failure)
-    } else scheduleExplosion(obj, delay, failure)
+    } else {
+        scheduleExplosion(obj, delay, failure)
+    }
 }
 
 // CE queue.cc EVENT_TYPE_EXPLOSION / EXPLOSION_FAILURE on an armed explosive (also queueLoad:
 // the event keeps only its owner, the damage comes from the pid, explosiveGetDamage)
 export function scheduleExplosion(obj: Obj, ticks: number, failure: boolean): void {
     const dmg = explosiveGetDamage(obj.pid)
-    if (!dmg) return
+    if (!dmg) {
+        return
+    }
     // CE queue.cc _queue_explode_exit: leaving the map sets it off at once, unanimated
     Scripting.timeEventList.push({
         obj,
@@ -243,8 +255,14 @@ function takeOneFromOwner(obj: Obj, owner: Critter): Obj {
         return one
     }
     const idx = owner.inventory.indexOf(obj)
-    if (idx !== -1) owner.inventory.splice(idx, 1)
-    for (const hand of ['leftHand', 'rightHand'] as const) if (a[hand] === obj) refillHand(owner, hand, obj)
+    if (idx !== -1) {
+        owner.inventory.splice(idx, 1)
+    }
+    for (const hand of ['leftHand', 'rightHand'] as const) {
+        if (a[hand] === obj) {
+            refillHand(owner, hand, obj)
+        }
+    }
     return obj
 }
 
@@ -254,43 +272,58 @@ export function refillHand(owner: Critter, hand: 'leftHand' | 'rightHand', used:
     const a = owner as any
     const find = (list: Obj[]): { list: Obj[]; item: Obj } | null => {
         for (const it of list) {
-            if (it.pid === used.pid && !it._script) return { list, item: it }
+            if (it.pid === used.pid && !it._script) {
+                return { list, item: it }
+            }
             if (it.subtype === 'container' && it.inventory?.length) {
                 const inner = find(it.inventory)
-                if (inner) return inner
+                if (inner) {
+                    return inner
+                }
             }
         }
         return null
     }
     const same = find(owner.inventory)
-    if (!same) a[hand] = owner.isPlayer ? null : (owner.constructor as any).makeFist?.()
-    else if ((same.item.amount ?? 1) > 1) {
+    if (!same) {
+        a[hand] = owner.isPlayer ? null : (owner.constructor as any).makeFist?.()
+    } else if ((same.item.amount ?? 1) > 1) {
         same.item.amount -= 1
         a[hand] = Object.assign(cloneItem(same.item), { amount: 1 })
     } else {
         same.list.splice(same.list.indexOf(same.item), 1)
         a[hand] = same.item
     }
-    if (owner.isPlayer) uiDrawWeapon()
+    if (owner.isPlayer) {
+        uiDrawWeapon()
+    }
 }
 
 // CE proto_instance.cc _protinstTestDroppedExplosive: the critters in the would-be blast
 // around the dude that aren't on his team and pass a PE roll suspect him; the first one
 // starts a fight out of combat.
 export function testDroppedExplosive(dude: Critter): void {
-    if (!dude.isPlayer) return
+    if (!dude.isPlayer) {
+        return
+    }
     const elevation = world.gMap?.currentElevation ?? 0
     let watcher: Critter | null = null
     for (const c of explosionRingCritters(dude.position, elevation, dude, false)) {
-        if (c === dude || c.dead || c.teamNum === dude.teamNum) continue
-        if (getRandomInt(1, 10) > c.getStat('PER')) continue // statRoll(STAT_PERCEPTION) < success
+        if (c === dude || c.dead || c.teamNum === dude.teamNum) {
+            continue
+        }
+        if (getRandomInt(1, 10) > c.getStat('PER')) {
+            continue
+        } // statRoll(STAT_PERCEPTION) < success
         c.whoHitMe = dude
         watcher ??= c
     }
     if (watcher && !world.inCombat) {
         const attacker = watcher
         setTimeout(() => {
-            if (world.inCombat || attacker.dead) return
+            if (world.inCombat || attacker.dead) {
+                return
+            }
             Combat.start(undefined, {
                 attacker,
                 defender: dude,
@@ -310,13 +343,17 @@ export function testDroppedExplosive(dude: Critter): void {
 // The item becomes another proto in place (CE: item->pid = …) — art, inventory art, name.
 export function switchItemProto(obj: Obj, pid: number): void {
     const pro = loadPRO(pid, pid & 0xffff)
-    if (!pro) return
+    if (!pro) {
+        return
+    }
     obj.pid = pid
     obj.pro = pro
     obj.art = lookupArt(makePID(pro.frmType, pro.frmPID))
     const invPID = (pro.extra?.invFRM ?? -1) & 0xffff
     const invName = invPID !== 0xffff ? getLstId('art/inven/inven', invPID) : null
-    if (invName) obj.invArt = 'art/inven/' + invName.split('.')[0]
+    if (invName) {
+        obj.invArt = 'art/inven/' + invName.split('.')[0]
+    }
     obj.name = getMessage('pro_item', pro.textID) ?? obj.name
 }
 
@@ -345,9 +382,13 @@ export function useBook(book: Obj): void {
     if (increase <= 0) {
         messageId = 801
     } else {
-        if (dude.hasPerk('Comprehension')) increase = Math.trunc((150 * increase) / 100)
+        if (dude.hasPerk('Comprehension')) {
+            increase = Math.trunc((150 * increase) / 100)
+        }
         for (let i = 0; i < increase; i++) {
-            if (dude.getSkill(skill) >= 300) break // skillAddForce: −3 at the cap
+            if (dude.getSkill(skill) >= 300) {
+                break
+            } // skillAddForce: −3 at the cap
             dude.skills.baseSkills[skill] = dude.skills.getBase(skill) + 1
         }
     }
@@ -355,12 +396,17 @@ export function useBook(book: Obj): void {
     world.gMap?.updateMap() // scriptsExecMapUpdateProc
     uiLog(getMessage('proto', 800) ?? 'You read the book.')
     const line = getMessage('proto', messageId)
-    if (line) uiLog(line)
+    if (line) {
+        uiLog(line)
+    }
     // _obj_use_item: rc 1 — the book is gone
     const i = dude.inventory.indexOf(book)
     if (i !== -1) {
-        if ((book.amount ?? 1) > 1) book.amount -= 1
-        else dude.inventory.splice(i, 1)
+        if ((book.amount ?? 1) > 1) {
+            book.amount -= 1
+        } else {
+            dude.inventory.splice(i, 1)
+        }
     }
 }
 
@@ -374,7 +420,9 @@ export function itemOwner(item: Obj): Critter | null {
     const gMap = world.gMap
     const player = world.player as Critter | null
     const has = (c: any) => c && (c.inventory?.includes(item) || c.leftHand === item || c.rightHand === item)
-    if (has(player)) return player
+    if (has(player)) {
+        return player
+    }
     return (gMap?.getObjects().find((o) => o.type === 'critter' && has(o)) as Critter | undefined) ?? null
 }
 
@@ -388,11 +436,17 @@ export function updateHandFlareLight(c: Critter): void {
     // CE inventory.cc _inven_update_lighting: the dude's light is max(4, the hand item's
     // lightDistance) at 0x10000 — any light-giving item, the lit flare among them
     for (const h of [a.leftHand, a.rightHand]) {
-        if (!h || h.pid === undefined) continue
+        if (!h || h.pid === undefined) {
+            continue
+        }
         const r = h.pid === PROTO_ID_LIT_FLARE ? (h.lightRadius ?? 8) : (h.lightRadius ?? h.pro?.lightDistance ?? 0)
-        if (!(r > 0)) continue
+        if (!(r > 0)) {
+            continue
+        }
         radius = Math.max(radius, r)
-        if (!c.isPlayer) intensity = Math.max(intensity, h.lightIntensity ?? 65536)
+        if (!c.isPlayer) {
+            intensity = Math.max(intensity, h.lightIntensity ?? 65536)
+        }
     }
     c.lightRadius = radius
     c.lightIntensity = intensity
@@ -403,19 +457,28 @@ export function updateHandFlareLight(c: Critter): void {
 // with an 8-hex full light, and burns out (is destroyed) after 72000 ticks; "The flare
 // is already lit." (588) while it burns.
 export function useFlare(obj: Obj, source: Critter): boolean {
-    if (obj.pid !== PROTO_ID_FLARE) return false
+    if (obj.pid !== PROTO_ID_FLARE) {
+        return false
+    }
     if (Scripting.timeEventList.some((e) => e.obj === obj && e.userdata === 'flare')) {
-        if (source.isPlayer) uiLog(getMessage('proto', 588) ?? 'The flare is already lit.')
+        if (source.isPlayer) {
+            uiLog(getMessage('proto', 588) ?? 'The flare is already lit.')
+        }
         return true
     }
-    if (source.isPlayer) uiLog(getMessage('proto', 587) ?? 'You light the flare.')
+    if (source.isPlayer) {
+        uiLog(getMessage('proto', 587) ?? 'You light the flare.')
+    }
     switchItemProto(obj, PROTO_ID_LIT_FLARE)
     obj.lightRadius = 8
     obj.lightIntensity = 65536
     scheduleFlareBurnOut(obj, 72000)
     const owner = itemOwner(obj)
-    if (owner) updateHandFlareLight(owner)
-    else if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
+    if (owner) {
+        updateHandFlareLight(owner)
+    } else if (Config.engine.doFloorLighting) {
+        Lightmap.rebuildLight()
+    }
     return true
 }
 
@@ -425,15 +488,25 @@ export function scheduleFlareBurnOut(obj: Obj, ticks: number): void {
         const owner = itemOwner(obj)
         if (owner) {
             const a = owner
-            if (a.leftHand === obj) a.leftHand = owner.isPlayer ? undefined : (owner.constructor as any).makeFist?.()
-            if (a.rightHand === obj) a.rightHand = owner.isPlayer ? undefined : (owner.constructor as any).makeFist?.()
+            if (a.leftHand === obj) {
+                a.leftHand = owner.isPlayer ? undefined : (owner.constructor as any).makeFist?.()
+            }
+            if (a.rightHand === obj) {
+                a.rightHand = owner.isPlayer ? undefined : (owner.constructor as any).makeFist?.()
+            }
             const i = owner.inventory.indexOf(obj)
-            if (i !== -1) owner.inventory.splice(i, 1)
+            if (i !== -1) {
+                owner.inventory.splice(i, 1)
+            }
             updateHandFlareLight(owner)
-            if (owner.isPlayer) uiDrawWeapon()
+            if (owner.isPlayer) {
+                uiDrawWeapon()
+            }
         } else {
             world.gMap?.destroyObject(obj)
-            if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
+            if (Config.engine.doFloorLighting) {
+                Lightmap.rebuildLight()
+            }
         }
     }
     // its clear proc is flareEventProcess too — leaving the map burns it out
@@ -456,8 +529,12 @@ export function explosionRunning(): boolean {
 // at the owner's tile when carried.
 function explosiveDetonate(obj: Obj, min: number, max: number, failure: boolean, animate = true): void {
     const gMap = world.gMap
-    if (!gMap) return
-    if (failure) uiLog(getMessage('misc', 4000) ?? 'Due to your inept handling, the explosive detonates prematurely.')
+    if (!gMap) {
+        return
+    }
+    if (failure) {
+        uiLog(getMessage('misc', 4000) ?? 'Due to your inept handling, the explosive detonates prematurely.')
+    }
     const player = world.player
     if (player?.hasPerk('Demolition Expert')) {
         min += 10
@@ -468,7 +545,9 @@ function explosiveDetonate(obj: Obj, min: number, max: number, failure: boolean,
             Critter | undefined) ?? (player && player.inventory.includes(obj) ? player : undefined)
     if (owner) {
         const idx = owner.inventory.indexOf(obj)
-        if (idx !== -1) owner.inventory.splice(idx, 1)
+        if (idx !== -1) {
+            owner.inventory.splice(idx, 1)
+        }
         obj.position = { ...owner.position }
         gMap.addObject(obj)
     }
@@ -496,7 +575,9 @@ export function setObjectOpen(obj: Obj, open: boolean, loot = true, signalEvent 
         // CE ref: proto_instance.cc:1712 _obj_use_door — SLDOORS<id> for locked doors;
         //         proto_instance.cc:1804 — ILCNTNR<id> + msg 487 for locked containers
         playOpenSfx(obj, SCENERY_SOUND_EFFECT.locked)
-        if (obj.isContainer) uiLog('It is locked.')
+        if (obj.isContainer) {
+            uiLog('It is locked.')
+        }
         return false
     }
 
@@ -551,10 +632,14 @@ export function itemIsHidden(item: Obj | null | undefined): boolean {
 // the light is rebuilt — every blocking, line-of-fire and light query reads these flags.
 const OBJECT_OPEN_DOOR = 0xa0000010
 export function setDoorPassable(obj: Obj, open: boolean): void {
-    if (!obj.isDoor) return
+    if (!obj.isDoor) {
+        return
+    }
     const flags = (obj.flags ?? 0) >>> 0
     obj.flags = (open ? flags | OBJECT_OPEN_DOOR : flags & ~OBJECT_OPEN_DOOR) >>> 0
-    if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
+    if (Config.engine.doFloorLighting) {
+        Lightmap.rebuildLight()
+    }
 }
 
 // Toggle the object (door/container) open/closed; returns true if possible, false if not (e.g. locked)
@@ -570,9 +655,13 @@ function objectFindIndex(obj: Obj): number {
 // elevation (objectFindFirst walks the whole object list; DH2 did the current one only, AG40).
 // Called by the midnight queue event (GTC5) and on a revisit after a day (mapLoadSaved).
 export function objectUnjamAll(): void {
-    if (!world.gMap?.objects) return
+    if (!world.gMap?.objects) {
+        return
+    }
     for (const obj of world.gMap.objects.flat()) {
-        if (obj.jammed) obj.jammed = false
+        if (obj.jammed) {
+            obj.jammed = false
+        }
     }
 }
 
@@ -585,20 +674,30 @@ function tileOf(o: Obj): number {
 
 /** Draw order, Config.engine.objectSort ([dh2] object_sort). < 0: `a` is drawn first. */
 function objectZCompare(a: Obj, b: Obj): number {
-    if (Config.engine.objectSort === 'dh2') return objectZCompareDH2(a, b)
+    if (Config.engine.objectSort === 'dh2') {
+        return objectZCompareDH2(a, b)
+    }
     // CE object.cc _obj_render_pre_roof walks the view's hexes in _orderTable order, which
     // _obj_order_table_init sorts by tile offset (_obj_order_comp_func_even/odd): ascending
     // tile number. On one tile _obj_insert keeps flat objects first, the rest in insertion
     // order (equal here, so the stable sort / insertion after equals keeps it).
     const d = tileOf(a) - tileOf(b)
-    if (d !== 0) return d
+    if (d !== 0) {
+        return d
+    }
     const flatA = ((a.flags ?? 0) & OBJECT_FLAT) !== 0
     const flatB = ((b.flags ?? 0) & OBJECT_FLAT) !== 0
-    if (flatA !== flatB) return flatA ? -1 : 1
+    if (flatA !== flatB) {
+        return flatA ? -1 : 1
+    }
     if (Config.engine.objectSort === 'ce-dh2') {
         // DH2 tie-break: a wall before whatever else stands on its tile
-        if (a.type === 'wall' && b.type !== 'wall') return -1
-        if (b.type === 'wall' && a.type !== 'wall') return 1
+        if (a.type === 'wall' && b.type !== 'wall') {
+            return -1
+        }
+        if (b.type === 'wall' && a.type !== 'wall') {
+            return 1
+        }
     }
     return 0
 }
@@ -611,16 +710,26 @@ function objectZCompareDH2(a: Obj, b: Obj): number {
     // tiles project to identical screen coordinates (shared tile), with walls
     // sorted underneath so they render first.
     if (a.position.x === b.position.x && a.position.y === b.position.y) {
-        if (a.type === 'wall' && b.type !== 'wall') return -1
-        if (b.type === 'wall' && a.type !== 'wall') return 1
+        if (a.type === 'wall' && b.type !== 'wall') {
+            return -1
+        }
+        if (b.type === 'wall' && a.type !== 'wall') {
+            return 1
+        }
         return 0
     }
     const aInFront = hexIsInFrontOf(a.position, b.position)
     const bInFront = hexIsInFrontOf(b.position, a.position)
-    if (aInFront && !bInFront) return 1 // a renders later → drawn on top
-    if (bInFront && !aInFront) return -1
+    if (aInFront && !bInFront) {
+        return 1
+    } // a renders later → drawn on top
+    if (bInFront && !aInFront) {
+        return -1
+    }
     // Ambiguous (neither strictly in front) — fall back to a stable ordering.
-    if (a.position.y !== b.position.y) return a.position.y - b.position.y
+    if (a.position.y !== b.position.y) {
+        return a.position.y - b.position.y
+    }
     return a.position.x - b.position.x
 }
 
@@ -683,8 +792,14 @@ export function zsortObject(obj: Obj): void {
  *  insertion assumes the rest is sorted (an object placed early drew walls over the
  *  player for good). Not for object_sort=dh2, whose test is not a total order. */
 export function zsortMap(levels: Obj[][] | null): void {
-    if (!levels || Config.engine.objectSort === 'dh2') return
-    for (const level of levels) if (level) zsort(level)
+    if (!levels || Config.engine.objectSort === 'dh2') {
+        return
+    }
+    for (const level of levels) {
+        if (level) {
+            zsort(level)
+        }
+    }
 }
 
 // Spatial trigger lookup — shared by Obj.explode and Critter.move. CE scripts.cc
@@ -695,7 +810,9 @@ export function zsortMap(levels: Obj[][] | null): void {
 export function hitSpatialTrigger(position: Point, elevation?: number): any {
     return (world.gMap!.getSpatials(elevation) ?? []).filter((spatial: any) => {
         const distance = hexDistance(position, spatial.position)
-        if (distance === 0) return true
+        if (distance === 0) {
+            return true
+        }
         const radius = spatial.range ?? 0
         return radius !== 0 && distance <= radius
     })
@@ -919,7 +1036,9 @@ export class Obj {
         if (mobj.uid) {
             obj.uid = mobj.uid
             // keep new uids clear of restored ones (saved timers are keyed by uid, CE object ids)
-            if (mobj.uid >= _lastObjectUID) _lastObjectUID = mobj.uid + 1
+            if (mobj.uid >= _lastObjectUID) {
+                _lastObjectUID = mobj.uid + 1
+            }
         }
         obj.pid = mobj.pid
         obj.pidID = mobj.pidID
@@ -945,7 +1064,9 @@ export class Obj {
             obj.open = !!mobj.open
             obj.locked = !!mobj.locked
             obj.jammed = !!mobj.jammed
-            if (obj.open && typeof mobj.frame === 'number') obj.frame = mobj.frame
+            if (obj.open && typeof mobj.frame === 'number') {
+                obj.frame = mobj.frame
+            }
         } else {
             // CE objectIsLocked / objectIsJammed: a door keeps its lock in door.openFlags,
             // anything else in data.flags (tools/fomap.py emits both from the .map)
@@ -956,7 +1077,9 @@ export class Obj {
             // the map leaves open, drawn on its saved frame; its flags already carry OBJECT_OPEN_DOOR
             if (mobj.type === 'scenery' && (lockFlags & 0x01) !== 0) {
                 obj.open = true
-                if (typeof mobj.frame === 'number') obj.frame = mobj.frame
+                if (typeof mobj.frame === 'number') {
+                    obj.frame = mobj.frame
+                }
             }
         }
 
@@ -964,10 +1087,16 @@ export class Obj {
         if (!deserializing && typeof mobj.extra?.charges === 'number' && mobj.extra.charges >= 0) {
             // CE misc.charges from the .map: a money pile on the ground holds its amount
             // there (itemGetMoney; _obj_pickup takes at least 1), a charged item its charges.
-            if (obj.pid === 41 && mobj.amount === undefined)
-                obj.amount = Math.max(1, mobj.extra.charges) // PROTO_ID_MONEY
-            else if (obj.pid !== 41 && mobj.miscCharges === undefined && mobj.extra.charges !== obj.pro?.extra?.charges)
+            if (obj.pid === 41 && mobj.amount === undefined) {
+                obj.amount = Math.max(1, mobj.extra.charges)
+            } // PROTO_ID_MONEY
+            else if (
+                obj.pid !== 41 &&
+                mobj.miscCharges === undefined &&
+                mobj.extra.charges !== obj.pro?.extra?.charges
+            ) {
                 obj.miscCharges = mobj.extra.charges
+            }
         }
         if (obj.subtype === 'ammo') {
             if (deserializing && mobj.ammoQuantity === undefined) {
@@ -1183,11 +1312,17 @@ export class Obj {
     }
 
     updateAnim(): void {
-        if (!this.anim) return
-        if (this.anim === 'dead') return // corpse is frozen, never step frames
+        if (!this.anim) {
+            return
+        }
+        if (this.anim === 'dead') {
+            return
+        } // corpse is frozen, never step frames
 
         const imageInfo = assets.imageInfo![this.art]
-        if (!imageInfo) return // image metadata not yet loaded, skip this tick
+        if (!imageInfo) {
+            return
+        } // image metadata not yet loaded, skip this tick
 
         const time = gameNow()
         let fps = imageInfo.fps
@@ -1289,16 +1424,30 @@ export class Obj {
     // and the same item data (a device's charges; a weapon's load in WeaponObj; an ammo
     // box's or money's own quantity doesn't count).
     approxEq(obj: Obj): boolean {
-        if (this.pid !== obj.pid) return false
-        if (this._script || obj._script) return false
+        if (this.pid !== obj.pid) {
+            return false
+        }
+        if (this._script || obj._script) {
+            return false
+        }
         const HELD = 0x1000000 | 0x2000000 | 0x4000000 // OBJECT_IN_LEFT/RIGHT_HAND, OBJECT_WORN (OBJECT_EQUIPPED)
-        if ((((this.flags ?? 0) | (obj.flags ?? 0)) & HELD) !== 0) return false
-        if (Scripting.timeEventList.some((e) => e.obj === this || e.obj === obj)) return false // OBJECT_QUEUED
-        if (this.subtype === 'container') return false
-        if ((this.inventory?.length ?? 0) !== 0 || (obj.inventory?.length ?? 0) !== 0) return false
+        if ((((this.flags ?? 0) | (obj.flags ?? 0)) & HELD) !== 0) {
+            return false
+        }
+        if (Scripting.timeEventList.some((e) => e.obj === this || e.obj === obj)) {
+            return false
+        } // OBJECT_QUEUED
+        if (this.subtype === 'container') {
+            return false
+        }
+        if ((this.inventory?.length ?? 0) !== 0 || (obj.inventory?.length ?? 0) !== 0) {
+            return false
+        }
         // (money keeps a pile's amount in the field a misc item's charges share, ItemObjectData's
         // union: left out like an ammo box's quantity)
-        if (this.pid !== 41 && (this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) return false
+        if (this.pid !== 41 && (this.miscCharges ?? 0) !== (obj.miscCharges ?? 0)) {
+            return false
+        }
         return true
     }
 
@@ -1321,9 +1470,14 @@ export class Obj {
     addInventoryItem(item: Obj, count = 1): void {
         for (let i = 0; i < this.inventory.length; i++) {
             const stack = this.inventory[i]
-            if (!stack.approxEq(item)) continue
-            if (item.subtype === 'ammo') ammoMergeInto(stack, count, ammoGetQuantity(item))
-            else stack.amount += count
+            if (!stack.approxEq(item)) {
+                continue
+            }
+            if (item.subtype === 'ammo') {
+                ammoMergeInto(stack, count, ammoGetQuantity(item))
+            } else {
+                stack.amount += count
+            }
             return
         }
         // no existing item, add new inventory object
@@ -1357,11 +1511,15 @@ export class Obj {
     getWeight(): number {
         const ex = this.pro?.extra ?? {}
         let weight = ex.weight ?? 0
-        if (itemIsHidden(this)) weight = 0 // CE itemGetWeight: itemIsHidden
+        if (itemIsHidden(this)) {
+            weight = 0
+        } // CE itemGetWeight: itemIsHidden
         const POWER_ARMORS = [3, 232, 348, 349] // PROTO_ID_POWER_ARMOR, HARDENED, ADVANCED, ADVANCED_MK_II
-        if (this.subtype === 'armor' && POWER_ARMORS.includes(this.pid)) weight = Math.trunc(weight / 2)
-        else if (this.subtype === 'container') weight += this.getInventoryWeight()
-        else if (this.subtype === 'weapon') {
+        if (this.subtype === 'armor' && POWER_ARMORS.includes(this.pid)) {
+            weight = Math.trunc(weight / 2)
+        } else if (this.subtype === 'container') {
+            weight += this.getInventoryWeight()
+        } else if (this.subtype === 'weapon') {
             const rounds = this.ammoQuantity ?? 0
             const ammoPid = this.ammoTypePid ?? -1
             if (rounds > 0 && ammoPid !== -1) {
@@ -1384,7 +1542,9 @@ export class Obj {
         const ex = this.pro?.extra ?? {}
         let cost = ex.cost ?? 0
         if (this.subtype === 'container') {
-            for (const it of this.inventory) cost += it.stackCost()
+            for (const it of this.inventory) {
+                cost += it.stackCost()
+            }
         } else if (this.subtype === 'weapon') {
             const rounds = ammoGetQuantity(this)
             const ammoPid = this.ammoTypePid ?? -1
@@ -1402,7 +1562,9 @@ export class Obj {
     // CE item.cc objectGetCost for one inventory entry: an ammo stack is its full boxes
     // plus the partial top box.
     stackCost(count: number = this.amount ?? 1): number {
-        if (this.subtype === 'ammo') return (this.pro?.extra?.cost ?? 0) * Math.max(0, count - 1) + this.getCost()
+        if (this.subtype === 'ammo') {
+            return (this.pro?.extra?.cost ?? 0) * Math.max(0, count - 1) + this.getCost()
+        }
         return this.getCost() * count
     }
 
@@ -1410,7 +1572,9 @@ export class Obj {
     // what it holds and wears outside the inventory list.
     getInventoryWeight(): number {
         let w = 0
-        for (const item of this.inventory) w += item.stackWeight()
+        for (const item of this.inventory) {
+            w += item.stackWeight()
+        }
         if (this.type === 'critter') {
             const self = this as any
             for (const slot of ['leftHand', 'rightHand', 'armor']) {
@@ -1453,11 +1617,15 @@ export class Obj {
             const moved = carriedBy(item) === owner ? item.stackWeight(count) : 0
             return owner.getInventoryWeight() - moved + item.stackWeight(count) <= owner.getStat('Carry')
         }
-        if (this.type !== 'critter') return true
+        if (this.type !== 'critter') {
+            return true
+        }
         // CE item.cc itemAttemptAdd: a non-biped critter takes nothing (-5) unless it has
         // CRITTER_BARTER (sfall fix: Skynet, Goris)
         const extra = this.pro?.extra
-        if ((extra?.bodyType ?? 0) !== 0 && ((extra?.flags ?? 0) & 0x02) === 0) return false
+        if ((extra?.bodyType ?? 0) !== 0 && ((extra?.flags ?? 0) & 0x02) === 0) {
+            return false
+        }
         const max = (this as unknown as Critter).getStat?.('Carry') ?? Infinity
         const addWeight = item.stackWeight(count)
         return this.getInventoryWeight() + addWeight <= max
@@ -1485,7 +1653,9 @@ export class Obj {
     getName(): string {
         if (this.pro) {
             const name = getMessage(this.getMessageCategory(), this.pro.textID)
-            if (name) return name
+            if (name) {
+                return name
+            }
         }
         return this.name ?? 'Unknown object'
     }
@@ -1501,7 +1671,9 @@ export class Obj {
         const MONEY_PID = 41
         let total = 0
         for (const item of this.inventory) {
-            if (item.pid === MONEY_PID) total += item.amount ?? 0
+            if (item.pid === MONEY_PID) {
+                total += item.amount ?? 0
+            }
         }
         return total
     }
@@ -1561,7 +1733,9 @@ export class Obj {
                 // bytes separately as itemFlags/actionFlags/weaponFlags/attackMode, so
                 // bit 0x0800 lands in byte 2 (weaponFlags, bit 0x08). Scenery keeps the
                 // whole int32 as extendedFlags.
-                if (this.type === 'scenery') return ((this.pro!.extra.extendedFlags ?? 0) & 0x0800) !== 0
+                if (this.type === 'scenery') {
+                    return ((this.pro!.extra.extendedFlags ?? 0) & 0x0800) !== 0
+                }
                 return (this.pro!.extra.weaponFlags & 0x08) !== 0
             }
         }

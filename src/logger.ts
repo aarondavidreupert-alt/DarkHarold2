@@ -24,20 +24,26 @@ export type { EventLogEntry } from './eventlog.types.js'
 export type DebugCategory = keyof typeof Config.scripting.debugLogShowType
 
 export function dbg(category: DebugCategory, ...args: any[]): void {
-    if (Config.scripting.debugLogShowType[category] !== true) return
+    if (Config.scripting.debugLogShowType[category] !== true) {
+        return
+    }
     console.log(`[${category}]`, ...args)
 }
 
 export function dbgWarn(category: DebugCategory, ...args: any[]): void {
     // the error log (errorLog.ts) keeps every warning, also while its category is off
     noteDbgWarn(category, args, () => {
-        if (Config.scripting.debugLogShowType[category] === true) console.warn(`[${category}]`, ...args)
+        if (Config.scripting.debugLogShowType[category] === true) {
+            console.warn(`[${category}]`, ...args)
+        }
     })
 }
 
 function deriveRoundTurn(): { round: number; turn: number } {
     const c = world.combat
-    if (!c) return { round: 0, turn: 0 }
+    if (!c) {
+        return { round: 0, turn: 0 }
+    }
     const turn = c.turnNum
     const cycle = Math.max(c.combatants?.length ?? 1, 1)
     const round = Math.max(1, Math.ceil(turn / cycle))

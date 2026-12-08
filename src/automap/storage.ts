@@ -39,13 +39,19 @@ let generation = 0
 // ─── IDB helpers ──────────────────────────────────────────────────────────────
 
 function openDB(): Promise<IDBDatabase> {
-    if (_db) return Promise.resolve(_db)
+    if (_db) {
+        return Promise.resolve(_db)
+    }
     return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, DB_VERSION)
         req.onupgradeneeded = (e) => {
             const database = (e.target as IDBOpenDBRequest).result
-            if (!database.objectStoreNames.contains(TILES_STORE)) database.createObjectStore(TILES_STORE)
-            if (!database.objectStoreNames.contains(OBJECTS_STORE)) database.createObjectStore(OBJECTS_STORE)
+            if (!database.objectStoreNames.contains(TILES_STORE)) {
+                database.createObjectStore(TILES_STORE)
+            }
+            if (!database.objectStoreNames.contains(OBJECTS_STORE)) {
+                database.createObjectStore(OBJECTS_STORE)
+            }
         }
         req.onsuccess = (e) => {
             _db = (e.target as IDBOpenDBRequest).result
@@ -81,7 +87,9 @@ function idbPutBatch(
     return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, 'readwrite')
         const store = tx.objectStore(storeName)
-        for (const { key, value } of entries) store.put(value, key)
+        for (const { key, value } of entries) {
+            store.put(value, key)
+        }
         tx.oncomplete = () => resolve()
         tx.onerror = () => reject(tx.error)
     })
@@ -98,10 +106,16 @@ export async function initStorage(): Promise<void> {
             idbGetAll<string[]>(db, TILES_STORE),
             idbGetAll<ObjectSnapshotEntry[]>(db, OBJECTS_STORE),
         ])
-        if (gen !== generation) return
+        if (gen !== generation) {
+            return
+        }
 
-        for (const { key, value } of tileRecords) seenData.set(key, new Set(value))
-        for (const { key, value } of objRecords) objectSnapshots.set(key, value)
+        for (const { key, value } of tileRecords) {
+            seenData.set(key, new Set(value))
+        }
+        for (const { key, value } of objRecords) {
+            objectSnapshots.set(key, value)
+        }
         dbgWarn(
             'automap',
             `[automapData] loaded ${tileRecords.length} tile records, ${objRecords.length} object records from IDB`,
@@ -147,7 +161,9 @@ async function migrateFromLocalStorage(db: IDBDatabase): Promise<void> {
         dbgWarn('automap', '[automapData] migration: failed to read objects:', e)
     }
 
-    if (tileBatch.length === 0 && objBatch.length === 0) return
+    if (tileBatch.length === 0 && objBatch.length === 0) {
+        return
+    }
 
     try {
         await Promise.all([
@@ -170,7 +186,9 @@ export function loadFromLocalStorage(): void {
         const raw = localStorage.getItem(LS_TILES_KEY)
         if (raw) {
             const obj = JSON.parse(raw) as Record<string, string[]>
-            for (const k in obj) seenData.set(k, new Set(obj[k]))
+            for (const k in obj) {
+                seenData.set(k, new Set(obj[k]))
+            }
         }
     } catch (e) {
         dbgWarn('automap', '[automapData] failed to load from localStorage:', e)
@@ -179,7 +197,9 @@ export function loadFromLocalStorage(): void {
         const raw = localStorage.getItem(LS_OBJECTS_KEY)
         if (raw) {
             const obj = JSON.parse(raw) as Record<string, ObjectSnapshotEntry[]>
-            for (const k in obj) objectSnapshots.set(k, obj[k])
+            for (const k in obj) {
+                objectSnapshots.set(k, obj[k])
+            }
         }
     } catch (e) {
         dbgWarn('automap', '[automapData] failed to load objects from localStorage:', e)
@@ -189,9 +209,14 @@ export function loadFromLocalStorage(): void {
 // ─── Write helpers ────────────────────────────────────────────────────────────
 
 export function scheduleSave(k: string, which: 'tiles' | 'objects'): void {
-    if (which === 'tiles') dirtyTiles.add(k)
-    else dirtyObjects.add(k)
-    if (saveTimer !== null) return
+    if (which === 'tiles') {
+        dirtyTiles.add(k)
+    } else {
+        dirtyObjects.add(k)
+    }
+    if (saveTimer !== null) {
+        return
+    }
     saveTimer = window.setTimeout(() => {
         flushPendingWrites()
         saveTimer = null
@@ -203,7 +228,9 @@ export function flushPendingWrites(): void {
     const objects = [...dirtyObjects]
     dirtyTiles.clear()
     dirtyObjects.clear()
-    if (tiles.length === 0 && objects.length === 0) return
+    if (tiles.length === 0 && objects.length === 0) {
+        return
+    }
 
     openDB()
         .then((db) => {
@@ -271,15 +298,21 @@ export function resetAutomap(): void {
 export function serializeAutomap(): SavedAutomap {
     const tiles: Record<string, string[]> = {}
     const objects: Record<string, ObjectSnapshotEntry[]> = {}
-    for (const [k, set] of seenData) tiles[k] = [...set]
-    for (const [k, list] of objectSnapshots) objects[k] = list
+    for (const [k, set] of seenData) {
+        tiles[k] = [...set]
+    }
+    for (const [k, list] of objectSnapshots) {
+        objects[k] = list
+    }
     return { tiles, objects }
 }
 
 // Loading a game: its automap replaces the current one.
 export function restoreAutomap(data: SavedAutomap | undefined): void {
     resetAutomap()
-    if (!data) return
+    if (!data) {
+        return
+    }
     for (const k in data.tiles ?? {}) {
         seenData.set(k, new Set(data.tiles[k]))
         dirtyTiles.add(k)

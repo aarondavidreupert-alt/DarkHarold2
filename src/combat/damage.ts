@@ -37,12 +37,18 @@ export interface DamageCalculationContext {
 
 /** CE damageModGlovzDivRound: integer division rounding half to even. */
 export function glovzDivRound(dividend: number, divisor: number): number {
-    if (dividend < divisor) return dividend !== divisor && dividend * 2 <= divisor ? 0 : 1
+    if (dividend < divisor) {
+        return dividend !== divisor && dividend * 2 <= divisor ? 0 : 1
+    }
     let quotient = Math.trunc(dividend / divisor)
     dividend %= divisor
-    if (dividend === 0) return quotient
+    if (dividend === 0) {
+        return quotient
+    }
     dividend *= 2
-    if (dividend > divisor || (dividend === divisor && (quotient & 1) !== 0)) quotient += 1
+    if (dividend > divisor || (dividend === divisor && (quotient & 1) !== 0)) {
+        quotient += 1
+    }
     return quotient
 }
 
@@ -52,11 +58,15 @@ export function computeDamageVanilla(ctx: DamageCalculationContext): number {
     const DR = Math.max(0, Math.min(100, ctx.DR + ctx.ammoRM))
     let d = ctx.RD + ctx.bonus
     d *= ctx.critMult * ctx.ammoX
-    if (ctx.ammoY !== 0) d = Math.trunc(d / ctx.ammoY)
+    if (ctx.ammoY !== 0) {
+        d = Math.trunc(d / ctx.ammoY)
+    }
     d = Math.trunc(d / 2)
     d = Math.trunc((d * ctx.CD) / 100)
     d -= ctx.DT
-    if (d > 0) d -= Math.trunc((d * DR) / 100)
+    if (d > 0) {
+        d -= Math.trunc((d * DR) / 100)
+    }
     return d > 0 ? d : 0
 }
 
@@ -71,29 +81,47 @@ export function computeDamageGlovz(ctx: DamageCalculationContext, tweak = false)
     const calcDT = ctx.DT > 0 ? glovzDivRound(ctx.DT, ammoY) : ctx.DT
     let calcDR = ctx.DR
     if (ctx.DR > 0) {
-        if (ctx.CD > 100) calcDR -= 20
-        else if (ctx.CD < 100) calcDR += 20
+        if (ctx.CD > 100) {
+            calcDR -= 20
+        } else if (ctx.CD < 100) {
+            calcDR += 20
+        }
         calcDR += ammoDR
         calcDR = glovzDivRound(calcDR, ammoX)
-        if (calcDR >= 100) return 0
+        if (calcDR >= 100) {
+            return 0
+        }
     }
     let d = ctx.RD + ctx.bonus
-    if (d <= 0) return 0
+    if (d <= 0) {
+        return 0
+    }
     if (ctx.DT > 0) {
         d -= calcDT
-        if (d <= 0) return 0
+        if (d <= 0) {
+            return 0
+        }
     }
     if (ctx.DR > 0) {
         d -= glovzDivRound(d * calcDR, 100)
-        if (d <= 0) return 0
+        if (d <= 0) {
+            return 0
+        }
     }
     if (ctx.DT <= 0 && ctx.DR <= 0) {
-        if (ammoX > 1 && ammoY > 1) d += glovzDivRound(d * 15, 100)
-        else if (ammoX > 1) d += glovzDivRound(d * 20, 100)
-        else if (ammoY > 1) d += glovzDivRound(d * 10, 100)
+        if (ammoX > 1 && ammoY > 1) {
+            d += glovzDivRound(d * 15, 100)
+        } else if (ammoX > 1) {
+            d += glovzDivRound(d * 20, 100)
+        } else if (ammoY > 1) {
+            d += glovzDivRound(d * 10, 100)
+        }
     }
-    if (tweak) d += glovzDivRound(d * ctx.critMult * 25, 100)
-    else d += Math.trunc((d * ctx.critMult) / 2)
+    if (tweak) {
+        d += glovzDivRound(d * ctx.critMult * 25, 100)
+    } else {
+        d += Math.trunc((d * ctx.critMult) / 2)
+    }
     return d > 0 ? d : 0
 }
 
@@ -104,18 +132,26 @@ export function computeDamageGlovz(ctx: DamageCalculationContext, tweak = false)
 export function computeDamageYaam(ctx: DamageCalculationContext): number {
     let calcDT = ctx.DT - ctx.ammoRM
     let extraDR = calcDT
-    if (calcDT >= 0) extraDR = 0
-    else {
+    if (calcDT >= 0) {
+        extraDR = 0
+    } else {
         calcDT = 0
         extraDR *= 10
     }
     let calcDR = ctx.DR + extraDR
-    if (calcDR < 0) calcDR = 0
-    else if (calcDR >= 100) return 0
+    if (calcDR < 0) {
+        calcDR = 0
+    } else if (calcDR >= 100) {
+        return 0
+    }
     let d = ctx.RD + ctx.bonus - calcDT
-    if (d <= 0) return 0
+    if (d <= 0) {
+        return 0
+    }
     d *= ctx.critMult * ctx.ammoX
-    if (ctx.ammoY !== 0) d = Math.trunc(d / ctx.ammoY)
+    if (ctx.ammoY !== 0) {
+        d = Math.trunc(d / ctx.ammoY)
+    }
     d = Math.trunc(d / 2)
     d = Math.trunc((d * ctx.CD) / 100)
     d -= Math.trunc((d * calcDR) / 100)

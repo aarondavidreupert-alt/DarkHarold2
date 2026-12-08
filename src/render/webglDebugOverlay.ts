@@ -84,16 +84,24 @@ export function isLightSourceOverlayActive(): boolean {
 // Colour-code the centre dot by object kind so a glance tells you what is
 // emitting: white = player, orange = critter, yellow = item/scenery/other.
 function dotColorFor(obj: Obj): string {
-    if (obj === world.player) return '#FFFFFF'
-    if (obj.type === 'critter') return '#FF8800'
+    if (obj === world.player) {
+        return '#FFFFFF'
+    }
+    if (obj.type === 'critter') {
+        return '#FF8800'
+    }
     return '#FFFF44'
 }
 
 // Translucent fill for the 'tiles' mode, matching the dot colour so overlapping
 // sources stay distinguishable.
 function tileFillColorFor(obj: Obj): string {
-    if (obj === world.player) return 'rgba(255, 255, 255, 0.15)'
-    if (obj.type === 'critter') return 'rgba(255, 136, 0, 0.15)'
+    if (obj === world.player) {
+        return 'rgba(255, 255, 255, 0.15)'
+    }
+    if (obj.type === 'critter') {
+        return 'rgba(255, 136, 0, 0.15)'
+    }
     return 'rgba(255, 255, 68, 0.15)'
 }
 
@@ -126,14 +134,20 @@ function drawTileFill(ctx: CanvasRenderingContext2D, centre: Obj, z: number): vo
 // webglContext.ts init(), so everything here is in logical CSS pixels, exactly
 // like renderText().
 WebGLRenderer.prototype.drawLightSourceOverlay = function (): void {
-    if (!overlayActive) return
+    if (!overlayActive) {
+        return
+    }
 
     const gm = world.gMap
-    if (!gm) return
+    if (!gm) {
+        return
+    }
     // getObjects() defaults to the current elevation — sources on other floors
     // are correctly excluded.
     const objects = gm.getObjects()
-    if (!objects || objects.length === 0) return
+    if (!objects || objects.length === 0) {
+        return
+    }
 
     const ctx = this.textCtx
     const z = getZoom()
@@ -147,7 +161,9 @@ WebGLRenderer.prototype.drawLightSourceOverlay = function (): void {
         // Same guard as lightmap.ts obj_adjust_light(): a light source is any
         // object with lightIntensity > 0 (CE _obj_adjust_light; radius 0 lights
         // its own tile).
-        if (!(obj.lightIntensity > 0)) continue
+        if (!(obj.lightIntensity > 0)) {
+            continue
+        }
 
         // Objects live on the HEX grid, so project through the same
         // hexToScreen -> worldToScreen path the renderer uses for sprites

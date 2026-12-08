@@ -18,12 +18,18 @@ import { PerkDef, PERKS, SPECIAL } from './perks.data.js'
  */
 export function getValidPerks(player: Player): PerkDef[] {
     // perk.msg not loaded: the perks.data.ts minimums
-    if (perkNameById(0) === null) return PERKS.filter((perk) => legacyCanAdd(player, perk))
+    if (perkNameById(0) === null) {
+        return PERKS.filter((perk) => legacyCanAdd(player, perk))
+    }
     const out: PerkDef[] = []
     for (let id = 0; id < PERK_COUNT; id++) {
-        if (!perkCanAdd(player, id)) continue
+        if (!perkCanAdd(player, id)) {
+            continue
+        }
         const def = perkDefById(id)
-        if (def) out.push(def)
+        if (def) {
+            out.push(def)
+        }
     }
     return out
 }
@@ -47,9 +53,13 @@ export function perkDefById(id: number): PerkDef | null {
 
 function makePerkDef(id: number): PerkDef | null {
     const name = perkNameById(id)
-    if (!name) return null
+    if (!name) {
+        return null
+    }
     const known = PERKS.find((p) => p.name.toLowerCase() === name.toLowerCase())
-    if (known) return known
+    if (known) {
+        return known
+    }
     if (skilldexList === undefined) {
         skilldexList = getFileJSON('lut/lst/art_skilldex.json') as string[] | null
     }
@@ -72,30 +82,48 @@ function perkParamMet(player: Player, param: number, value: number): boolean {
     const isVariable = (param & PARAM_GVAR) !== 0
     const p = param & ~PARAM_GVAR
     const current = isVariable ? Number(getGlobalVar(p)) : player.getSkill(SKILL_NAMES[p])
-    if (value < 0) return isVariable ? current < value : current < -value
+    if (value < 0) {
+        return isVariable ? current < value : current < -value
+    }
     return current >= value
 }
 
 // CE perk.cc perkCanAdd
 function perkCanAdd(player: Player, id: number): boolean {
     const ce = CE_PERKS[id]
-    if (!ce || ce.maxRank === -1) return false
-    if (getPerkRank(player, perkDefById(id)?.name ?? '') >= ce.maxRank) return false
+    if (!ce || ce.maxRank === -1) {
+        return false
+    }
+    if (getPerkRank(player, perkDefById(id)?.name ?? '') >= ce.maxRank) {
+        return false
+    }
     const [minLevel, param1, value1, paramMode, param2, value2] = CE_PERK_REQS[id]
-    if (player.getStat('Level') < minLevel) return false
+    if (player.getStat('Level') < minLevel) {
+        return false
+    }
 
     const req1Fulfilled = param1 === -1 || perkParamMet(player, param1, value1)
     if (!req1Fulfilled || paramMode === PERK_PARAM_MODE_AND) {
-        if (paramMode === PERK_PARAM_MODE_FIRST_ONLY) return false
-        if (!req1Fulfilled && paramMode === PERK_PARAM_MODE_AND) return false
-        if (param2 === -1) return false
-        if (!perkParamMet(player, param2, value2)) return false
+        if (paramMode === PERK_PARAM_MODE_FIRST_ONLY) {
+            return false
+        }
+        if (!req1Fulfilled && paramMode === PERK_PARAM_MODE_AND) {
+            return false
+        }
+        if (param2 === -1) {
+            return false
+        }
+        if (!perkParamMet(player, param2, value2)) {
+            return false
+        }
     }
 
     for (let stat = 0; stat < SPECIAL_ORDER.length; stat++) {
         const req = ce.stats[stat]
         const value = player.getStat(SPECIAL_ORDER[stat])
-        if (req < 0 ? value >= -req : value < req) return false
+        if (req < 0 ? value >= -req : value < req) {
+            return false
+        }
     }
     return true
 }
@@ -105,13 +133,21 @@ const PERK_HERE_AND_NOW = 92
 
 // perk.msg not loaded: the perks.data.ts minimums
 function legacyCanAdd(player: Player, perk: PerkDef): boolean {
-    if (getPerkRank(player, perk.name) >= perk.maxRanks) return false
-    if (player.getStat('Level') < perk.minLevel) return false
+    if (getPerkRank(player, perk.name) >= perk.maxRanks) {
+        return false
+    }
+    if (player.getStat('Level') < perk.minLevel) {
+        return false
+    }
     for (const [stat, req] of Object.entries(perk.minStats ?? {}) as [SPECIAL, number][]) {
-        if (player.getStat(stat) < req) return false
+        if (player.getStat(stat) < req) {
+            return false
+        }
     }
     for (const [skill, req] of Object.entries(perk.minSkills ?? {}) as [string, number][]) {
-        if (player.getSkill(skill) < req) return false
+        if (player.getSkill(skill) < req) {
+            return false
+        }
     }
     return true
 }
@@ -123,7 +159,9 @@ function legacyCanAdd(player: Player, perk: PerkDef): boolean {
 export function getPerkRank(player: Player, perkName: string): number {
     let count = 0
     for (const p of player.perks) {
-        if (p === perkName) count++
+        if (p === perkName) {
+            count++
+        }
     }
     return count
 }
@@ -137,12 +175,16 @@ export function getPerkRank(player: Player, perkName: string): number {
  */
 export function applyPerk(player: Player, perkName: string): void {
     const def = PERKS.find((p) => p.name === perkName) ?? perkDefById(perkIdByName(perkName))
-    if (!def) throw new Error(`applyPerk: unknown perk '${perkName}'`)
+    if (!def) {
+        throw new Error(`applyPerk: unknown perk '${perkName}'`)
+    }
 
     // CE perk.cc perkAdd → perkCanAdd: the CE table's maxRank (perks.data.ts only without perk.msg)
     const maxRank = CE_PERKS[perkIdByName(perkName)]?.maxRank ?? def.maxRanks
     const rank = getPerkRank(player, perkName)
-    if (rank >= maxRank) throw new Error(`applyPerk: '${perkName}' already at max rank ${maxRank}`)
+    if (rank >= maxRank) {
+        throw new Error(`applyPerk: '${perkName}' already at max rank ${maxRank}`)
+    }
 
     player.perks.push(perkName)
     player.pendingPerkPick = false

@@ -166,7 +166,9 @@ Critter.prototype.getAnimation = function (this: Critter, anim: string): string 
         const held = this.holstered ? null : this.equippedWeapon
         const weaponCode = held && held.pid !== undefined ? (held.pro?.extra?.animCode ?? 0) : 0
         const armed = weaponCode ? artGetCode(id, weaponCode) : null
-        if (armed && assets.imageInfo![art + armed[0] + armed[1]] !== undefined) return art + armed[0] + armed[1]
+        if (armed && assets.imageInfo![art + armed[0] + armed[1]] !== undefined) {
+            return art + armed[0] + armed[1]
+        }
         const code = artGetCode(id, 0)
         return code ? art + code[0] + code[1] : base + 'aa'
     }
@@ -182,7 +184,9 @@ Critter.prototype.getAnimation = function (this: Critter, anim: string): string 
             const key = base + wepAnim
             // CE ref: art.cc buildFid() — only use armed FRM set when it exists in the atlas;
             // fall through to unarmed fallback below when the FRM is absent.
-            if (assets.imageInfo![key] !== undefined) return key
+            if (assets.imageInfo![key] !== undefined) {
+                return key
+            }
         }
     }
 
@@ -193,7 +197,9 @@ Critter.prototype.getAnimation = function (this: Critter, anim: string): string 
                 // Unarmed: pick punch ('aq') or kick ('ar') based on active hand/mode
                 const mode = currentUnarmed(this).mode
                 const candidate = base + (mode.family === 'kick' ? 'ar' : 'aq')
-                if (assets.imageInfo![candidate] !== undefined) return candidate
+                if (assets.imageInfo![candidate] !== undefined) {
+                    return candidate
+                }
                 return base + 'aa' // fallback to idle if FRM not present
             }
             dbg('animation', '[Animation] default attack animation instead of weapon animation')
@@ -272,7 +278,9 @@ Critter.prototype.getAnimation = function (this: Critter, anim: string): string 
 // (imageInfo lists every critter FRM there is — e.g. the tribal has no SMG art) the
 // critter stands unarmed, as CE's artExists check does.
 Critter.prototype.setIdleArt = function (this: Critter): void {
-    if (!this.inAnim() && !this.dead) this.art = this.getAnimation('idle')
+    if (!this.inAnim() && !this.dead) {
+        this.art = this.getAnimation('idle')
+    }
 }
 
 Critter.prototype.hasAnimation = function (this: Critter, anim: string): boolean {
@@ -294,14 +302,18 @@ Critter.prototype.hasAnimation = function (this: Critter, anim: string): boolean
 // The pipeline stores it per direction (tools/frmpixels.py exportFRMs).
 function actionFrameFor(art: string, orientation: number): number | null {
     const af = assets.imageInfo![art]?.actionFrame
-    if (Array.isArray(af)) return typeof af[orientation] === 'number' ? af[orientation] : (af[0] ?? null)
+    if (Array.isArray(af)) {
+        return typeof af[orientation] === 'number' ? af[orientation] : (af[0] ?? null)
+    }
     return typeof af === 'number' ? af : null
 }
 
 Critter.prototype.fireActionFrame = function (this: Critter): void {
     const cb = this.actionFrameCallback
     this.actionFrameCallback = null
-    if (cb) cb()
+    if (cb) {
+        cb()
+    }
 }
 
 Critter.prototype.updateStaticAnim = function (this: Critter): void {
@@ -310,7 +322,9 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
         const cb = this.animCallback
         this.animCallback = null
         this.frame = 0 // match the normal done-path which resets frame before calling callback
-        if (cb) cb()
+        if (cb) {
+            cb()
+        }
         return
     }
 
@@ -332,12 +346,16 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
 
         if (this.actionFrameCallback && !reversed) {
             const af = actionFrameFor(this.art, this.orientation ?? 0)
-            if (af !== null && this.frame >= af) this.fireActionFrame()
+            if (af !== null && this.frame >= af) {
+                this.fireActionFrame()
+            }
         }
 
         const done = reversed ? this.frame === -1 : this.frame === assets.imageInfo![this.art].numFrames
         if (done) {
-            if (reversed) this.frame++ // clamp back to frame 0
+            if (reversed) {
+                this.frame++
+            } // clamp back to frame 0
             // An action frame past the last frame (or missing data) still resolves first.
             this.fireActionFrame()
             const art = this.art
@@ -391,17 +409,31 @@ export function resetFidgetSchedule(now: number): void {
 function dudeFidget(time: number): void {
     const gMap = world.gMap
     const dude = world.player
-    if (!gMap || !dude || world.inCombat || dude.visible === false) return
-    if (time - fidgetLastTime <= fidgetNextDelay) return
+    if (!gMap || !dude || world.inCombat || dude.visible === false) {
+        return
+    }
+    if (time - fidgetLastTime <= fidgetNextDelay) {
+        return
+    }
     fidgetLastTime = time
     const candidates: Critter[] = []
     for (const o of gMap.getObjects()) {
-        if (candidates.length >= 100) break
-        if (o.type !== 'critter' || o.visible === false || (o as Critter).dead) continue
+        if (candidates.length >= 100) {
+            break
+        }
+        if (o.type !== 'critter' || o.visible === false || (o as Critter).dead) {
+            continue
+        }
         const c = o as Critter
-        if (c.anim && c.anim !== 'idle') continue // ANIM_STAND only
-        if (gMap.mapID === 97 && c.pid === 0x10000fa) continue // MAP_SPECIAL_RND_WOODSMAN
-        if (objectOnScreen(c)) candidates.push(c)
+        if (c.anim && c.anim !== 'idle') {
+            continue
+        } // ANIM_STAND only
+        if (gMap.mapID === 97 && c.pid === 0x10000fa) {
+            continue
+        } // MAP_SPECIAL_RND_WOODSMAN
+        if (objectOnScreen(c)) {
+            candidates.push(c)
+        }
     }
     let delay = 7
     if (candidates.length > 0) {
@@ -425,11 +457,15 @@ function dudeFidget(time: number): void {
 // and movement is never blocked.
 Critter.prototype.updateLoopingAnim = function (this: Critter): void {
     const info = assets.imageInfo![this.art]
-    if (!info || !info.numFrames) return
+    if (!info || !info.numFrames) {
+        return
+    }
     const time = gameNow()
     dudeFidget(time)
 
-    if (this.nextIdleAnimTime === 0) this.nextIdleAnimTime = Infinity // standing still until picked
+    if (this.nextIdleAnimTime === 0) {
+        this.nextIdleAnimTime = Infinity
+    } // standing still until picked
 
     if (time < this.nextIdleAnimTime) {
         // Holding the pause between cycles — sit on frame 0.
@@ -456,7 +492,9 @@ Critter.prototype.updateLoopingAnim = function (this: Critter): void {
 Critter.prototype.updateAnim = function (this: Critter): void {
     // 'dead' is a permanent sentinel set by critterKill after the death animation
     // completes — do nothing so the corpse stays frozen on its last frame.
-    if (this.anim === 'dead') return
+    if (this.anim === 'dead') {
+        return
+    }
     // a finished reversed animation held on its frame 0 (updateStaticAnim)
     if (this.anim === 'held') {
         return
@@ -494,7 +532,9 @@ Critter.prototype.updateAnim = function (this: Critter): void {
         this.path.walked = this.path.path.length - 1
         const callback = this.animCallback
         this.clearAnim()
-        if (callback) callback()
+        if (callback) {
+            callback()
+        }
         return
     }
 
@@ -611,7 +651,9 @@ function crossedHexStep(dir: number, sx: number, sy: number): boolean {
 
 Critter.prototype.walkFrameCE = function (this: Critter): void {
     const info = assets.imageInfo![this.art]
-    if (!info || !this.path || !this.shift) return
+    if (!info || !this.path || !this.shift) {
+        return
+    }
     this.frame = (this.frame + 1) % info.numFrames
     const d = info.frameOffsets[this.orientation!]?.[this.frame]
     if (d) {
@@ -619,11 +661,15 @@ Critter.prototype.walkFrameCE = function (this: Critter): void {
         this.shift.y += d.y
     }
     const dir = this.orientation
-    if (!crossedHexStep(dir!, this.shift.x, this.shift.y)) return
+    if (!crossedHexStep(dir!, this.shift.x, this.shift.y)) {
+        return
+    }
 
     const rest = { x: this.shift.x - HEX_STEP_X[dir!], y: this.shift.y - HEX_STEP_Y[dir!] }
     let pos = this.path.path[this.path.index++]
-    if (!pos) return
+    if (!pos) {
+        return
+    }
     this.shift = { x: 0, y: 0 } // objectSetLocation clears the offset
     // CE animation.cc _object_move: a blocker on the next hex (one that moved into the path)
     // — a door the critter can use opens (move()); anything else makes it re-path to the goal,
@@ -656,7 +702,9 @@ Critter.prototype.walkFrameCE = function (this: Critter): void {
             this.path.index = 2
             pos = repath[1]
             const nd = directionOfDelta(this.position.x, this.position.y, pos[0], pos[1])
-            if (nd != null) this.orientation = nd
+            if (nd != null) {
+                this.orientation = nd
+            }
         }
     }
     // (counted first: move() side effects can end the walk — refundWalk)
@@ -666,28 +714,37 @@ Critter.prototype.walkFrameCE = function (this: Critter): void {
         path.walked--
         return
     }
-    if (!this.path) return // move() side effects can end the walk
+    if (!this.path) {
+        return
+    } // move() side effects can end the walk
 
     if (this.position.x === this.path.target.x && this.position.y === this.path.target.y) {
         const callback = this.animCallback
         this.clearAnim()
-        if (callback) callback()
+        if (callback) {
+            callback()
+        }
         return
     }
     const next = this.path.path[this.path.index]
     if (next) {
         const nd = directionOfDelta(this.position.x, this.position.y, next[0], next[1])
-        if (nd != null) this.orientation = nd
+        if (nd != null) {
+            this.orientation = nd
+        }
     }
     this.shift = rest
 }
 
 // 'smooth' walk model: how far (0..1) the current frame has progressed toward the next.
 Critter.prototype.walkFrameBlend = function (this: Critter): { x: number; y: number } {
-    if (Config.engine.walkModel !== 'smooth' || !this.shift || (this.anim !== 'walk' && this.anim !== 'run'))
+    if (Config.engine.walkModel !== 'smooth' || !this.shift || (this.anim !== 'walk' && this.anim !== 'run')) {
         return { x: 0, y: 0 }
+    }
     const info = assets.imageInfo![this.art]
-    if (!info) return { x: 0, y: 0 }
+    if (!info) {
+        return { x: 0, y: 0 }
+    }
     const fps = info.fps || 10
     const t = Math.max(0, Math.min(1, ((window.performance.now() - this.lastFrameTime) * fps) / 1000))
     const d = info.frameOffsets[this.orientation!]?.[(this.frame + 1) % info.numFrames]
@@ -699,14 +756,22 @@ Critter.prototype.walkFrameBlend = function (this: Critter): { x: number; y: num
 // the next path hex (t=1); `t` is the frame's progress within the current partial
 // action. Returns null when not walking (or no next hex) → caller stamps normally.
 Critter.prototype.getWalkLerp = function (this: Critter): { hexA: Point; hexB: Point; t: number } | null {
-    if (this.shift === null || !this.path) return null
+    if (this.shift === null || !this.path) {
+        return null
+    }
     const nextPos = this.path.path?.[this.path.index]
-    if (!nextPos) return null
+    if (!nextPos) {
+        return null
+    }
     const hexB: Point = { x: nextPos[0], y: nextPos[1] }
     const hexA: Point = { x: this.position.x, y: this.position.y }
-    if (hexA.x === hexB.x && hexA.y === hexB.y) return null
+    if (hexA.x === hexB.x && hexA.y === hexB.y) {
+        return null
+    }
     const info = assets.imageInfo![this.art]
-    if (!info) return null
+    if (!info) {
+        return null
+    }
     if (Config.engine.walkModel !== 'dh2') {
         // CE model: progress = how much of this direction's hex step the offset covers.
         const dir = this.orientation
@@ -714,7 +779,9 @@ Critter.prototype.getWalkLerp = function (this: Critter): { hexA: Point; hexB: P
         return { hexA, hexB, t: Math.min(1, Math.max(0, t)) }
     }
     const cp = getAnimPartialActions(this.art, this.anim).actions[this.path.partial]
-    if (!cp) return null
+    if (!cp) {
+        return null
+    }
     const span = cp.endFrame - cp.startFrame
     const t = span > 0 ? Math.min(1, Math.max(0, (this.frame - cp.startFrame) / span)) : 0
     return { hexA, hexB, t }
@@ -809,7 +876,9 @@ Critter.prototype.staticAnimation = function (
         this.artOffset = pendingArtOffset
         // CE _object_animate art change: obj->x/y += old art's rotation offset + the new
         // start frame's delta (a walk ended on the hex centre, objectSetLocation).
-        if (this.shift !== null) this.ceOff = { x: 0, y: 0 }
+        if (this.shift !== null) {
+            this.ceOff = { x: 0, y: 0 }
+        }
         if (newArt !== oldArt) {
             const oldDir = assets.imageInfo![oldArt]?.directionOffsets[this.orientation ?? 0]
             if (oldDir) {
@@ -829,7 +898,9 @@ Critter.prototype.staticAnimation = function (
         this.animCallback = callback || (() => this.clearAnim())
         this.actionFrameCallback = onActionFrame ?? null
         // Frame 0 can itself be the action frame.
-        if (onActionFrame && !reversed && actionFrameFor(newArt, this.orientation ?? 0) === 0) this.fireActionFrame()
+        if (onActionFrame && !reversed && actionFrameFor(newArt, this.orientation ?? 0) === 0) {
+            this.fireActionFrame()
+        }
     }
 
     if (waitForLoad) {
@@ -846,7 +917,9 @@ Critter.prototype.staticAnimation = function (
 Critter.prototype.playWeaponSwapAnim = function (this: Critter, swapFn: () => void, callback?: () => void): void {
     const settle = () => {
         this.clearAnim()
-        if (callback) callback()
+        if (callback) {
+            callback()
+        }
     }
 
     const playDraw = () => {
@@ -873,7 +946,9 @@ Critter.prototype.playWeaponSwapAnim = function (this: Critter, swapFn: () => vo
 
 Critter.prototype.clearAnim = function (this: Critter): void {
     // Dead critters stay frozen on their last death frame — never reset to idle.
-    if (this.dead) return
+    if (this.dead) {
+        return
+    }
     nextAnimSeq(this)
 
     // Capture old state BEFORE super.clearAnim() resets frame/shift.
@@ -885,8 +960,9 @@ Critter.prototype.clearAnim = function (this: Critter): void {
     Obj.prototype.clearAnim.call(this)
     if (this.path?.paid) {
         this.AP?.refundWalk(this.path)
-        if (this.isPlayer && world.inCombat && this.AP)
+        if (this.isPlayer && world.inCombat && this.AP) {
             drawAP(this.AP.getAvailableCombatAP(), this.AP.getTotalMaxAP(), this.AP.move)
+        }
     }
     this.path = null
 
@@ -947,7 +1023,9 @@ Critter.prototype.clearAnim = function (this: Critter): void {
 // FRM delta of `frame` (no-op past the last frame).
 function ceOffsetAdd(c: Critter, frame: number, sign: 1 | -1): void {
     const d = assets.imageInfo![c.art]?.frameOffsets[c.orientation ?? 0]?.[frame]
-    if (!d) return
+    if (!d) {
+        return
+    }
     c.ceOff = { x: c.ceOff.x + sign * d.x, y: c.ceOff.y + sign * d.y }
 }
 
@@ -956,12 +1034,16 @@ function ceOffsetAdd(c: Critter, frame: number, sign: 1 | -1): void {
 function ceStandOffset(c: Critter): Point {
     // weapon code of the current fid: the art name's second-to-last letter
     const skin = c.art.charAt(c.art.length - 2)
-    if (!skin || skin === 'a') return { x: 0, y: 0 }
+    if (!skin || skin === 'a') {
+        return { x: 0, y: 0 }
+    }
     const orient = c.orientation ?? 0
     const base = c.getBase()
     const takeOut = assets.imageInfo![base + skin + 'c']
     const stand = assets.imageInfo![base + 'aa']
-    if (!takeOut || !stand) return { x: 0, y: 0 }
+    if (!takeOut || !stand) {
+        return { x: 0, y: 0 }
+    }
     let x = 0,
         y = 0
     for (const f of takeOut.frameOffsets[orient] ?? []) {

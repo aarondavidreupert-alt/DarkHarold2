@@ -46,14 +46,22 @@ function unbox(x: any): any {
 // CE opAdd: a float joins a string as "%.5f"; a comparison result (a JS
 // boolean here, an int in CE) as 0/1
 function asText(x: any): any {
-    if (typeof x === 'boolean') return x ? 1 : 0
+    if (typeof x === 'boolean') {
+        return x ? 1 : 0
+    }
     return x instanceof Number ? x.valueOf().toFixed(5) : x
 }
 // CE VALUE_TYPE_* of a stack value: a comparison result (a JS boolean) is an int
 function vmType(x: any): 'int' | 'float' | 'string' | 'ptr' {
-    if (x instanceof Number) return 'float'
-    if (typeof x === 'number' || typeof x === 'boolean') return 'int'
-    if (typeof x === 'string') return 'string'
+    if (x instanceof Number) {
+        return 'float'
+    }
+    if (typeof x === 'number' || typeof x === 'boolean') {
+        return 'int'
+    }
+    if (typeof x === 'string') {
+        return 'string'
+    }
     return 'ptr'
 }
 // the integer field of a value (a string's or pointer's is meaningless in CE: 0 here)
@@ -63,8 +71,12 @@ function intOf(x: any): number {
 // CE opLogicalOperatorAnd/Or truthiness: an int or float is true when not 0, a
 // string always, a pointer when not null
 function sslTrue(x: any): boolean {
-    if (typeof x === 'string') return true
-    if (typeof x === 'number') return x !== 0
+    if (typeof x === 'string') {
+        return true
+    }
+    if (typeof x === 'number') {
+        return x !== 0
+    }
     return !!x
 }
 
@@ -79,7 +91,9 @@ export function setVMFatalHook(hook: ((text: string) => void) | null): void {
 // CE opDivide / opModulo: "Division (DIV|MOD) by zero" is a fatal error
 function checkDivisor(vm: ScriptVM, op: string): void {
     const d = unbox(vm.dataStack[vm.dataStack.length - 1])
-    if (d === 0 || d === false) throw new VMFatalError(`Division (${op}) by zero`)
+    if (d === 0 || d === false) {
+        throw new VMFatalError(`Division (${op}) by zero`)
+    }
 }
 function arith(f: (x: number, y: number) => number, intResult: (r: number) => number = (r) => r) {
     return function (this: ScriptVM) {
@@ -127,15 +141,21 @@ export function vmDoEvents(): void {
         for (const [index, ev] of [...vm.procEvents]) {
             if ((ev.flags & PROC_CONDITIONAL) !== 0) {
                 const cond = vm.evalAt(ev.conditionOffset)
-                if (cond === undefined || !sslTrue(cond)) continue
+                if (cond === undefined || !sslTrue(cond)) {
+                    continue
+                }
             } else if ((ev.flags & PROC_TIMED) === 0 || ev.time >= now) {
                 continue
             }
             vm.procEvents.delete(index)
             const proc = vm.intfile.proceduresTable[index]
-            if (proc) vm.call(proc.name)
+            if (proc) {
+                vm.call(proc.name)
+            }
         }
-        if (vm.procEvents.size === 0) eventVMs.delete(vm)
+        if (vm.procEvents.size === 0) {
+            eventVMs.delete(vm)
+        }
     }
 }
 
@@ -144,9 +164,15 @@ const externalProcedures = new Map<string, { vm: ScriptVM; name: string; argc: n
 /** A map change / new game: every program goes, and with it its exports and pending
  *  call_at / call_when procedures (CE programFree → _removeProgramReferences). */
 export function vmClearPrograms(keep: (vm: ScriptVM) => boolean = () => false): void {
-    for (const [name, ext] of [...externalProcedures]) if (!keep(ext.vm)) externalProcedures.delete(name)
+    for (const [name, ext] of [...externalProcedures]) {
+        if (!keep(ext.vm)) {
+            externalProcedures.delete(name)
+        }
+    }
     for (const vm of [...eventVMs]) {
-        if (keep(vm)) continue
+        if (keep(vm)) {
+            continue
+        }
         vm.procEvents.clear()
         eventVMs.delete(vm)
     }
@@ -161,7 +187,9 @@ export function setChildProgramLoader(loader: ((name: string) => ScriptVM | null
 function spawnChild(vm: ScriptVM): ScriptVM {
     const name = String(vm.pop())
     const child = childLoader ? childLoader(name.replace(/\.int$/i, '')) : null
-    if (!child) throw new VMFatalError(`Error spawning child ${name}`)
+    if (!child) {
+        throw new VMFatalError(`Error spawning child ${name}`)
+    }
     return child
 }
 
@@ -173,8 +201,12 @@ function popFlags(vm: ScriptVM): void {
 }
 // back to the caller's address; -1 is the engine call's own sentinel (the procedure is over)
 function returnTo(vm: ScriptVM, addr: number, exit: boolean): void {
-    if (addr === -1 || exit) vm.halted = true
-    if (addr !== -1) vm.pc = addr
+    if (addr === -1 || exit) {
+        vm.halted = true
+    }
+    if (addr !== -1) {
+        vm.pc = addr
+    }
 }
 
 export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
@@ -191,7 +223,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
     0x802e: function () {
         // CE opDump: pop a count, then that many values
         const n = this.pop()
-        for (let i = 0; i < n; i++) this.popRaw()
+        for (let i = 0; i < n; i++) {
+            this.popRaw()
+        }
     },
     0x8018: function () {
         // CE opSwapStack
@@ -206,7 +240,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
     0x802d: function () {
         // CE opFetchProcedureAddress: a procedure's body offset
         const proc = this.intfile.proceduresTable[this.pop()]
-        if (!proc) throw new VMFatalError('fetch_proc_address: no such procedure')
+        if (!proc) {
+            throw new VMFatalError('fetch_proc_address: no such procedure')
+        }
         this.push(proc.offset)
     },
     0x8011: function () {
@@ -302,8 +338,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
     0x8048: function () {
         // CE opCancel
         const index = this.pop()
-        if (index >= this.intfile.proceduresTable.length)
+        if (index >= this.intfile.proceduresTable.length) {
             throw new VMFatalError('Invalid procedure offset given to cancel')
+        }
         this.procEvents.delete(index)
     },
     0x8049: function () {
@@ -313,10 +350,14 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         // CE opExportProcedure: procedure index, then its argument count
         const proc = this.intfile.proceduresTable[this.pop()]
         const argc = this.pop()
-        if (!proc) throw new VMFatalError('Error exporting procedure')
+        if (!proc) {
+            throw new VMFatalError('Error exporting procedure')
+        }
         const key = proc.name.toLowerCase()
         const prev = externalProcedures.get(key)
-        if (prev && prev.vm !== this && !prev.vm.dead) throw new VMFatalError(`Error exporting procedure ${proc.name}`)
+        if (prev && prev.vm !== this && !prev.vm.dead) {
+            throw new VMFatalError(`Error exporting procedure ${proc.name}`)
+        }
         externalProcedures.set(key, { vm: this, name: proc.name, argc })
     },
     0x800e: function () {
@@ -329,12 +370,16 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
     0x8008: function () {
         // CE opCallStart: the parent waits (PROGRAM_FLAG_0x20) for the child, whose startup
         // code runScript runs; DH2 runs it to its end at once
-        if (this.child) throw new VMFatalError('Error, already have a child process')
+        if (this.child) {
+            throw new VMFatalError('Error, already have a child process')
+        }
         spawnChild(this).parent = this // its startup run is over: nothing left to wait for
     },
     0x800a: function () {
         // CE opSpawn (PROGRAM_FLAG_0x0100), as callstart
-        if (this.child) throw new VMFatalError('Error, already have a child process')
+        if (this.child) {
+            throw new VMFatalError('Error, already have a child process')
+        }
         const child = spawnChild(this)
         child.parent = this
     },
@@ -399,8 +444,11 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
     0x801c: function () {
         // op_pop_return
         const addr = this.popAddr()
-        if (addr === -1) this.halted = true
-        else this.pc = addr
+        if (addr === -1) {
+            this.halted = true
+        } else {
+            this.pc = addr
+        }
     },
     0x8010: function () {
         this.halted = true /*console.log("op_exit_prog")*/
@@ -410,7 +458,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         // CE opIf → ProgramValue::isEmpty: 0 / 0.0 / a null object are false, a string true
         if (!sslTrue(this.pop())) {
             this.pc = this.pop()
-        } else this.pop()
+        } else {
+            this.pop()
+        }
     }, // op_if
     0x8031: function () {
         const varNum = this.pop()
@@ -458,7 +508,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         // CE opLookupStringProc → programFatalError when the name isn't a procedure
         const name = this.pop()
         const proc = this.intfile.procedures[name]
-        if (!proc) throw new VMFatalError(`Could not find procedure ${name}`)
+        if (!proc) {
+            throw new VMFatalError(`Could not find procedure ${name}`)
+        }
         this.push(proc.index)
     },
     0x8027: function () {
@@ -468,8 +520,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         const proc = this.intfile.proceduresTable[procIdx]
         dbg('script', 'CHECK ARGS: argc=%d procIdx=%d, proc=%o', argc, procIdx, proc)
         // CE opCheckProcedureArgumentCount → programFatalError
-        if (argc !== proc.argc)
+        if (argc !== proc.argc) {
             throw new VMFatalError(`Wrong number of args to procedure ${proc.name}: expected ${proc.argc}, got ${argc}`)
+        }
     },
 
     //,0x806B: function() { console.log("DISPLAY: %s", this.pop()) }
@@ -479,7 +532,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         // the script should have already pushed the return value (and possibly argc)
         const proc = this.intfile.proceduresTable[this.pop()]
         // CE opCall: an imported procedure is not followed ("TODO: Incomplete")
-        if ((proc.flags & PROC_IMPORTED) === 0) this.pc = proc.offset
+        if ((proc.flags & PROC_IMPORTED) === 0) {
+            this.pc = proc.offset
+        }
     },
     0x9001: function () {
         // push a string from either the strings or identifiers table.
@@ -506,13 +561,15 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
             )
         ) {
             // fetch an identifier
-            if (this.intfile.identifiers[num] === undefined)
+            if (this.intfile.identifiers[num] === undefined) {
                 throw Error('ScriptVM: 9001 requested identifier ' + num + " but it doesn't exist")
+            }
             this.push(this.intfile.identifiers[num])
         } else {
             // fetch a string
-            if (this.intfile.strings[num] === undefined)
+            if (this.intfile.strings[num] === undefined) {
                 throw Error('ScriptVM: 9001 requested string ' + num + " but it doesn't exist")
+            }
             this.push(this.intfile.strings[num])
         }
     },
@@ -525,10 +582,10 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
     // == / != stay loose on purpose: SSL values mix ints, floats and strings (and objects), and
     // scripts rely on the VM's comparison as it is; luadiff compares it with the Lua backend
     0x8033: binop(function (x, y) {
-        return +(x == y) // eslint-disable-line eqeqeq
+        return +(x == y)
     }),
     0x8034: binop(function (x, y) {
-        return +(x != y) // eslint-disable-line eqeqeq
+        return +(x != y)
     }),
     0x8035: binop(function (x, y) {
         return +(x <= y)
@@ -570,12 +627,17 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         const lhs = this.popRaw()
         const l = vmType(lhs),
             r = vmType(rhs)
-        if (l === 'string' || (r === 'string' && l !== 'ptr')) this.push(String(asText(lhs)) + String(asText(rhs)))
-        else if (l === 'ptr') {
-            if (r === 'string') this.push(String(lhs) + rhs)
-        } else if (r === 'ptr') return
-        else if (l === 'float' || r === 'float') this.push(vmFloat(unbox(lhs) + unbox(rhs)))
-        else {
+        if (l === 'string' || (r === 'string' && l !== 'ptr')) {
+            this.push(String(asText(lhs)) + String(asText(rhs)))
+        } else if (l === 'ptr') {
+            if (r === 'string') {
+                this.push(String(lhs) + rhs)
+            }
+        } else if (r === 'ptr') {
+            return
+        } else if (l === 'float' || r === 'float') {
+            this.push(vmFloat(unbox(lhs) + unbox(rhs)))
+        } else {
             const sum = intOf(lhs) + intOf(rhs)
             this.push(sum > 0x7fffffff || sum < -0x80000000 ? vmFloat(sum) : sum)
         }
@@ -586,28 +648,40 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         const rhs = this.popRaw()
         const lhs = this.popRaw()
         const l = vmType(lhs)
-        if (l === 'float') this.push(vmFloat(unbox(lhs) - (isVMFloat(rhs) ? unbox(rhs) : intOf(rhs))))
-        else if (l === 'int')
+        if (l === 'float') {
+            this.push(vmFloat(unbox(lhs) - (isVMFloat(rhs) ? unbox(rhs) : intOf(rhs))))
+        } else if (l === 'int') {
             this.push(isVMFloat(rhs) ? vmFloat(intOf(lhs) - unbox(rhs)) : (intOf(lhs) - intOf(rhs)) | 0)
+        }
     },
     0x803b: function () {
         // CE opMultiply, as opSubtract (int * int wraps)
         const rhs = this.popRaw()
         const lhs = this.popRaw()
         const l = vmType(lhs)
-        if (l === 'float') this.push(vmFloat(unbox(lhs) * (isVMFloat(rhs) ? unbox(rhs) : intOf(rhs))))
-        else if (l === 'int')
+        if (l === 'float') {
+            this.push(vmFloat(unbox(lhs) * (isVMFloat(rhs) ? unbox(rhs) : intOf(rhs))))
+        } else if (l === 'int') {
             this.push(isVMFloat(rhs) ? vmFloat(intOf(lhs) * unbox(rhs)) : Math.imul(intOf(lhs), intOf(rhs)))
+        }
     },
     0x803d: function () {
         // CE opModulo: a float on either side is fatal, a non-int left side pushes nothing
         const rhs = this.popRaw()
         const lhs = this.popRaw()
-        if (isVMFloat(lhs)) throw new VMFatalError('Trying to MOD a float')
-        if (vmType(lhs) !== 'int') return
-        if (isVMFloat(rhs)) throw new VMFatalError('Trying to MOD with a float')
+        if (isVMFloat(lhs)) {
+            throw new VMFatalError('Trying to MOD a float')
+        }
+        if (vmType(lhs) !== 'int') {
+            return
+        }
+        if (isVMFloat(rhs)) {
+            throw new VMFatalError('Trying to MOD with a float')
+        }
         const d = intOf(rhs)
-        if (d === 0) throw new VMFatalError('Division (MOD) by zero')
+        if (d === 0) {
+            throw new VMFatalError('Division (MOD) by zero')
+        }
         this.push((intOf(lhs) % d) | 0)
     },
     // sfall math (CE sfall_opcodes.cc), here for the typed values: floats stay boxed
@@ -640,7 +714,9 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
         const f = Number(unbox(this.popRaw())) || 0
         let i = Math.trunc(f)
         const mod = f - i
-        if (Math.abs(mod) >= 0.5) i += mod > 0 ? 1 : -1
+        if (Math.abs(mod) >= 0.5) {
+            i += mod > 0 ? 1 : -1
+        }
         this.push(i | 0)
     },
     // op_div (0x827F): unsigned for two ints, a float division with a float; 0 on division by 0
@@ -652,8 +728,11 @@ export const opMap: { [opcode: number]: (this: ScriptVM) => void } = {
             this.push(0)
             return
         }
-        if (isVMFloat(dividend) || isVMFloat(divisor)) this.push(vmFloat((Number(unbox(dividend)) || 0) / d))
-        else this.push(Math.trunc((Number(dividend) >>> 0) / (d >>> 0)) | 0)
+        if (isVMFloat(dividend) || isVMFloat(divisor)) {
+            this.push(vmFloat((Number(unbox(dividend)) || 0) / d))
+        } else {
+            this.push(Math.trunc((Number(dividend) >>> 0) / (d >>> 0)) | 0)
+        }
     },
     // CE opDivide: int / int truncates; with a float it is a float division
     0x803c: function () {
@@ -703,13 +782,17 @@ export class ScriptVM {
     push(value: any): void {
         // CE programStackPushValue: more than 0x1000 values is a fatal error
         // (nimyrdor's use_skill_on_p_proc calls itself until it hits this)
-        if (this.dataStack.length > 0x1000) throw new VMFatalError('programStackPushValue: Stack overflow.')
+        if (this.dataStack.length > 0x1000) {
+            throw new VMFatalError('programStackPushValue: Stack overflow.')
+        }
         this.dataStack.push(value)
     }
 
     // a value with its float box (arithmetic, stores)
     popRaw(): any {
-        if (this.dataStack.length === 0) throw new VMFatalError('programStackPopValue: Stack underflow.')
+        if (this.dataStack.length === 0) {
+            throw new VMFatalError('programStackPopValue: Stack underflow.')
+        }
         return this.dataStack.pop()
     }
 
@@ -718,7 +801,9 @@ export class ScriptVM {
     }
 
     popAddr(): any {
-        if (this.retStack.length === 0) throw new VMFatalError('programReturnStackPopValue: Stack underflow.')
+        if (this.retStack.length === 0) {
+            throw new VMFatalError('programReturnStackPopValue: Stack underflow.')
+        }
         return this.retStack.pop()
     }
 
@@ -735,10 +820,14 @@ export class ScriptVM {
 
     // call a named procedure
     call(procName: string, args: any[] = []): any {
-        if (this.dead) return 0
+        if (this.dead) {
+            return 0
+        }
         const proc = this.intfile.procedures[procName]
         // console.log("CALL " + procName + " @ " + proc.offset + " from " + this.scriptObj.scriptName)
-        if (!proc) throw new Error('ScriptVM: unknown procedure ' + procName)
+        if (!proc) {
+            throw new Error('ScriptVM: unknown procedure ' + procName)
+        }
         if ((proc.flags & PROC_IMPORTED) !== 0) {
             // CE _executeProcedure: an imported procedure runs in the program that exported
             // it (externalProcedureGetProgram), and only without arguments
@@ -855,8 +944,12 @@ export class ScriptVM {
                 const aboveRet = this.retStack.splice(s.ret)
                 const dataLen = this.dataStack.length
                 const retLen = this.retStack.length
-                while (this.dataStack.length < s.data) this.dataStack.push(0)
-                while (this.retStack.length < s.ret) this.retStack.push(-1)
+                while (this.dataStack.length < s.data) {
+                    this.dataStack.push(0)
+                }
+                while (this.retStack.length < s.ret) {
+                    this.retStack.push(-1)
+                }
                 this.dataStack.push(...s.dataFrame)
                 this.retStack.push(...s.retFrame)
                 this.dvarBase = s.dvarBase
@@ -877,7 +970,9 @@ export class ScriptVM {
                 this.retStack.length = retLen
                 this.dataStack.push(...aboveData)
                 this.retStack.push(...aboveRet)
-                if (halted || onlyOne) return
+                if (halted || onlyOne) {
+                    return
+                }
             }
         } finally {
             this.pc = outer.pc
@@ -890,7 +985,9 @@ export class ScriptVM {
     }
 
     step(): boolean {
-        if (this.halted) return false
+        if (this.halted) {
+            return false
+        }
 
         // fetch op
         const pc = this.pc
@@ -898,8 +995,9 @@ export class ScriptVM {
         const opcode = this.script.read16()
 
         // dispatch based on opMap
-        if (opMap[opcode] !== undefined) opMap[opcode].call(this)
-        else {
+        if (opMap[opcode] !== undefined) {
+            opMap[opcode].call(this)
+        } else {
             // CE interpreter.cc: an unregistered opcode is programFatalError("Undefined
             // opcode") — the procedure ends (not a halt the dialogue code would resume)
             if (Config.engine.doDisasmOnUnimplOp) {
@@ -913,11 +1011,15 @@ export class ScriptVM {
 
         // CE programReturnStackPushValue has the same 0x1000 limit; the opcodes
         // push return addresses directly, so it is checked here
-        if (this.retStack.length > 0x1001) throw new VMFatalError('programReturnStackPushValue: Stack overflow.')
+        if (this.retStack.length > 0x1001) {
+            throw new VMFatalError('programReturnStackPushValue: Stack overflow.')
+        }
 
         if (this.pc === pc)
-            // PC wasn't explicitly set, let's advance it to the current file offset
+        // PC wasn't explicitly set, let's advance it to the current file offset
+        {
             this.pc = this.script.offset
+        }
         return true
     }
 
@@ -940,7 +1042,9 @@ export class ScriptVM {
             this.halted = false
             let steps = 0
             while (this.step()) {
-                if (++steps > 1000000) throw new VMFatalError('call_when condition did not finish')
+                if (++steps > 1000000) {
+                    throw new VMFatalError('call_when condition did not finish')
+                }
             }
             return this.dataStack.length > dataDepth ? this.pop() : 0
         } catch (e) {
@@ -976,7 +1080,9 @@ export class ScriptVM {
             this.aborted = true
             this.halted = true
             this.dead = true
-            if (fatalHook) fatalHook(text)
+            if (fatalHook) {
+                fatalHook(text)
+            }
         }
     }
 }

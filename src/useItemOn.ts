@@ -50,8 +50,12 @@ let pendingItem: Obj | null = null
 // the PRO flagsExt = DH2's weaponFlags 0x10) or any drug.
 export function itemCanUseOn(item: Obj): boolean {
     const extra: any = item.pro?.extra
-    if (!extra) return false
-    if (((extra.weaponFlags ?? 0) & 0x10) !== 0) return true
+    if (!extra) {
+        return false
+    }
+    if (((extra.weaponFlags ?? 0) & 0x10) !== 0) {
+        return true
+    }
     return item.type === 'item' && item.subtype === 'drug'
 }
 
@@ -63,7 +67,9 @@ export function beginUseItemOn(item: Obj): void {
 
 export function cancelUseItemOn(): void {
     pendingItem = null
-    if (uiState.cursorMode === 'useItem') uiState.cursorMode = 'move'
+    if (uiState.cursorMode === 'useItem') {
+        uiState.cursorMode = 'move'
+    }
 }
 
 // game_mouse.cc:1019 — a click in use-crosshair mode: use the item on the object
@@ -76,7 +82,9 @@ export function usePendingItemOn(target: Obj | null): void {
     pendingItem = null
     uiState.cursorMode = 'move'
     const player = world.player as unknown as Critter
-    if (!item || !target || !player) return
+    if (!item || !target || !player) {
+        return
+    }
 
     if (world.inCombat) {
         const ap = player.AP
@@ -89,7 +97,9 @@ export function usePendingItemOn(target: Obj | null): void {
     const act = () => {
         if (world.inCombat) {
             player.AP?.subtractCombatAP(USE_ITEM_AP)
-            if (player.AP) drawAP(player.AP.getAvailableCombatAP(), player.AP.getTotalMaxAP(), player.AP.move)
+            if (player.AP) {
+                drawAP(player.AP.getAvailableCombatAP(), player.AP.getTotalMaxAP(), player.AP.move)
+            }
         }
         objUseItemOn(player, target, item)
     }
@@ -147,8 +157,11 @@ export function usePendingItemOn(target: Obj | null): void {
 function removeOne(user: Critter, item: Obj): void {
     const idx = user.inventory.indexOf(item)
     if (idx !== -1) {
-        if (item.amount > 1) item.amount--
-        else user.inventory.splice(idx, 1)
+        if (item.amount > 1) {
+            item.amount--
+        } else {
+            user.inventory.splice(idx, 1)
+        }
         return
     }
     const u = user
@@ -157,8 +170,11 @@ function removeOne(user: Critter, item: Obj): void {
         return
     }
     // CE _obj_use_item_on: itemRemove + itemReplace — the hand takes an identical item
-    if (u.leftHand === item) refillHand(user, 'leftHand', item)
-    else if (u.rightHand === item) refillHand(user, 'rightHand', item)
+    if (u.leftHand === item) {
+        refillHand(user, 'leftHand', item)
+    } else if (u.rightHand === item) {
+        refillHand(user, 'rightHand', item)
+    }
 }
 
 // proto_instance.cc _obj_use_item_on — rc 1 = the item is used up.
@@ -166,7 +182,9 @@ export function objUseItemOn(user: Critter, target: Obj, item: Obj): number {
     let rc = protinstUseItemOn(user, target, item)
     if (rc === 1) {
         removeOne(user, item)
-        if (user.isPlayer) uiDrawWeapon()
+        if (user.isPlayer) {
+            uiDrawWeapon()
+        }
         rc = 0
     }
     world.gMap?.updateMap() // scriptsExecMapUpdateProc
@@ -208,27 +226,43 @@ function protinstUseItemOn(user: Critter, target: Obj, item: Obj): number {
         // not the override: 0 goes on to the target's proc and the default; anything else is
         // the result (1 uses the item up).
         if (!item._script) {
-            if (Scripting.useObjOnMe(target, item, user)) return target._script?.returnValue ?? 0
+            if (Scripting.useObjOnMe(target, item, user)) {
+                return target._script?.returnValue ?? 0
+            }
             return defaultUseItem(user, target, item)
         }
         Scripting.useObjOnItem(item, user, target)
         const rv = item._script.returnValue ?? 0
-        if (rv !== 0) return rv
-        if (Scripting.useObjOnMe(target, item, user)) return rv
+        if (rv !== 0) {
+            return rv
+        }
+        if (Scripting.useObjOnMe(target, item, user)) {
+            return rv
+        }
         return defaultUseItem(user, target, item)
     }
 
     if (world.inCombat) {
-        if (user.isPlayer) uiLog(getProtoMsg(902) ?? 'You cannot do that in combat.')
+        if (user.isPlayer) {
+            uiLog(getProtoMsg(902) ?? 'You cannot do that in combat.')
+        }
         return -1
     }
     if (target.type !== 'critter') {
-        if (user.isPlayer) uiLog(getProtoMsg(582) ?? 'That does nothing.')
+        if (user.isPlayer) {
+            uiLog(getProtoMsg(582) ?? 'That does nothing.')
+        }
         return -1
     }
-    if (skillUse(user, target as Critter, skill, criticalChanceModifier).rc !== 0) return 0 // the kit isn't touched
-    if (getRandomInt(1, 10) !== 1) return 0
-    if (user.isPlayer) uiLog(getProtoMsg(messageId) ?? 'The supplies run out.')
+    if (skillUse(user, target as Critter, skill, criticalChanceModifier).rc !== 0) {
+        return 0
+    } // the kit isn't touched
+    if (getRandomInt(1, 10) !== 1) {
+        return 0
+    }
+    if (user.isPlayer) {
+        uiLog(getProtoMsg(messageId) ?? 'The supplies run out.')
+    }
     return 1
 }
 
@@ -236,7 +270,9 @@ function protinstUseItemOn(user: Critter, target: Obj, item: Obj): number {
 function defaultUseItem(user: Critter, target: Obj, item: Obj): number {
     if (item.subtype === 'drug') {
         if (target.type !== 'critter') {
-            if (user.isPlayer) uiLog(getProtoMsg(582) ?? 'That does nothing.')
+            if (user.isPlayer) {
+                uiLog(getProtoMsg(582) ?? 'That does nothing.')
+            }
             return -1
         }
         const critter = target as Critter
@@ -250,17 +286,25 @@ function defaultUseItem(user: Critter, target: Obj, item: Obj): number {
             const fmt = getProtoMsg(581) ?? 'You use the %s on %s.'
             uiLog(fmt.replace('%s', item.name ?? 'item').replace('%s', critter.name ?? 'it'))
         }
-        if (critter.isPlayer) drawHP(critter.getStat('HP'))
+        if (critter.isPlayer) {
+            drawHP(critter.getStat('HP'))
+        }
         return rc
     }
     // SFALL fix kept by CE: only on the car or its trunk.
     if (item.subtype === 'ammo' && (target.pid === PROTO_ID_CAR || target.pid === PROTO_ID_CAR_TRUNK)) {
         const rc = usePowerOnCar(item)
-        if (rc === 1) return 1
-        if (rc === 0) return -1
+        if (rc === 1) {
+            return 1
+        }
+        if (rc === 0) {
+            return -1
+        }
     }
     // Not ported: flares (_obj_use_flare).
-    if (user.isPlayer) uiLog(getProtoMsg(582) ?? 'That does nothing.')
+    if (user.isPlayer) {
+        uiLog(getProtoMsg(582) ?? 'That does nothing.')
+    }
     return -1
 }
 
@@ -275,7 +319,9 @@ const PROTO_ID_MICRO_FUSION_CELL = 39
 function usePowerOnCar(item: Obj): number {
     const density =
         item.pid === PROTO_ID_SMALL_ENERGY_CELL ? 16000 : item.pid === PROTO_ID_MICRO_FUSION_CELL ? 40000 : 0
-    if (density === 0) return -1
+    if (density === 0) {
+        return -1
+    }
     if (Worldmap.getCarFuel() < Worldmap.CAR_FUEL_MAX) {
         const capacity = Math.max(1, ammoGetCapacity(item))
         Worldmap.addCarFuel(Math.trunc((ammoGetQuantity(item) * density) / capacity))

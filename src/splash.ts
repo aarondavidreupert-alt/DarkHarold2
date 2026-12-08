@@ -68,7 +68,9 @@ let overlay: HTMLElement | null = null
  *  already, or no splash, at once. */
 export function waitForSplashClick(): Promise<void> {
     const active = navigator.userActivation?.hasBeenActive ?? true
-    if (active || !overlay) return Promise.resolve()
+    if (active || !overlay) {
+        return Promise.resolve()
+    }
     const label = document.createElement('div')
     label.textContent = '[click to play]'
     label.style.cssText =
@@ -82,7 +84,9 @@ export function waitForSplashClick(): Promise<void> {
             document.removeEventListener('mouseup', done, true)
             document.removeEventListener('keyup', done, true)
             label.remove()
-            if (overlay) overlay.style.cursor = ''
+            if (overlay) {
+                overlay.style.cursor = ''
+            }
             resolve()
         }
         document.addEventListener('mouseup', done, true)
@@ -105,7 +109,9 @@ export function showSplash(): void {
         /* private mode */
     }
     const splash = loadSplash(index)
-    if (!splash) return
+    if (!splash) {
+        return
+    }
     try {
         localStorage.setItem(STORAGE_KEY, String(splash.next % SPLASH_COUNT))
     } catch {

@@ -75,7 +75,9 @@ function tokenizeCond(data: string): Token[] {
     function match(str: string): Token | null {
         for (const re in tokensRe) {
             const m = str.match(new RegExp('^\\s*(' + re + ')\\s*'))
-            if (m !== null) return [tokensRe[re], m[1], m[0].length]
+            if (m !== null) {
+                return [tokensRe[re], m[1], m[0].length]
+            }
         }
         return null
     }
@@ -84,7 +86,9 @@ function tokenizeCond(data: string): Token[] {
     const toks: Token[] = []
     while (acc.length > 0) {
         const m = match(acc)
-        if (m === null) throw new Error("error parsing condition: '" + data + "': choked on '" + acc + "'")
+        if (m === null) {
+            throw new Error("error parsing condition: '" + data + "': choked on '" + acc + "'")
+        }
         toks.push(m[0] === Tok.INT ? [Tok.INT, m[1], parseInt(m[1])] : m)
         acc = acc.slice(m[2])
     }
@@ -98,8 +102,9 @@ function parseCond(data: string) {
     let curTok = 0
 
     function expect(t: Tok) {
-        if (tokens[curTok++][0] !== t)
+        if (tokens[curTok++][0] !== t) {
             throw new Error('expect: expected ' + t + ', got ' + tokens[curTok - 1] + ', input: ' + data)
+        }
     }
 
     function next() {
@@ -107,7 +112,9 @@ function parseCond(data: string) {
     }
 
     function peek() {
-        if (curTok >= tokens.length) return null
+        if (curTok >= tokens.length) {
+            return null
+        }
         return tokens[curTok]
     }
 
@@ -120,7 +127,9 @@ function parseCond(data: string) {
 
     function checkOp(node: Node): Node {
         const t = peek()
-        if (t === null || t[0] !== Tok.OP) return node
+        if (t === null || t[0] !== Tok.OP) {
+            return node
+        }
 
         curTok++
         const rhs = checkOp(expr())
@@ -136,7 +145,9 @@ function parseCond(data: string) {
                 expect(Tok.RPAREN)
                 return checkOp({ type: 'if', cond: cond })
             case Tok.IDENT:
-                if (peek()![0] === Tok.LPAREN) return checkOp(call(t[1]))
+                if (peek()![0] === Tok.LPAREN) {
+                    return checkOp(call(t[1]))
+                }
                 return checkOp({ type: 'var', name: t[1] })
             case Tok.INT:
                 return checkOp({ type: 'int', value: t[2] })
@@ -159,7 +170,9 @@ export function parseConds(data: string) {
         if (node.type === 'op' && node.op === 'and') {
             visit(node.lhs)
             visit(node.rhs)
-        } else out.push(node)
+        } else {
+            out.push(node)
+        }
     }
 
     visit(cond)
@@ -199,20 +212,29 @@ function evalCond(node: Node, critterCount?: number): number | boolean {
         case 'call': // call (more like a property access)
             switch (node.name) {
                 case 'global': // GVAR
-                    if (node.arg.type !== 'int') throw new Error('evalCond: GVAR not a number')
+                    if (node.arg.type !== 'int') {
+                        throw new Error('evalCond: GVAR not a number')
+                    }
                     return getGlobalVar(node.arg.value)
                 case 'player':
-                    if (node.arg.type !== 'var') throw new Error('evalCond: player arg not a var')
-                    if (node.arg.name !== 'level') throw new Error('player( ' + node.arg.name + ')')
+                    if (node.arg.type !== 'var') {
+                        throw new Error('evalCond: player arg not a var')
+                    }
+                    if (node.arg.name !== 'level') {
+                        throw new Error('player( ' + node.arg.name + ')')
+                    }
                     return world.player?.getStat('Level') ?? 1
                 case 'rand': // random percentage
-                    if (node.arg.type !== 'int') throw new Error('evalCond: rand arg not a number')
+                    if (node.arg.type !== 'int') {
+                        throw new Error('evalCond: rand arg not a number')
+                    }
                     return getRandomInt(0, 100) <= node.arg.value
                 case 'enctr':
                     // CE ref: worldmap.cc wmEvalConditional ENCOUNTER_CONDITION_TYPE_NUMBER_OF_CRITTERS
                     // enctr(num_critters) — critter count for the current encounter group
-                    if (node.arg.type !== 'var' || node.arg.name !== 'num_critters')
+                    if (node.arg.type !== 'var' || node.arg.name !== 'num_critters') {
                         throw new Error('evalCond: enctr arg must be num_critters')
+                    }
                     return critterCount ?? 0
                 default:
                     throw new Error('unhandled call: ' + node.name)
@@ -245,7 +267,9 @@ function evalCond(node: Node, critterCount?: number): number | boolean {
                 and: (l, r) => (l as boolean) && (r as boolean),
                 or: (l, r) => (l as boolean) || (r as boolean),
             }
-            if (op[node.op] === undefined) throw new Error('unhandled op: ' + node.op)
+            if (op[node.op] === undefined) {
+                throw new Error('unhandled op: ' + node.op)
+            }
             return op[node.op](lhs, rhs)
         }
         default:
@@ -256,7 +280,9 @@ function evalCond(node: Node, critterCount?: number): number | boolean {
 export function evalConds(conds: Node[], critterCount?: number): boolean {
     // TODO: Array.every
     for (let i = 0; i < conds.length; i++) {
-        if (evalCond(conds[i], critterCount) === false) return false
+        if (evalCond(conds[i], critterCount) === false) {
+            return false
+        }
     }
     return true
 }

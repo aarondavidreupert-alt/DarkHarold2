@@ -40,7 +40,9 @@ let _labelScrollY = 0
 
 function setLabelScroll(y: number): void {
     const outer = document.getElementById('worldMapLabels')
-    if (!outer) return
+    if (!outer) {
+        return
+    }
     const inner = document.getElementById('worldMapLabelsInner')
     const labelCount = inner ? inner.querySelectorAll('.worldMapLabel').length : 0
     const maxScroll = Math.max(0, labelCount * LABEL_STEP_PX - LABEL_VISIBLE_H)
@@ -91,7 +93,9 @@ export function uiWorldMap(onAreaMap = false) {
             } else {
                 const pos = Worldmap.getWorldmapPlayer()
                 const area = pos ? Worldmap.withinArea(pos) : null
-                if (area) uiWorldMapShowArea(area)
+                if (area) {
+                    uiWorldMapShowArea(area)
+                }
             }
         }
     }
@@ -99,8 +103,12 @@ export function uiWorldMap(onAreaMap = false) {
     // CE ref: worldmap.cc WM_TOWN_LIST_SCROLL_UP/DOWN — scroll label list
     const upBtn = document.getElementById('wmLabelScrollUp')
     const dnBtn = document.getElementById('wmLabelScrollDown')
-    if (upBtn) upBtn.onclick = () => setLabelScroll(_labelScrollY - LABEL_STEP_PX)
-    if (dnBtn) dnBtn.onclick = () => setLabelScroll(_labelScrollY + LABEL_STEP_PX)
+    if (upBtn) {
+        upBtn.onclick = () => setLabelScroll(_labelScrollY - LABEL_STEP_PX)
+    }
+    if (dnBtn) {
+        dnBtn.onclick = () => setLabelScroll(_labelScrollY + LABEL_STEP_PX)
+    }
 
     // CE ref: worldmap.cc:3261 — the wheel over the town list scrolls it one tab (27 px)
     // through wmInterfaceScrollTabsStart, like the arrows; the browser's own scroll
@@ -109,7 +117,9 @@ export function uiWorldMap(onAreaMap = false) {
     if (labels) {
         labels.onwheel = (e: WheelEvent) => {
             e.preventDefault()
-            if (e.deltaY !== 0) setLabelScroll(_labelScrollY + (e.deltaY > 0 ? LABEL_STEP_PX : -LABEL_STEP_PX))
+            if (e.deltaY !== 0) {
+                setLabelScroll(_labelScrollY + (e.deltaY > 0 ? LABEL_STEP_PX : -LABEL_STEP_PX))
+            }
         }
     }
 }

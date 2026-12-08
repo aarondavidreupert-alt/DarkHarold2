@@ -60,8 +60,12 @@ function matchesSafe(el: HTMLElement, selector: string): boolean {
 function isInteractiveDescendant(target: EventTarget | null, root: HTMLElement): boolean {
     let el: HTMLElement | null = target as HTMLElement | null
     while (el && el !== root) {
-        if (el.dataset && el.dataset.drag === 'no') return true
-        if (el.onclick || el.onmousedown) return true
+        if (el.dataset && el.dataset.drag === 'no') {
+            return true
+        }
+        if (el.onclick || el.onmousedown) {
+            return true
+        }
         const tag = el.tagName
         // A canvas (the automap, the Pip-Boy map) handles its own drags (panning).
         if (
@@ -72,13 +76,16 @@ function isInteractiveDescendant(target: EventTarget | null, root: HTMLElement):
             tag === 'A' ||
             tag === 'IMG' ||
             tag === 'CANVAS'
-        )
+        ) {
             return true
+        }
         // Honor `cursor: pointer` as a hint that this child is clickable. Read from the inline
         // style and the matching stylesheet rules, not the computed cursor: ui.css forces CE's
         // arrow on every element (!important), which hid every button from this check — a
         // press on a dialog's Yes started a drag (known_bugs CA84)
-        if (POINTER_CURSORS.has(el.style.cursor) || pointerRuleSelectors().some((s) => matchesSafe(el!, s))) return true
+        if (POINTER_CURSORS.has(el.style.cursor) || pointerRuleSelectors().some((s) => matchesSafe(el!, s))) {
+            return true
+        }
         el = el.parentElement
     }
     return false
@@ -94,9 +101,15 @@ export function makePanelDraggable(elem: HTMLElement, kind: DragWindow): void {
         startTop = 0
 
     const onMouseDown = (e: MouseEvent) => {
-        if (e.button !== 0) return
-        if (!Config.ui.dragWindows || Config.ui.dragWindow[kind] === false) return
-        if (isInteractiveDescendant(e.target, elem)) return
+        if (e.button !== 0) {
+            return
+        }
+        if (!Config.ui.dragWindows || Config.ui.dragWindow[kind] === false) {
+            return
+        }
+        if (isInteractiveDescendant(e.target, elem)) {
+            return
+        }
 
         isDragging = true
         startMouseX = e.clientX
@@ -116,7 +129,9 @@ export function makePanelDraggable(elem: HTMLElement, kind: DragWindow): void {
     }
 
     const onMouseMove = (e: MouseEvent) => {
-        if (!isDragging) return
+        if (!isDragging) {
+            return
+        }
         if (!elem.isConnected) {
             isDragging = false
             return
@@ -128,7 +143,9 @@ export function makePanelDraggable(elem: HTMLElement, kind: DragWindow): void {
     }
 
     const onMouseUp = () => {
-        if (!isDragging) return
+        if (!isDragging) {
+            return
+        }
         isDragging = false
     }
 

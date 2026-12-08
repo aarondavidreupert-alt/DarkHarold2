@@ -118,7 +118,9 @@ async function crawlOneNpc(npc: Critter): Promise<DialogueNpcResult> {
     let loopMode: UIMode = uiState.uiMode
     while (loopMode === UIMode.dialogue && clicks < MAX_DIALOGUE_CLICKS) {
         const reply = getReplyText()
-        if (reply && !result.replies.includes(reply)) result.replies.push(reply)
+        if (reply && !result.replies.includes(reply)) {
+            result.replies.push(reply)
+        }
 
         const optEls = getOptionElements()
         if (optEls.length === 0) {
@@ -129,7 +131,9 @@ async function crawlOneNpc(npc: Critter): Promise<DialogueNpcResult> {
         // Accumulate unique labels for the report.
         for (const el of optEls) {
             const label = el.textContent?.trim() ?? ''
-            if (label && !result.optionLabels.includes(label)) result.optionLabels.push(label)
+            if (label && !result.optionLabels.includes(label)) {
+                result.optionLabels.push(label)
+            }
         }
 
         // Per-state visited tracking.
@@ -138,7 +142,9 @@ async function crawlOneNpc(npc: Critter): Promise<DialogueNpcResult> {
             .filter(Boolean)
             .sort()
             .join('\x00')
-        if (!visitedPerState.has(hash)) visitedPerState.set(hash, new Set())
+        if (!visitedPerState.has(hash)) {
+            visitedPerState.set(hash, new Set())
+        }
         const visitedInState = visitedPerState.get(hash)!
 
         const optLabels = optEls.map((el) => el.textContent?.trim() ?? '')

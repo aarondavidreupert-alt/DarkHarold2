@@ -96,7 +96,9 @@ const ENERGY_DAMAGE_TYPES = new Set(['Laser', 'Plasma', 'Electrical'])
 // CE item.cc weaponGetSkillForHitMode — the skill of one attack mode (primary or
 // secondary nibble of the proto's attackMode).
 function getWeaponSkillFromPro(weapon: WeaponObj, slot: 1 | 2 = 1): string {
-    if (!weapon || !weapon.pro || !weapon.pro.extra) return 'Unarmed'
+    if (!weapon || !weapon.pro || !weapon.pro.extra) {
+        return 'Unarmed'
+    }
 
     const attackModes = weapon.pro.extra['attackMode'] ?? 0
     const mode = slot === 2 ? (attackModes >> 4) & 0xf : attackModes & 0xf
@@ -212,11 +214,17 @@ export class Weapon {
             // Legacy fallback for weapons without proper PRO attack mode data
             if (!this.weaponSkillType || this.weaponSkillType === 'Unarmed') {
                 const legacySkill = weaponSkillMap[this.name]
-                if (legacySkill) this.weaponSkillType = legacySkill
+                if (legacySkill) {
+                    this.weaponSkillType = legacySkill
+                }
             }
-            if (this.weaponSkillType === undefined) dbgWarn('combat', 'unknown weapon type for ' + this.name)
+            if (this.weaponSkillType === undefined) {
+                dbgWarn('combat', 'unknown weapon type for ' + this.name)
+            }
             // FO2-CE ref: item.cc — melee weapons use the melee damage/crit tables, not the gun tables
-            if (this.weaponSkillType === 'Melee Weapons') this.type = 'melee'
+            if (this.weaponSkillType === 'Melee Weapons') {
+                this.type = 'melee'
+            }
 
             // CE interface.cc interfaceCycleItemAction: primary → primary aimed →
             // secondary → secondary aimed (→ reload, see cycleMode). Aiming needs
@@ -224,13 +232,17 @@ export class Weapon {
             // 'burst' is a burst / continuous secondary, 'secondary' any other (a spear's
             // throw, a knife's thrust).
             this.modes = ['single']
-            if (this.canAim(1)) this.modes.push('called')
+            if (this.canAim(1)) {
+                this.modes.push('called')
+            }
             const second = (weapon.pro!.extra.attackMode >> 4) & 0xf
             if (second === 7 || second === 8) {
                 this.modes.push('burst')
             } else if (second !== 0) {
                 this.modes.push('secondary')
-                if (this.canAim(2)) this.modes.push('secondaryCalled')
+                if (this.canAim(2)) {
+                    this.modes.push('secondaryCalled')
+                }
             }
         }
 
@@ -279,9 +291,13 @@ export class Weapon {
 
     /** CE weaponGetSkillForHitMode for the current action's attack. */
     skillForMode(): string {
-        if (this.weapon.pid === undefined) return this.weaponSkillType
+        if (this.weapon.pid === undefined) {
+            return this.weaponSkillType
+        }
         const slot = this.slot()
-        if (slot === 1) return this.weaponSkillType
+        if (slot === 1) {
+            return this.weaponSkillType
+        }
         return getWeaponSkillFromPro(this.weapon as WeaponObj, 2)
     }
 
@@ -290,9 +306,13 @@ export class Weapon {
     // check is in cycleMode, since it depends on who holds the weapon.)
     private canAim(slot: 1 | 2): boolean {
         const mode = this.attackModeOf(slot)
-        if (mode === 7 || mode === 8) return false
+        if (mode === 7 || mode === 8) {
+            return false
+        }
         const dmg = damageType[this.weapon.pro?.extra?.dmgType ?? 0]
-        if (dmg === 'Explosive' || dmg === 'Fire' || dmg === 'EMP') return false
+        if (dmg === 'Explosive' || dmg === 'Fire' || dmg === 'EMP') {
+            return false
+        }
         return !(dmg === 'Plasma' && mode === 5)
     }
 
@@ -300,7 +320,9 @@ export class Weapon {
     // ANIM_FIRE_CONTINUOUS (8) — primary or secondary (the minigun's and the flamer's
     // primary attack sprays too).
     isBurst(): boolean {
-        if (this.mode === 'reload') return false
+        if (this.mode === 'reload') {
+            return false
+        }
         const mode = this.attackModeOf()
         return mode === 7 || mode === 8
     }
@@ -310,7 +332,9 @@ export class Weapon {
     }
 
     getProjectilePID(): number {
-        if (this.type === 'melee') return -1
+        if (this.type === 'melee') {
+            return -1
+        }
         return this.weapon.pro!.extra.projPID
     }
 
@@ -318,8 +342,12 @@ export class Weapon {
     // When called without an argument, derives the slot from the current mode.
     getMaximumRange(attackType?: number): number {
         const slot = attackType ?? this.slot()
-        if (slot === 1) return this.weapon.pro!.extra.maxRange1
-        if (slot === 2) return this.weapon.pro!.extra.maxRange2
+        if (slot === 1) {
+            return this.weapon.pro!.extra.maxRange1
+        }
+        if (slot === 2) {
+            return this.weapon.pro!.extra.maxRange2
+        }
         throw new Error('invalid attack type ' + slot)
     }
 
@@ -344,25 +372,39 @@ export class Weapon {
                 ? 'unarmed'
                 : (['none', 'unarmed', 'unarmed', 'melee', 'melee', 'throw', 'ranged', 'ranged', 'ranged'][mode] ??
                   'none')
-            if (isItem && traits.includes('Fast Shot') && this.getMaximumRange(s) > 2) ap -= 1
-            if ((attackType === 'melee' || attackType === 'unarmed') && critter.hasPerk('Bonus HtH Attacks')) ap -= 1
-            if (attackType === 'ranged' && critter.hasPerk('Bonus Rate of Fire')) ap -= 1
+            if (isItem && traits.includes('Fast Shot') && this.getMaximumRange(s) > 2) {
+                ap -= 1
+            }
+            if ((attackType === 'melee' || attackType === 'unarmed') && critter.hasPerk('Bonus HtH Attacks')) {
+                ap -= 1
+            }
+            if (attackType === 'ranged' && critter.hasPerk('Bonus Rate of Fire')) {
+                ap -= 1
+            }
         }
-        if (aiming) ap += 1
+        if (aiming) {
+            ap += 1
+        }
         return Math.max(1, ap)
     }
 
     // CE ref: item.cc:1640 weaponGetActionPointCost HIT_MODE_*_WEAPON_RELOAD branch
     getReloadAPCost(): number {
         if (this.weapon && this.weapon.pro && this.weapon.pro.extra) {
-            if (this.weapon.pro.extra.perk === 65) return 1 // PERK_WEAPON_FAST_RELOAD
-            if (this.weapon.pid === 390) return 0 // PROTO_ID_SOLAR_SCORCHER
+            if (this.weapon.pro.extra.perk === 65) {
+                return 1
+            } // PERK_WEAPON_FAST_RELOAD
+            if (this.weapon.pid === 390) {
+                return 0
+            } // PROTO_ID_SOLAR_SCORCHER
         }
         return 2
     }
 
     getSkin(): string | null {
-        if (this.weapon.pro === undefined || this.weapon.pro!.extra === undefined) return null
+        if (this.weapon.pro === undefined || this.weapon.pro!.extra === undefined) {
+            return null
+        }
         const animCodeMap: { [animCode: number]: string } = {
             0: 'a', // None
             1: 'd', // Knife
@@ -380,7 +422,9 @@ export class Weapon {
     }
 
     getAttackSkin(): string | null {
-        if (this.weapon.pro === undefined || this.weapon.pro!.extra === undefined) return null
+        if (this.weapon.pro === undefined || this.weapon.pro!.extra === undefined) {
+            return null
+        }
 
         const modeSkinMap: { [mode: string]: string } = {
             punch: 'q',
@@ -404,7 +448,9 @@ export class Weapon {
     }
 
     getAnim(anim: string): string | null {
-        if (weaponAnims[this.name] && weaponAnims[this.name][anim]) return weaponAnims[this.name][anim]
+        if (weaponAnims[this.name] && weaponAnims[this.name][anim]) {
+            return weaponAnims[this.name][anim]
+        }
 
         const wep = this.getSkin() || 'a'
         switch (anim) {
@@ -416,7 +462,9 @@ export class Weapon {
                 let attackSkin = this.getAttackSkin()
                 // CE art.cc (ANIM_THROW_ANIM): knife throw 'dm', spear throw 'gm', any other
                 // throw (rock, grenade, spike) the unarmed 'as'
-                if (attackSkin === 's') return wep === 'd' ? 'dm' : wep === 'g' ? 'gm' : 'as'
+                if (attackSkin === 's') {
+                    return wep === 'd' ? 'dm' : wep === 'g' ? 'gm' : 'as'
+                }
                 return wep + attackSkin
             case 'fidget':
                 return wep + 'a' // idle IS the fidget/reload animation (Xa)

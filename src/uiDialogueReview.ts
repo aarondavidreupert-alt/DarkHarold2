@@ -152,7 +152,9 @@ export function uiShowDialogueReview(): void {
     let origin = 0
     const showFrom = (i: number) => {
         origin = Math.max(0, Math.min(entries.length - 1, i))
-        if (entries[origin]) list.scrollTop = entries[origin].offsetTop
+        if (entries[origin]) {
+            list.scrollTop = entries[origin].offsetTop
+        }
     }
 
     // CE ref: inventory.cc/game_dialog.cc:296-303 gGameDialogReviewWindowButtonFrmIds —

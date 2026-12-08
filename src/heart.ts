@@ -253,8 +253,9 @@ class Heart {
     _tick(time: number) {
         // the next frame is requested first, so an exception in one frame can't stop the loop
         window.requestAnimationFrame(heart._tick)
-        if (heart.paused)
-            heart._lastTick = time // frozen: no frames, no catch-up on resume
+        if (heart.paused) {
+            heart._lastTick = time
+        } // frozen: no frames, no catch-up on resume
         else {
             try {
                 heart._stepOnly(time)
@@ -388,7 +389,9 @@ function isTypingTarget(t: EventTarget | null): boolean {
 }
 
 window.onkeydown = function (e) {
-    if (isTypingTarget(e.target)) return
+    if (isTypingTarget(e.target)) {
+        return
+    }
     const c = heart._getKeyChar(e.keyCode)
     heart._keysDown[c] = true
     if (heart.keydown !== undefined) {
@@ -397,7 +400,9 @@ window.onkeydown = function (e) {
 }
 
 window.onkeyup = function (e) {
-    if (isTypingTarget(e.target)) return
+    if (isTypingTarget(e.target)) {
+        return
+    }
     const c = heart._getKeyChar(e.keyCode)
     heart._keysDown[c] = false
     if (heart.keyup !== undefined) {

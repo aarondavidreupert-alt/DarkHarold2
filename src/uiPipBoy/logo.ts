@@ -45,7 +45,9 @@ const HOLIDAYS: [number, number, number][] = [
 ]
 
 export function renderLogoScreen(screen: HTMLElement): void {
-    while (screen.firstChild) screen.removeChild(screen.firstChild)
+    while (screen.firstChild) {
+        screen.removeChild(screen.firstChild)
+    }
     const logo = document.createElement('img')
     logo.src = assetUrl('art/intrface/pipx.png')
     logo.style.cssText = `position:absolute;left:${LOGO_X}px;top:${LOGO_Y}px;width:${LOGO_W}px;height:${LOGO_H}px;pointer-events:none;`
@@ -98,7 +100,9 @@ export function watchPipboyIdle(container: HTMLElement): () => void {
     window.addEventListener('mousedown', activity, true)
     window.addEventListener('keydown', activity, true)
     const timer = setInterval(() => {
-        if (!saver && performance.now() - last > IDLE_TIMEOUT) saver = runScreensaver(container)
+        if (!saver && performance.now() - last > IDLE_TIMEOUT) {
+            saver = runScreensaver(container)
+        }
     }, 1000)
     return () => {
         clearInterval(timer)
@@ -143,16 +147,28 @@ function runScreensaver(container: HTMLElement): { stop: () => void } {
         }
         if (draw) {
             ctx.clearRect(0, 0, VIEW_W, VIEW_H)
-            if (background.complete) ctx.drawImage(background, VIEW_X, VIEW_Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H)
+            if (background.complete) {
+                ctx.drawImage(background, VIEW_X, VIEW_Y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H)
+            }
         }
         for (const b of bombs) {
-            if (!b.active) continue
+            if (!b.active) {
+                continue
+            }
             if (b.x >= VIEW_X) {
-                if (b.x + BOMB >= 604 && 604 - b.x < 1) b.active = false
-            } else if (VIEW_X - b.x >= BOMB) b.active = false
+                if (b.x + BOMB >= 604 && 604 - b.x < 1) {
+                    b.active = false
+                }
+            } else if (VIEW_X - b.x >= BOMB) {
+                b.active = false
+            }
             if (b.y >= VIEW_Y) {
-                if (b.y + BOMB >= 452 && 452 - b.y < 1) b.active = false
-            } else if (b.y + BOMB < VIEW_Y) b.active = false
+                if (b.y + BOMB >= 452 && 452 - b.y < 1) {
+                    b.active = false
+                }
+            } else if (b.y + BOMB < VIEW_Y) {
+                b.active = false
+            }
             if (b.active && draw && sprite.complete) {
                 ctx.save()
                 ctx.beginPath()
@@ -170,7 +186,9 @@ function runScreensaver(container: HTMLElement): { stop: () => void } {
         }
     }
     // CE runs the first 50 steps without drawing or waiting, then one step every 50 ms
-    for (let i = 0; i < 50; i++) step(false)
+    for (let i = 0; i < 50; i++) {
+        step(false)
+    }
     const timer = setInterval(() => step(true), 50)
     return {
         stop: () => {

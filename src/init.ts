@@ -102,7 +102,9 @@ export function initGame() {
     const $bar = document.getElementById('bar')
     const inGameArea = (el: EventTarget | null) => el instanceof Node && (el === $cnv || ($bar?.contains(el) ?? false))
     for (const el of [$cnv, $bar]) {
-        if (!el) continue
+        if (!el) {
+            continue
+        }
         el.addEventListener('mouseenter', () => {
             uiState.gameHasFocus = true
         })
@@ -112,7 +114,9 @@ export function initGame() {
             uiState.gameHasFocus = true
         })
         el.addEventListener('mouseleave', (e) => {
-            if (!inGameArea((e as MouseEvent).relatedTarget)) uiState.gameHasFocus = false
+            if (!inGameArea((e as MouseEvent).relatedTarget)) {
+                uiState.gameHasFocus = false
+            }
         })
     }
 

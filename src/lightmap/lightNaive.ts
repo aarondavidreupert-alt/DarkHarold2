@@ -34,8 +34,12 @@ import { toTileNum } from '../tile.js'
 export type LightWriter = (tileNum: number, intensity: number) => void
 
 export function obj_adjust_light_naive(obj: Obj, addLight: LightWriter): void {
-    if (obj.visible === false) return
-    if (obj.lightRadius <= 0 || obj.lightIntensity <= 655) return
+    if (obj.visible === false) {
+        return
+    }
+    if (obj.lightRadius <= 0 || obj.lightIntensity <= 655) {
+        return
+    }
 
     const sourcePos = obj.position
     const sourceTileNum = toTileNum(sourcePos)
@@ -50,14 +54,22 @@ export function obj_adjust_light_naive(obj: Obj, addLight: LightWriter): void {
     const lightPerDist = ((cappedIntensity - 655) / (obj.lightRadius + 1)) | 0
 
     for (let y = sourcePos.y - obj.lightRadius; y <= sourcePos.y + obj.lightRadius; y++) {
-        if (y < 0 || y >= 200) continue
+        if (y < 0 || y >= 200) {
+            continue
+        }
         for (let x = sourcePos.x - obj.lightRadius; x <= sourcePos.x + obj.lightRadius; x++) {
-            if (x < 0 || x >= 200) continue
-            if (x === sourcePos.x && y === sourcePos.y) continue
+            if (x < 0 || x >= 200) {
+                continue
+            }
+            if (x === sourcePos.x && y === sourcePos.y) {
+                continue
+            }
 
             const cell = { x, y }
             const dist = hexDistance(sourcePos, cell)
-            if (dist <= 0 || dist > obj.lightRadius) continue
+            if (dist <= 0 || dist > obj.lightRadius) {
+                continue
+            }
 
             const tileNum = toTileNum(cell)
             const lightAdjustment = cappedIntensity - lightPerDist * dist

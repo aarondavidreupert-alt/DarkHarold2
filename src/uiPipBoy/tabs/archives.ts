@@ -43,7 +43,9 @@ export function renderArchivesTab(screen: HTMLDivElement): void {
     const list = document.createElement('div')
     list.style.cssText = TEXT_STYLE + 'font-size: 13px; padding: 2px 8px; line-height: 1.6;'
     for (let movie = 2; movie < 16; movie++) {
-        if (!gameMovieIsSeen(movie)) continue
+        if (!gameMovieIsSeen(movie)) {
+            continue
+        }
         const row = document.createElement('div')
         row.textContent = getMessage('pipboy', 500 + movie) ?? `Movie ${movie}`
         row.style.cursor = 'pointer'

@@ -40,7 +40,9 @@ const GAUGE_FRAME_H = 55 // 715 / 13
 const GAUGE_FRAME_MS = 276 // CE: ~276ms per visible frame step
 
 function gaugeFrameForFloor(floorIdx: number, levels: number): number {
-    if (levels <= 1) return 0
+    if (levels <= 1) {
+        return 0
+    }
     return Math.round((floorIdx * 12.0) / (levels - 1))
 }
 
@@ -76,14 +78,20 @@ function animateGauge(fromFloor: number, toFloor: number, levels: number, onDone
 // unused, so the labels match as typed (Shift+G for G).
 let activeElevator: Elevator | null = null
 export function elevatorKey(e: KeyboardEvent): boolean {
-    if (!activeElevator) return false
+    if (!activeElevator) {
+        return false
+    }
     if (e.key === 'Escape') {
         uiElevatorDone()
         return true
     }
-    if (e.key.length !== 1) return false
+    if (e.key.length !== 1) {
+        return false
+    }
     const idx = activeElevator.levelLabels.slice(0, activeElevator.buttonCount).indexOf(e.key)
-    if (idx === -1) return false
+    if (idx === -1) {
+        return false
+    }
     $id('elevatorButton' + (idx + 1)).click()
     return true
 }
@@ -162,7 +170,9 @@ export function uiElevator(elevator: Elevator, type: number, level: number) {
                 // and the floors travelled (gElevatorSoundEffects), before the gauge moves
                 const sfx = ELEVATOR_SOUNDS[elevator.buttonCount - 2]?.[Math.abs(targetFloorIdx - currentFloorIdx)]
                 lastElevatorSound = sfx ?? null
-                if (sfx) services.audioEngine.playSfxByName(sfx)
+                if (sfx) {
+                    services.audioEngine.playSfxByName(sfx)
+                }
                 // CE ref: elevator.cc — animate gauge needle before map load
                 animateGauge(currentFloorIdx, targetFloorIdx, elevator.buttonCount, proceed)
             } else {

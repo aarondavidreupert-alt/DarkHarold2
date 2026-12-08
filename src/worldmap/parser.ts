@@ -48,7 +48,9 @@ export function parseWorldmap(data: string): Worldmap {
         const out: { [key: string]: string | number } = {}
         for (let i = 0; i < items.length; i++) {
             const s: any = items[i].split(':')
-            if (isNumeric(s[1])) s[1] = parseFloat(s[1])
+            if (isNumeric(s[1])) {
+                s[1] = parseFloat(s[1])
+            }
             out[s[0].toLowerCase()] = s[1]
         }
         return out
@@ -57,7 +59,9 @@ export function parseWorldmap(data: string): Worldmap {
     const ini: any = parseIni(data)
 
     const squares: Square[][] = new Array(NUM_SQUARES_X) // (4*7) x (5*6) array (i.e., number of tiles -- 840)
-    for (let i = 0; i < NUM_SQUARES_X; i++) squares[i] = new Array(NUM_SQUARES_Y)
+    for (let i = 0; i < NUM_SQUARES_X; i++) {
+        squares[i] = new Array(NUM_SQUARES_Y)
+    }
 
     // CE ref: worldmap.cc:1337 — one optional walk_mask_name per [Tile N] section.
     const walkMaskNames: (string | null)[] = []
@@ -74,7 +78,9 @@ export function parseWorldmap(data: string): Worldmap {
 
             for (const position in ini[key]) {
                 const pos = position.match(/(\d)_(\d)/)
-                if (pos === null) continue
+                if (pos === null) {
+                    continue
+                }
 
                 const x = tileX * 7 + parseInt(pos[1])
                 const y = tileY * 6 + parseInt(pos[2])

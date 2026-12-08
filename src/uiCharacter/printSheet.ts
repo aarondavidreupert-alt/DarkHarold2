@@ -88,13 +88,17 @@ export function characterSheetText(dude: any = world.player): string {
     const traits: string[] = p.traits ?? []
     if (traits.length > 0) {
         out.push(msg(650))
-        for (const t of traits) out.push(`  ${t}`)
+        for (const t of traits) {
+            out.push(`  ${t}`)
+        }
     }
     const perks: string[] = []
     for (let id = 0; id < PERK_COUNT; id++) {
         const name = perkNameById(id)
         const rank = name ? getPerkRank(p, name) : 0
-        if (rank !== 0) perks.push(rank === 1 ? `  ${name}` : `  ${name} (${rank})`)
+        if (rank !== 0) {
+            perks.push(rank === 1 ? `  ${name}` : `  ${name} (${rank})`)
+        }
     }
     if (perks.length > 0) {
         out.push(msg(651))

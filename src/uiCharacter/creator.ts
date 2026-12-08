@@ -94,8 +94,12 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
     let playerSex: 'Male' | 'Female' = 'Male'
 
     if (initial) {
-        for (const s of STATS) newStatSet.setBase(s, initial.special[s] ?? 5)
-        for (const t of initial.tagged) newSkillSet.tag(t)
+        for (const s of STATS) {
+            newStatSet.setBase(s, initial.special[s] ?? 5)
+        }
+        for (const t of initial.tagged) {
+            newSkillSet.tag(t)
+        }
         selectedTraits.push(...initial.traits)
         playerName = initial.name
         playerAge = initial.age
@@ -242,8 +246,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
     cardBodyEl.appendChild(cardDescEl)
 
     const showInfoCard = (title: string, desc: string, imgPath?: string, subtitle?: string): void => {
-        if (cardTitleEl.firstChild && cardTitleEl.firstChild !== cardDividerEl)
+        if (cardTitleEl.firstChild && cardTitleEl.firstChild !== cardDividerEl) {
             cardTitleEl.removeChild(cardTitleEl.firstChild)
+        }
         cardTitleEl.insertBefore(renderCardTitle(title, subtitle), cardDividerEl)
         cardDescEl.textContent = desc
         if (imgPath) {
@@ -365,10 +370,14 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
 
         const capturedStat = stat
         wireEbut(upBtn, 'art/intrface/stplsoff.png', 'art/intrface/stplson.png', () => {
-            if (pool <= 0) return
+            if (pool <= 0) {
+                return
+            }
             const cur = newStatSet.getBase(capturedStat)
             // CE characterEditorAdjustPrimaryStat: "+" only while base + trait modifier < 10
-            if (cur + traitSpecialMod(capturedStat) >= 10) return
+            if (cur + traitSpecialMod(capturedStat) >= 10) {
+                return
+            }
             newStatSet.setBase(capturedStat, cur + 1)
             pool--
             updatePoolLabel()
@@ -376,7 +385,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
         })
         wireEbut(dnBtn, 'art/intrface/stnegoff.png', 'art/intrface/stnegon.png', () => {
             const cur = newStatSet.getBase(capturedStat)
-            if (cur <= 1) return
+            if (cur <= 1) {
+                return
+            }
             newStatSet.setBase(capturedStat, cur - 1)
             pool++
             updatePoolLabel()
@@ -393,7 +404,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
 
     const closePopup = () => {
         const el = document.getElementById('creator-popup-overlay')
-        if (el) el.remove()
+        if (el) {
+            el.remove()
+        }
         if (popupEscHandler) {
             document.removeEventListener('keydown', popupEscHandler)
             popupEscHandler = null
@@ -425,7 +438,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
             backgroundColor: 'rgba(0,0,0,0.6)',
         })
         overlay.onclick = (e) => {
-            if (e.target === overlay) closePopup()
+            if (e.target === overlay) {
+                closePopup()
+            }
         }
 
         const box = document.createElement('div')
@@ -546,8 +561,12 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
             const inp = field.input
             inp.addEventListener('keydown', (e) => {
                 e.stopPropagation()
-                if (e.key === 'Enter') confirmAndClose()
-                if (e.key === 'Escape') closePopup()
+                if (e.key === 'Enter') {
+                    confirmAndClose()
+                }
+                if (e.key === 'Escape') {
+                    closePopup()
+                }
             })
             inp.addEventListener('keyup', (e) => e.stopPropagation())
             inp.addEventListener('keypress', (e) => e.stopPropagation())
@@ -658,7 +677,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
         }
 
         popupEscHandler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') closePopup()
+            if (e.key === 'Escape') {
+                closePopup()
+            }
         }
         document.addEventListener('keydown', popupEscHandler)
         overlay.appendChild(box)
@@ -696,7 +717,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
     })
 
     const updateNameDisplay = () => {
-        while (nameLabelEl.firstChild) nameLabelEl.removeChild(nameLabelEl.firstChild)
+        while (nameLabelEl.firstChild) {
+            nameLabelEl.removeChild(nameLabelEl.firstChild)
+        }
         nameLabelEl.appendChild(font3.renderText(playerName, '#907824'))
     }
     updateNameDisplay()
@@ -736,7 +759,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
     })
 
     const updateAgeDisplay = () => {
-        while (ageLabelEl.firstChild) ageLabelEl.removeChild(ageLabelEl.firstChild)
+        while (ageLabelEl.firstChild) {
+            ageLabelEl.removeChild(ageLabelEl.firstChild)
+        }
         ageLabelEl.appendChild(font3.renderText(String(playerAge), '#907824'))
     }
     updateAgeDisplay()
@@ -776,7 +801,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
     })
 
     const updateSexDisplay = () => {
-        while (sexLabelEl.firstChild) sexLabelEl.removeChild(sexLabelEl.firstChild)
+        while (sexLabelEl.firstChild) {
+            sexLabelEl.removeChild(sexLabelEl.firstChild)
+        }
         sexLabelEl.appendChild(font3.renderText(playerSex, '#907824'))
     }
     updateSexDisplay()
@@ -909,8 +936,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
     // Small Frame) and the trait effects of Player.getStat (AP, carry, sequence, …)
     const creatorView = (): StatSet => {
         const special = newStatSet.clone()
-        for (const st of STATS)
+        for (const st of STATS) {
             special.setBase(st, Math.max(1, Math.min(10, special.getBase(st) + traitSpecialMod(st))))
+        }
         const dude: any = Object.create(Object.getPrototypeOf(world.player))
         Object.assign(dude, { stats: special, traits: selectedTraits, perks: [], inventory: [], injuryFlags: 0 })
         const view = special.clone()
@@ -965,7 +993,9 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
 
     const redrawStatsSkills = () => {
         // Rebuild skill rows
-        while (skillRowsEl.firstChild) skillRowsEl.removeChild(skillRowsEl.firstChild)
+        while (skillRowsEl.firstChild) {
+            skillRowsEl.removeChild(skillRowsEl.firstChild)
+        }
         const skillView = creatorView()
         for (const skill of SKILLS) {
             const isTagged = newSkillSet.isTagged(skill)
@@ -1073,23 +1103,29 @@ export function showCharacterCreator(onDone: () => void, onCancel: () => void, i
             return showAlert(`${msg(a)}
 ${msg(b)}`)
         }
-        if (pool > 0) return refuse(118, 119)
-        if (newSkillSet.tagged.length < 3) return refuse(142, 143)
+        if (pool > 0) {
+            return refuse(118, 119)
+        }
+        if (newSkillSet.tagged.length < 3) {
+            return refuse(142, 143)
+        }
         if (
             STATS.some((st) => {
                 const v = newStatSet.getBase(st) + traitSpecialMod(st)
                 return v < 1 || v > 10
             })
-        )
+        ) {
             return refuse(157, 158)
+        }
         const name = playerName.trim() || 'None'
         if (name.toLowerCase() === 'none') {
             services.audioEngine?.playSfxByName?.('iisxxxx1')
             if (
                 !(await showConfirm(`${msg(160)}
 ${msg(161)}`))
-            )
+            ) {
                 return
+            }
         }
 
         player.applyCreationStats(newStatSet, newSkillSet, name, playerAge, playerSex, selectedTraits)
@@ -1116,8 +1152,9 @@ ${msg(161)}`))
             },
             printable: () => {
                 const special = newStatSet.clone()
-                for (const st of STATS)
+                for (const st of STATS) {
                     special.setBase(st, Math.max(1, Math.min(10, special.getBase(st) + traitSpecialMod(st))))
+                }
                 special.setBase('Age', playerAge)
                 const dude: any = Object.create(Object.getPrototypeOf(world.player))
                 Object.assign(dude, {

@@ -33,7 +33,9 @@ function getPROType(pid: number) {
 }
 
 export function loadPRO(pid: number, pidID: number) {
-    if (!assets.proMap) return null
+    if (!assets.proMap) {
+        return null
+    }
 
     // use the proto/ .lst files to look up type/pid
     const type = getPROType(pid)
@@ -147,28 +149,50 @@ export const DIRECTION_SPLIT_CRITTER_ART = new Set([
 // Port of CE art.cc:544 _art_get_code(). Returns [weaponCode, animCode] or null.
 export function artGetCode(animation: number, weaponType: number): [string, string] | null {
     const chr = (base: string, off: number) => String.fromCharCode(base.charCodeAt(0) + off)
-    if (weaponType < 0 || weaponType >= 11) return null
+    if (weaponType < 0 || weaponType >= 11) {
+        return null
+    }
     if (animation >= 38 && animation <= 47) {
         // ANIM_TAKE_OUT..ANIM_FIRE_CONTINUOUS
-        if (weaponType === 0) return null
+        if (weaponType === 0) {
+            return null
+        }
         return [chr('d', weaponType - 1), chr('c', animation - 38)]
     }
-    if (animation === 36) return ['c', 'h'] // ANIM_PRONE_TO_STANDING
-    if (animation === 37) return ['c', 'j'] // ANIM_BACK_TO_STANDING
-    if (animation === 64) return ['n', 'a'] // ANIM_CALLED_SHOT_PIC
-    if (animation >= 48) return ['r', chr('a', animation - 48)] // FIRST_SF_DEATH_ANIM
-    if (animation >= 20) return ['b', chr('a', animation - 20)] // FIRST_KNOCKDOWN_AND_DEATH_ANIM
+    if (animation === 36) {
+        return ['c', 'h']
+    } // ANIM_PRONE_TO_STANDING
+    if (animation === 37) {
+        return ['c', 'j']
+    } // ANIM_BACK_TO_STANDING
+    if (animation === 64) {
+        return ['n', 'a']
+    } // ANIM_CALLED_SHOT_PIC
+    if (animation >= 48) {
+        return ['r', chr('a', animation - 48)]
+    } // FIRST_SF_DEATH_ANIM
+    if (animation >= 20) {
+        return ['b', chr('a', animation - 20)]
+    } // FIRST_KNOCKDOWN_AND_DEATH_ANIM
     if (animation === 18) {
         // ANIM_THROW_ANIM
-        if (weaponType === 1) return ['d', 'm'] // knife
-        if (weaponType === 4) return ['g', 'm'] // spear
+        if (weaponType === 1) {
+            return ['d', 'm']
+        } // knife
+        if (weaponType === 4) {
+            return ['g', 'm']
+        } // spear
         return ['a', 's']
     }
     if (animation === 13)
-        // ANIM_DODGE_ANIM
+    // ANIM_DODGE_ANIM
+    {
         return weaponType <= 0 ? ['a', 'n'] : [chr('d', weaponType - 1), 'e']
+    }
     const animCode = chr('a', animation)
-    if (animation <= 1 && weaponType > 0) return [chr('d', weaponType - 1), animCode]
+    if (animation <= 1 && weaponType > 0) {
+        return [chr('d', weaponType - 1), animCode]
+    }
     return ['a', animCode]
 }
 
@@ -180,11 +204,12 @@ export function critterArtShouldRun(art: string): boolean {
     let run = shouldRunCache.get(base)
     if (run === undefined) {
         run = true
-        for (let i = 1, e; (e = getLstJson('art/critters/critters', i)) !== null; i++)
+        for (let i = 1, e; (e = getLstJson('art/critters/critters', i)) !== null; i++) {
             if (e?.frm?.toLowerCase() === base) {
                 run = e.walk === undefined || (e.run ?? 0) !== 0
                 break
             }
+        }
         shouldRunCache.set(base, run)
     }
     return run
@@ -229,20 +254,24 @@ function getCritterArtPath(frmPID: number) {
 
     if (ALIASED_CRITTER_ANIMS.includes(anim)) {
         const alias = getLstJson('art/critters/critters', idx)?.walk
-        if (typeof alias === 'number' && alias > 0) idx = alias
-        else {
+        if (typeof alias === 'number' && alias > 0) {
+            idx = alias
+        } else {
             // CE art.cc artInit: a line with no alias falls back to _art_vault_guy_num — the
             // tribal male (hmwarr), ART-01
-            for (let i = 1, e; (e = getLstJson('art/critters/critters', i)) !== null; i++)
+            for (let i = 1, e; (e = getLstJson('art/critters/critters', i)) !== null; i++) {
                 if (e.frm?.toLowerCase() === 'hmwarr') {
                     idx = i
                     break
                 }
+            }
         }
     }
 
     const code = artGetCode(anim, weaponType)
-    if (code === null) throw new Error(`getCritterArtPath: no art code for anim=${anim} weapon=${weaponType}`)
+    if (code === null) {
+        throw new Error(`getCritterArtPath: no art code for anim=${anim} weapon=${weaponType}`)
+    }
 
     return 'art/critters/' + getLstJson('art/critters/critters', idx)!.frm.toLowerCase() + code[0] + code[1]
 }
@@ -255,7 +284,9 @@ export function lookupArt(frmPID: number) {
     const type = getPROType(frmPID)
     const pidID = frmPID & 0xffff
 
-    if (type === 'critters') return getCritterArtPath(frmPID)
+    if (type === 'critters') {
+        return getCritterArtPath(frmPID)
+    }
 
     const lsts: { [lst: string]: string } = {
         items: 'art/items/items',

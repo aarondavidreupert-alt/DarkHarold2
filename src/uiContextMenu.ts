@@ -93,7 +93,9 @@ function rawObjectActions(obj: Obj) {
     return {
         // CE: LOOK → _obj_examine (proto_instance.cc _obj_examine_func)
         look: () => {
-            for (const line of objExamine(player, obj)) uiLog(line)
+            for (const line of objExamine(player, obj)) {
+                uiLog(line)
+            }
         },
         // CE: INVENTORY → inventoryOpenUseItemOn(target)
         inventory: () => showInventoryUseOn(obj),
@@ -134,8 +136,9 @@ function rawObjectActions(obj: Obj) {
         },
         // CE actionPickUp: a container that can't be picked up is opened
         pickUp: () => {
-            if (obj.canPickUp) obj.pickup(player)
-            else {
+            if (obj.canPickUp) {
+                obj.pickup(player)
+            } else {
                 rawObjectActions(obj).use()
             }
         },
@@ -160,21 +163,32 @@ function rawObjectActions(obj: Obj) {
 // (examine it in combat), loot any other critter, use usable scenery, else examine.
 export function uiPrimaryAction(obj: Obj): void {
     const a = objectActions(obj)
-    if (obj.type === 'item') a.pickUp()
-    else if (obj.type === 'critter') {
+    if (obj.type === 'item') {
+        a.pickUp()
+    } else if (obj.type === 'critter') {
         const c = obj as Critter
         if (c === world.player) {
-            if (!c.anim || c.anim === 'idle') a.rotate()
+            if (!c.anim || c.anim === 'idle') {
+                a.rotate()
+            }
         } else if (objActionCanTalkTo(c)) {
-            if (world.inCombat) a.look()
-            else a.talk()
+            if (world.inCombat) {
+                a.look()
+            } else {
+                a.talk()
+            }
         } else {
             a.loot()
         }
     } else if (obj.type === 'scenery') {
-        if (obj.canUse) a.use()
-        else a.look()
-    } else if (obj.type === 'wall') a.look()
+        if (obj.canUse) {
+            a.use()
+        } else {
+            a.look()
+        }
+    } else if (obj.type === 'wall') {
+        a.look()
+    }
 }
 
 export function uiContextMenu(obj: Obj, evt: any) {
@@ -238,7 +252,9 @@ export function uiContextMenu(obj: Obj, evt: any) {
             add('rotate', rotate)
         } else {
             if (objActionCanTalkTo(critter)) {
-                if (!world.inCombat) add('talk', talk)
+                if (!world.inCombat) {
+                    add('talk', talk)
+                }
             } else if ((critterProtoFlags(critter) & CRITTER_NO_STEAL) === 0) {
                 add('use', loot) // _action_loot_container
             }
@@ -250,8 +266,9 @@ export function uiContextMenu(obj: Obj, evt: any) {
         add('inventory', inventory)
         add('skill', skill)
     } else if (obj.type === 'scenery') {
-        if (obj.canUse) add('use', use)
-        else if (elevatorSpatialFor(obj)) {
+        if (obj.canUse) {
+            add('use', use)
+        } else if (elevatorSpatialFor(obj)) {
             add('use', elevator)
         } // [dh2] elevator_use (rawObjectActions)
         add('look', look)
@@ -259,7 +276,9 @@ export function uiContextMenu(obj: Obj, evt: any) {
         add('skill', skill)
     } else if (obj.type === 'wall') {
         add('look', look)
-        if (obj.canUse) add('inventory', inventory)
+        if (obj.canUse) {
+            add('inventory', inventory)
+        }
     } else {
         add('look', look)
     }
@@ -289,14 +308,22 @@ const CRITTER_NO_STEAL = 0x20
 // combat, LOOK in combat / for walls / other scenery / no-steal critters, ROTATE for the dude
 export function primaryActionIcon(obj: Obj): string {
     const icon = (name: string) => 'art/intrface/' + name
-    if (obj.type === 'item') return icon('usegetn')
+    if (obj.type === 'item') {
+        return icon('usegetn')
+    }
     if (obj.type === 'critter') {
         const c = obj as Critter
-        if (c === world.player) return icon('rotaten')
-        if (objActionCanTalkTo(c)) return icon(world.inCombat ? 'lookn' : 'talkn')
+        if (c === world.player) {
+            return icon('rotaten')
+        }
+        if (objActionCanTalkTo(c)) {
+            return icon(world.inCombat ? 'lookn' : 'talkn')
+        }
         return icon((critterProtoFlags(c) & CRITTER_NO_STEAL) !== 0 ? 'lookn' : 'usegetn')
     }
-    if (obj.type === 'scenery') return icon(obj.canUse ? 'usegetn' : 'lookn')
+    if (obj.type === 'scenery') {
+        return icon(obj.canUse ? 'usegetn' : 'lookn')
+    }
     return icon('lookn')
 }
 function critterProtoFlags(c: Critter): number {
@@ -322,16 +349,28 @@ function uiLootWalk(target: Obj): void {
 // script has push_p_proc; in combat not an ally the pusher hit, nor one whose attacker
 // is on the pusher's team.
 function actionCheckPush(pusher: Critter, target: Critter): boolean {
-    if (pusher === target || !objActionCanTalkTo(target)) return false
+    if (pusher === target || !objActionCanTalkTo(target)) {
+        return false
+    }
     // _action_can_talk_to: a path that sight-blocking scenery / walls don't cut, then ≤ 12 hexes
-    if (pathfinderFindPath(pusher, pusher.position, target.position, false, 'sight').length === 0) return false
-    if (hexDistance(pusher.position, target.position) > 12) return false
-    if (!target._script || target._script.push_p_proc === undefined) return false
+    if (pathfinderFindPath(pusher, pusher.position, target.position, false, 'sight').length === 0) {
+        return false
+    }
+    if (hexDistance(pusher.position, target.position) > 12) {
+        return false
+    }
+    if (!target._script || target._script.push_p_proc === undefined) {
+        return false
+    }
     if (world.inCombat) {
         const whoHitPusher = pusher.whoHitMe
-        if (target.teamNum === pusher.teamNum && target === whoHitPusher) return false
+        if (target.teamNum === pusher.teamNum && target === whoHitPusher) {
+            return false
+        }
         const whoHitTarget = target.whoHitMe as Critter | null
-        if (whoHitTarget && whoHitTarget.teamNum === pusher.teamNum) return false
+        if (whoHitTarget && whoHitTarget.teamNum === pusher.teamNum) {
+            return false
+        }
     }
     return true
 }
@@ -339,20 +378,31 @@ function actionCheckPush(pusher: Critter, target: Critter): boolean {
 // CE actions.cc actionPush: push_p_proc (unless it overrides), then the target steps
 // one hex away from the pusher — straight on, else turning ±1, ±2, 3.
 function actionPush(pusher: Critter, target: Critter): void {
-    if (!actionCheckPush(pusher, target)) return
-    if (Scripting.push(target, pusher)) return
+    if (!actionCheckPush(pusher, target)) {
+        return
+    }
+    if (Scripting.push(target, pusher)) {
+        return
+    }
     const map = world.gMap
-    if (!map) return
+    if (!map) {
+        return
+    }
     const rotation = hexDirectionTo(pusher.position, target.position)
     for (const turn of [0, 1, 5, 2, 4, 3]) {
         const dest = hexInDirection(target.position, (rotation + turn) % 6)
-        if (map.blockingObjectAt(toTileNum(dest), target.elevation ?? map.currentElevation, 0, target) !== null)
+        if (map.blockingObjectAt(toTileNum(dest), target.elevation ?? map.currentElevation, 0, target) !== null) {
             continue
+        }
         target.orientation = hexDirectionTo(target.position, dest)
         // CE: in combat the pushed critter moves on its own AP (none left: it stays)
         if (world.inCombat && target.AP) {
-            if (target.AP.getAvailableMoveAP() <= 0) return
-            if (target.walkTo(dest, false, undefined, 1)) target.AP.subtractMoveAP(1)
+            if (target.AP.getAvailableMoveAP() <= 0) {
+                return
+            }
+            if (target.walkTo(dest, false, undefined, 1)) {
+                target.AP.subtractMoveAP(1)
+            }
             return
         }
         target.walkTo(dest, false)

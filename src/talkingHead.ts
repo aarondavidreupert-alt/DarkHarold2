@@ -118,7 +118,9 @@ function headArtKey(anim: number, fidget = 0): string {
 
 function loadHeadArt(key: string): HeadArt | null {
     const info = assets.imageInfo![key]
-    if (!info) return null
+    if (!info) {
+        return null
+    }
     lazyLoadImage(key)
     const dir = info.directionOffsets?.[0] ?? { x: 0, y: 0 }
     return {
@@ -134,11 +136,19 @@ function loadHeadArt(key: string): HeadArt | null {
 // CE art.cc artGetFidgetCount — heads.lst "name,good,neutral,bad".
 function fidgetCount(reaction: number): number {
     const entry = getLstJson('art/heads/heads', headIndex)
-    if (!entry) return 0
+    if (!entry) {
+        return 0
+    }
     const counts = [entry.fp, entry.pp, entry.rp].map((n: any) => Number(n) || 0)
-    if (reaction === FIDGET_GOOD) return counts[0]
-    if (reaction === FIDGET_NEUTRAL) return counts[1]
-    if (reaction === FIDGET_BAD) return counts[2]
+    if (reaction === FIDGET_GOOD) {
+        return counts[0]
+    }
+    if (reaction === FIDGET_NEUTRAL) {
+        return counts[1]
+    }
+    if (reaction === FIDGET_BAD) {
+        return counts[2]
+    }
     return 0
 }
 
@@ -146,37 +156,56 @@ function fidgetCount(reaction: number): number {
 // bottom-aligned in the 388x200 view, with CE's offset arithmetic (incl. the
 // width*dirY quirk applied to the linear 640-pitch offset).
 function render(art: HeadArt | null, frame: number): void {
-    if (!canvas) return
+    if (!canvas) {
+        return
+    }
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, HEAD_W, HEAD_H)
     const bgName = getLstJson('art/backgrnd/backgrnd', backgroundIndex)
     if (bgName) {
         const bgKey = 'art/backgrnd/' + String(bgName).split('.')[0].toLowerCase()
         const bg = assets.images[bgKey]
-        if (bg) ctx.drawImage(bg, 0, 0)
-        else lazyLoadImage(bgKey, () => render(art, frame))
+        if (bg) {
+            ctx.drawImage(bg, 0, 0)
+        } else {
+            lazyLoadImage(bgKey, () => render(art, frame))
+        }
     }
-    if (!art) return
-    if (frame === 0) totalHotx = 0
+    if (!art) {
+        return
+    }
+    if (frame === 0) {
+        totalHotx = 0
+    }
     const f = art.frames[Math.min(frame, art.frames.length - 1)]
-    if (!f) return
+    if (!f) {
+        return
+    }
     totalHotx += f.x
     const a3 = art.dirX + totalHotx
     let offset = 640 * (HEAD_H - f.h) + a3 + Math.trunc((HEAD_W - f.w) / 2)
-    if (offset + f.w * art.dirY > 0) offset += f.w * art.dirY
+    if (offset + f.w * art.dirY > 0) {
+        offset += f.w * art.dirY
+    }
     const y = Math.floor(offset / 640)
     const x = offset - y * 640
     const img = assets.images[art.key]
-    if (img) ctx.drawImage(img, f.sx, f.sy, f.w, f.h, x, y, f.w, f.h)
-    else lazyLoadImage(art.key, () => render(art, frame))
+    if (img) {
+        ctx.drawImage(img, f.sx, f.sy, f.w, f.h, x, y, f.w, f.h)
+    } else {
+        lazyLoadImage(art.key, () => render(art, frame))
+    }
 }
 
 // CE game_dialog.cc:2446 _gdSetupFidget
 function setupFidget(reaction: number): void {
     fidgetFrame = 0
     let anim = HEAD_ANIMATION_NEUTRAL_PHONEMES
-    if (reaction === FIDGET_GOOD) anim = HEAD_ANIMATION_GOOD_PHONEMES
-    else if (reaction === FIDGET_BAD) anim = HEAD_ANIMATION_BAD_PHONEMES
+    if (reaction === FIDGET_GOOD) {
+        anim = HEAD_ANIMATION_GOOD_PHONEMES
+    } else if (reaction === FIDGET_BAD) {
+        anim = HEAD_ANIMATION_BAD_PHONEMES
+    }
     if (!lipsArt || anim !== phoneAnim) {
         phoneAnim = anim
         lipsArt = loadHeadArt(headArtKey(anim))
@@ -189,9 +218,11 @@ function setupFidget(reaction: number): void {
     }
     const chance = getRandomInt(1, 100) + Math.trunc(secondsSinceLastInput / 2)
     let fidget = count
-    if (count === 1) fidget = 1
-    else if (count === 2) fidget = chance < 68 ? 1 : 2
-    else if (count === 3) {
+    if (count === 1) {
+        fidget = 1
+    } else if (count === 2) {
+        fidget = chance < 68 ? 1 : 2
+    } else if (count === 3) {
         secondsSinceLastInput = 0
         fidget = chance < 52 ? 1 : chance < 77 ? 2 : 3
     }
@@ -209,11 +240,18 @@ function playTransition(anim: number): Promise<void> {
             new Promise<void>((resolve) => {
                 const finishFidget = fidgetArt
                 const steps: [HeadArt, number][] = []
-                if (finishFidget)
-                    for (let f = fidgetFrame; f < finishFidget.numFrames; f++) steps.push([finishFidget, f])
+                if (finishFidget) {
+                    for (let f = fidgetFrame; f < finishFidget.numFrames; f++) {
+                        steps.push([finishFidget, f])
+                    }
+                }
                 fidgetArt = null
                 const art = loadHeadArt(headArtKey(anim))
-                if (art) for (let f = 0; f < art.numFrames; f++) steps.push([art, f])
+                if (art) {
+                    for (let f = 0; f < art.numFrames; f++) {
+                        steps.push([art, f])
+                    }
+                }
                 const delay = 1000 / (art?.fps ?? 10)
                 let i = 0
                 const step = () => {
@@ -238,13 +276,25 @@ function playTransition(anim: number): Promise<void> {
 export function reactionTransition(fidget: number, a1: number): [number, number] | null {
     const v3 = a1 + 50
     if (v3 === GAME_DIALOG_REACTION_GOOD) {
-        if (fidget === FIDGET_GOOD) return [HEAD_ANIMATION_VERY_GOOD_REACTION, FIDGET_GOOD]
-        if (fidget === FIDGET_NEUTRAL) return [HEAD_ANIMATION_NEUTRAL_TO_GOOD, FIDGET_GOOD]
-        if (fidget === FIDGET_BAD) return [HEAD_ANIMATION_BAD_TO_NEUTRAL, FIDGET_NEUTRAL]
+        if (fidget === FIDGET_GOOD) {
+            return [HEAD_ANIMATION_VERY_GOOD_REACTION, FIDGET_GOOD]
+        }
+        if (fidget === FIDGET_NEUTRAL) {
+            return [HEAD_ANIMATION_NEUTRAL_TO_GOOD, FIDGET_GOOD]
+        }
+        if (fidget === FIDGET_BAD) {
+            return [HEAD_ANIMATION_BAD_TO_NEUTRAL, FIDGET_NEUTRAL]
+        }
     } else if (v3 === GAME_DIALOG_REACTION_BAD) {
-        if (fidget === FIDGET_GOOD) return [HEAD_ANIMATION_GOOD_TO_NEUTRAL, FIDGET_NEUTRAL]
-        if (fidget === FIDGET_NEUTRAL) return [HEAD_ANIMATION_NEUTRAL_TO_BAD, FIDGET_BAD]
-        if (fidget === FIDGET_BAD) return [HEAD_ANIMATION_VERY_BAD_REACTION, FIDGET_BAD]
+        if (fidget === FIDGET_GOOD) {
+            return [HEAD_ANIMATION_GOOD_TO_NEUTRAL, FIDGET_NEUTRAL]
+        }
+        if (fidget === FIDGET_NEUTRAL) {
+            return [HEAD_ANIMATION_NEUTRAL_TO_BAD, FIDGET_BAD]
+        }
+        if (fidget === FIDGET_BAD) {
+            return [HEAD_ANIMATION_VERY_BAD_REACTION, FIDGET_BAD]
+        }
     }
     return null
 }
@@ -256,7 +306,9 @@ export function fidgetForReaction(value: number): number {
 }
 
 export function talkToCritterReacts(a1: number): void {
-    if (!isTalkingHeadActive()) return
+    if (!isTalkingHeadActive()) {
+        return
+    }
     secondsSinceLastInput = 0
     const t = reactionTransition(fidgetReaction, a1)
     if (t) {
@@ -304,7 +356,9 @@ function loadLips(audioName: string): Lips | null {
         return noLips()
     }
     const phonemes: number[] = []
-    for (let i = 0; i < phonemeCount; i++) phonemes.push(dv.getUint8(p++))
+    for (let i = 0; i < phonemeCount; i++) {
+        phonemes.push(dv.getUint8(p++))
+    }
     const markers: { marker: number; position: number }[] = []
     for (let i = 0; i < markerCount; i++) {
         markers.push({ marker: dv.getInt32(p, false), position: dv.getInt32(p + 4, false) })
@@ -315,15 +369,21 @@ function loadLips(audioName: string): Lips | null {
 
 // CE game_dialog.cc:828 gameDialogStartLips — null name = censored line → "censor" sfx.
 export function startLips(audioName: string | null): void {
-    if (!isTalkingHeadActive()) return
+    if (!isTalkingHeadActive()) {
+        return
+    }
     if (audioName === null) {
         services.audioEngine?.playSfxByName?.('censor')
         return
     }
     endLips()
-    if (!Config.engine.soundsEnabled || !Config.engine.speechEnabled) return // [sound] sounds=0 / speech=0
+    if (!Config.engine.soundsEnabled || !Config.engine.speechEnabled) {
+        return
+    } // [sound] sounds=0 / speech=0
     const l = loadLips(audioName)
-    if (!l) return
+    if (!l) {
+        return
+    }
     lips = l
     lastPhoneme = -1
     const ae = services.audioEngine as any
@@ -337,7 +397,9 @@ export function startLips(audioName: string | null): void {
 
 // CE game_dialog.cc:853 gameDialogEndLips
 export function endLips(): void {
-    if (!lips) return
+    if (!lips) {
+        return
+    }
     lips.audio.pause()
     lips = null
 }
@@ -350,8 +412,11 @@ function lipsPhoneme(l: Lips): number {
     const bytes = isFinite(dur) && dur > 0 ? (l.audio.currentTime / dur) * l.totalBytes : l.audio.currentTime * 88200
     let idx = 0
     for (let i = 0; i < l.markers.length && i < l.phonemes.length; i++) {
-        if (bytes > l.markers[i].position) idx = i
-        else break
+        if (bytes > l.markers[i].position) {
+            idx = i
+        } else {
+            break
+        }
     }
     return l.phonemes[idx] ?? 0
 }
@@ -359,7 +424,9 @@ function lipsPhoneme(l: Lips): number {
 // CE game_dialog.cc:2808 gameDialogTicker (head part)
 function ticker(): void {
     rafId = 0
-    if (!isTalkingHeadActive()) return
+    if (!isTalkingHeadActive()) {
+        return
+    }
     const now = performance.now()
 
     if (lips) {
@@ -401,7 +468,9 @@ function ticker(): void {
 
 function ensureCanvas(): HTMLCanvasElement | null {
     const container = document.getElementById('dialogueContainer')
-    if (!container) return null
+    if (!container) {
+        return null
+    }
     let c = document.getElementById('dialogueTalkingHead') as HTMLCanvasElement | null
     if (!c) {
         c = document.createElement('canvas')
@@ -430,17 +499,25 @@ function ensureCanvas(): HTMLCanvasElement | null {
  * volume). Otherwise background music stops for the conversation.
  */
 export function startTalkingHead(headId: number, reaction: number, background: number): void {
-    if (background !== -1) backgroundIndex = background // CE gameDialogSetBackground
-    if (isTalkingHeadActive() || musicState) return // CE: _gdialog_state == 1 → already set up
+    if (background !== -1) {
+        backgroundIndex = background
+    } // CE gameDialogSetBackground
+    if (isTalkingHeadActive() || musicState) {
+        return
+    } // CE: _gdialog_state == 1 → already set up
     const ae = services.audioEngine as any
     const music: HTMLAudioElement | undefined = ae?.musicAudio
     if (headId === -1) {
         musicState = { stopped: false, oldVolume: music ? music.volume : null }
-        if (music) music.volume = music.volume / 2
+        if (music) {
+            music.volume = music.volume / 2
+        }
         return
     }
     const name = headFileName(headId)
-    if (!name) return
+    if (!name) {
+        return
+    }
     musicState = { stopped: true, oldVolume: null }
     ae?.stopMusic?.()
     headIndex = headId
@@ -452,24 +529,32 @@ export function startTalkingHead(headId: number, reaction: number, background: n
     secondsSinceLastInput = 0
     setupFidget(reaction)
     render(fidgetArt, 0)
-    if (!rafId) rafId = requestAnimationFrame(ticker)
+    if (!rafId) {
+        rafId = requestAnimationFrame(ticker)
+    }
 }
 
 // CE _gdialogExitFromScript (head + music parts)
 export function stopTalkingHead(): void {
     endLips()
-    if (rafId) cancelAnimationFrame(rafId)
+    if (rafId) {
+        cancelAnimationFrame(rafId)
+    }
     rafId = 0
     headIndex = -1
     fidgetArt = null
     lipsArt = null
-    if (canvas) canvas.style.display = 'none'
+    if (canvas) {
+        canvas.style.display = 'none'
+    }
     canvas = null
     const ae = services.audioEngine as any
     if (musicState?.stopped) {
         // CE backgroundSoundRestart(11): resume the map's music.
         const mus = getCurrentMapInfo()?.music
-        if (mus) ae?.playMusic?.(mus)
+        if (mus) {
+            ae?.playMusic?.(mus)
+        }
     } else if (musicState?.oldVolume != null && ae?.musicAudio) {
         ae.musicAudio.volume = musicState.oldVolume
     }

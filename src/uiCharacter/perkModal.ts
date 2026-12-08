@@ -47,7 +47,9 @@ interface PickItem {
 // `onChange` runs after the dude changed (a perk taken, a trait or tag swapped, a perk
 // handed back), so the character screen can pick the change up before DONE.
 export function showPerkModal(player: any, onChange: () => void = () => {}): void {
-    if (document.getElementById('perk-modal-overlay')) return
+    if (document.getElementById('perk-modal-overlay')) {
+        return
+    }
     const validPerks = getValidPerks(player)
     // CE perkDialogDrawPerks: sorted by name; "(rank)" after a perk already taken
     const items: PickItem[] = byName(
@@ -66,8 +68,12 @@ export function showPerkModal(player: any, onChange: () => void = () => {}): voi
     const takeBack = (name: string) => () => {
         recordAction({ t: 'perkBack', n: name })
         const i = player.perks.lastIndexOf(name)
-        if (i !== -1) player.perks.splice(i, 1)
-        if (name === 'Tag!') player.skills.hasTagPerk = false
+        if (i !== -1) {
+            player.perks.splice(i, 1)
+        }
+        if (name === 'Tag!') {
+            player.skills.hasTagPerk = false
+        }
         player.pendingPerkPick = true
         onChange()
     }
@@ -182,7 +188,9 @@ function showPickList(
     onCancel: () => void,
     emptyText = '',
 ): void {
-    if (document.getElementById('perk-modal-overlay')) return
+    if (document.getElementById('perk-modal-overlay')) {
+        return
+    }
     const validPerks = items
 
     const overlay = document.createElement('div')
@@ -380,7 +388,9 @@ function showPickList(
         window.removeEventListener('keydown', onKey, true)
     }
     doneBtn.onclick = () => {
-        if (!selectedPerk) return
+        if (!selectedPerk) {
+            return
+        }
         close()
         onDone(selectedPerk)
     }
@@ -485,12 +495,16 @@ function showPickList(
     }
 
     function select(i: number): void {
-        if (validPerks.length === 0) return
+        if (validPerks.length === 0) {
+            return
+        }
         const def = validPerks[Math.max(0, Math.min(validPerks.length - 1, i))]
         selectedPerk = def.name
         listEl.querySelectorAll<HTMLElement>('[data-perk]').forEach((el) => {
             el.style.color = el.dataset.perk === def.name ? CE_COLOR.highlight : CE_COLOR.green
-            if (el.dataset.perk === def.name) el.scrollIntoView({ block: 'nearest' })
+            if (el.dataset.perk === def.name) {
+                el.scrollIntoView({ block: 'nearest' })
+            }
         })
         showCard(def)
         updateDoneBtn()
@@ -528,7 +542,9 @@ function showPickList(
     window.addEventListener('keydown', onKey, true)
 
     // Show first perk's info by default
-    if (validPerks.length > 0) showCard(validPerks[0])
+    if (validPerks.length > 0) {
+        showCard(validPerks[0])
+    }
 
     overlay.appendChild(box)
     document.body.appendChild(overlay)

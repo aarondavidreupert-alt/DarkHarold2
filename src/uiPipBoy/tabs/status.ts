@@ -39,9 +39,13 @@ const click = () => services.audioEngine?.playSfxByName?.('ib1p1xx1')
 // Page Up / Page Down in the holodisk reader (CE 1026 / 1027)
 let pageKeys: ((e: KeyboardEvent) => void) | null = null
 function setPageKeys(fn: ((e: KeyboardEvent) => void) | null): void {
-    if (pageKeys) window.removeEventListener('keydown', pageKeys, true)
+    if (pageKeys) {
+        window.removeEventListener('keydown', pageKeys, true)
+    }
     pageKeys = fn
-    if (fn) window.addEventListener('keydown', fn, true)
+    if (fn) {
+        window.addEventListener('keydown', fn, true)
+    }
 }
 
 function textLine(
@@ -77,8 +81,9 @@ function knownHolodisks(): HolodiskDef[] {
 function questLocations(): { locationId: number; name: string }[] {
     const out: { locationId: number; name: string }[] = []
     for (const q of getActiveQuests()) {
-        if (out.length === 0 || out[out.length - 1].locationId !== q.locationId)
+        if (out.length === 0 || out[out.length - 1].locationId !== q.locationId) {
             out.push({ locationId: q.locationId, name: q.location })
+        }
     }
     return out
 }
@@ -104,7 +109,9 @@ export function renderStatusTab(screen: HTMLDivElement): void {
 
     left.appendChild(textLine(msg(202, 'STATUS'), { underline: true, align: 'center' }))
     left.appendChild(textLine(''))
-    if (locations.length === 0) left.appendChild(textLine(msg(203, 'No quests')))
+    if (locations.length === 0) {
+        left.appendChild(textLine(msg(203, 'No quests')))
+    }
     for (const loc of locations) {
         left.appendChild(
             textLine(loc.name, {
@@ -187,12 +194,18 @@ function renderHolodisk(screen: HTMLDivElement, disk: HolodiskDef, page: number)
     const lines: string[] = []
     for (let id = disk.description; id < disk.description + 500; id++) {
         const text = getMessage('pipboy', id)
-        if (text === null || text === '**END-DISK**') break
+        if (text === null || text === '**END-DISK**') {
+            break
+        }
         lines.push(text)
     }
     const lastPage = Math.floor(lines.length / PIPBOY_HOLODISK_LINES_MAX)
-    if (page < 0) return renderStatusTab(screen)
-    if (page > lastPage) return renderStatusTab(screen)
+    if (page < 0) {
+        return renderStatusTab(screen)
+    }
+    if (page > lastPage) {
+        return renderStatusTab(screen)
+    }
 
     clearScreen(screen)
     const content = makeContentArea()
