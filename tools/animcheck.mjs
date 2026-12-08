@@ -13,7 +13,12 @@
 //     matched with the one CE registers (ceSequence below: actions.cc actionPickUp,
 //     _action_use_an_item_on_object, actionUseSkill; animation.cc _anim_set_end for the cut).
 //
-//   node tools/animcheck.mjs [--parts data,seq] [--verbose] [--json]
+//   walk: the dude walking and running paths with turns (src/animcheck.ts walkOffsetTry), unarmed and
+//     armed, to the end or cut short after a few hexes; obj->x / y along it as animation.cc
+//     _object_move moves it (ceOffsetTrack), and the stand after it. The seq part's walks get the
+//     same check.
+//
+//   node tools/animcheck.mjs [--parts data,seq,walk] [--verbose] [--json]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -241,9 +246,20 @@ export function normalizeTokens(tokens) {
  *   _dude_stand (the end of a sequence, a cut): objectSetLocation (x = 0) and frame 0, then with a
  *     weapon code in the fid the summed deltas of every ANIM_TAKE_OUT frame plus the unarmed stand
  *     art's rotation offset.
- *   A walk moves by its own model (DH2 Critter.shift); it ends on a hex centre (_object_move:
- *     objectSetLocation), x = 0, and the next art change starts from there.
+ *   A walk (animation.cc _object_move; DH2 Critter.shift): it starts at x = 0 on frame 0 plus that
+ *     frame's delta (objectSetLocation, objectSetFrame(0)); each next frame (the cycle wraps) adds its
+ *     delta for the current rotation; when x reaches that rotation's hex step (_off_tile /
+ *     dword_51D984) the critter steps a hex, keeping x − the step, and turns to the next rotation. The
+ *     last hex ends it on the hex centre (objectSetLocation), x = 0, and the next art change starts
+ *     from there.
  */
+const HEX_STEP_X = [16, 32, 16, -16, -32, -16] // tile.cc _off_tile
+const HEX_STEP_Y = [-12, 0, 12, 12, 0, -12] // dword_51D984
+const crossed = (r, x, y) => {
+    const sx = HEX_STEP_X[r]
+    const sy = HEX_STEP_Y[r]
+    return (sx > 0 && sx <= x) || (sx < 0 && sx >= x) || (sy > 0 && sy <= y) || (sy < 0 && sy >= y)
+}
 export function ceOffsetTrack(snaps, imageMap) {
     const info = (art) => imageMap[art]
     const rot = (art, r) => info(art)?.directionOffsets?.[r] ?? { x: 0, y: 0 }
@@ -264,14 +280,57 @@ export function ceOffsetTrack(snaps, imageMap) {
         return { x: x + so.x, y: y + so.y }
     }
     let x = null
+    let w = null // the walk's obj->x / y
     for (let i = 0; i < snaps.length; i++) {
         const s = snaps[i]
         const p = snaps[i - 1]
         if (s.walking) {
             x = null
+            if (!s.shift) {
+                continue // (an older recording)
+            }
+            const at = (q) => `${q.art.split('/').pop()} f${q.frame} (rotation ${q.orientation}, tile ${q.tile})`
+            if (!p?.walking) {
+                if (s.frame !== 0) {
+                    return `walk start ${at(s)}: CE starts on frame 0`
+                }
+                const f = delta(s.art, s.orientation, 0)
+                w = { x: f.x, y: f.y }
+            } else if (w === null || !p.shift) {
+                w = { ...s.shift } // (frames skipped: start again from DH2's)
+                continue
+            } else {
+                const n = info(s.art)?.numFrames ?? 1
+                if (s.art === p.art && s.frame === p.frame && s.tile === p.tile && s.orientation === p.orientation) {
+                    // (the same frame: only DH2's bookkeeping changed)
+                } else if (s.art !== p.art || s.frame !== (p.frame + 1) % n) {
+                    w = { ...s.shift } // (frames skipped)
+                    continue
+                } else {
+                    const r = p.orientation
+                    const f = delta(s.art, r, s.frame)
+                    w = { x: w.x + f.x, y: w.y + f.y }
+                    const step = crossed(r, w.x, w.y)
+                    if (step) {
+                        w = { x: w.x - HEX_STEP_X[r], y: w.y - HEX_STEP_Y[r] }
+                    }
+                    if (step !== (s.tile !== p.tile)) {
+                        return `${at(p)} → ${at(s)}: CE ${step ? 'steps a hex' : 'stays on its hex'}, DH2 ${s.tile !== p.tile ? 'stepped' : 'stayed'}`
+                    }
+                }
+            }
+            if (w.x !== s.shift.x || w.y !== s.shift.y) {
+                const from = p ? at(p) : 'start'
+                return `walk ${from} → ${at(s)}: CE ${w.x},${w.y} — DH2 ${s.shift.x},${s.shift.y}`
+            }
             continue
         }
+        w = null
         const r = s.orientation
+        if (!p) {
+            x = { ...s.ceOff } // (the first state seen — a placed critter, objectSetLocation: taken as it is)
+            continue
+        }
         if (s.anim === 'idle' && s.frame === 0) {
             x = stand(s)
         } else if (x === null) {
@@ -357,6 +416,71 @@ export function makeSeqCases(pro) {
         warmup: true,
     }))
     return [...warm, ...cases]
+}
+
+/** Walks with turns: targets off the six hex lines, so the path bends (src/animcheck.ts WalkCase). */
+export function makeWalkCases() {
+    const cases = []
+    const targets = [
+        [3, 4],
+        [-5, 2],
+        [-4, 3],
+        [2, 6],
+        [-6, -1],
+        [1, -5],
+        [-3, -4],
+        [6, 2],
+    ]
+    for (const [dx, dy] of targets) {
+        for (const run of [false, true]) {
+            for (const weapon of [-1, 7]) {
+                for (const cut of [0, 2]) {
+                    cases.push({ dx, dy, run, weapon, cut })
+                }
+            }
+        }
+    }
+    return cases
+}
+
+async function walkPart(root, note, port) {
+    const data = dataDir(root, undefined)
+    const imageMap = JSON.parse(fs.readFileSync(path.join(data, 'art', 'imageMap.json'), 'utf8'))
+    const cases = makeWalkCases()
+    const base = `http://localhost:${port}/`
+    const server = await startServer(root, data, port)
+    let s
+    try {
+        await waitForServer(base)
+        s = await boot(base, 'artemple', 'lua')
+        const results = await withTimeout(
+            s.page.evaluate((c) => window.dh2check.walkOffsetTry(c), cases),
+            900000,
+            'walkOffsetTry',
+        )
+        for (const r of results) {
+            const c = cases[r.case]
+            const name = `${c.run ? 'run' : 'walk'} to ${c.dx},${c.dy}${c.weapon >= 0 ? ', armed' : ''}${c.cut ? `, cut after ${c.cut} hexes` : ''}`
+            if (r.error) {
+                note('walk: error', `${name}: ${r.error.split('\n')[0]}`)
+                continue
+            }
+            if (!(r.offsets ?? []).some((q) => q.walking)) {
+                note('walk: no walk recorded', name)
+                continue
+            }
+            const off = ceOffsetTrack(r.offsets ?? [], imageMap)
+            if (off) {
+                note(`walk offset: ${c.run ? 'run' : 'walk'}${c.cut ? ' cut' : ''}`, `${name}: ${off}`)
+            }
+        }
+        return cases.length
+    } finally {
+        if (s) {
+            await close(s.browser)
+        }
+        server.kill()
+    }
 }
 
 async function seqPart(root, note, port) {
@@ -460,7 +584,7 @@ async function main() {
         const i = args.indexOf(name)
         return i >= 0 ? args[i + 1] : def
     }
-    const parts = opt('--parts', 'data,seq').split(',')
+    const parts = opt('--parts', 'data,seq,walk').split(',')
     const root = path.join(here, '..')
     const t0 = Date.now()
     const groups = new Map()
@@ -476,6 +600,9 @@ async function main() {
     }
     if (parts.includes('seq')) {
         summary.push(`${await seqPart(root, note, Number(opt('--port', 8183)))} action sequences`)
+    }
+    if (parts.includes('walk')) {
+        summary.push(`${await walkPart(root, note, Number(opt('--port', 8183)) + 1)} walks`)
     }
     const keys = [...groups.keys()].sort()
     if (args.includes('--json')) {

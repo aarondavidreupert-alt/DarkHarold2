@@ -49,12 +49,14 @@ export interface OffsetSnap {
     anim: string
     walking: boolean // (Critter.shift set: a walk's own offset model)
     ceOff: { x: number; y: number } // DH2's CE obj->x/y (Config.engine.animOffsetModel 'ce')
+    shift: { x: number; y: number } | null // a walk's offset (walkModel 'ce': CE obj->x/y while walking)
+    tile: number
 }
 
-/** Every settled change of the dude's art, frame or CE offset, until stop(). */
-function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
+/** Every settled change of a critter's art, frame or CE offset, until stop() (also combatanimcheck). */
+export function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
     const snaps: OffsetSnap[] = []
-    const keys = ['art', 'frame', 'ceOff', 'anim'] as const
+    const keys = ['art', 'frame', 'ceOff', 'anim', 'shift', 'position'] as const
     const own = dude as unknown as Record<string, unknown>
     const values: Record<string, unknown> = {}
     let queued = false
@@ -68,6 +70,8 @@ function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
             anim: dude.anim ?? 'idle',
             walking: dude.shift !== null,
             ceOff: { x: dude.ceOff.x, y: dude.ceOff.y },
+            shift: dude.shift ? { x: dude.shift.x, y: dude.shift.y } : null,
+            tile: dude.position.y * 200 + dude.position.x,
         }
         if (!last || JSON.stringify(last) !== JSON.stringify(now)) {
             snaps.push(now)
@@ -267,6 +271,98 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
         }
     } finally {
         audio.playSfxByName = keepSfx
+        dude.clearAnim()
+        dude.position = keepPos
+        dude.inventory = keepInv
+        dude.leftHand = keepHands.left
+        dude.rightHand = keepHands.right
+    }
+    return out
+}
+
+/** A walk with turns (part walk): to `dx`, `dy` hexes away, walking or running, armed or not, cut short
+ *  (clearAnim, CE reg_anim_clear) after `cut` hexes or not (0). */
+export interface WalkCase {
+    dx: number
+    dy: number
+    run: boolean
+    weapon: number // weapon pid in the right hand, −1 none
+    cut: number
+}
+
+export interface WalkResult {
+    case: number
+    error?: string
+    hexes?: number // the path's length
+    offsets?: OffsetSnap[]
+}
+
+export async function walkOffsetTry(cases: WalkCase[]): Promise<WalkResult[]> {
+    const dude = world.player!
+    const map = world.gMap!
+    const out: WalkResult[] = []
+    const keepPos = { ...dude.position }
+    const keepInv = dude.inventory.slice()
+    const keepHands = { left: dude.leftHand, right: dude.rightHand }
+    try {
+        for (let i = 0; i < cases.length; i++) {
+            const c = cases[i]!
+            let recorder: { stop: () => OffsetSnap[] } | null = null
+            try {
+                dude.clearAnim()
+                dude.position = { ...keepPos }
+                dude.orientation = 2
+                dude.inventory = []
+                invenUnwield(dude, 'leftHand')
+                invenUnwield(dude, 'rightHand')
+                if (c.weapon >= 0) {
+                    const w = createObjectWithPID(c.weapon) as Obj
+                    dude.inventory.push(w)
+                    invenWield(dude, w, 'rightHand')
+                }
+                dude.setIdleArt?.()
+                dude.clearAnim()
+                await sleep(0)
+                const target = { x: keepPos.x + c.dx, y: keepPos.y + c.dy }
+                const hexes = map.recalcPath(dude.position, target, false).length
+                if (hexes < 2) {
+                    throw new Error(`no path to ${target.x},${target.y}`)
+                }
+                recorder = recordOffsets(dude)
+                let done = false
+                dude.walkTo(target, c.run, () => {
+                    done = true
+                })
+                const from = `${dude.position.x},${dude.position.y}`
+                let walked = 0
+                let last = from
+                let idleFor = 0
+                for (let t = 0; t < 600; t++) {
+                    await sleep(25)
+                    const pos = `${dude.position.x},${dude.position.y}`
+                    if (pos !== last) {
+                        walked++
+                        last = pos
+                    }
+                    if (c.cut > 0 && walked >= c.cut && dude.shift !== null) {
+                        dude.clearAnim()
+                        done = true
+                    }
+                    idleFor = done && (dude.anim ?? 'idle') === 'idle' && !dude.inAnim() ? idleFor + 1 : 0
+                    if (idleFor >= 8) {
+                        break
+                    }
+                }
+                const offsets = recorder.stop()
+                recorder = null
+                out.push({ case: i, hexes, offsets })
+            } catch (e) {
+                out.push({ case: i, error: String((e as Error)?.stack ?? e) })
+            } finally {
+                recorder?.stop()
+            }
+        }
+    } finally {
         dude.clearAnim()
         dude.position = keepPos
         dude.inventory = keepInv

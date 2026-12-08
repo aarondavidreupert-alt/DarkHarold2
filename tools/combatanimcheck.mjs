@@ -40,6 +40,7 @@ import { dataDir } from './gameBrowser.mjs'
 import { dice } from './combatcheck.mjs'
 import { parseLst } from './logcheck.mjs'
 import { A, cePickDeath } from './deathcheck.mjs'
+import { ceOffsetTrack } from './animcheck.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -412,6 +413,16 @@ export function compare(c, r, ctx) {
     })
     if (!!r.projectile !== !!w?.projectile) {
         out.push({ key: 'fact: projectile', text: `${label}: DH2 ${r.projectile}` })
+    }
+    // obj->x / y along both critters' animations (animation.cc _object_animate; animcheck's model)
+    for (const [who, snaps] of [
+        ['attacker', r.attackerOffsets],
+        ['defender', r.defenderOffsets],
+    ]) {
+        const off = ceOffsetTrack(snaps ?? [], imageMap)
+        if (off) {
+            out.push({ key: `${who} offset`, text: `${label}: ${off}` })
+        }
     }
     const seq = (x) => x.join(' ')
     if (seq(r.attacker) !== seq(exp.attacker)) {

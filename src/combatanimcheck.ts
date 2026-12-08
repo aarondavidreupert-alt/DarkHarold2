@@ -19,6 +19,8 @@ import { DAM_CRITICAL, DAM_DEAD, DAM_HIT } from './combat/results.js'
 import { fromTileNum, toTileNum } from './tile.js'
 import { hexDistance, hexInDirection, hexInDirectionDistance } from './geometry.js'
 import { ammoGetCapacity, ammoSetQuantity } from './weaponAmmo.js'
+import { recordOffsets } from './animcheck.js'
+import type { OffsetSnap } from './animcheck.js'
 
 export interface CombatAnimCase {
     attacker: number // critter pid
@@ -52,6 +54,8 @@ export interface CombatAnimResult {
     flat?: boolean
     noBlock?: boolean
     slid?: number // hexes the defender moved
+    attackerOffsets?: OffsetSnap[] // art / frame / CE offset after each change (animcheck's offset part)
+    defenderOffsets?: OffsetSnap[]
     dropped?: number // objects on the defender's tile afterwards that it carried
     facts?: {
         ahead: boolean[] // blocked 1, 2 hexes in the defender's facing
@@ -275,6 +279,8 @@ export async function combatAnimTry(cases: CombatAnimCase[]): Promise<CombatAnim
                 world.inCombat = true
                 sounds = []
                 let finished = false
+                const offA = recordOffsets(attacker)
+                const offD = recordOffsets(defender)
                 fake.attack(attacker, defender, 'torso', () => {
                     finished = true
                 })
@@ -304,6 +310,8 @@ export async function combatAnimTry(cases: CombatAnimCase[]): Promise<CombatAnim
                         break
                     }
                 }
+                const attackerOffsets = offA.stop()
+                const defenderOffsets = offD.stop()
                 if (thrown.length) {
                     throw new Error('in the attack: ' + thrown[0])
                 }
@@ -323,6 +331,8 @@ export async function combatAnimTry(cases: CombatAnimCase[]): Promise<CombatAnim
                     flat: ((defender.flags ?? 0) & 0x08) !== 0,
                     noBlock: ((defender.flags ?? 0) & 0x10) !== 0,
                     slid: hexDistance(defPos, defender.position),
+                    attackerOffsets,
+                    defenderOffsets,
                     dropped: onTile,
                     facts,
                 })

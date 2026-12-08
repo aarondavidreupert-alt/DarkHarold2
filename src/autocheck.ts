@@ -64,7 +64,7 @@ import { queueTry } from './queuecheck.js'
 import { fidMapTry, fidDudeTry, fidDeathTry } from './fidcheck.js'
 import { elevatorTry } from './elevatorcheck.js'
 import { flagMapTry } from './flagcheck.js'
-import { animSeqTry } from './animcheck.js'
+import { animSeqTry, walkOffsetTry } from './animcheck.js'
 import { combatAnimTry } from './combatanimcheck.js'
 import { healTry } from './healcheck.js'
 import { reloadTry } from './reloadcheck.js'
@@ -690,6 +690,7 @@ export function installAutocheck(): void {
         elevatorTry, // tools/elevatorcheck.mjs
         flagMapTry, // tools/flagcheck.mjs
         animSeqTry, // tools/animcheck.mjs
+        walkOffsetTry, // tools/animcheck.mjs --parts walk
         combatAnimTry, // tools/combatanimcheck.mjs
         healTry, // tools/healcheck.mjs
         reloadTry, // tools/reloadcheck.mjs

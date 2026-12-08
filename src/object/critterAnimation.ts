@@ -767,7 +767,10 @@ const nextAnimSeq = (c: Critter): number => {
 // (_anim_set_end). DH2 ends each step with clearAnim (idle art, the stand offset) and starts the
 // next from its callback in the same turn — so clearAnim keeps the state it replaced until the
 // turn is over, and a staticAnimation started meanwhile counts from it.
-const ceBeforeStand = new WeakMap<Critter, { art: string; ceOff: Point; walking: boolean }>()
+const ceBeforeStand = new WeakMap<
+    Critter,
+    { art: string; frame: number; ceOff: Point; artOffset: Point; walking: boolean }
+>()
 
 Critter.prototype.staticAnimation = function (
     this: Critter,
@@ -884,6 +887,16 @@ Critter.prototype.staticAnimation = function (
         }
     }
 
+    // The next step's art still loading (its first use): CE goes on from the last step's frame —
+    // there is no stand between two steps of a sequence — so that frame stays on screen ('held')
+    // instead of the stand clearAnim put up this turn, until startAnim takes over.
+    if (waitForLoad && before && !before.walking && newInfo && assets.images[newArt] === undefined) {
+        this.art = before.art
+        this.frame = before.frame
+        this.ceOff = { ...before.ceOff }
+        this.artOffset = { ...before.artOffset }
+        this.anim = 'held'
+    }
     if (waitForLoad) {
         lazyLoadImage(newArt, startAnim)
     } else {
@@ -935,7 +948,13 @@ Critter.prototype.clearAnim = function (this: Critter): void {
     const oldFrame = this.frame
     // (the state a CE sequence would go on from — ceBeforeStand above; the first of the turn)
     if (!ceBeforeStand.has(this)) {
-        ceBeforeStand.set(this, { art: oldArt, ceOff: { ...this.ceOff }, walking: wasWalking })
+        ceBeforeStand.set(this, {
+            art: oldArt,
+            frame: oldFrame ?? 0,
+            ceOff: { ...this.ceOff },
+            artOffset: { ...this.artOffset },
+            walking: wasWalking,
+        })
         queueMicrotask(() => ceBeforeStand.delete(this))
     }
 
