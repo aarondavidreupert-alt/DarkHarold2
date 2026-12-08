@@ -1624,4 +1624,29 @@ Found:
 Run (400 cases each, seeds 1–3, ~5 s): 0 mismatches. Planted: the weapon stacking test
 (`WeaponObj.approxEq`) made a stack of a loaded and an empty pistol — caught (51 cases).
 
+## 62. Explosive timers (`npm run trapcheck`, 2026-12-08)
+
+`tools/trapcheck.mjs` (`src/trapcheck.ts`) puts dynamite or plastic explosives in the player's hand or
+inventory list (one, a stack, maybe already armed and ticking, maybe a spare of the same and a drug
+beside it) and uses it as the player does — from the hand on the interface bar (`Obj.use`) or from
+the inventory window (`Obj.use` fromInventory) — on artemple. The Set Timer window answers 10–180
+seconds or Cancel (`setTimerOverrides`), the Traps roll is forced, sometimes with Demolition Expert or a
+party member better at Traps. Explosions are recorded, not run (`Obj.explode`), and a combat the
+dropped explosive would start is recorded too (`Combat.start`).
+
+Compared with a port of CE's `proto_instance.cc _obj_use_explosive` (590 / 589, `explosiveActivate`,
+the roll and the event: 10 × seconds, a failure at half, a critical failure at 0, rc 2 always),
+`_obj_use_item` (out of the hand, `itemReplace`, at the feet), `inventory.cc` ITEM_USE (one off the
+list and back with `itemAdd`) and `queue.cc explosionFailureEventProcess`: the messages, the rolls,
+where every explosive ends up (hand, list position, the ground at the player's feet) with its pid
+and queued explosion, the inventory list, the explosions at once and their damage range.
+
+Found:
+- AG70: an explosive used from the hand stayed there after Cancel or when ticking, and an armed one
+  took a spare into the hand;
+- AG71: an armed explosive in a hand went off at its stale position and stayed in the hand.
+
+Run (300 uses each, seeds 1–2, ~12 s): 0 mismatches. Planted: the bar no longer taking it out of the
+hand — caught (107).
+
 <!-- audited: 2026-12-08 -->
