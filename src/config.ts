@@ -308,6 +308,10 @@ export const Config = {
         // channels in 128 light steps and truncates ('ce', default); 'smooth' = a plain multiply
         // (DH2 before 2026-11-15, brighter in caves and at night). [dh2] light_shading=ce|smooth.
         lightShading: 'ce' as 'ce' | 'smooth',
+        // DH2 look (CE: 0): the ambient light is drawn this many percent of full light brighter, so
+        // caves, interiors and nights are a little less dark. The picture only: the game logic
+        // (darkness to-hit penalty, flares, Solar Scorcher) reads CE's light. [dh2] light_lift=N.
+        lightLift: 5,
         // DH2 addition (CE has none): a save named AUTOSAVE every N minutes of play, at a quiet
         // moment (src/autosave.ts). [dh2] autosave_minutes=N, 0 = off.
         autosaveMinutes: 5,

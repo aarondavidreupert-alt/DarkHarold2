@@ -268,9 +268,10 @@ export function getAmbientLight(): number {
     return Math.min(Math.min(LIGHT_INTENSITY_MAX, curve), ambientIntensity)
 }
 
-// 0..1 for the GL fragment shader.
+// 0..1 for the GL fragment shader: CE's ambient light plus [dh2] light_lift percent (a DH2 look,
+// 0 = CE; the game logic reads getAmbientLight, unlifted)
 export function getAmbientLightNormalized(): number {
-    return getAmbientLight() / LIGHT_INTENSITY_MAX
+    return Math.min(1, getAmbientLight() / LIGHT_INTENSITY_MAX + (Config.engine.lightLift ?? 0) / 100)
 }
 
 // Called by the scripting intrinsic `set_light_level(level)`. Fallout 2
