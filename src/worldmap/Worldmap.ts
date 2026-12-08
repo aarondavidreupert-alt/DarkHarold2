@@ -193,10 +193,10 @@ export function giveCar(fuel: number = CAR_FUEL_MAX): void {
     if (area) {
         setIsInCar(false)
         _currentCarAreaId = area.id
-        console.log(`Car parked in "${area.name}" — its map script places it on the next map load.`)
+        dbg('worldmap', `Car parked in "${area.name}" — its map script places it on the next map load.`)
     } else {
         setIsInCar(true)
-        console.log(`Car enabled (travel mode). Fuel: ${_carFuel} / ${CAR_FUEL_MAX}`)
+        dbg('worldmap', `Car enabled (travel mode). Fuel: ${_carFuel} / ${CAR_FUEL_MAX}`)
     }
     updateCarUI()
 }

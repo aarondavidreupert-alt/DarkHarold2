@@ -6,6 +6,7 @@ dependency chains (util → object → combat → aiPackets → util). fileCache
 */
 
 import { prefetched, prefetchedText } from './fileCache.js'
+import { dbg, dbgWarn } from './logger.js'
 
 // ── String union types ────────────────────────────────────────────────────────
 
@@ -358,9 +359,9 @@ function ensureInit(): void {
                 _firstPacket = packet
             }
         }
-        console.log(`[aiPackets] Loaded ${aiPackets.size} AI packets`)
+        dbg('load', `[aiPackets] Loaded ${aiPackets.size} AI packets`)
     } catch (e) {
-        console.warn('[aiPackets] Could not load ai.txt:', e)
+        dbgWarn('load', '[aiPackets] Could not load ai.txt:', e)
     }
 }
 
