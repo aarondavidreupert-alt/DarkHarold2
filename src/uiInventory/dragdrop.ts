@@ -184,15 +184,24 @@ export async function tryLoadAmmoIntoWeapon(ammoObj: Obj, weaponObj: Obj): Promi
     const inventory = inventoryList()
     const boxes = (ammoObj.amount ?? 1) > 1 ? await uiGetAmount(ammoObj) : 1
     if (boxes <= 0) return false
+    // CE: itemRemove(_inven_dude, weapon, 1) — a weapon in the list is taken out (one of a stack
+    // splits off) and added back after with itemAdd (an identical stack, else the end of the
+    // list); one in a hand isn't in the list and stays
+    const holder = currentContainer() ?? world.player!
+    const inList = holder.inventory.includes(weaponObj)
+    const weapon = inList ? holder.takeOneInventoryItem(weaponObj) : weaponObj
     let reloaded = false
     for (let i = 0; i < boxes; i++) {
-        const rc = weaponReload(weaponObj, ammoObj)
+        const rc = weaponReload(weapon, ammoObj)
         if (rc === -1) break
         reloaded = true
         if (rc !== 0) break
         const last = (ammoObj.amount ?? 1) <= 1
         ammoUseTopBox(ammoObj, inventory)
         if (last) break
+    }
+    if (inList) {
+        holder.stackInventoryItem(weapon)
     }
     if (!reloaded) return false
     const soundId = (weaponObj as any).pro?.extra?.soundID

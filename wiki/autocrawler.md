@@ -1596,4 +1596,32 @@ Found: nothing — DH2's `skillUse` already matched. Run (600 uses each, seeds 1
 mismatches. Two bugs planted in `js/skillUse.js` (Doctor's time per attempt, the party member's
 best-skill test) were caught.
 
+## 61. Reloading and unloading (`npm run reloadcheck`, 2026-12-08)
+
+`tools/reloadcheck.mjs` (`src/reloadcheck.ts`) lays out the player's inventory — ammo stacks (a few
+boxes, the top one part-used) of the weapon's caliber and of others, a drug, another weapon, another
+one of the same weapon (empty, or with other rounds) — and acts on a weapon through the player's own
+paths, on artemple:
+- `hud`: the weapon in the active hand, the attack button in reload mode (`ui.ts`), in combat with
+  0–4 AP or out of it;
+- `drag`: an ammo stack dropped on the weapon (`dragdrop.ts tryLoadAmmoIntoWeapon`), the Move Items
+  window answering a number of boxes (`setAmountOverrides`);
+- `unload`: the item menu's Unload (`itemMenu.ts unloadInventoryWeapon`, as `panel.ts` calls it).
+The weapon is in the hand or in the list, alone or in a stack of two. The Solar Scorcher (light)
+is left out.
+
+Compared with a port of CE's `item.cc weaponAttemptReload` / `weaponCanBeReloadedWith` /
+`weaponReload` / `weaponUnload` / `itemAdd` / `itemRemove` / `_item_identical`, `interface.cc
+_intface_use_item` / `_intface_item_reload` (the AP: 2, 1 for a fast-reload weapon, spent only when
+something loaded) and `inventory.cc _drop_ammo_into_weapon` and the UNLOAD action: the weapon, the
+whole list afterwards (order, counts, top boxes, rounds and ammo types), the AP, the sounds (READY)
+and the message log.
+
+Found:
+- AG69: unloading or drag-reloading one weapon of a stack acted on the whole stack; CE splits one
+  off and adds it back (an identical stack, else the end of the list).
+
+Run (400 cases each, seeds 1–3, ~5 s): 0 mismatches. Planted: the weapon stacking test
+(`WeaponObj.approxEq`) made a stack of a loaded and an empty pistol — caught (51 cases).
+
 <!-- audited: 2026-12-08 -->

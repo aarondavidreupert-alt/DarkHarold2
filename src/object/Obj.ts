@@ -1333,6 +1333,27 @@ export class Obj {
         this.inventory.push(item.clone().setAmount(count))
     }
 
+    // CE item.cc itemRemove(owner, item, 1) for an item the owner keeps: one of a stack splits off
+    // (the stack stays where it is, an ammo stack's next box full), a single item leaves the list.
+    // Returns the item taken; stackInventoryItem puts it back (inventory.cc _drop_ammo_into_weapon,
+    // GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD).
+    takeOneInventoryItem(item: Obj): Obj {
+        const i = this.inventory.indexOf(item)
+        if (i === -1) {
+            return item
+        }
+        if ((item.amount ?? 1) > 1) {
+            const one = item.clone().setAmount(1)
+            item.amount -= 1
+            if (item.subtype === 'ammo') {
+                item.ammoQuantity = ammoGetCapacity(item)
+            }
+            return one
+        }
+        this.inventory.splice(i, 1)
+        return item
+    }
+
     // CE item.cc itemAdd for an object the critter already owns (a weapon or armor coming back
     // from a hand or the body, inventory.cc _inven_pickup / _switch_hand): it joins a stack of
     // the same item, the object itself when there is none
