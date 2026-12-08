@@ -1700,3 +1700,30 @@ Run (300 cases each, seeds 1 and 2, ~2 min each — the door animation is waited
 Planted: no doorway check and `obj_open` ignoring the lock — caught (75).
 
 <!-- audited: 2026-12-08 -->
+
+## 65. Drugs, addiction and withdrawal (`npm run drugcheck`, 2026-12-08)
+
+`tools/drugcheck.mjs` (`src/drugcheck.ts`) sets up the player (SPECIAL 5, carrying nothing — the boot
+inventory overloads it and CE's `critterGetStat` takes AP off for that) or another critter, a drug of
+the protos, doses of it still queued, the player's addiction GVAR, a withdrawal of it or of another
+drug pending or running (started through DH2's own event), Chem Reliant / Chem Resistant / Flower
+Child, and seeds the RNG on both sides. Then one action: take the drug (`useDrug`), let a queued dose
+wear off, fire the withdrawal's start or end, or leave the map. Poison and radiation drugs only appear
+in withdrawal and leave cases (radcheck follows those levels).
+
+Compared with a port of CE `item.cc` — `_item_d_take_drug` (the Jet antidote, `_item_wd_clear_all`,
+`_drug_effect_allowed`'s dose limit, the addiction roll with the traits and Flower Child),
+`_perform_drug_effect` (stat0 -2's random amount, the bonus layer, HP through `critterAdjustHitPoints`,
+the gained / lost / "Nothing happens." / succumbs messages from `critterGetStat` before and after),
+`_insert_drug_effect`, `withdrawalEventProcess` / `performWithdrawalStart` / `performWithdrawalEnd`
+(the perks read from `perk.cc` `gPerkDescriptions`, a week halved by Chem Reliant and Flower Child,
+Jet's never ending) and `queue.cc _queue_leaving_map`: the messages, the bonus layer's changes, HP,
+death, the queued doses and withdrawals, the addiction GVARs and the ADDICT indicator.
+
+Found and fixed (known_bugs AG74): the Jet antidote removed the Jet withdrawal events. CE leaves them
+queued, so a withdrawal that hasn't started yet still starts.
+
+Run (1000 cases each, seeds 1–4, ~7 s each): 0 mismatches. Planted: the dose limit off by one,
+Chem Resistant's shorter doses, a shorter withdrawal week, Jet's withdrawal ending — all caught.
+
+<!-- audited: 2026-12-08 -->

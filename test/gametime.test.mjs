@@ -61,7 +61,11 @@ test('dates across month and year ends (hand-checked from scripts.cc gameTimeGet
     // day 7: (7 + 24) % 365 = 31 -> July (31) -> 0 in August -> 1 August 2241
     // day 160: 184 -> Jul 31, Aug 31, Sep 30, Oct 31, Nov 30, Dec 31 -> month 12 wraps -> 1 January 2242
     // day 341: (341 + 24) / 365 = 1 -> 2242, % 365 = 0 -> 1 July 2242
-    const cases = [[7, 8, 1, 2241], [160, 1, 1, 2242], [341, 7, 1, 2242]]
+    const cases = [
+        [7, 8, 1, 2241],
+        [160, 1, 1, 2242],
+        [341, 7, 1, 2242],
+    ]
     for (const [days, month, day, year] of cases) {
         const d = GameTime.getDate(days * TICKS_PER_DAY)
         assert.deepEqual({ month: d.month + 1, day: d.day, year: d.year }, { month, day, year }, `day ${days}`)
