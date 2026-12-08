@@ -681,7 +681,7 @@ export function showInventory(useOn = false) {
             case 'unload': {
                 dbg('inventory', `[UI] unload: ammoPID=${weaponGetAmmoTypePid(obj)} rounds=${ammoGetQuantity(obj)}`)
                 const bagNow = slot === 'inventory' ? currentContainer() : null
-                unloadInventoryWeapon((bagNow ?? world.player)!, obj, slot === 'inventory')
+                unloadInventoryWeapon((bagNow ?? world.player)!.inventory, obj, slot === 'inventory')
                 uiDrawWeapon()
                 showInventory()
                 break

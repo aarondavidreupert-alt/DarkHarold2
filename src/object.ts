@@ -56,6 +56,9 @@ export {
     PROTO_ID_FLARE,
     PROTO_ID_LIT_FLARE,
     testDroppedExplosive,
+    listAddItem,
+    listTakeOne,
+    listStackItem,
 } from './object/Obj.js'
 export { Item, WeaponObj, Scenery, Door } from './object/items.js'
 export { createObjectWithPID, objFromMapObject, deserializeObj } from './object/factories.js'
