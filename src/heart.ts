@@ -160,7 +160,7 @@ class Heart {
     _dt = 0 /* time since last tick in seconds */
     _fps = 0 /* frames per second */
     _frameAccum = 0 /* time accumulated between frames */
-    _targetFPS = 30 /* the target FPS cap */
+    _targetFPS = 60 /* the logic and draw rate: CE fps_limiter.h FpsLimiter(60), sharedFpsLimiter */
     _targetTickTime: number | undefined = undefined /* 1000 / _targetFPS (milliseconds to aim for) */
     _numFrames = 0 /* used for FPS counting (number of frames since last FPS count) */
     _lastFPSTime = 0 /* used for FPS counting (time the last FPS count was done) */
@@ -279,9 +279,10 @@ class Heart {
         heart._lastTick = time
         heart._frameAccum += heart._dt
 
-        // (FRAME_SLACK_MS: two 60 Hz refreshes that add up to 33.32 ms still make a 30 Hz frame)
+        // (FRAME_SLACK_MS: a 60 Hz refresh of 16.6 ms still makes a frame; the early part is owed
+        // back, so a faster display averages 60 frames a second, not more)
         if (heart._frameAccum >= heart._targetTickTime! - FRAME_SLACK_MS) {
-            heart._frameAccum = Math.max(0, heart._frameAccum - heart._targetTickTime!)
+            heart._frameAccum = Math.max(-FRAME_SLACK_MS, heart._frameAccum - heart._targetTickTime!)
             heart._numFrames++
             heart.frames++
             // the game logic's clock for this frame (frameClock.ts): every logic read in the frame agrees

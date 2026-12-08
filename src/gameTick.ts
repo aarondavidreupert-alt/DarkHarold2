@@ -71,6 +71,7 @@ let critterScriptCursor = -1 // CE scripts.cc _count_
 // (CE's frame limiter: 60 fps) — not once per 10 Hz game tick.
 const CE_LOOP_MS = 1000 / 60
 let critterLoopLast = -1
+let lastScrollTime = -1 // the smooth edge scroll's last frame
 let gameEndingTriggered = false
 
 // Tracks the last elapsed-day count for midnight event detection (GTC5)
@@ -374,7 +375,10 @@ export function tickGame(): void {
         // regardless of how zoomed in or out the player is: zoomed in,
         // a 15-px-world step would fly across half the screen; zoomed
         // out, it would barely register.
-        const scrollStep = 15 / (view.cameraZoom || 1.0)
+        // 15 px a 30 Hz frame, whatever the frame rate: scaled by the time since the last frame
+        const sinceScroll = lastScrollTime < 0 ? 1000 / 30 : Math.min(100, Math.max(0, time - lastScrollTime))
+        lastScrollTime = time
+        const scrollStep = ((15 / (view.cameraZoom || 1.0)) * sinceScroll) / (1000 / 30)
         if (Config.ui.scrollMode === 'ce') {
             // CE game_mouse.cc gameMouseHandleScrolling → mapScroll: whole 32 × 24 px steps
             const pad = Config.ui.scrollPadding
