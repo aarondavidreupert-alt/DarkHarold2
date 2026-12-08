@@ -43,6 +43,8 @@ void Obj
 declare module './Critter.js' {
     interface Critter {
         getBase(): string
+        // the critter's own art base while it plays an animation of its line's alias art
+        ownArtBase?: string
         getAnimation(anim: string): string
         hasAnimation(anim: string): boolean
         setIdleArt(): void
@@ -52,7 +54,11 @@ declare module './Critter.js' {
             waitForLoad?: boolean,
             reversed?: boolean,
             onActionFrame?: () => void,
+            atFrame?: FrameCallback,
         ): void
+        // a call when the static animation reaches a frame (CE: a registered step's delay counts
+        // the frames of the animation before it — actions.cc _action_melee's dodge)
+        frameCallback?: FrameCallback | null
         // FA3: fired once when the current static animation reaches its FRM action frame
         // (CE art.h ArtFrame.actionFrame), or just before animCallback if it never does.
         actionFrameCallback?: (() => void) | null
@@ -148,8 +154,13 @@ function getAnimPartialActions(art: string, anim: string): { movement: number; a
     return partialActions
 }
 
+// The art base of the critter's fid. CE art.cc artAliasFid takes only the file of an aliased animation
+// (fire dance, electrify, burned to nothing, …) from the alias line: the fid stays the critter's, so the
+// stand that follows a fire dance it lives through is its own art again (known_bugs AG64).
 Critter.prototype.getBase = function (this: Critter): string {
-    return this.art.slice(0, -2)
+    const base = this.art.slice(0, -2)
+    const own = this.ownArtBase
+    return own && own !== base && critterAliasBase(own) === base ? own : base
 }
 
 Critter.prototype.getAnimation = function (this: Critter, anim: string): string {
@@ -298,6 +309,20 @@ function actionFrameFor(art: string, orientation: number): number | null {
     return typeof af === 'number' ? af : null
 }
 
+export interface FrameCallback {
+    frame: number
+    fn: () => void
+}
+
+// The pending frame call, now (its frame reached, the animation over or cut: what waits on it goes on).
+function runFrameCallback(c: Critter): void {
+    const f = c.frameCallback
+    c.frameCallback = null
+    if (f) {
+        f.fn()
+    }
+}
+
 Critter.prototype.fireActionFrame = function (this: Critter): void {
     const cb = this.actionFrameCallback
     this.actionFrameCallback = null
@@ -334,12 +359,16 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
             const af = actionFrameFor(this.art, this.orientation ?? 0)
             if (af !== null && this.frame >= af) this.fireActionFrame()
         }
+        if (this.frameCallback && !reversed && this.frame >= this.frameCallback.frame) {
+            runFrameCallback(this)
+        }
 
         const done = reversed ? this.frame === -1 : this.frame === assets.imageInfo![this.art].numFrames
         if (done) {
             if (reversed) this.frame++ // clamp back to frame 0
             // An action frame past the last frame (or missing data) still resolves first.
             this.fireActionFrame()
+            runFrameCallback(this)
             const art = this.art
             // animation is done
             if (this.animCallback) {
@@ -747,6 +776,7 @@ Critter.prototype.staticAnimation = function (
     waitForLoad = true,
     reversed = false,
     onActionFrame?: () => void,
+    atFrame?: FrameCallback,
 ): void {
     // Capture current state synchronously — these are the old-art values we need for the
     // offset formula. We do NOT switch this.art/this.frame here so the renderer keeps
@@ -830,6 +860,10 @@ Critter.prototype.staticAnimation = function (
         // and frame 0 is held for a full fps interval (lastFrameTime = now, not 0).
         this.artOffset = pendingArtOffset
         this.ceOff = { ...ceStart }
+        const ownBase = this.getBase()
+        if (newArt.slice(0, -2) !== ownBase) {
+            this.ownArtBase = ownBase
+        }
         this.art = newArt
         this.lastFrameTime = gameNow()
         if (reversed) {
@@ -842,8 +876,12 @@ Critter.prototype.staticAnimation = function (
         ceOffsetAdd(this, this.frame, 1)
         this.animCallback = callback || (() => this.clearAnim())
         this.actionFrameCallback = onActionFrame ?? null
+        this.frameCallback = atFrame ?? null
         // Frame 0 can itself be the action frame.
         if (onActionFrame && !reversed && actionFrameFor(newArt, this.orientation ?? 0) === 0) this.fireActionFrame()
+        if (atFrame && !reversed && atFrame.frame <= 0) {
+            runFrameCallback(this)
+        }
     }
 
     if (waitForLoad) {
@@ -889,6 +927,7 @@ Critter.prototype.clearAnim = function (this: Critter): void {
     // Dead critters stay frozen on their last death frame — never reset to idle.
     if (this.dead) return
     nextAnimSeq(this)
+    runFrameCallback(this)
 
     // Capture old state BEFORE super.clearAnim() resets frame/shift.
     const wasWalking = this.shift !== null

@@ -1532,3 +1532,45 @@ Then AG61: `use_obj` from a critter's script used the object at once (now
 Run: 0 groups differ.
 
 <!-- audited: 2026-12-07 -->
+
+## 59. Combat animations (`npm run combatanimcheck`, 2026-12-08)
+
+`tools/combatanimcheck.mjs` (`src/combatanimcheck.ts`) has one critter attack another on artemple
+through `Combat.attack`, with the outcome forced: `attackCompute` is replaced by one that sets the
+case's hit, critical flag, the defender's results (none, knocked down, knocked out, on fire, dead),
+damage and knockback. The attack runs in a fight (`world.combat`, `world.inCombat`), as
+`applyDamage` and the knocked-out wake-up expect. Seeded cases vary:
+- the weapon: unarmed (an NPC kicks 1 time in 4), thrusting and swinging melee weapons, single-shot
+  guns without a visible projectile (bullets) and with one (lasers, plasma), from critters whose art
+  has the weapon's animations;
+- the outcome: a hit with each result, knockback 0–6, a miss, a critical miss;
+- the violence level 0–3, the side hit (the defender facing the attacker or turning its back), and a
+  critter one hex ahead of or behind the defender (for `_pick_fall`).
+
+Recorded: every art the two critters start (its file code), every sound of theirs and the weapon's
+(`hasSfx` answers yes, so a missing file is still heard), the attacker's frame when the dodge starts,
+and the defender's end — dead, flat and not blocking, hexes slid, money dropped. The map facts the
+reference needs (blocked hexes beside the defender, the first blocked hex in the knockback direction,
+the facings) are reported too.
+
+The CE reference follows `actions.cc`: `_action_melee` (the attack, the hit or contact sound, the
+dodge timed so that both action frames meet; a critical miss takes the hit branch),
+`_action_ranged` (point, attack, unpoint; a projectile's flying and HIT sounds; without one a
+silent dodge on a plain miss and no HIT sound), `_show_damage` (the attacker's own damage for a
+critical miss), `_show_damage_to_object` with `_pick_death` (`deathcheck.mjs`, the normal and the
+maximum blood tables), `actionKnockdown`, `_pick_fall`, `_action_blood` and `_show_death`. Art
+existence comes from the art files (`art.cc _art_get_code`, `artAliasFid`), action frames from
+`art/imageMap.json` per rotation. Cases CE would cancel whole (an art missing for a registered
+animation) are not generated.
+
+Found:
+- AG64: a critter that lived through a fire dance kept its alias art line;
+- AG65: a knockback's stand-up and a dying slide's blood pool played twice;
+- AG66: an attacker's critical failure showed no reaction (or cut the attack animation);
+- AG67: the melee dodge started one dodge action frame late, and a critical melee miss was dodged;
+- AG68: ranged sounds (`cmbtflx`, no flying sound, no HIT sound for a projectile that missed, a HIT
+  sound for bullets) and a dodge on a critical ranged miss.
+
+Run (300 attacks, seed 1, ~17 min): 89 deaths, 70 misses, 0 mismatches.
+
+<!-- audited: 2026-12-08 -->
