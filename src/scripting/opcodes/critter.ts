@@ -158,22 +158,17 @@ export const critterOpcodes = {
                     return (<Critter>obj).teamNum ?? 0 // OBJECT_TEAM_NUM
                 case 10:
                     return obj.orientation // OBJECT_CUR_ROT
-                case 34: // OBJECT_SEX — CE ref: critter.cc critterGetSex
-                    if ((<Critter>obj).isPlayer) return (<Player>obj).gender === 'female' ? 1 : 0
-                    return 0
                 case 666: // OBJECT_VISIBILITY — CE: (flags & OBJECT_HIDDEN) == 0
                     return obj.visible === false || ((obj.flags ?? 0) & 0x01) !== 0 ? 0 : 1 // 1 = visible, 0 = invisible
-                case 667: // OBJECT_CUR_POISON — CE ref: critter.cc critterGetPoison
-                    return (<Critter>obj).poisonLevel ?? 0
-                case 668: // OBJECT_CUR_RADIATION — CE ref: critter.cc critterGetRadiation
-                    return (<Critter>obj).radiationLevel ?? 0
                 case 669: {
                     // CE ref: interpreter_extra.cc:2595 CRITTER_TRAIT_OBJECT_GET_INVENTORY_WEIGHT
                     return obj.getInventoryWeight() // item.cc objectGetInventoryWeight
                 }
                 default:
-                    dbgWarn('script', `has_trait: unhandled OBJECT trait ${trait}`)
-                    return -1
+                    // CE opHasTrait: `result` starts at 0 and no other OBJECT case sets it, silently.
+                    // DH2 returned -1 (true in a script): obj_dude's digestion `(1 + has_trait(1, dude, 0))`
+                    // came out 0, nclloyd's `has_trait(1, dude, 1) != 0` always held (known_bugs CA198).
+                    return 0
             }
         }
 

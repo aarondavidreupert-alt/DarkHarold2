@@ -802,6 +802,12 @@ Critter.prototype.staticAnimation = function (
     const seq = nextAnimSeq(this)
     const startAnim = () => {
         if (animSeq.get(this) !== seq) {
+            // Replaced (clearAnim, another animation) while its art loaded: the callback is
+            // dropped. In combat that callback can be the turn's continuation, and the turn then
+            // hangs (known_bugs CA197, not yet reproduced) — logged so the error log names it.
+            if (callback && world.inCombat) {
+                dbgWarn('combat', `[anim] ${this.name}: ${anim} (${newArt}) replaced before its art loaded`)
+            }
             return
         }
         // Atomically switch art state so the renderer never sees newArt with a stale offset,
@@ -833,7 +839,17 @@ Critter.prototype.staticAnimation = function (
     }
 
     if (waitForLoad) {
-        lazyLoadImage(newArt, startAnim)
+        // CE animation.cc animationRegisterAnimate: art that _anim_preload cannot load ends the
+        // registration at once (_anim_cleanup, -1) — nothing waits on it. Here the callbacks run without the animation;
+        // they were dropped, and an AI turn waiting on them hung (known_bugs CA197).
+        lazyLoadImage(newArt, startAnim, () => {
+            if (animSeq.get(this) !== seq) {
+                return
+            }
+            dbgWarn('animation', `[anim] ${this.name}: no art ${newArt} for ${anim}`)
+            onActionFrame?.()
+            ;(callback ?? (() => this.clearAnim()))()
+        })
     } else {
         startAnim()
     }
