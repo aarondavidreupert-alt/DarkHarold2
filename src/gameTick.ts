@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import { syncHudHP } from './hudRefresh.js'
-import { gameNow } from './frameClock.js'
+import { frameDue, gameNow } from './frameClock.js'
 import { returnToMainMenu } from './mainMenuReturn.js'
 import * as Events from './events.js'
 import { DAM_KNOCKED_OUT } from './combat/results.js'
@@ -443,7 +443,7 @@ export function tickGame(): void {
         world.gMap.updateMap()
     }
 
-    const didTick = time - globalState.lastGameTick >= 1000 / 10 // 10 Hz game tick
+    const didTick = frameDue(time, globalState.lastGameTick, 1000 / 10) // 10 Hz game tick
     // CE ref: scripts.cc:368 gameTimeAddTicks — after 13 years endgameSetupDeathEnding(
     // TIMEOUT), which plays MOVIE_TIMEOUT (fade in / out, music paused), and
     // _game_user_wants_to_quit = 2: back to the main menu (no death scene). Checked every

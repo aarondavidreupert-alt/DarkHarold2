@@ -18,7 +18,7 @@ limitations under the License.
 // Critter.prototype via TypeScript declaration merging. Split out of
 // object.ts per wiki/ts-split-refactor.md §2.
 
-import { gameNow } from '../frameClock.js'
+import { frameDue, gameNow } from '../frameClock.js'
 import { Config } from '../config.js'
 import { directionOfDelta, hexDistance, Point } from '../geometry.js'
 import { randomBetween } from '../random.js'
@@ -342,7 +342,7 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
     const time = gameNow()
     const fps = assets.imageInfo![this.art]?.fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
 
-    if (time - this.lastFrameTime >= 1000 / fps) {
+    if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
         const reversed = this.anim === 'reverse'
         // CE _object_animate: forward adds the new frame's delta; reverse removes the
         // current frame's delta before stepping back.
@@ -470,7 +470,7 @@ Critter.prototype.updateLoopingAnim = function (this: Critter): void {
     }
 
     const fps = info.fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
-    if (time - this.lastFrameTime >= 1000 / fps) {
+    if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
         this.frame++
         ceOffsetAdd(this, this.frame, 1)
         this.lastFrameTime = time
@@ -539,7 +539,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
         }
     }
     if (Config.engine.walkModel !== 'dh2') {
-        if (time - this.lastFrameTime >= 1000 / fps) {
+        if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
             this.lastFrameTime = time
             this.walkFrameCE()
         }
@@ -549,7 +549,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
     const partials = getAnimPartialActions(this.art, this.anim)
     const currentPartial = partials.actions[this.path.partial]
 
-    if (time - this.lastFrameTime >= 1000 / fps) {
+    if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
         // advance frame
         this.lastFrameTime = time
 
