@@ -1757,3 +1757,29 @@ Run (1000 cases each, seeds 1 and 2, ~6 s each): 0 mismatches. Planted: each of 
 undone, and a different poison delay — all caught.
 
 <!-- audited: 2026-12-08 -->
+
+## 67. Character creation (`npm run charcheck`, 2026-12-08)
+
+`tools/charcheck.mjs` (`src/charcheck.ts`) makes every case's character on a fresh `Player`, reset as
+a new game resets it (`resetForNewGame`; CE `_ResetPlayer`):
+- every `premade/*.gcd` (blank, Narg, Mingan, Chitsa, player, demo) read by `parseGcd` and applied as
+  the character selector does (CE `_proto_dude_init` → `gcdLoad`);
+- random characters as the creator's DONE hands them over: 35 SPECIAL points within the creator's
+  limits (base 1–10, with the trait modifier at most 10), up to two traits, three tagged skills, a
+  name, age and sex (`Player.applyCreationStats`).
+
+Compared with a port of CE: `gcdLoad` reads the whole `.gcd` itself (base and bonus stats, name, tags,
+traits); `protoCritterDataResetStats`' defaults and the EMP DR of 100; `critterUpdateDerivedStats`;
+`critterGetStat` with `traitGetStatModifier` and `gStatDescriptions`' limits (the age plus the game
+time's years); full HP; level 1, no experience, karma, skill points or perks. Every stat 0–35 but the
+unused `STAT_UNARMED_DAMAGE`, plus name, gender, tagged skills and traits. The level-ups after
+creation are perkcheck's (§16), the skills skillcheck's.
+
+Found and fixed:
+- known_bugs AG78: a female character's Gender stat was 0. DH2 kept the gender in `player.gender`
+  only; CE keeps it in `baseStats[STAT_GENDER]`, which the examine lines read.
+
+Run (300 cases seed 1, 1000 cases seed 2, ~5 s each): 0 mismatches. Planted: Bruiser's AP −1 instead
+of −2, the premade's age +1, 3 skill points left at creation, a perk kept from before — all caught.
+
+<!-- audited: 2026-12-08 -->
