@@ -17,7 +17,7 @@ limitations under the License.
 // Obj base class + top-of-file helpers + SerializedObj interface.
 // Split out of object.ts per wiki/ts-split-refactor.md §2.
 
-import { gameNow } from '../frameClock.js'
+import { frameDue, gameNow } from '../frameClock.js'
 import * as GameTime from '../gametime.js'
 import { playOpenSfx, SCENERY_SOUND_EFFECT } from '../sfxNames.js'
 import { ammoFromRounds, ammoGetCapacity, ammoGetQuantity, ammoMergeInto, initWeaponAmmo } from '../weaponAmmo.js'
@@ -1298,7 +1298,7 @@ export class Obj {
             fps = 10
         } // XXX: ?
 
-        if (time - this.lastFrameTime >= 1000 / fps) {
+        if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
             if (this.anim === 'reverse') {
                 this.frame--
             } else {

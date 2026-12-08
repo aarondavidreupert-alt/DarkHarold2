@@ -11,7 +11,7 @@ import { assetUrl } from './modAssets.js'
 */
 import { dbgWarn } from './logger.js'
 import { notifyFrame } from './actionLog.js'
-import { setFrameTime } from './frameClock.js'
+import { FRAME_SLACK_MS, setFrameTime } from './frameClock.js'
 
 type MouseButton = 'l' | 'm' | 'r' | 'unknown'
 
@@ -279,8 +279,9 @@ class Heart {
         heart._lastTick = time
         heart._frameAccum += heart._dt
 
-        if (heart._frameAccum >= heart._targetTickTime!) {
-            heart._frameAccum -= heart._targetTickTime!
+        // (FRAME_SLACK_MS: two 60 Hz refreshes that add up to 33.32 ms still make a 30 Hz frame)
+        if (heart._frameAccum >= heart._targetTickTime! - FRAME_SLACK_MS) {
+            heart._frameAccum = Math.max(0, heart._frameAccum - heart._targetTickTime!)
             heart._numFrames++
             heart.frames++
             // the game logic's clock for this frame (frameClock.ts): every logic read in the frame agrees
