@@ -146,10 +146,10 @@ export function applyCfg(cfg: CfgSections): void {
     if (ls === 'ce' || ls === 'smooth') {
         Config.engine.lightShading = ls
     }
-    //   light_lift=N   the dark drawn N percent of full light brighter (default 5; 0 = CE)
-    const lift = int(dh2['light_lift'])
-    if (lift !== null && lift >= 0 && lift <= 50) {
-        Config.engine.lightLift = lift
+    //   light_dim=N   a light below full drawn N percent of full light darker (default 5; 0 = CE)
+    const dim = int(dh2['light_dim'])
+    if (dim !== null && dim >= 0 && dim <= 50) {
+        Config.engine.lightDim = dim
     }
     //   autosave_minutes=N   a save named AUTOSAVE every N minutes (default 5; 0 = off)
     const autoMin = int(dh2['autosave_minutes'])
