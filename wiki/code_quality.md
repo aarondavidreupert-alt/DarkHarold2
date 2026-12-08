@@ -63,6 +63,10 @@ which `src/uiPortInstall.ts` fills at boot, instead of importing the UI modules 
 encounters and the death endings read it without the scripting engine; `scripting.ts` re-exports it). CI
 limit 90 → 25. Tests, lint, parity, smoke and storycrawl unchanged.
 
+Re-measured 2026-12-08 (`SMOKE_SYNC_XHR=1 npm run smoke`, same on `main`): artemple 1, klamall 3, **denbus1 6**
+(was 3: three more `data/scripts/*` — scripts a script spawns later — and one `lut/lst/*`, from `map/prefetch.ts`
+reading a proto's script name). Not a regression of the audit branch; worth a look when Q13 is next touched.
+
 World-map map entries (Q13, 2026-12-08): a town map fetches its entrances' maps while it is shown
 (`uiWorldmap.ts uiWorldMapShowArea`), and a random encounter waits for its map's files before `loadMap`
 (`Worldmap.ts runEncounter`). Still synchronous, on purpose: an area without a town map and the wilderness
