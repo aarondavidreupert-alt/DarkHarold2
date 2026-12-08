@@ -46,6 +46,9 @@ import { scheduleSneakEvent, sneakClear, serializeSkillUsage, deserializeSkillUs
 import { restoreDrugEvent } from './drugs.js'
 import { drawHP, drawAC, uiDrawWeapon } from './hudRefresh.js'
 import { getFileJSON } from './util.js'
+import { Config } from './config.js'
+import { uiLog } from './messageLog.js'
+import { scriptSetupDifferences, scriptSetupOf, type ScriptSetup } from './scriptSetup.js'
 import { gameReset } from './gameReset.js'
 import * as Worldmap from './worldmap.js'
 import { beginMapFade, endMapFade } from './mapFade.js'
@@ -71,6 +74,7 @@ export interface SaveGame {
     preferences?: SavedPreferences // CE loadsave.cc handler 17 preferencesSave; older saves: none
     combat?: SavedCombat // CE combatSave: a save made in combat; older saves: none
     errorLog?: SavedErrorLog // DH2 error log of the game (errorLog.ts); older saves: none
+    scriptSetup?: ScriptSetup // DH2: the mods and script fixes the save was made with (scriptSetup.ts); older saves: none
     id?: number
     version: number
     name: string
@@ -299,6 +303,7 @@ export function gatherSaveData(name: string): SaveGame {
         encounters: Worldmap.serializeEncounters(),
         preferences: currentPreferences(),
         errorLog: gameErrorLog.toJSON(), // DH2: this game's errors and warnings (errorLog.ts)
+        scriptSetup: scriptSetupOf(Config.scripting), // DH2: mods + script fixes (scriptSetup.ts)
         combat: world.inCombat && world.combat ? world.combat.serializeState() : undefined,
     }
 }
@@ -815,6 +820,12 @@ export function load(id: number): void {
                     { name: save.name, timestamp: save.timestamp },
                     save as unknown as Record<string, unknown>,
                 )
+                // DH2: a save made under other mods / script fixes says so (scriptSetup.ts): a mod's
+                // scripts may number their variables differently, a fix changes what a script did
+                for (const msg of scriptSetupDifferences(save.scriptSetup, scriptSetupOf(Config.scripting))) {
+                    dbgWarn('saveload', msg)
+                    uiLog(msg)
+                }
             }
 
             const changingMap = world.gMap?.name !== save.currentMap

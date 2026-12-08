@@ -694,12 +694,15 @@ def decompile_scripts(overwrite=True):
 		out = os.path.splitext(path)[0] + ".lua"
 		if not overwrite and os.path.exists(out):
 			continue
+		warns = []
 		try:
-			text = int2lua.decompile_file(path, rows)
+			text = int2lua.decompile_file(path, rows, warnings=warns)
 		except Exception as e:
 			failed += 1
 			info("  %s stays bytecode: %s" % (os.path.basename(path), e))
 			continue
+		for wmsg in warns:  # a SCRIPT_FIXES entry that did not match (int2lua.unapplied_fixes)
+			warn("  " + wmsg)
 		with open(out, "w", encoding="utf-8", newline="\n") as fh:
 			fh.write(text)
 		done += 1

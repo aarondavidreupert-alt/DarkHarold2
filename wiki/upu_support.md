@@ -111,6 +111,9 @@ Rules worth knowing:
   Names come from UPU's own sources first (`int2lua.decompile_file(mod=True)`, `third_party/upu_src`),
   and the vanilla `.int`'s repairs (`SCRIPT_FIXES` L7, mitoilet's operand) are off. On v34: variables
   left as numbers drop from 5136 to 16; **1243 of 1244** scripts decompile.
+- **Visible and saved** (2026-12-08, known_bugs UP7): the main menu's footer names the active mods and whether
+  DH2's script fixes are on; a save records both (`SaveGame.scriptSetup`, `src/scriptSetup.ts`) and loading it
+  under other mods says so in the message log — UPU renumbers some scripts' local variables.
 - **Raw files** the conversion replaces (`.frm`, `.map`, `.acm`, `.pal`) are deleted after the build
   (as `--delete-originals`); `.pro`, `.lst`, `.gam` stay for a later mod's build. UPU v34: 5442 files,
   229 MB (mostly map JSON).

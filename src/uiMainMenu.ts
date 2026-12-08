@@ -42,6 +42,7 @@ import { services } from './state/services.js'
 import { UIMode } from './uiMode.js'
 import { Config } from './config.js'
 import { assetUrl } from './modAssets.js'
+import { describeScriptSetup, scriptSetupOf } from './scriptSetup.js'
 
 // Enum mirrors fallout2-ce MainMenuButton order exactly.
 const enum MainMenuButton {
@@ -164,15 +165,20 @@ export function initMainMenu(newGameCb: () => void): void {
 
     // CE mainmenu.cc: font 100, colour 21091 — the copyright (misc.msg 20) at (15, 460), the
     // version ("FALLOUT II 1.02", versionGetVersion) ending at x 615. DH2 names itself and its
-    // version where CE has the copyright.
+    // version where CE has the copyright, and above it the active mods and whether the decompiled
+    // scripts' DH2 fixes are on (scriptSetup.ts; wiki/upu_support.md, wiki/lua_scripts.md).
+    const setupLine = document.createElement('div')
+    Object.assign(setupLine.style, { position: 'absolute', left: '15px', top: '446px', pointerEvents: 'none' })
     const footerLeft = document.createElement('div')
     Object.assign(footerLeft.style, { position: 'absolute', left: '15px', top: '460px', pointerEvents: 'none' })
     const footerRight = document.createElement('div')
     Object.assign(footerRight.style, { position: 'absolute', right: '25px', top: '460px', pointerEvents: 'none' })
     font0.onLoad(() => {
         footerLeft.appendChild(font0.renderText(`DarkHarold2 - ${DH2_VERSION}`, MENU_TEXT))
+        setupLine.appendChild(font0.renderText(describeScriptSetup(scriptSetupOf(Config.scripting)), MENU_TEXT))
         footerRight.appendChild(font0.renderText('FALLOUT II 1.02', MENU_TEXT))
     })
+    frameElem.appendChild(setupLine)
     frameElem.appendChild(footerLeft)
     frameElem.appendChild(footerRight)
 
