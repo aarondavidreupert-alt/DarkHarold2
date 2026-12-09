@@ -162,7 +162,13 @@ export function critterKill(
             const level = gm?.objects?.[obj.elevation ?? gm.currentElevation]
             if (level && Config.engine.objectSort !== 'dh2') zsort(level)
         }
-        obj.frame-- // freeze on the last frame of the death animation
+        // Freeze on the last frame of the death animation (CE _show_death leaves the frame as it is):
+        // the frame is one past the end after the fall, but a knockback slide's fall was already
+        // held on its last frame (updateStaticAnim), and stepping back from there showed the one before.
+        const deathFrames = assets.imageInfo?.[obj.art]?.numFrames ?? 0
+        if (obj.frame >= deathFrames) {
+            obj.frame = Math.max(0, deathFrames - 1)
+        }
         // Use 'dead' sentinel: updateAnim() returns immediately for this value,
         // keeping the corpse frozen on its last frame indefinitely.
         obj.anim = 'dead'

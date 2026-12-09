@@ -201,6 +201,9 @@ test('a walk ends on the hex centre (objectSetLocation): the next art starts fro
 })
 
 test('_dude_stand: x = 0, with a weapon code the summed take-out deltas plus the unarmed stand rotation offset', () => {
-    assert.equal(ceOffsetTrack([snap('xxga', 0, { x: 4, y: 2 }, { anim: 'idle' })], IMG), null) // (1+2+1, 0+0+2)
-    assert.match(ceOffsetTrack([snap('xxga', 0, { x: 0, y: 0 }, { anim: 'idle' })], IMG), /CE 4,2/)
+    // (after an animation: the first state seen is a placed critter, objectSetLocation — taken as it is)
+    const before = snap('xxal', 1, { x: 9, y: 9 })
+    assert.equal(ceOffsetTrack([before, snap('xxga', 0, { x: 4, y: 2 }, { anim: 'idle' })], IMG), null) // (1+2+1, 0+0+2)
+    assert.match(ceOffsetTrack([before, snap('xxga', 0, { x: 0, y: 0 }, { anim: 'idle' })], IMG), /CE 4,2/)
+    assert.equal(ceOffsetTrack([snap('xxga', 0, { x: 0, y: 0 }, { anim: 'idle' })], IMG), null)
 })

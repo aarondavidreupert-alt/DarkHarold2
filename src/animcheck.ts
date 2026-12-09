@@ -16,7 +16,8 @@ import { playerUse } from './playerUse.js'
 import { uiPrimaryAction } from './uiContextMenu.js'
 import { hexInDirectionDistance } from './geometry.js'
 import { beginUseItemOn, usePendingItemOn } from './useItemOn.js'
-import { invenWield, invenUnwield } from './inventoryWield.js'
+import { invenWield, invenUnwield, invenWieldAnimated } from './inventoryWield.js'
+import { swapHands } from './ui.js'
 import { UIMode } from './uiMode.js'
 import { Skills } from './skills.js'
 
@@ -49,12 +50,14 @@ export interface OffsetSnap {
     anim: string
     walking: boolean // (Critter.shift set: a walk's own offset model)
     ceOff: { x: number; y: number } // DH2's CE obj->x/y (Config.engine.animOffsetModel 'ce')
+    shift: { x: number; y: number } | null // a walk's offset (walkModel 'ce': CE obj->x/y while walking)
+    tile: number
 }
 
-/** Every settled change of the dude's art, frame or CE offset, until stop(). */
-function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
+/** Every settled change of a critter's art, frame or CE offset, until stop() (also combatanimcheck). */
+export function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
     const snaps: OffsetSnap[] = []
-    const keys = ['art', 'frame', 'ceOff', 'anim'] as const
+    const keys = ['art', 'frame', 'ceOff', 'anim', 'shift', 'position'] as const
     const own = dude as unknown as Record<string, unknown>
     const values: Record<string, unknown> = {}
     let queued = false
@@ -68,6 +71,8 @@ function recordOffsets(dude: Critter): { stop: () => OffsetSnap[] } {
             anim: dude.anim ?? 'idle',
             walking: dude.shift !== null,
             ceOff: { x: dude.ceOff.x, y: dude.ceOff.y },
+            shift: dude.shift ? { x: dude.shift.x, y: dude.shift.y } : null,
+            tile: dude.position.y * 200 + dude.position.x,
         }
         if (!last || JSON.stringify(last) !== JSON.stringify(now)) {
             snaps.push(now)
@@ -272,6 +277,202 @@ export async function animSeqTry(cases: AnimSeqCase[]): Promise<AnimSeqResult[]>
         dude.inventory = keepInv
         dude.leftHand = keepHands.left
         dude.rightHand = keepHands.right
+    }
+    return out
+}
+
+/** A walk with turns (part walk): to `dx`, `dy` hexes away, walking or running, armed or not, cut short
+ *  (clearAnim, CE reg_anim_clear) after `cut` hexes or not (0). */
+export interface WalkCase {
+    dx: number
+    dy: number
+    run: boolean
+    weapon: number // weapon pid in the right hand, −1 none
+    cut: number
+}
+
+export interface WalkResult {
+    case: number
+    error?: string
+    hexes?: number // the path's length
+    offsets?: OffsetSnap[]
+}
+
+export async function walkOffsetTry(cases: WalkCase[]): Promise<WalkResult[]> {
+    const dude = world.player!
+    const map = world.gMap!
+    const out: WalkResult[] = []
+    const keepPos = { ...dude.position }
+    const keepInv = dude.inventory.slice()
+    const keepHands = { left: dude.leftHand, right: dude.rightHand }
+    try {
+        for (let i = 0; i < cases.length; i++) {
+            const c = cases[i]!
+            let recorder: { stop: () => OffsetSnap[] } | null = null
+            try {
+                dude.clearAnim()
+                dude.position = { ...keepPos }
+                dude.orientation = 2
+                dude.inventory = []
+                invenUnwield(dude, 'leftHand')
+                invenUnwield(dude, 'rightHand')
+                if (c.weapon >= 0) {
+                    const w = createObjectWithPID(c.weapon) as Obj
+                    dude.inventory.push(w)
+                    invenWield(dude, w, 'rightHand')
+                }
+                dude.setIdleArt?.()
+                dude.clearAnim()
+                await sleep(0)
+                const target = { x: keepPos.x + c.dx, y: keepPos.y + c.dy }
+                const hexes = map.recalcPath(dude.position, target, false).length
+                if (hexes < 2) {
+                    throw new Error(`no path to ${target.x},${target.y}`)
+                }
+                recorder = recordOffsets(dude)
+                let done = false
+                dude.walkTo(target, c.run, () => {
+                    done = true
+                })
+                const from = `${dude.position.x},${dude.position.y}`
+                let walked = 0
+                let last = from
+                let idleFor = 0
+                for (let t = 0; t < 600; t++) {
+                    await sleep(25)
+                    const pos = `${dude.position.x},${dude.position.y}`
+                    if (pos !== last) {
+                        walked++
+                        last = pos
+                    }
+                    if (c.cut > 0 && walked >= c.cut && dude.shift !== null) {
+                        dude.clearAnim()
+                        done = true
+                    }
+                    idleFor = done && (dude.anim ?? 'idle') === 'idle' && !dude.inAnim() ? idleFor + 1 : 0
+                    if (idleFor >= 8) {
+                        break
+                    }
+                }
+                const offsets = recorder.stop()
+                recorder = null
+                out.push({ case: i, hexes, offsets })
+            } catch (e) {
+                out.push({ case: i, error: String((e as Error)?.stack ?? e) })
+            } finally {
+                recorder?.stop()
+            }
+        }
+    } finally {
+        dude.clearAnim()
+        dude.position = keepPos
+        dude.inventory = keepInv
+        dude.leftHand = keepHands.left
+        dude.rightHand = keepHands.right
+    }
+    return out
+}
+
+/** A weapon change (src/animcheck.ts weaponSwapTry): the dude's hands, the active hand, the
+ *  rotation, and how it is changed — `swap` the player's change-hand button (CE interface.cc
+ *  interfaceBarSwapHandsAnimatePutAwayTakeOutSequence), `unwield` inven_unwield's put-away (CE
+ *  inventory.cc _invenUnwieldFunc), `wield` the AI's wield that waits (CE _invenWieldFunc), `script` a
+ *  script's wield_obj_critter (CE _inven_wield, animated; DH2 invenWield). */
+export interface SwapCase {
+    left: number // weapon pid in the left hand, −1 none
+    right: number
+    active: 'leftHand' | 'rightHand'
+    rotation: number
+    action: 'swap' | 'unwield' | 'wield' | 'script'
+    weapon: number // for `wield`: the pid put in the active hand
+}
+export interface SwapResult {
+    case: number
+    error?: string
+    offsets?: OffsetSnap[]
+}
+
+/** CE obj->x / y through a weapon change and the stand after it (tools/animcheck.mjs --parts swap). */
+export async function weaponSwapTry(cases: SwapCase[]): Promise<SwapResult[]> {
+    const dude = world.player!
+    const out: SwapResult[] = []
+    const keepPos = { ...dude.position }
+    const keepInv = dude.inventory.slice()
+    const keepHands = { left: dude.leftHand, right: dude.rightHand, active: dude.activeHand }
+    try {
+        for (let i = 0; i < cases.length; i++) {
+            const c = cases[i]!
+            let recorder: { stop: () => OffsetSnap[] } | null = null
+            try {
+                dude.clearAnim()
+                dude.position = { ...keepPos }
+                dude.orientation = c.rotation
+                dude.inventory = []
+                invenUnwield(dude, 'leftHand')
+                invenUnwield(dude, 'rightHand')
+                dude.activeHand = c.active
+                for (const [hand, pid] of [
+                    ['leftHand', c.left],
+                    ['rightHand', c.right],
+                ] as const) {
+                    if (pid >= 0) {
+                        const w = createObjectWithPID(pid) as Obj
+                        dude.inventory.push(w)
+                        invenWield(dude, w, hand)
+                    }
+                }
+                dude.setIdleArt?.()
+                dude.clearAnim()
+                await sleep(0)
+                recorder = recordOffsets(dude)
+                let done = false
+                if (c.action === 'swap') {
+                    swapHands()
+                    done = true
+                } else if (c.action === 'unwield') {
+                    invenUnwield(dude, c.active, true)
+                    done = true
+                } else if (c.action === 'script') {
+                    const w = createObjectWithPID(c.weapon) as Obj
+                    dude.inventory.push(w)
+                    invenWield(dude, w, c.active, true)
+                    done = true
+                } else {
+                    const w = createObjectWithPID(c.weapon) as Obj
+                    dude.inventory.push(w)
+                    if (!invenWieldAnimated(dude, w, c.active, () => (done = true))) {
+                        done = true
+                    }
+                }
+                // (an art's first fetch can take longer than the idle wait: wait for an animation, 2 s at most)
+                let seen = false
+                let idleFor = 0
+                for (let t = 0; t < 400; t++) {
+                    await sleep(25)
+                    const idle = (dude.anim ?? 'idle') === 'idle' && !dude.inAnim()
+                    seen ||= !idle
+                    idleFor = done && idle && (seen || t >= 80) ? idleFor + 1 : 0
+                    if (idleFor >= 8) {
+                        break
+                    }
+                }
+                const offsets = recorder.stop()
+                recorder = null
+                out.push({ case: i, offsets })
+            } catch (e) {
+                out.push({ case: i, error: String((e as Error)?.stack ?? e) })
+            } finally {
+                recorder?.stop()
+            }
+        }
+    } finally {
+        dude.clearAnim()
+        dude.position = keepPos
+        dude.inventory = keepInv
+        dude.leftHand = keepHands.left
+        dude.rightHand = keepHands.right
+        dude.activeHand = keepHands.active
+        dude.setIdleArt?.()
     }
     return out
 }
