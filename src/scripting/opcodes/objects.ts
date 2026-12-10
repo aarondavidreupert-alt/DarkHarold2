@@ -35,8 +35,9 @@ export const DUDE_PID = 0x1000000
 export const objectsOpcodes = {
     elevation(this: Script, obj: Obj) {
         // CE ref: interpreter_extra.cc:2285 opGetObjectElevation — returns obj->elevation
-        if (isSpatial(obj) || isGameObject(obj)) return obj.elevation
-        else {
+        if (isSpatial(obj) || isGameObject(obj)) {
+            return obj.elevation
+        } else {
             warn('elevation: not an object: ' + obj)
             return -1
         }
@@ -73,7 +74,9 @@ export const objectsOpcodes = {
             warn('jam_lock: not game object: ' + obj, undefined, this)
             return
         }
-        if (obj.isDoor || obj.isContainer) obj.jammed = true
+        if (obj.isDoor || obj.isContainer) {
+            obj.jammed = true
+        }
     },
     obj_is_open(this: Script, obj: Obj) {
         log('obj_is_open', [obj])
@@ -93,7 +96,9 @@ export const objectsOpcodes = {
         info('obj_close')
         // CE proto_instance.cc objectClose → objectOpenClose: a locked object stays as it is
         // (silently); no one animates and no loot window opens
-        if (!obj.open || obj.locked) return
+        if (!obj.open || obj.locked) {
+            return
+        }
         obj.jammed = false // objectUnjamLock
         setObjectOpen(obj, false, false, true)
     },
@@ -104,7 +109,9 @@ export const objectsOpcodes = {
         }
         info('obj_open')
         // CE proto_instance.cc objectOpen → objectOpenClose (lock checked, silently)
-        if (obj.open || obj.locked) return
+        if (obj.open || obj.locked) {
+            return
+        }
         obj.jammed = false // objectUnjamLock
         setObjectOpen(obj, true, false, true)
     },
@@ -209,7 +216,9 @@ export const objectsOpcodes = {
                     return extra.material ?? 0
             }
         } else if (objType === 5 /* OBJ_TYPE_MISC */) {
-            if (data_member === 7) return extra.extendedFlags ?? 0
+            if (data_member === 7) {
+                return extra.extendedFlags ?? 0
+            }
         }
         // CE: unknown members for a valid type log "Invalid data member" and yield 0;
         // OBJ_TYPE_TILE has no members at all.
@@ -229,7 +238,9 @@ export const objectsOpcodes = {
             warn('create_object_sid: elev out of range: elev=' + elev, undefined, this)
             return null
         }
-        if (tile === -1) tile = 0 // CE opCreateObject
+        if (tile === -1) {
+            tile = 0
+        } // CE opCreateObject
 
         const obj = createObjectWithPID(pid, sid)
         if (!obj) {
@@ -256,7 +267,9 @@ export const objectsOpcodes = {
         obj.position = fromTileNum(tile)
         zsort(world.gMap!.objects![elev])
         // CE objectCreateWithFidPid → objectSetLight: a lit proto lights its tile
-        if (obj.lightIntensity > 0 && Config.engine.doFloorLighting) Lightmap.rebuildLight()
+        if (obj.lightIntensity > 0 && Config.engine.doFloorLighting) {
+            Lightmap.rebuildLight()
+        }
 
         return obj
     },
@@ -272,7 +285,9 @@ export const objectsOpcodes = {
         }
 
         if (obj.type === 'item' && obj.pro != null) {
-            if (obj.pid === 383) return 5
+            if (obj.pid === 383) {
+                return 5
+            }
             // pro.py serializes as 'subType' (capital T)
             return obj.pro.extra.subType ?? obj.pro.extra.subtype ?? -1
         }
@@ -285,14 +300,18 @@ export const objectsOpcodes = {
             return
         }
         // CE opSetObjectVisibility: refused while a game loads
-        if (loadingGame) return
+        if (loadingGame) {
+            return
+        }
         // CE ref: interpreter_extra.cc:2096 objectHide/objectShow call
         // _obj_turn_off_light/_obj_turn_on_light → triggers lightmap rebuild.
         obj.visible = !visibility
         // objectHide / objectShow set OBJECT_HIDDEN (0x01): kept in step with `visible`, so
         // the flag tests (blocking, light, line of fire) and the visible tests agree
         obj.flags = visibility ? (obj.flags ?? 0) | 0x01 : (obj.flags ?? 0) & ~0x01
-        if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
+        if (Config.engine.doFloorLighting) {
+            Lightmap.rebuildLight()
+        }
     },
     use_obj_on_obj(this: Script, obj: Obj, who: Obj) {
         if (!isGameObject(obj) || !isGameObject(who)) {
@@ -320,7 +339,9 @@ export const objectsOpcodes = {
             obj._script.cur_map_index = currentMapID
             obj._script._didOverride = false
             obj._script.use_obj_on_p_proc()
-            if (obj._script._didOverride) return
+            if (obj._script._didOverride) {
+                return
+            }
         }
         // Step 2: fire use_obj_on_p_proc on target with source=critter, target_obj=item
         useObjOnMe(who, obj, source)
@@ -357,8 +378,9 @@ export const objectsOpcodes = {
         if (!isGameObject(obj)) {
             warn('obj_type: not game object: ' + obj)
             return null
-        } else if (obj.type === 'critter')
-            return 1 // critter
+        } else if (obj.type === 'critter') {
+            return 1
+        } // critter
         else if (obj.pid === undefined) {
             warn('obj_type: no PID')
             return null
@@ -379,9 +401,13 @@ export const objectsOpcodes = {
         this._destroying = true
         try {
             if (holder) {
-                if (holder.type === 'critter') unequipForRemoval(holder as Critter, obj)
+                if (holder.type === 'critter') {
+                    unequipForRemoval(holder as Critter, obj)
+                }
                 arrayRemove(holder.inventory, obj)
-                if (holder === world.player) uiDrawWeapon()
+                if (holder === world.player) {
+                    uiDrawWeapon()
+                }
                 destroy(obj)
                 return
             }
@@ -440,7 +466,9 @@ export const objectsOpcodes = {
             obj.lightRadius = 0
             obj.lightIntensity = 0
         }
-        if (Config.engine.doFloorLighting) Lightmap.rebuildLight()
+        if (Config.engine.doFloorLighting) {
+            Lightmap.rebuildLight()
+        }
     },
     art_anim(this: Script, fid: number): number {
         // CE interpreter_extra.cc opGetFidAnim: (fid & 0xFF0000) >> 16

@@ -162,7 +162,9 @@ export function currentContainer(): Obj | null {
     return openContainers[openContainers.length - 1] ?? null
 }
 export function enterContainer(bag: Obj): void {
-    if (openContainers.length < 9) openContainers.push(bag)
+    if (openContainers.length < 9) {
+        openContainers.push(bag)
+    }
 }
 export function exitContainer(): void {
     openContainers.pop()
@@ -180,23 +182,37 @@ export function exitAllContainers(): void {
 // many; then weaponReload box after box until the weapon is full. No message; the
 // weapon's READY sound on success.
 export async function tryLoadAmmoIntoWeapon(ammoObj: Obj, weaponObj: Obj): Promise<boolean> {
-    if (!weaponCanBeReloadedWith(weaponObj, ammoObj)) return false
+    if (!weaponCanBeReloadedWith(weaponObj, ammoObj)) {
+        return false
+    }
     const inventory = inventoryList()
     const boxes = (ammoObj.amount ?? 1) > 1 ? await uiGetAmount(ammoObj) : 1
-    if (boxes <= 0) return false
+    if (boxes <= 0) {
+        return false
+    }
     let reloaded = false
     for (let i = 0; i < boxes; i++) {
         const rc = weaponReload(weaponObj, ammoObj)
-        if (rc === -1) break
+        if (rc === -1) {
+            break
+        }
         reloaded = true
-        if (rc !== 0) break
+        if (rc !== 0) {
+            break
+        }
         const last = (ammoObj.amount ?? 1) <= 1
         ammoUseTopBox(ammoObj, inventory)
-        if (last) break
+        if (last) {
+            break
+        }
     }
-    if (!reloaded) return false
+    if (!reloaded) {
+        return false
+    }
     const soundId = (weaponObj as any).pro?.extra?.soundID
-    if (typeof soundId === 'number') services.audioEngine.playWeaponSfx(String.fromCharCode(soundId), 'reload')
+    if (typeof soundId === 'number') {
+        services.audioEngine.playWeaponSfx(String.fromCharCode(soundId), 'reload')
+    }
     return true
 }
 
@@ -204,7 +220,9 @@ export async function tryLoadAmmoIntoWeapon(ammoObj: Obj, weaponObj: Obj): Promi
 // item between the backpack (0), the hands (1 left, 2 right) and the armor slot (3), or
 // reloads a weapon by dropping ammo on it (4); a return other than -1 cancels the move.
 function inventoryMoveHookCancels(target: string, item: Obj | null, replaced: Obj | null): boolean {
-    if (!item || !hasHook(HOOK_INVENTORYMOVE)) return false
+    if (!item || !hasHook(HOOK_INVENTORYMOVE)) {
+        return false
+    }
     const slot = ({ inventory: 0, leftHand: 1, rightHand: 2, armor: 3 } as { [k: string]: number })[target] ?? 0
     const reload = slot !== 0 && slot !== 3 && replaced !== null && item.subtype === 'ammo'
     const ret = runHook(HOOK_INVENTORYMOVE, [reload ? 4 : slot, item, replaced ?? 0])
@@ -234,8 +252,12 @@ export async function uiMoveSlot(data: string, target: string) {
         obj = inventoryList()[idx]
 
         // CE ref: inventory.cc — armor slot only accepts armor items
-        if (target === 'armor' && obj.subtype !== 'armor') return
-        if (inventoryMoveHookCancels(target, obj, playerUnsafe[target])) return
+        if (target === 'armor' && obj.subtype !== 'armor') {
+            return
+        }
+        if (inventoryMoveHookCancels(target, obj, playerUnsafe[target])) {
+            return
+        }
 
         // Drag-drop reload: ammo from inventory dropped onto a hand slot with a weapon
         if ((target === 'leftHand' || target === 'rightHand') && playerUnsafe[target]) {
@@ -245,13 +267,20 @@ export async function uiMoveSlot(data: string, target: string) {
                 return
             }
             // CE inventory.cc _switch_hand: ammo on a weapon it can't load isn't swapped in
-            if (obj.subtype === 'ammo' && playerUnsafe[target].subtype === 'weapon' && playerUnsafe[target].pid !== 383)
+            if (
+                obj.subtype === 'ammo' &&
+                playerUnsafe[target].subtype === 'weapon' &&
+                playerUnsafe[target].pid !== 383
+            ) {
                 return
+            }
         }
 
         if (obj.amount > 1) {
             const wanted = await uiGetAmount(obj)
-            if (wanted <= 0) return
+            if (wanted <= 0) {
+                return
+            }
             if (wanted < obj.amount) {
                 // Partial split: leave remainder in inventory, equip a clone
                 const split = cloneItem(obj)
@@ -269,16 +298,22 @@ export async function uiMoveSlot(data: string, target: string) {
     } else {
         // CE inventory.cc:2440 — the armor slot accepts only armor, from any source (and a
         // swap may not put the other item there either)
-        if (target === 'armor' && playerUnsafe[data]?.subtype !== 'armor') return
+        if (target === 'armor' && playerUnsafe[data]?.subtype !== 'armor') {
+            return
+        }
         if (
             data === 'armor' &&
             target !== 'inventory' &&
             playerUnsafe[target] &&
             playerUnsafe[target].subtype !== 'armor'
-        )
+        ) {
             return
-        if (inventoryMoveHookCancels(target, playerUnsafe[data], target === 'inventory' ? null : playerUnsafe[target]))
+        }
+        if (
+            inventoryMoveHookCancels(target, playerUnsafe[data], target === 'inventory' ? null : playerUnsafe[target])
+        ) {
             return
+        }
         // CE _drop_into_container: an open bag takes it only within its capacity (itemAttemptAdd)
         const bag = currentContainer()
         if (
@@ -286,8 +321,9 @@ export async function uiMoveSlot(data: string, target: string) {
             bag &&
             playerUnsafe[data] &&
             !bag.canCarry(playerUnsafe[data], playerUnsafe[data].amount ?? 1)
-        )
+        ) {
             return
+        }
         obj = playerUnsafe[data]
         playerUnsafe[data] = null // remove object from slot
     }
@@ -296,8 +332,11 @@ export async function uiMoveSlot(data: string, target: string) {
 
     if (target === 'inventory') {
         const bag = currentContainer()
-        if (bag) bag.addInventoryItem(obj, obj.amount ?? 1)
-        else world.player!.stackInventoryItem(obj)
+        if (bag) {
+            bag.addInventoryItem(obj, obj.amount ?? 1)
+        } else {
+            world.player!.stackInventoryItem(obj)
+        }
     } else {
         if (playerUnsafe[target] !== undefined && playerUnsafe[target] !== null) {
             // perform a swap
@@ -325,9 +364,13 @@ export async function uiMoveSlot(data: string, target: string) {
             if (fid) {
                 try {
                     const armorArt = lookupArt(fid) ?? ''
-                    if (armorArt.includes('pwr')) armorSound = 'pwrarmor'
-                    else if (armorArt.includes('mtl')) armorSound = 'mtlarmor'
-                    else if (armorArt.includes('robe')) armorSound = 'robe'
+                    if (armorArt.includes('pwr')) {
+                        armorSound = 'pwrarmor'
+                    } else if (armorArt.includes('mtl')) {
+                        armorSound = 'mtlarmor'
+                    } else if (armorArt.includes('robe')) {
+                        armorSound = 'robe'
+                    }
                 } catch {}
             }
             services.audioEngine.playSfxByName(armorSound)

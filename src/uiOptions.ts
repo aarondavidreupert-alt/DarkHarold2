@@ -346,8 +346,12 @@ function buildPrefsPanel(): HTMLElement {
     const thOrder: Array<'off' | 'targeting-only' | 'on'> = ['off', 'targeting-only', 'on']
     const thFrame = (): number => {
         const v = Config.ui.targetHighlight as string | boolean
-        if (v === false || v === 'off') return 0
-        if (v === 'targeting-only') return 1
+        if (v === false || v === 'off') {
+            return 0
+        }
+        if (v === 'targeting-only') {
+            return 1
+        }
         return 2
     }
     primaryKnob(76, 309, thFrame, () => {
@@ -560,8 +564,9 @@ function buildPrefsPanel(): HTMLElement {
         Config.ui.brightness = 1.0
         Config.ui.mouseSensitivity = 1.0
         // CE: the four volumes back to 22281 of 32767
-        for (const v of ['master', 'music', 'sfx', 'speech'] as const)
+        for (const v of ['master', 'music', 'sfx', 'speech'] as const) {
             services.audioEngine.setVolume(v, Math.round((22281 * 100) / 32767))
+        }
         applyBrightness()
         refreshFns.forEach((f) => f())
     })
@@ -772,7 +777,9 @@ function snapshotPrefs(): () => void {
         Object.assign(Config.combat, combat)
         Object.assign(Config.ui, ui)
         Object.assign(Config.engine, engine)
-        for (const [v, value] of volumes) services.audioEngine.setVolume(v, value)
+        for (const [v, value] of volumes) {
+            services.audioEngine.setVolume(v, value)
+        }
         applyBrightness()
     }
 }
@@ -789,7 +796,9 @@ export function openPrefsPanel(aboveMainMenu = false): void {
 }
 
 function closePrefsPanel(): void {
-    if (prefsPanel) prefsPanel.style.display = 'none'
+    if (prefsPanel) {
+        prefsPanel.style.display = 'none'
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -913,11 +922,15 @@ export function initOptionsMenu(): void {
         uiState.uiMode = UIMode.options
     }
     optionsWindow.onClose = () => {
-        if (uiState.uiMode === UIMode.options) uiState.uiMode = UIMode.none
+        if (uiState.uiMode === UIMode.options) {
+            uiState.uiMode = UIMode.none
+        }
     }
 
     const optionsKeyHandler = (e: KeyboardEvent) => {
-        if (!optionsWindow.showing) return
+        if (!optionsWindow.showing) {
+            return
+        }
         const k = e.key
         if (k === 'Escape' || k === 'Enter' || /^[oOdD]$/.test(k)) {
             services.audioEngine?.playSfxByName?.('ib1p1xx1')

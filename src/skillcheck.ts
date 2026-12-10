@@ -375,7 +375,9 @@ const lastScripts = new Map<number, WithLvars>()
 
 export function skillVars(uid: number, gvars: number[], mvars: number[]): Record<string, unknown> {
     const o = byUid(uid)
-    if (o?._script) lastScripts.set(uid, o._script as unknown as WithLvars)
+    if (o?._script) {
+        lastScripts.set(uid, o._script as unknown as WithLvars)
+    }
     const mapScript = (world.gMap?.mapScript as { scriptName?: string } | null | undefined)?.scriptName
     const mv = (Scripting.getMapVars() as Record<string, Record<string, unknown>> | null)?.[mapScript ?? ''] ?? {}
     const g = Scripting.getGlobalVars() as Record<string, number>
@@ -506,7 +508,9 @@ let settersWrapped = false
 // script may reset it at once (bssdor1's MVAR_Khans_Check, which Karla's critter_p_proc clears), or the
 // same procedure may overwrite it with a computed value (sccargrd's reaction)
 function wrapSetters(): void {
-    if (settersWrapped) return
+    if (settersWrapped) {
+        return
+    }
     settersWrapped = true
     const proto = Scripting.Script.prototype as unknown as Record<string, (...a: unknown[]) => unknown>
     const setters = [

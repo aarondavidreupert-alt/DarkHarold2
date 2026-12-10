@@ -22,6 +22,8 @@ DarkHarold2 is a semi-faithful browser recreation of Fallout 2, forked from the 
   Needs the extracted game data: local only, not in CI
 - `npm run smoke` / `npm run storycrawl` — headless game boot (page errors, `SMOKE_SYNC_XHR=1` counts blocking
   requests) and the story crawler on both backends (VM = Lua, `--compare` a saved run). Local only, like parity
+- `npm run checks` — every `*check` script in one run, one summary (local, needs the game data). Before a release:
+  `wiki/code_quality.md` → "Release checklist" (parity, smoke, storycrawl, checks)
 - `npm run format` (Prettier, checked in CI), `npm run cycles` (import cycles; CI: largest ≤ 25 modules; game logic calls UI windows through `uiPort`, never by import)
 - CI (`.github/workflows/ci.yml`): build (0 errors, `strict`), import-cycle ratchet, Prettier, lint ratchet, `npm test`.
   Everything else (play testing, story crawler) is manual in the browser
@@ -180,6 +182,7 @@ schedules, unarmed special moves, talking heads + speech + subtitles, movies, en
 and all 181 vanilla opcodes (0 active `stub()` calls). Remaining deliberate approximations
 are listed in README.md → "Known approximations" and `wiki/known_bugs.md`:
 - Action menu on a command-mode click (CE: held left button; `[dh2] mouse_mode=ce` gives CE's clicks); mouse wheel zooms (CE: scrolls; `mouse_wheel=ce`)
+- `[dh2] profile=ce` sets every switch below that has a CE setting to it (`src/uiOptions/ceProfile.ts`; a key written in `[dh2]` still wins)
 - `[dh2]` CE switches for other DH2 choices: `talk_mode`, `scroll_mode`, `save_slots`, `egg_mode`, `barter_running_item`, `combat_outline`, `elevation_fade`, `combat_start` (defaults keep DH2's); `fullscreen_exit_button=0` hides the Exit Fullscreen button; `encounter_rate` (percent of CE's world-map encounter chance, default 100 = CE); DH2 additions with a CE switch: `worldmap_entry`, `car_marker`, `inventory_drag_drop`, `worldmap_fps` and `encounter_interval` (world map travel and encounter rolls independent of the frame rate, wiki/worldmap.md §8.3); `sight_through` (default `ce`; `shoot` / `light` let obj_can_see_obj see over those objects, wiki/ai_behavior.md); `scroll_return` (default 1: a view behind a scroll-blocker wall from the player may cross back toward them; 0 = CE, wiki/scroll_clamping.md); `outline_through_walls` (default 1: with `combat_outline=dh2`, outlined critters show through walls as a tinted silhouette; 0 = CE's border only); `party_placement` (default `near`: companions arrive next to the player; `ce` = CE's placement); `ladder_down` (default `climb`: the climb animation backwards at the foot of a ladder down; `ce` = the use animation only); `save_text` (default `center`: the save description typed centred; `ce` = left-aligned); `light_shading` (default `ce`: CE's 5-bit shading below full light; `smooth` = a plain multiply); `autosave_minutes` (default 5: a save named AUTOSAVE every 5 minutes, src/autosave.ts; 0 = off, as CE); `record_actions` (default 1: the action recorder, src/devConsole/recorder.ts — saves keep the actions since the save or load before, and the RNG is reseeded per action; 0 = CE's one seed)
 - Browser limits: no `fallout2.cfg` write-back (localStorage instead), mouse sensitivity stored only
 - DH2 day/night light curve on by default (`[dh2] day_night_cycle=0` = CE script-only lighting)

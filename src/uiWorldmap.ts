@@ -27,6 +27,7 @@ import * as Worldmap from './worldmap.js'
 import { UIMode } from './uiMode.js'
 import { $id, clearEl, show, hide, showv, hidev, appendHTML, makeEl } from './uiDom.js'
 import { dbg } from './logger.js'
+import { prefetchMap } from './map/prefetch.js'
 import { fromTileNum } from './tile.js'
 import { assetUrl } from './modAssets.js'
 import { setWorldmapEntryPending } from './map/worldmapEntry.js'
@@ -40,7 +41,9 @@ let _labelScrollY = 0
 
 function setLabelScroll(y: number): void {
     const outer = document.getElementById('worldMapLabels')
-    if (!outer) return
+    if (!outer) {
+        return
+    }
     const inner = document.getElementById('worldMapLabelsInner')
     const labelCount = inner ? inner.querySelectorAll('.worldMapLabel').length : 0
     const maxScroll = Math.max(0, labelCount * LABEL_STEP_PX - LABEL_VISIBLE_H)
@@ -91,7 +94,9 @@ export function uiWorldMap(onAreaMap = false) {
             } else {
                 const pos = Worldmap.getWorldmapPlayer()
                 const area = pos ? Worldmap.withinArea(pos) : null
-                if (area) uiWorldMapShowArea(area)
+                if (area) {
+                    uiWorldMapShowArea(area)
+                }
             }
         }
     }
@@ -99,8 +104,12 @@ export function uiWorldMap(onAreaMap = false) {
     // CE ref: worldmap.cc WM_TOWN_LIST_SCROLL_UP/DOWN — scroll label list
     const upBtn = document.getElementById('wmLabelScrollUp')
     const dnBtn = document.getElementById('wmLabelScrollDown')
-    if (upBtn) upBtn.onclick = () => setLabelScroll(_labelScrollY - LABEL_STEP_PX)
-    if (dnBtn) dnBtn.onclick = () => setLabelScroll(_labelScrollY + LABEL_STEP_PX)
+    if (upBtn) {
+        upBtn.onclick = () => setLabelScroll(_labelScrollY - LABEL_STEP_PX)
+    }
+    if (dnBtn) {
+        dnBtn.onclick = () => setLabelScroll(_labelScrollY + LABEL_STEP_PX)
+    }
 
     // CE ref: worldmap.cc:3261 — the wheel over the town list scrolls it one tab (27 px)
     // through wmInterfaceScrollTabsStart, like the arrows; the browser's own scroll
@@ -109,7 +118,9 @@ export function uiWorldMap(onAreaMap = false) {
     if (labels) {
         labels.onwheel = (e: WheelEvent) => {
             e.preventDefault()
-            if (e.deltaY !== 0) setLabelScroll(_labelScrollY + (e.deltaY > 0 ? LABEL_STEP_PX : -LABEL_STEP_PX))
+            if (e.deltaY !== 0) {
+                setLabelScroll(_labelScrollY + (e.deltaY > 0 ? LABEL_STEP_PX : -LABEL_STEP_PX))
+            }
         }
     }
 }
@@ -141,6 +152,13 @@ export function uiWorldMapShowArea(area: Area) {
     const WM_VIEW_X = 22
     const WM_VIEW_Y = 21
     const positioned = area.entrances.filter((e) => e.state && e.x !== -1 && e.y !== -1)
+    // DH2 (code_quality Q13): fetch the entrances' maps while the player picks one, so loadMap
+    // finds them prefetched instead of loading them synchronously
+    for (const e of positioned) {
+        if (e.mapName) {
+            void prefetchMap(e.mapName)
+        }
+    }
 
     function makeEntrance(entrance: (typeof area.entrances)[0], left: number, top: number): void {
         dbg('worldmap', '[Worldmap] area entrance:', entrance.mapLookupName, `@ (${left}, ${top})`)

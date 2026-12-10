@@ -190,14 +190,20 @@ export function initMainMenu(newGameCb: () => void): void {
 
 let shiftHeld = false
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Shift') shiftHeld = true
+    if (e.key === 'Shift') {
+        shiftHeld = true
+    }
 })
 document.addEventListener('keyup', (e) => {
-    if (e.key === 'Shift') shiftHeld = false
+    if (e.key === 'Shift') {
+        shiftHeld = false
+    }
 })
 
 function handleKey(e: KeyboardEvent): void {
-    if (!overlayElem || overlayElem.style.display === 'none') return
+    if (!overlayElem || overlayElem.style.display === 'none') {
+        return
+    }
 
     // CE mainmenu.cc: + / - change the brightness; a button key sounds nmselec1
     if (e.key === '+' || e.key === '=') {
@@ -210,7 +216,9 @@ function handleKey(e: KeyboardEvent): void {
         e.preventDefault()
         return
     }
-    if (['i', 'n', 'l', 'o', 'c', 'e', 'escape'].includes(e.key.toLowerCase())) menuSound('nmselec1')
+    if (['i', 'n', 'l', 'o', 'c', 'e', 'escape'].includes(e.key.toLowerCase())) {
+        menuSound('nmselec1')
+    }
 
     switch (e.key.toLowerCase()) {
         case 'i':
@@ -272,8 +280,11 @@ function handleButton(btn: MainMenuButton): void {
             hideMainMenu()
             void (async () => {
                 const overlay = createOverlay()
-                if (shiftHeld) await showCredits(overlay, 'quotes.txt', true)
-                else await showCredits(overlay)
+                if (shiftHeld) {
+                    await showCredits(overlay, 'quotes.txt', true)
+                } else {
+                    await showCredits(overlay)
+                }
                 removeOverlay()
                 showMainMenu()
             })()
@@ -286,7 +297,9 @@ function handleButton(btn: MainMenuButton): void {
 }
 
 export function showMainMenu(): void {
-    if (!overlayElem) return
+    if (!overlayElem) {
+        return
+    }
     gameMovieFadeOut() // the menu fades in its own palette (after IPLOGO's FADE_IN)
     overlayElem.style.display = 'block'
     uiState.uiMode = UIMode.mainMenu
@@ -296,7 +309,9 @@ export function showMainMenu(): void {
 }
 
 export function hideMainMenu(): void {
-    if (!overlayElem) return
+    if (!overlayElem) {
+        return
+    }
     overlayElem.style.display = 'none'
     uiState.uiMode = UIMode.none
 }

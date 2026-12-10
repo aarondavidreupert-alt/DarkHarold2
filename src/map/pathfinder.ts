@@ -26,14 +26,26 @@ const BODY_TYPE_ROBOTIC = 2
 // critters through any unlocked door if biped or robotic and not a gecko.
 export function canUseDoor(critter: Obj, door: Obj): boolean {
     if (critter === world.player) {
-        if (((door.pro?.extra?.walkthroughFlag ?? 0) & 0x04) === 0) return false
+        if (((door.pro?.extra?.walkthroughFlag ?? 0) & 0x04) === 0) {
+            return false
+        }
     }
-    if (critter.type !== 'critter') return false
-    if (door.type !== 'scenery' || door.subtype !== 'door') return false
+    if (critter.type !== 'critter') {
+        return false
+    }
+    if (door.type !== 'scenery' || door.subtype !== 'door') {
+        return false
+    }
     const bodyType = critter.pro?.extra?.bodyType ?? 0
-    if (bodyType !== BODY_TYPE_BIPED && bodyType !== BODY_TYPE_ROBOTIC) return false
-    if (door.locked) return false // objectIsLocked
-    if (((critter as any).killType ?? 0) === KILL_TYPE_GECKO) return false
+    if (bodyType !== BODY_TYPE_BIPED && bodyType !== BODY_TYPE_ROBOTIC) {
+        return false
+    }
+    if (door.locked) {
+        return false
+    } // objectIsLocked
+    if (((critter as any).killType ?? 0) === KILL_TYPE_GECKO) {
+        return false
+    }
     return true
 }
 
@@ -70,11 +82,17 @@ export function blockingMap(
     const goo = new Set<number>()
     const W = HEX_GRID_SIZE
     for (const o of world.gMap?.getObjects(elevation) ?? []) {
-        if (!o.position || o === mover) continue
+        if (!o.position || o === mover) {
+            continue
+        }
         const { x, y } = o.position
-        if (x < 0 || x >= W || y < 0 || y >= W) continue
+        if (x < 0 || x >= W || y < 0 || y >= W) {
+            continue
+        }
         const pid = o.pid as number | undefined
-        if (pid !== undefined && pid >= FIRST_RADIOACTIVE_GOO_PID && pid <= LAST_RADIOACTIVE_GOO_PID) goo.add(y * W + x)
+        if (pid !== undefined && pid >= FIRST_RADIOACTIVE_GOO_PID && pid <= LAST_RADIOACTIVE_GOO_PID) {
+            goo.add(y * W + x)
+        }
         if (shoot === 'sight') {
             const flags = (o.flags ?? 0) >>> 0
             if (
@@ -83,33 +101,47 @@ export function blockingMap(
                 o.visible !== false &&
                 (flags & 0x20000000) === 0 &&
                 !block.has(y * W + x)
-            )
+            ) {
                 block.set(y * W + x, o)
+            }
             continue
         }
-        if (shoot === 'ai' && o.type === 'critter') continue
+        if (shoot === 'ai' && o.type === 'critter') {
+            continue
+        }
         if (shoot && shoot !== 'ai') {
             const flags = (o.flags ?? 0) >>> 0
             const kind = o.type === 'scenery' || o.type === 'wall' || (o.type === 'critter' && !(o as any).dead)
-            if (!kind || (flags & 0x01) !== 0 || o.visible === false) continue // OBJECT_HIDDEN
+            if (!kind || (flags & 0x01) !== 0 || o.visible === false) {
+                continue
+            } // OBJECT_HIDDEN
             const noBlock = (flags & 0x10) !== 0
-            if (!(noBlock && (flags & 0x80000000) !== 0) && !block.has(y * W + x)) block.set(y * W + x, o)
+            if (!(noBlock && (flags & 0x80000000) !== 0) && !block.has(y * W + x)) {
+                block.set(y * W + x, o)
+            }
             if (!noBlock && (flags & 0x800) !== 0) {
                 for (let r = 0; r < 6; r++) {
                     const n = hexInDirection(o.position, r)
-                    if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < W && !block.has(n.y * W + n.x))
+                    if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < W && !block.has(n.y * W + n.x)) {
                         block.set(n.y * W + n.x, o)
+                    }
                 }
             }
             continue
         }
-        if (!o.blocks()) continue
-        if (!block.has(y * W + x)) block.set(y * W + x, o)
+        if (!o.blocks()) {
+            continue
+        }
+        if (!block.has(y * W + x)) {
+            block.set(y * W + x, o)
+        }
         if (((o.flags ?? 0) & 0x800) !== 0) {
             // OBJECT_MULTIHEX
             for (let r = 0; r < 6; r++) {
                 const n = hexInDirection(o.position, r)
-                if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < W && !block.has(n.y * W + n.x)) block.set(n.y * W + n.x, o)
+                if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < W && !block.has(n.y * W + n.x)) {
+                    block.set(n.y * W + n.x, o)
+                }
             }
         }
     }
@@ -132,7 +164,9 @@ export function pathfinderFindPath(
     const elevation = mover?.elevation ?? world.gMap?.currentElevation ?? 0
     const { block, goo } = blockingMap(mover, elevation, shoot)
 
-    if (goalMustBeFree && block.has(toTile)) return []
+    if (goalMustBeFree && block.has(toTile)) {
+        return []
+    }
 
     // [dh2] walk_limit=1 (default; DH2 addition, CE has no such limit): no step from
     // inside the black map border to a hex outside it (walkBorderBounds), so
@@ -143,11 +177,15 @@ export function pathfinderFindPath(
             ? walkBorderBounds()
             : null
     const inside = (x: number, y: number): boolean => {
-        if (!border) return true
+        if (!border) {
+            return true
+        }
         const s = hexToScreen(x, y)
         return s.x >= border.minX && s.x <= border.maxX && s.y >= border.minY && s.y <= border.maxY
     }
-    if (border && inside(from.x, from.y) && !inside(to.x, to.y)) return []
+    if (border && inside(from.x, from.y) && !inside(to.x, to.y)) {
+        return []
+    }
 
     const isCritter = mover?.type === 'critter'
     const isGecko = isCritter && ((mover as any).killType ?? 0) === KILL_TYPE_GECKO
@@ -159,7 +197,9 @@ export function pathfinderFindPath(
     const toScreen = hexToScreen(to.x, to.y)
     const fromScreen = hexToScreen(from.x, from.y)
     const open: PathNode[] = []
-    for (let i = 0; i < MAX_NODES; i++) open.push({ tile: -1, from: -1, rotation: 0, estimate: 0, cost: 0 })
+    for (let i = 0; i < MAX_NODES; i++) {
+        open.push({ tile: -1, from: -1, rotation: 0, estimate: 0, cost: 0 })
+    }
     open[0] = {
         tile: fromTile,
         from: -1,
@@ -176,59 +216,89 @@ export function pathfinderFindPath(
         let best = -1
         for (let i = 0, seen = 0; seen < openCount; i++) {
             const n = open[i]
-            if (n.tile === -1) continue
+            if (n.tile === -1) {
+                continue
+            }
             seen++
-            if (best === -1 || n.estimate + n.cost < open[best].estimate + open[best].cost) best = i
+            if (best === -1 || n.estimate + n.cost < open[best].estimate + open[best].cost) {
+                best = i
+            }
         }
         temp = { ...open[best] }
         openCount -= 1
         open[best].tile = -1
 
         if (temp.tile === toTile) {
-            if (openCount === 0) openCount = 1
+            if (openCount === 0) {
+                openCount = 1
+            }
             break
         }
 
         closed.push(temp)
-        if (closed.length === MAX_NODES) return []
+        if (closed.length === MAX_NODES) {
+            return []
+        }
 
         const tx = temp.tile % W
         const ty = Math.trunc(temp.tile / W)
         for (let rotation = 0; rotation < 6; rotation++) {
             const n = hexInDirection({ x: tx, y: ty }, rotation)
-            if (n.x < 0 || n.x >= W || n.y < 0 || n.y >= W) continue
+            if (n.x < 0 || n.x >= W || n.y < 0 || n.y >= W) {
+                continue
+            }
             const tile = n.y * W + n.x
-            if (processed[tile]) continue
+            if (processed[tile]) {
+                continue
+            }
 
             if (tile !== toTile) {
                 const obstacle = block.get(tile)
-                if (obstacle && !(mover && canUseDoor(mover, obstacle))) continue
+                if (obstacle && !(mover && canUseDoor(mover, obstacle))) {
+                    continue
+                }
             }
-            if (border && !inside(n.x, n.y) && inside(tx, ty)) continue
+            if (border && !inside(n.x, n.y) && inside(tx, ty)) {
+                continue
+            }
 
             let slot = 0
-            while (slot < MAX_NODES && open[slot].tile !== -1) slot++
+            while (slot < MAX_NODES && open[slot].tile !== -1) {
+                slot++
+            }
             openCount += 1
-            if (openCount === MAX_NODES || slot === MAX_NODES) return []
+            if (openCount === MAX_NODES || slot === MAX_NODES) {
+                return []
+            }
 
             processed[tile] = 1
             const s = hexToScreen(n.x, n.y)
             let cost = temp.cost + 50
-            if (notInCombat && temp.rotation !== rotation) cost += 10
-            if (isCritter && goo.has(tile)) cost += isGecko ? 100 : 400
+            if (notInCombat && temp.rotation !== rotation) {
+                cost += 10
+            }
+            if (isCritter && goo.has(tile)) {
+                cost += isGecko ? 100 : 400
+            }
             open[slot] = { tile, from: temp.tile, rotation, estimate: idist(s.x, s.y, toScreen.x, toScreen.y), cost }
         }
 
-        if (openCount === 0) break
+        if (openCount === 0) {
+            break
+        }
     }
 
-    if (openCount === 0) return []
+    if (openCount === 0) {
+        return []
+    }
 
     const rotations: number[] = []
     for (let i = 0; i < MAX_STEPS && temp.tile !== fromTile; i++) {
         rotations.push(temp.rotation)
         const parent = closed.find((c) => c.tile === temp.from)
-        if (!parent) return []
+        if (!parent) {
+            return []
+        }
         temp = parent
     }
     return rotations.reverse()
@@ -242,9 +312,13 @@ export function pathfinderFindPathPoints(
     goalMustBeFree: boolean,
     mode: PathBlockMode = false,
 ): number[][] {
-    if (from.x === to.x && from.y === to.y) return [[from.x, from.y]]
+    if (from.x === to.x && from.y === to.y) {
+        return [[from.x, from.y]]
+    }
     const rotations = pathfinderFindPath(mover, from, to, goalMustBeFree, mode)
-    if (rotations.length === 0) return []
+    if (rotations.length === 0) {
+        return []
+    }
     const out: number[][] = [[from.x, from.y]]
     let p = from
     for (const r of rotations) {

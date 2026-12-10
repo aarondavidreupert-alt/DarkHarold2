@@ -41,7 +41,9 @@ export function explosionRingWalk(
     visit: (c: Critter) => void,
 ): void {
     const gMap = world.gMap
-    if (!gMap) return
+    if (!gMap) {
+        return
+    }
     const same = (p: Point, q: Point) => p.x === q.x && p.y === q.y
     let radius = 0
     let rotation = 0
@@ -54,25 +56,39 @@ export function explosionRingWalk(
             ringIdx++
             if (ringIdx % radius === 0) {
                 rotation += 1
-                if (rotation === 6) rotation = 0 // ROTATION_NE
+                if (rotation === 6) {
+                    rotation = 0
+                } // ROTATION_NE
             }
         } else {
             radius++
-            if (isGrenade && GRENADE_EXPLOSION_RADIUS < radius) tile = null
-            else if (isGrenade || ROCKET_EXPLOSION_RADIUS >= radius)
-                tile = hexInDirection(ringFirst!, 0) // ROTATION_NE
-            else tile = null
+            if (isGrenade && GRENADE_EXPLOSION_RADIUS < radius) {
+                tile = null
+            } else if (isGrenade || ROCKET_EXPLOSION_RADIUS >= radius) {
+                tile = hexInDirection(ringFirst!, 0)
+            } // ROTATION_NE
+            else {
+                tile = null
+            }
             ringFirst = tile
             rotation = 2 // ROTATION_SE
             ringIdx = 0
         }
-        if (tile === null) break
+        if (tile === null) {
+            break
+        }
 
         const obstacle = gMap.blockingObjectAt(toTileNum(tile), elevation, 0, centerObj)
-        if (obstacle === null || obstacle.type !== 'critter') continue
+        if (obstacle === null || obstacle.type !== 'critter') {
+            continue
+        }
         const c = obstacle as Critter
-        if (c.dead || (((c.flags ?? 0) >>> 0) & OBJECT_SHOOT_THRU) !== 0) continue
-        if (combatIsShotBlocked(c, c.position, center, null).blocked) continue
+        if (c.dead || (((c.flags ?? 0) >>> 0) & OBJECT_SHOOT_THRU) !== 0) {
+            continue
+        }
+        if (combatIsShotBlocked(c, c.position, center, null).blocked) {
+            continue
+        }
         visit(c)
     }
 }
@@ -93,7 +109,9 @@ export function explosionRingCritters(
         isGrenade,
         () => victims.length < maxTargets,
         (c) => {
-            if (!victims.includes(c)) victims.push(c)
+            if (!victims.includes(c)) {
+                victims.push(c)
+            }
         },
     )
     return victims
@@ -108,8 +126,12 @@ export function computeExplosionDamage(
     roll: (a: number, b: number) => number,
 ): { damage: number; knockback: number } {
     let damage = roll(min, max) - defender.damageThreshold('Explosive')
-    if (damage > 0) damage -= Math.trunc((defender.damageResistance('Explosive') * damage) / 100)
-    if (damage < 0) damage = 0
+    if (damage > 0) {
+        damage -= Math.trunc((defender.damageResistance('Explosive') * damage) / 100)
+    }
+    if (damage < 0) {
+        damage = 0
+    }
     const multihex = (((defender.flags ?? 0) >>> 0) & 0x800) !== 0
     return { damage, knockback: multihex ? 0 : Math.trunc(damage / 10) }
 }
@@ -124,7 +146,9 @@ export function scriptsExplodeScenery(
     run: (obj: Obj, target: Obj) => void,
 ): void {
     const gMap = world.gMap
-    if (!gMap) return
+    if (!gMap) {
+        return
+    }
     const objs: Obj[] = [...gMap.getObjects(elevation), ...(gMap.getSpatials(elevation) ?? [])]
     const hits = objs.filter(
         (o) =>
@@ -132,5 +156,7 @@ export function scriptsExplodeScenery(
             o._script?.damage_p_proc !== undefined &&
             hexDistance(o.position, center) <= ROCKET_EXPLOSION_RADIUS,
     )
-    for (const o of hits) run(o, explosion)
+    for (const o of hits) {
+        run(o, explosion)
+    }
 }

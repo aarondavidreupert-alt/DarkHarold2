@@ -72,7 +72,9 @@ export function hexInDirectionDistance(position: Point, dir: number, distance: n
     // one included — from an edge tile it stays put
     let tile = position
     for (let i = 0; i < distance; i++) {
-        if (hexIsEdge(tile)) break
+        if (hexIsEdge(tile)) {
+            break
+        }
         tile = hexInDirection(tile, dir)
     }
     return tile
@@ -81,7 +83,9 @@ export function hexInDirectionDistance(position: Point, dir: number, distance: n
 export function directionOfDelta(xa: number, ya: number, xb: number, yb: number): number | null {
     const neighbors = hexNeighbors({ x: xa, y: ya })
     for (let i = 0; i < neighbors.length; i++) {
-        if (neighbors[i].x === xb && neighbors[i].y === yb) return i
+        if (neighbors[i].x === xb && neighbors[i].y === yb) {
+            return i
+        }
     }
 
     return null
@@ -115,7 +119,9 @@ export function hexDirectionTo(a: Point, b: Point): number {
         // CE truncates the angle first (v6 = trunc(atan2 · 180 · 1/π)), then 90 − v6 — TILE-01
         const v6 = Math.trunc(Math.atan2(-dy, dx) * 180.0 * 0.3183098862851122)
         let v7 = 360 - (v6 + 180) - 90
-        if (v7 < 0) v7 += 360
+        if (v7 < 0) {
+            v7 += 360
+        }
         v7 = Math.trunc(v7 / 60)
         return v7 >= 6 ? 5 : v7
     }
@@ -134,7 +140,9 @@ export function hexNearestNeighbor(a: Point, b: Point) {
             minIdx = i
         }
     }
-    if (minIdx === -1) return null
+    if (minIdx === -1) {
+        return null
+    }
     return { hex: neighbors[minIdx], distance: min, direction: minIdx }
 }
 
@@ -145,9 +153,13 @@ export function hexLine(a: Point, b: Point): Point[] | null {
 
     while (true) {
         path.push(position)
-        if (position.x === b.x && position.y === b.y) return path
+        if (position.x === b.x && position.y === b.y) {
+            return path
+        }
         const nearest = hexNearestNeighbor(position, b)
-        if (nearest === null) return null
+        if (nearest === null) {
+            return null
+        }
         position = nearest.hex
     }
 
@@ -160,7 +172,9 @@ export function hexLine(a: Point, b: Point): Point[] | null {
  * Used for projectile overshoot and shoot_into_the_air.
  */
 export function hexLineBeyond(from: Point, to: Point, distance: number): Point {
-    if (distance <= 0 || (from.x === to.x && from.y === to.y)) return from
+    if (distance <= 0 || (from.x === to.x && from.y === to.y)) {
+        return from
+    }
 
     // CE's start and end: tileToScreenXY + (16, 8). The hex spans −16…15, −9…6 around DH2's
     // hexToScreen (hexScreen.ts tileFromScreenXY), so that is hexToScreen − (0, 1): one pixel
@@ -188,7 +202,9 @@ export function hexLineBeyond(from: Point, to: Point, distance: number): Point {
             const cur = hexFromScreen(tileX, tileY)
             if (cur.x !== prevHex.x || cur.y !== prevHex.y) {
                 count++
-                if (count === distance || hexIsEdge(cur)) return cur
+                if (count === distance || hexIsEdge(cur)) {
+                    return cur
+                }
                 prevHex = cur
             }
             if (middle >= 0) {
@@ -204,7 +220,9 @@ export function hexLineBeyond(from: Point, to: Point, distance: number): Point {
             const cur = hexFromScreen(tileX, tileY)
             if (cur.x !== prevHex.x || cur.y !== prevHex.y) {
                 count++
-                if (count === distance || hexIsEdge(cur)) return cur
+                if (count === distance || hexIsEdge(cur)) {
+                    return cur
+                }
                 prevHex = cur
             }
             if (middle >= 0) {
@@ -221,9 +239,13 @@ export function hexesInRadius(center: Point, radius: number) {
     const hexes = []
     for (let x = 0; x < 200; x++) {
         for (let y = 0; y < 200; y++) {
-            if (x === center.x && y === center.y) continue
+            if (x === center.x && y === center.y) {
+                continue
+            }
             const pos = { x: x, y: y }
-            if (hexDistance(center, pos) <= radius) hexes.push(pos)
+            if (hexDistance(center, pos) <= radius) {
+                hexes.push(pos)
+            }
         }
     }
     return hexes
@@ -263,8 +285,12 @@ export function tile_in_tile_rect(tile: Point, a: Point, b: Point, c: Point, d: 
     //c = max x, max y
     //d = max x, min y
     let error = false
-    if (c.x !== d.x || a.x !== b.x || a.x > c.x) error = true
-    if (a.y !== d.y || b.y !== c.y || a.y > c.y) error = true
+    if (c.x !== d.x || a.x !== b.x || a.x > c.x) {
+        error = true
+    }
+    if (a.y !== d.y || b.y !== c.y || a.y > c.y) {
+        error = true
+    }
     if (error) {
         dbgWarn(
             'object',
@@ -273,8 +299,12 @@ export function tile_in_tile_rect(tile: Point, a: Point, b: Point, c: Point, d: 
         return false
     }
     let inside = true
-    if (tile.x <= a.x || tile.x >= c.x) inside = false
-    if (tile.y <= a.y || tile.y >= c.y) inside = false
+    if (tile.x <= a.x || tile.x >= c.x) {
+        inside = false
+    }
+    if (tile.y <= a.y || tile.y >= c.y) {
+        inside = false
+    }
 
     return inside
 }

@@ -54,7 +54,9 @@ export function loadPreferences(): void {
     } catch {
         return
     }
-    if (!raw) return
+    if (!raw) {
+        return
+    }
     let prefs: SavedPreferences
     try {
         prefs = JSON.parse(raw) as SavedPreferences
@@ -67,48 +69,92 @@ export function loadPreferences(): void {
 /** Apply a preference set to Config + audioEngine (CE preferences.cc preferencesLoad →
  *  _JustUpdate_: also used when a save game brings its own preferences). */
 export function applyPreferences(prefs: SavedPreferences): void {
-    if (prefs.gameDifficultyModifier !== undefined) Config.combat.gameDifficultyModifier = prefs.gameDifficultyModifier
-    if (prefs.difficultyModifier !== undefined) Config.combat.difficultyModifier = prefs.difficultyModifier
-    if (prefs.combatSpeed !== undefined) Config.combat.combatSpeed = prefs.combatSpeed
-    if (prefs.violenceLevel !== undefined) Config.combat.violenceLevel = prefs.violenceLevel
+    if (prefs.gameDifficultyModifier !== undefined) {
+        Config.combat.gameDifficultyModifier = prefs.gameDifficultyModifier
+    }
+    if (prefs.difficultyModifier !== undefined) {
+        Config.combat.difficultyModifier = prefs.difficultyModifier
+    }
+    if (prefs.combatSpeed !== undefined) {
+        Config.combat.combatSpeed = prefs.combatSpeed
+    }
+    if (prefs.violenceLevel !== undefined) {
+        Config.combat.violenceLevel = prefs.violenceLevel
+    }
     if (prefs.targetHighlight !== undefined) {
         // Migrate legacy boolean → 3-state string. CE: game_config.h:111 TargetHighlight.
         const v = prefs.targetHighlight
         Config.ui.targetHighlight = v === true ? 'on' : v === false ? 'off' : v
     }
-    if (prefs.combatMessages !== undefined) Config.ui.combatMessages = prefs.combatMessages
-    if (prefs.doAlwaysRun !== undefined) Config.engine.doAlwaysRun = prefs.doAlwaysRun
-    if (prefs.subtitles !== undefined) Config.ui.subtitles = prefs.subtitles
-    if (prefs.languageFilter !== undefined) Config.ui.languageFilter = prefs.languageFilter
+    if (prefs.combatMessages !== undefined) {
+        Config.ui.combatMessages = prefs.combatMessages
+    }
+    if (prefs.doAlwaysRun !== undefined) {
+        Config.engine.doAlwaysRun = prefs.doAlwaysRun
+    }
+    if (prefs.subtitles !== undefined) {
+        Config.ui.subtitles = prefs.subtitles
+    }
+    if (prefs.languageFilter !== undefined) {
+        Config.ui.languageFilter = prefs.languageFilter
+    }
     if (prefs.textBaseDelay !== undefined) {
         Config.ui.textBaseDelay = prefs.textBaseDelay
         Config.ui.textLineDelay = undefined
     }
-    if (prefs.playerSpeedup !== undefined) Config.engine.playerSpeedup = prefs.playerSpeedup
-    if (prefs.itemHighlight !== undefined) Config.ui.itemHighlight = prefs.itemHighlight
-    if (prefs.combatTaunts !== undefined) Config.ui.combatTaunts = prefs.combatTaunts
-    if (prefs.combatLooks !== undefined) Config.ui.combatLooks = prefs.combatLooks
-    if (prefs.brightness !== undefined) Config.ui.brightness = prefs.brightness
-    if (prefs.mouseSensitivity !== undefined) Config.ui.mouseSensitivity = prefs.mouseSensitivity
+    if (prefs.playerSpeedup !== undefined) {
+        Config.engine.playerSpeedup = prefs.playerSpeedup
+    }
+    if (prefs.itemHighlight !== undefined) {
+        Config.ui.itemHighlight = prefs.itemHighlight
+    }
+    if (prefs.combatTaunts !== undefined) {
+        Config.ui.combatTaunts = prefs.combatTaunts
+    }
+    if (prefs.combatLooks !== undefined) {
+        Config.ui.combatLooks = prefs.combatLooks
+    }
+    if (prefs.brightness !== undefined) {
+        Config.ui.brightness = prefs.brightness
+    }
+    if (prefs.mouseSensitivity !== undefined) {
+        Config.ui.mouseSensitivity = prefs.mouseSensitivity
+    }
     applyBrightness()
 
     // Audio volumes — applied after audioEngine may be set
     if (services.audioEngine) {
-        if (prefs.masterVolume !== undefined) services.audioEngine.setVolume('master', prefs.masterVolume)
-        if (prefs.musicVolume !== undefined) services.audioEngine.setVolume('music', prefs.musicVolume)
-        if (prefs.sfxVolume !== undefined) services.audioEngine.setVolume('sfx', prefs.sfxVolume)
-        if (prefs.speechVolume !== undefined) services.audioEngine.setVolume('speech', prefs.speechVolume)
+        if (prefs.masterVolume !== undefined) {
+            services.audioEngine.setVolume('master', prefs.masterVolume)
+        }
+        if (prefs.musicVolume !== undefined) {
+            services.audioEngine.setVolume('music', prefs.musicVolume)
+        }
+        if (prefs.sfxVolume !== undefined) {
+            services.audioEngine.setVolume('sfx', prefs.sfxVolume)
+        }
+        if (prefs.speechVolume !== undefined) {
+            services.audioEngine.setVolume('speech', prefs.speechVolume)
+        }
     }
 }
 
 /** Returns the raw 0–100 volume value for the given channel. */
 export function getVolumeValue(channel: 'master' | 'music' | 'sfx' | 'speech'): number {
     const eng = services.audioEngine
-    if (!eng || !('masterVolume' in eng)) return 100
+    if (!eng || !('masterVolume' in eng)) {
+        return 100
+    }
     const he = eng as unknown as { masterVolume: number; musicVolume: number; sfxVolume: number; speechVolume: number }
-    if (channel === 'master') return Math.round(he.masterVolume * 100)
-    if (channel === 'music') return Math.round(he.musicVolume * 100)
-    if (channel === 'speech') return Math.round((he.speechVolume ?? 1) * 100)
+    if (channel === 'master') {
+        return Math.round(he.masterVolume * 100)
+    }
+    if (channel === 'music') {
+        return Math.round(he.musicVolume * 100)
+    }
+    if (channel === 'speech') {
+        return Math.round((he.speechVolume ?? 1) * 100)
+    }
     return Math.round(he.sfxVolume * 100)
 }
 
@@ -157,16 +203,22 @@ export function currentPreferences(): SavedPreferences {
 // out[i] = clamp(i ^ brightness, 0, 63). Applied to the game canvas as an SVG
 // component-transfer filter with that table (identity at 1.0).
 export function applyBrightness(): void {
-    if (typeof document === 'undefined') return
+    if (typeof document === 'undefined') {
+        return
+    }
     const canvas = document.getElementById('cnv') as HTMLElement | null
-    if (!canvas) return
+    if (!canvas) {
+        return
+    }
     const b = Config.ui.brightness
     if (!(b > 1.0)) {
         canvas.style.filter = ''
         return
     }
     const table: string[] = []
-    for (let i = 0; i < 64; i++) table.push((Math.min(63, Math.max(0, Math.pow(i, b))) / 63).toFixed(4))
+    for (let i = 0; i < 64; i++) {
+        table.push((Math.min(63, Math.max(0, Math.pow(i, b))) / 63).toFixed(4))
+    }
     const values = table.join(' ')
     let svg = document.getElementById('dh2GammaSvg') as unknown as SVGSVGElement | null
     if (!svg) {
@@ -180,6 +232,8 @@ export function applyBrightness(): void {
             '<feFuncR type="table"/><feFuncG type="table"/><feFuncB type="table"/></feComponentTransfer></filter>'
         document.body.appendChild(svg)
     }
-    for (const f of Array.from(svg.querySelectorAll('feFuncR, feFuncG, feFuncB'))) f.setAttribute('tableValues', values)
+    for (const f of Array.from(svg.querySelectorAll('feFuncR, feFuncG, feFuncB'))) {
+        f.setAttribute('tableValues', values)
+    }
     canvas.style.filter = 'url(#dh2Gamma)'
 }

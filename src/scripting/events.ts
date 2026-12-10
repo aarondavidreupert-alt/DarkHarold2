@@ -29,13 +29,19 @@ import {
 
 export function getScriptMessage(id: number, msg: string | number) {
     if (typeof msg === 'string')
-        // passed in a string message
+    // passed in a string message
+    {
         return msg
+    }
 
     // CE scripts.cc _scr_get_msg_str_speech: (0, 0) and (−1, −1) are an empty string,
     // (−2, −2) proto.msg 650
-    if ((id === 0 && msg === 0) || (id === -1 && msg === -1)) return ''
-    if (id === -2 && msg === -2) return getProtoMsg(650) ?? ''
+    if ((id === 0 && msg === 0) || (id === -1 && msg === -1)) {
+        return ''
+    }
+    if (id === -2 && msg === -2) {
+        return getProtoMsg(650) ?? ''
+    }
 
     const name = getScriptName(id)
     if (name === null) {
@@ -69,12 +75,19 @@ export function getScriptMessage(id: number, msg: string | number) {
 // CE scripts.cc:2726 _scr_get_msg_str_speech(…, a3=1): with a talking head
 // active, a reply whose message has a speech name starts the lip-synced audio.
 export function speakScriptMessage(msgList: number, msgID: string | number): void {
-    if (typeof msgID !== 'number' || !isTalkingHeadActive()) return
+    if (typeof msgID !== 'number' || !isTalkingHeadActive()) {
+        return
+    }
     const name = getScriptName(msgList)
-    if (!name) return
+    if (!name) {
+        return
+    }
     const audio = scriptMessageAudio[name.toLowerCase()]?.[msgID]
-    if (audio) startLips(audio)
-    else dbg('dialogue', `Missing speech name: ${msgID}`)
+    if (audio) {
+        startLips(audio)
+    } else {
+        dbg('dialogue', `Missing speech name: ${msgID}`)
+    }
 }
 
 export function dialogueEnd() {
@@ -187,7 +200,9 @@ export function spatial(spatialObj: Obj, source: Obj) {
     // TODO: Spatial type
     const script = spatialObj._script
     // CE scriptExecProc: a script without the proc just does nothing
-    if (!script || !script.spatial_p_proc) return
+    if (!script || !script.spatial_p_proc) {
+        return
+    }
 
     script.cur_map_index = currentMapID
     script.source_obj = source
@@ -239,7 +254,9 @@ export function damage(obj: Obj, target: Obj | 0, source: Obj | 0, damage: numbe
 }
 
 export function useSkillOn(who: Critter, skillId: number, obj: Obj): boolean {
-    if (!obj._script) throw Error('useSkillOn: Object has no script')
+    if (!obj._script) {
+        throw Error('useSkillOn: Object has no script')
+    }
     const skillName = SKILL_NAMES[skillId] ?? `Unknown(${skillId})`
     dbg(
         'script',
@@ -251,7 +268,9 @@ export function useSkillOn(who: Critter, skillId: number, obj: Obj): boolean {
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false
     obj._script.action_being_used = skillId
-    if (!obj._script.use_skill_on_p_proc) return false
+    if (!obj._script.use_skill_on_p_proc) {
+        return false
+    }
     obj._script.use_skill_on_p_proc()
     dbg('script', `useSkillOn result: _didOverride=${obj._script._didOverride}`)
     return obj._script._didOverride
@@ -260,7 +279,9 @@ export function useSkillOn(who: Critter, skillId: number, obj: Obj): boolean {
 // CE proto_instance.cc _obj_pickup: scriptSetObjects(sid, critter, item); a container looted or a critter
 // caught stealing (inventory.cc inventoryOpenLooting / inventoryOpenStealing): (looter, nullptr) — `target` 0.
 export function pickup(obj: Obj, source: Critter, target: Obj | 0 = obj): boolean {
-    if (!obj._script) throw Error('pickup: Object has no script')
+    if (!obj._script) {
+        throw Error('pickup: Object has no script')
+    }
     obj._script.self_obj = obj as ScriptableObj
     obj._script.source_obj = source
     obj._script.target_obj = target
@@ -332,7 +353,9 @@ export function useObjOnMe(obj: Obj, item: Obj, source: Obj): boolean {
 }
 
 export function combatEvent(obj: Obj, event: 'turnBegin' | 'damage' | 'hit' | 'wantToJoin', target?: Obj): boolean {
-    if (!obj._script) throw Error('combatEvent: Object has no script')
+    if (!obj._script) {
+        throw Error('combatEvent: Object has no script')
+    }
 
     let fixed_param: number | null = null
     switch (event) {
@@ -350,12 +373,16 @@ export function combatEvent(obj: Obj, event: 'turnBegin' | 'damage' | 'hit' | 'w
             throw new Error('combatEvent: unknown event ' + event)
     }
 
-    if (!obj._script.combat_p_proc) return false
+    if (!obj._script.combat_p_proc) {
+        return false
+    }
 
     info('[COMBAT EVENT ' + event + ']')
 
     obj._script.fixed_param = fixed_param
-    if (target !== undefined) obj._script.target_obj = target
+    if (target !== undefined) {
+        obj._script.target_obj = target
+    }
     obj._script.self_obj = obj as ScriptableObj
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false

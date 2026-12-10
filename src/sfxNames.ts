@@ -64,13 +64,20 @@ export function sfxBuildCharName(
     extra: number = CHARACTER_SOUND_EFFECT.unused,
 ): string | null {
     const base = critter.art?.split('/').pop()?.slice(0, 6)
-    if (!base) return null
+    if (!base) {
+        return null
+    }
     const code = artGetCode(anim, anim === ANIM.takeOut ? extra : critterWeaponCode(critter))
-    if (!code) return null
+    if (!code) {
+        return null
+    }
     let first = code[0]
     if (anim === ANIM.fallFront || anim === ANIM.fallBack) {
-        if (extra === CHARACTER_SOUND_EFFECT.passOut) first = 'Y'
-        else if (extra === CHARACTER_SOUND_EFFECT.die) first = 'Z'
+        if (extra === CHARACTER_SOUND_EFFECT.passOut) {
+            first = 'Y'
+        } else if (extra === CHARACTER_SOUND_EFFECT.die) {
+            first = 'Z'
+        }
     } else if ((anim === ANIM.throwPunch || anim === ANIM.kickLeg) && extra === CHARACTER_SOUND_EFFECT.contact) {
         first = 'Z'
     }
@@ -95,31 +102,45 @@ export function critterWeaponCode(critter: Obj): number {
 // mutant (MALIEU… / MAMTN2…) fall back to the generic mutant's MAMTNT….
 export function playCharSfx(critter: Obj, name: string | null): void {
     const audio = services.audioEngine
-    if (!audio || !name) return
+    if (!audio || !name) {
+        return
+    }
     const candidates = [name]
     if (critter.type === 'critter' && (name[0] === 'H' || name[0] === 'N')) {
         let g = name[1]
         if (g === 'A' || g === 'F' || g === 'M') {
-            if (g === 'A') g = (critter as any).gender === 'female' ? 'F' : 'M'
+            if (g === 'A') {
+                g = (critter as any).gender === 'female' ? 'F' : 'M'
+            }
             candidates.push(`H${g}XXXX${name.slice(6)}`)
-            if (g === 'F') candidates.push(`HMXXXX${name.slice(6)}`)
+            if (g === 'F') {
+                candidates.push(`HMXXXX${name.slice(6)}`)
+            }
         }
     }
     const head = name.slice(0, 6).toUpperCase()
-    if (head === 'MALIEU' || head === 'MAMTN2') candidates.push(`MAMTNT${name.slice(6)}`)
+    if (head === 'MALIEU' || head === 'MAMTN2') {
+        candidates.push(`MAMTNT${name.slice(6)}`)
+    }
     const found = candidates.find((c) => audio.hasSfx(c))
     dbg('audio', `[SFX] char ${name} → ${found ?? '(none)'}`)
-    if (found) audio.playSfx(found.toLowerCase(), critter)
+    if (found) {
+        audio.playSfx(found.toLowerCase(), critter)
+    }
 }
 
 // Scenery/container action sound by CE name (no fallback in CE).
 export function playOpenSfx(obj: Obj, action: number): void {
     const audio = services.audioEngine
-    if (!audio) return
+    if (!audio) {
+        return
+    }
     const name = sfxBuildOpenName(obj, action)
     const ok = audio.hasSfx(name)
     dbg('audio', `[SFX] open ${name}${ok ? '' : ' (missing)'}`)
-    if (ok) audio.playSfx(name.toLowerCase(), obj)
+    if (ok) {
+        audio.playSfx(name.toLowerCase(), obj)
+    }
 }
 
 // CE game_sound.cc sfxBuildWeaponName: W<effect><weapon sound id><variant><material>XX1.

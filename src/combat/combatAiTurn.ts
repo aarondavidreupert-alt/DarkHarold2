@@ -42,13 +42,21 @@ export const combatAiTurnMethods = {
     // combatant the attacker faces (_can_see) and could shoot (_combat_check_bad_shot).
     aiRandomTarget(this: Combat, a: Attack): Critter | null {
         const list = this.combatants.filter((c) => !c.dead)
-        if (list.length === 0) return null
+        if (list.length === 0) {
+            return null
+        }
         const start = randomBetween(0, list.length - 1)
         for (let i = 0; i < list.length; i++) {
             const c = list[(start + i) % list.length]
-            if (c === a.attacker || c === a.defender) continue
-            if (!canSee(a.attacker, c)) continue
-            if (this.checkBadShot(a.attacker, c, false) === 'ok') return c
+            if (c === a.attacker || c === a.defender) {
+                continue
+            }
+            if (!canSee(a.attacker, c)) {
+                continue
+            }
+            if (this.checkBadShot(a.attacker, c, false) === 'ok') {
+                return c
+            }
         }
         return null
     },
@@ -65,15 +73,21 @@ export const combatAiTurnMethods = {
         again: () => void,
     ): 'none' | 'wielded' | 'animating' {
         const inHand = attacker.equippedWeapon
-        if (inHand && inHand.pid !== undefined) return 'none'
+        if (inHand && inHand.pid !== undefined) {
+            return 'none'
+        }
         const defenderBiped = (defender.pro?.extra?.bodyType ?? 0) === 0
         const defenderUnarmed = defenderUnarmedNow(defender) // CE: the fid's weapon code is 0
         const canPunch = !!assets.imageInfo![attacker.getBase() + 'ap']
         const punchRange = inHand?.weapon?.getMaximumRange(1) ?? 1
         const inReach = hexDistance(attacker.position, defender.position) <= punchRange
-        if (defenderBiped && defenderUnarmed && canPunch && inReach) return 'none'
+        if (defenderBiped && defenderUnarmed && canPunch && inReach) {
+            return 'none'
+        }
         const weapon = Combat.aiSearchInvenWeap(attacker, defender)
-        if (!weapon) return 'none'
+        if (!weapon) {
+            return 'none'
+        }
         attacker.activeHand = 'rightHand'
         dbg('ai', `[AI] ${actorName(attacker)} wields ${weapon.name} (CE _ai_switch_weapons)`)
         // _inven_wield(attacker, weapon, HAND_RIGHT), animated
@@ -86,9 +100,13 @@ export const combatAiTurnMethods = {
         // Any secondary attack (burst, a spear's throw, …) that the critter can use
         // (_ai_can_use_weapon: the attack FRM exists).
         const secondaryMode = Combat.secondaryModeName(weapon)
-        if (secondaryMode === null) return 'primary'
+        if (secondaryMode === null) {
+            return 'primary'
+        }
         const packet = attacker.ai?.packet
-        if (!packet) return 'primary'
+        if (!packet) {
+            return 'primary'
+        }
         const withSecondary = <T>(fn: () => T): T => {
             const prev = weapon.mode
             weapon.mode = secondaryMode
@@ -132,12 +150,16 @@ export const combatAiTurnMethods = {
         }
         // CE _ai_pick_hit_mode: _caiHasWeapPrefType(ai, the secondary mode's attack type)
         const secondaryType = withSecondary(() => weaponAttackType(weaponObj))
-        if (useSecondary && !(Combat.WEAP_PREF_ORDERINGS[packet.bestWeapon] ?? []).includes(secondaryType))
+        if (useSecondary && !(Combat.WEAP_PREF_ORDERINGS[packet.bestWeapon] ?? []).includes(secondaryType)) {
             useSecondary = false
+        }
         // SFALL fixes kept by CE: range and AP of the secondary mode.
-        if (useSecondary && hexDistance(attacker.position, defender.position) > weapon.getMaximumRange(2))
+        if (useSecondary && hexDistance(attacker.position, defender.position) > weapon.getMaximumRange(2)) {
             useSecondary = false
-        if (useSecondary && (attacker.AP?.getAvailableCombatAP() ?? 0) < weapon.getAPCost(2)) useSecondary = false
+        }
+        if (useSecondary && (attacker.AP?.getAvailableCombatAP() ?? 0) < weapon.getAPCost(2)) {
+            useSecondary = false
+        }
         // CE: a throw (the spear's, the knife's) only with another weapon to fall back on, or
         // on a failed INT roll (statRoll <= ROLL_FAILURE)
         if (
@@ -145,8 +167,9 @@ export const combatAiTurnMethods = {
             secondaryType === 'throw' &&
             Combat.aiSearchInvenWeap(attacker, defender, false) === null &&
             statRoll(attacker, 4, 0)
-        )
+        ) {
             useSecondary = false
+        }
         return useSecondary ? 'secondary' : 'primary'
     },
     // CE combat.cc _combat_safety_invalidate_weapon_func — true if the attack would
@@ -167,9 +190,13 @@ export const combatAiTurnMethods = {
         out?: { safeDistance: number },
         attackerFriend: Critter | null = null,
     ): boolean {
-        if (out) out.safeDistance = 0
+        if (out) {
+            out.safeDistance = 0
+        }
         const weapon = (weaponObj as any).weapon
-        if (!weapon) return false
+        if (!weapon) {
+            return false
+        }
         const team = attacker.teamNum
         const damageType = weapon.getDamageType()
         const maxDamage = weapon.maxDmg ?? 0
@@ -184,20 +211,31 @@ export const combatAiTurnMethods = {
         // weaponGetDamageRadius: rockets (single-fire Explosive) 3, grenades 2.
         const attackType = weaponAttackType(weaponObj)
         let damageRadius = 0
-        if (hitMode === 'primary' && attackType === 'ranged' && damageType === 'Explosive') damageRadius = 3
-        else if (attackType === 'throw' && this.isExplosiveAttack(weaponObj, damageType)) damageRadius = 2
+        if (hitMode === 'primary' && attackType === 'ranged' && damageType === 'Explosive') {
+            damageRadius = 3
+        } else if (attackType === 'throw' && this.isExplosiveAttack(weaponObj, damageType)) {
+            damageRadius = 2
+        }
 
         if (damageRadius > 0) {
             const intelligence = attacker.getStat('INT')
-            if (intelligence < 5) damageRadius = Math.max(0, damageRadius - (5 - intelligence))
-            if (attackerFriend && hexDistance(defender.position, attackerFriend.position) < damageRadius) return true
+            if (intelligence < 5) {
+                damageRadius = Math.max(0, damageRadius - (5 - intelligence))
+            }
+            if (attackerFriend && hexDistance(defender.position, attackerFriend.position) < damageRadius) {
+                return true
+            }
             for (const c of this.combatants) {
-                if (isTeamMate(c) && hexDistance(defender.position, c.position) < damageRadius && hurts(c)) return true
+                if (isTeamMate(c) && hexDistance(defender.position, c.position) < damageRadius && hurts(c)) {
+                    return true
+                }
             }
             if (hexDistance(defender.position, attacker.position) <= damageRadius) {
                 // CE: *safeDistancePtr = damageRadius - distance + 1 (the steps back to take)
                 if (withSafeDistance) {
-                    if (out) out.safeDistance = damageRadius - hexDistance(defender.position, attacker.position) + 1
+                    if (out) {
+                        out.safeDistance = damageRadius - hexDistance(defender.position, attacker.position) + 1
+                    }
                     return false
                 }
                 return true
@@ -208,11 +246,19 @@ export const combatAiTurnMethods = {
         // only a burst / continuous attack sprays — CE checks the hit mode's anim, primary or secondary
         const slot = hitMode === 'secondary' ? 2 : 1
         const sprayMode = weapon.attackModeOf(slot)
-        if (sprayMode !== 7 && sprayMode !== 8) return false
+        if (sprayMode !== 7 && sprayMode !== 8) {
+            return false
+        }
         const ammo = Math.min(ammoGetQuantity(weaponObj), weaponGetBurstRounds(weaponObj))
         const { extras } = this.computeSpray(attacker, defender, ammo, weapon.getMaximumRange(slot), sprayMode === 8)
-        if (attackerFriend && extras.has(attackerFriend)) return true
-        for (const c of extras.keys()) if (isTeamMate(c) && hurts(c)) return true
+        if (attackerFriend && extras.has(attackerFriend)) {
+            return true
+        }
+        for (const c of extras.keys()) {
+            if (isTeamMate(c) && hurts(c)) {
+                return true
+            }
+        }
         return false
     },
     getCombatAIMessage(this: Combat, id: number) {
@@ -224,11 +270,19 @@ export const combatAiTurnMethods = {
     // out critter, only with combat taunts on, d100 <= the packet's chance, and only
     // when no other floating text is showing.
     maybeTaunt(this: Combat, obj: Critter, type: 'run' | 'move' | 'attack' | 'miss' | 'hit', region?: string) {
-        if (!obj || obj.type !== 'critter' || obj.isPlayer || !obj.ai) return
-        if (!Config.ui.combatTaunts) return
-        if ((obj.injuryFlags & (DAM_DEAD | DAM_KNOCKED_OUT)) !== 0 || obj.dead) return
+        if (!obj || obj.type !== 'critter' || obj.isPlayer || !obj.ai) {
+            return
+        }
+        if (!Config.ui.combatTaunts) {
+            return
+        }
+        if ((obj.injuryFlags & (DAM_DEAD | DAM_KNOCKED_OUT)) !== 0 || obj.dead) {
+            return
+        }
         const packet = obj.ai.packet
-        if (randomBetween(1, 100) > (packet.chance ?? 0)) return
+        if (randomBetween(1, 100) > (packet.chance ?? 0)) {
+            return
+        }
         const LOCATION_KEYS: { [region: string]: string } = {
             head: 'hit_head',
             leftArm: 'hit_left_arm',
@@ -242,12 +296,20 @@ export const combatAiTurnMethods = {
         }
         const key = type === 'hit' ? (LOCATION_KEYS[region ?? 'torso'] ?? 'hit_torso') : type
         const range = packet.messageRanges[key]
-        if (!range) return
+        if (!range) {
+            return
+        }
         const [start, end] = range
-        if (end < start) return
+        if (end < start) {
+            return
+        }
         const msg = this.getCombatAIMessage(randomBetween(start, end))
-        if (!msg) return
-        if (uiState.floatMessages.length > 0) return // _ai_print_msg: textObjectsGetCount() > 0
+        if (!msg) {
+            return
+        }
+        if (uiState.floatMessages.length > 0) {
+            return
+        } // _ai_print_msg: textObjectsGetCount() > 0
         // CE combat_ai.cc:3401 — the AI packet's font / color / outline_color
         // (ai.txt: 101, palette 58, palette 55 for every packet).
         addFloatMessage({
@@ -274,7 +336,7 @@ export const combatAiTurnMethods = {
         // Walk up to `maxDistance` hexes, adjusting AP to fit
         if (obj.walkTo(target, false, callback, maxDistance)) {
             // OK
-            if (obj.AP!.subtractMoveAP(obj.path.path.length - 1) === false)
+            if (obj.AP!.subtractMoveAP(obj.path.path.length - 1) === false) {
                 throw new Error(
                     'subtraction issue: has AP: ' +
                         obj.AP!.getAvailableMoveAP() +
@@ -283,6 +345,7 @@ export const combatAiTurnMethods = {
                         ' and maxDist was:' +
                         maxDistance,
                 )
+            }
             return true
         }
 
@@ -338,14 +401,20 @@ export const combatAiTurnMethods = {
             }
             // CE combat.cc _combat_turn: combat_p_proc once at the start of the turn
             if (Config.engine.doLoadScripts === true && obj._script !== undefined) {
-                if (Scripting.combatEvent(obj, 'turnBegin') === true) return
+                if (Scripting.combatEvent(obj, 'turnBegin') === true) {
+                    return
+                }
                 // CE combat.cc _combat_turn: script_overrides in that combat_p_proc takes the turn
                 // over — no AI turn
-                if (obj._script?._didOverride) return this.nextTurn()
+                if (obj._script?._didOverride) {
+                    return this.nextTurn()
+                }
             }
         }
         const st: AiTurnState = obj._aiTurn
-        if (AP.getAvailableMoveAP() <= 0) return this.nextTurn()
+        if (AP.getAvailableMoveAP() <= 0) {
+            return this.nextTurn()
+        }
         const packet = obj.ai!.packet
 
         switch (st.phase) {
@@ -366,20 +435,28 @@ export const combatAiTurnMethods = {
                     // CE _combat_ai(a1, a2): _ai_run_away(a1, a2), a2 being the attack_complex defender
                     // or null — and null means away from the dude (the companion runs from the player)
                     const fleeFrom = this.gcsd && this.gcsd.attacker === obj ? this.gcsd.defender : null
-                    if (!this.aiRunAway(obj, fleeFrom, endTurn)) this.nextTurn()
+                    if (!this.aiRunAway(obj, fleeFrom, endTurn)) {
+                        this.nextTurn()
+                    }
                     return
                 }
                 st.phase = 'drugs'
                 return this.doAITurn(obj, idx, depth + 1)
             }
             case 'drugs':
-                if (this.aiCheckDrugsStep(obj, st, again)) return
+                if (this.aiCheckDrugsStep(obj, st, again)) {
+                    return
+                }
                 st.phase = 'prefs'
             // falls through
             case 'prefs': {
                 st.phase = 'attack'
-                if (!st.target || st.target.dead) st.target = this.aiDangerSource(obj)
-                if (this.aiDistancePrefs(obj, st.target, again)) return
+                if (!st.target || st.target.dead) {
+                    st.target = this.aiDangerSource(obj)
+                }
+                if (this.aiDistancePrefs(obj, st.target, again)) {
+                    return
+                }
             }
             // falls through
             case 'attack': {
@@ -387,14 +464,20 @@ export const combatAiTurnMethods = {
                 if (target && !target.dead && st.attempts < 10) {
                     st.attempts++
                     const r = this.aiTryAttackStep(obj, target, st, again, endTurn)
-                    if (r === 'acting') return
-                    if (r === 'retry') return this.doAITurn(obj, idx, depth + 1)
+                    if (r === 'acting') {
+                        return
+                    }
+                    if (r === 'retry') {
+                        return this.doAITurn(obj, idx, depth + 1)
+                    }
                 }
                 st.phase = 'end'
             }
             // falls through
             case 'end': {
-                if (this.aiEndOfTurn(obj, st, again)) return
+                if (this.aiEndOfTurn(obj, st, again)) {
+                    return
+                }
                 return this.nextTurn()
             }
         }
@@ -406,7 +489,9 @@ export const combatAiTurnMethods = {
     // None qualifies: null, as CE (no "any other team" fallback).
     aiDangerSource(this: Combat, obj: Critter): Critter | null {
         const player = world.player
-        if (!obj.ai) return null
+        if (!obj.ai) {
+            return null
+        }
         const party = !!world.gParty?.isPartyMember(obj)
         const packet = obj.ai!.packet
         const alive = (c: Critter | null | undefined): c is Critter =>
@@ -424,8 +509,9 @@ export const combatAiTurnMethods = {
                     last.teamNum !== obj.teamNum &&
                     last.aiLastTarget === player &&
                     !(ignoreFleeing && last.fleeing)
-                )
+                ) {
                     return last
+                }
                 const sorted = this.combatants.filter(
                     (c) =>
                         c !== obj &&
@@ -439,18 +525,23 @@ export const combatAiTurnMethods = {
                     if (
                         this.checkBadShot(obj, c, false) === 'ok' ||
                         world.gMap!.recalcPath(obj.position, c.position, false, obj).length > 0
-                    )
+                    ) {
                         return c
+                    }
                 }
             }
-            if (attackWho === 'strongest' || attackWho === 'weakest' || attackWho === 'closest') obj.whoHitMe = null
+            if (attackWho === 'strongest' || attackWho === 'weakest' || attackWho === 'closest') {
+                obj.whoHitMe = null
+            }
         }
 
         const targets: (Critter | null)[] = [null, null, null, null]
         const whoHitMe: Critter | null = obj.whoHitMe ?? null
         if (whoHitMe && whoHitMe !== obj) {
             if (!whoHitMe.dead) {
-                if (attackWho === 'whomever' || attackWho === null) return whoHitMe
+                if (attackWho === 'whomever' || attackWho === null) {
+                    return whoHitMe
+                }
             } else if (whoHitMe.teamNum !== obj.teamNum) {
                 targets[0] = this.nearestOfTeam(obj, whoHitMe.teamNum)
             }
@@ -460,7 +551,9 @@ export const combatAiTurnMethods = {
             .slice()
             .sort((a, b) => hexDistance(obj.position, a.position) - hexDistance(obj.position, b.position))
         for (const c of byDistance) {
-            if (c === obj) continue
+            if (c === obj) {
+                continue
+            }
             const hit: Critter | null = c.whoHitMe ?? null
             // CE aiFindAttackers: a dead team-mate still points at its killer (slot 2)
             if (!targets[1] && !c.dead && hit === obj) {
@@ -487,16 +580,23 @@ export const combatAiTurnMethods = {
         // CE _compare_strength sorts "strongest" by rating ascending and _compare_weakness
         // "weakest" descending — a vanilla oddity CE keeps (its comments say "melee then
         // ranged" / "ranged then melee")
-        if (attackWho === 'strongest') list.sort((a, b) => this.combataiRating(a) - this.combataiRating(b))
-        else if (attackWho === 'weakest') list.sort((a, b) => this.combataiRating(b) - this.combataiRating(a))
-        else list.sort((a, b) => hexDistance(obj.position, a.position) - hexDistance(obj.position, b.position))
+        if (attackWho === 'strongest') {
+            list.sort((a, b) => this.combataiRating(a) - this.combataiRating(b))
+        } else if (attackWho === 'weakest') {
+            list.sort((a, b) => this.combataiRating(b) - this.combataiRating(a))
+        } else {
+            list.sort((a, b) => hexDistance(obj.position, a.position) - hexDistance(obj.position, b.position))
+        }
         for (const c of list) {
-            if (!this.isWithinPerception(obj, c)) continue
+            if (!this.isWithinPerception(obj, c)) {
+                continue
+            }
             if (
                 world.gMap!.recalcPath(obj.position, c.position, false, obj).length > 0 ||
                 this.checkBadShot(obj, c, false) === 'ok'
-            )
+            ) {
                 return c
+            }
         }
         // CE: nobody to fight — nullptr. DH2 fell back to findTarget (the nearest critter of
         // another team in perception), so every critter in a fight attacked whoever was not
@@ -511,21 +611,41 @@ export const combatAiTurnMethods = {
     // fleeing.
     wantToJoin(this: Combat, c: Critter): boolean {
         const a = c
-        if (c.visible === false || (((a.flags ?? 0) >>> 0) & 0x01) !== 0) return false // OBJECT_HIDDEN
-        if (world.player && c.elevation !== world.player.elevation) return false
-        if ((c.injuryFlags & (DAM_DEAD | DAM_KNOCKED_OUT)) !== 0 || c.dead) return false
-        if ((a.damageLastTurn ?? 0) > 0) return true
-        if (c._script?.combat_p_proc) Scripting.combatEvent(c, 'wantToJoin')
-        if (a.engaging) return true
-        if (a.disengaging || a.fleeing) return false
+        if (c.visible === false || (((a.flags ?? 0) >>> 0) & 0x01) !== 0) {
+            return false
+        } // OBJECT_HIDDEN
+        if (world.player && c.elevation !== world.player.elevation) {
+            return false
+        }
+        if ((c.injuryFlags & (DAM_DEAD | DAM_KNOCKED_OUT)) !== 0 || c.dead) {
+            return false
+        }
+        if ((a.damageLastTurn ?? 0) > 0) {
+            return true
+        }
+        if (c._script?.combat_p_proc) {
+            Scripting.combatEvent(c, 'wantToJoin')
+        }
+        if (a.engaging) {
+            return true
+        }
+        if (a.disengaging || a.fleeing) {
+            return false
+        }
         return this.aiDangerSource(c) !== null
     },
     // CE combat_ai.cc _combatai_want_to_stop
     wantToStop(this: Combat, c: Critter): boolean {
         const a = c
-        if (a.disengaging) return true
-        if ((c.injuryFlags & (DAM_KNOCKED_OUT | DAM_DEAD)) !== 0 || c.dead) return true
-        if (a.fleeing) return true
+        if (a.disengaging) {
+            return true
+        }
+        if ((c.injuryFlags & (DAM_KNOCKED_OUT | DAM_DEAD)) !== 0 || c.dead) {
+            return true
+        }
+        if (a.fleeing) {
+            return true
+        }
         const enemy = this.aiDangerSource(c)
         return enemy === null || !this.isWithinPerception(c, enemy)
     },
@@ -535,10 +655,16 @@ export const combatAiTurnMethods = {
     notifyOnlookers(this: Combat, victim: Critter): void {
         for (const c of this.combatants) {
             const a = c
-            if (a.engaging || c === victim || c.isPlayer || c.dead) continue
-            if (!this.isWithinPerception(c, victim)) continue
+            if (a.engaging || c === victim || c.isPlayer || c.dead) {
+                continue
+            }
+            if (!this.isWithinPerception(c, victim)) {
+                continue
+            }
             a.engaging = true
-            if (victim.dead && !this.isWithinPerception(c, victim.whoHitMe ?? null)) a.aiFriendlyDead = victim
+            if (victim.dead && !this.isWithinPerception(c, victim.whoHitMe ?? null)) {
+                a.aiFriendlyDead = victim
+            }
         }
     },
     // CE combat_ai.cc _combatai_notify_friends: the player's team-mates who perceive the
@@ -546,56 +672,83 @@ export const combatAiTurnMethods = {
     notifyFriends(this: Combat, who: Critter): void {
         for (const c of this.combatants) {
             const a = c
-            if (a.engaging || c === who || c.dead || c.teamNum !== who.teamNum) continue
-            if (this.isWithinPerception(c, who)) a.engaging = true
+            if (a.engaging || c === who || c.dead || c.teamNum !== who.teamNum) {
+                continue
+            }
+            if (this.isWithinPerception(c, who)) {
+                a.engaging = true
+            }
         }
     },
     // CE combat.cc _combat_check_bad_shot for the critter's current action.
     checkBadShot(this: Combat, attacker: Critter, defender: Critter, aiming: boolean): BadShot {
-        if (defender.dead) return 'dead'
+        if (defender.dead) {
+            return 'dead'
+        }
         const wObj = attacker.equippedWeapon
         const real = !!wObj && wObj.pid !== undefined
         if (real) {
-            if (attacker.crippledLeftArm && attacker.crippledRightArm) return 'bothArmsCrippled'
+            if (attacker.crippledLeftArm && attacker.crippledRightArm) {
+                return 'bothArmsCrippled'
+            }
             const twoHanded = ((wObj.pro?.extra?.weaponFlags ?? 0) & 0x02) !== 0 // WEAPON_TWO_HAND
-            if ((attacker.crippledLeftArm || attacker.crippledRightArm) && twoHanded) return 'armCrippled'
+            if ((attacker.crippledLeftArm || attacker.crippledRightArm) && twoHanded) {
+                return 'armCrippled'
+            }
         }
         const cost = !wObj
             ? unarmedAPCost(attacker, currentUnarmed(attacker).mode, aiming)
             : wObj.weapon!.getAttackAPCost(attacker, undefined, aiming)
-        if (cost > (attacker.AP?.getAvailableCombatAP() ?? 0)) return 'notEnoughAp'
+        if (cost > (attacker.AP?.getAvailableCombatAP() ?? 0)) {
+            return 'notEnoughAp'
+        }
         const range = this.attackRange(attacker, wObj)
-        if (range < objectDistance(attacker, attacker.position, defender)) return 'outOfRange' // objectGetDistanceBetween
-        if (real && ammoGetCapacity(wObj) > 0 && ammoGetQuantity(wObj) === 0) return 'noAmmo'
+        if (range < objectDistance(attacker, attacker.position, defender)) {
+            return 'outOfRange'
+        } // objectGetDistanceBetween
+        if (real && ammoGetCapacity(wObj) > 0 && ammoGetQuantity(wObj) === 0) {
+            return 'noAmmo'
+        }
         const at = attackTypeOf(wObj)
         if (
             (at === 'ranged' || at === 'throw' || range > 1) &&
             combatIsShotBlocked(attacker, attacker.position, defender.position, defender).blocked
-        )
+        ) {
             return 'aimBlocked'
+        }
         return 'ok'
     },
     // CE combat_ai.cc _cai_perform_distance_prefs (sfall's snipe fix), ending with the
     // friendly-fire sidestep (_cai_retargetTileFromFriendlyFire on the critter's tile).
     aiDistancePrefs(this: Combat, obj: Critter, target: Critter | null, then: () => void): boolean {
         const AP = obj.AP!
-        if (AP.getAvailableCombatAP() <= 0) return false
+        if (AP.getAvailableCombatAP() <= 0) {
+            return false
+        }
         const packet = obj.ai!.packet
         const player = world.player
         switch (packet.distance) {
             case 'stay_close':
                 if (player && obj.whoHitMe !== player) {
                     const d = hexDistance(obj.position, player.position)
-                    if (d > 5 && this.aiMoveStepsCloser(obj, player, d - 5, false, then)) return true
+                    if (d > 5 && this.aiMoveStepsCloser(obj, player, d - 5, false, then)) {
+                        return true
+                    }
                 }
                 break
             case 'charge':
-                if (target && this.aiMoveStepsCloser(obj, target, AP.getAvailableMoveAP(), true, then)) return true
+                if (target && this.aiMoveStepsCloser(obj, target, AP.getAvailableMoveAP(), true, then)) {
+                    return true
+                }
                 break
             case 'snipe': {
-                if (!target) break
+                if (!target) {
+                    break
+                }
                 const d = hexDistance(obj.position, target.position)
-                if (d >= 10) break
+                if (d >= 10) {
+                    break
+                }
                 const wObj = obj.equippedWeapon
                 const attackCost = wObj?.weapon ? wObj.weapon.getAttackAPCost(obj, 1, false) : 3
                 const movementPoints = AP.getAvailableCombatAP() - attackCost
@@ -604,8 +757,9 @@ export const combatAiTurnMethods = {
                         movementPoints + d - 1 < 5 &&
                         this.combataiRating(obj) < this.combataiRating(target) &&
                         this.aiMoveAway(obj, target, 10, false, then)
-                    )
+                    ) {
                         return true
+                    }
                 } else if (this.aiMoveAway(obj, target, 10, false, then)) {
                     return true
                 }
@@ -617,7 +771,9 @@ export const combatAiTurnMethods = {
         const tile = this.retargetTileFromFriendlyFire(obj, target, obj.position)
         if (tile.x !== obj.position.x || tile.y !== obj.position.y) {
             if (obj.walkTo(tile, false, then, AP.getAvailableMoveAP())) {
-                if (AP.subtractMoveAP(obj.path.path.length - 1) === false) AP.combat = 0
+                if (AP.subtractMoveAP(obj.path.path.length - 1) === false) {
+                    AP.combat = 0
+                }
                 return true
             }
         }
@@ -645,8 +801,9 @@ export const combatAiTurnMethods = {
                     target.dead ||
                     AP.getAvailableCombatAP() === 0 ||
                     hexDistance(obj.position, target.position) <= packet.maxDist
-                )
+                ) {
                     return false
+                }
                 const fd: Critter | null = a.aiFriendlyDead ?? null
                 if (fd) {
                     a.aiFriendlyDead = null
@@ -657,13 +814,19 @@ export const combatAiTurnMethods = {
                 // only when distance < 5)
                 const friend = this.nearestOfTeamExcept(obj)
                 const per = obj.getStat('PER')
-                if (!friend || hexDistance(obj.position, friend.position) > per * 2) a.disengaging = true
+                if (!friend || hexDistance(obj.position, friend.position) > per * 2) {
+                    a.disengaging = true
+                }
                 return false
             },
             () => {
-                if (target || party) return false
+                if (target || party) {
+                    return false
+                }
                 const who: Critter | null = a.whoHitMe ?? null
-                if (!who || who.dead || !(a.damageLastTurn > 0)) return false
+                if (!who || who.dead || !(a.damageLastTurn > 0)) {
+                    return false
+                }
                 const fd: Critter | null = a.aiFriendlyDead ?? null
                 if (fd) {
                     a.aiFriendlyDead = null
@@ -674,7 +837,9 @@ export const combatAiTurnMethods = {
             },
             () => {
                 const fd: Critter | null = a.aiFriendlyDead ?? null
-                if (!fd) return false
+                if (!fd) {
+                    return false
+                }
                 if (hexDistance(obj.position, fd.position) >= 10) {
                     a.aiFriendlyDead = null
                     return false
@@ -704,13 +869,17 @@ export const combatAiTurnMethods = {
                     const d = hexDistance(obj.position, teammate.position)
                     return this.aiMoveStepsCloser(obj, teammate, d - maxTeammateDistance, false, then)
                 }
-                if (AP.getAvailableCombatAP() > 0) return this.aiDistancePrefs(obj, target, then)
+                if (AP.getAvailableCombatAP() > 0) {
+                    return this.aiDistancePrefs(obj, target, then)
+                }
                 return false
             },
         ]
         while (st.endStep < steps.length) {
             const step = steps[st.endStep++]
-            if (step()) return true
+            if (step()) {
+                return true
+            }
         }
         return false
     },

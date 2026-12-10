@@ -49,7 +49,9 @@ export const critterOpcodes = {
     get_critter_stat(this: Script, obj: Critter, stat: number) {
         if (stat === 34) {
             // STAT_GENDER — the player's choice, else the proto's
-            if (obj.isPlayer) return (<Player>obj).gender === 'female' ? 1 : 0
+            if (obj.isPlayer) {
+                return (<Player>obj).gender === 'female' ? 1 : 0
+            }
             return obj.getStat('Gender') ?? 0
         }
         if (stat === 8) {
@@ -82,16 +84,26 @@ export const critterOpcodes = {
             const dmgType = DT_DR_TYPES[stat - 24]
             return obj.damageResistance(dmgType)
         }
-        if (stat === 31) return obj.getStat('DR Radiation') // STAT_RADIATION_RESISTANCE
-        if (stat === 32) return obj.getStat('DR Poison') // STAT_POISON_RESISTANCE
+        if (stat === 31) {
+            return obj.getStat('DR Radiation')
+        } // STAT_RADIATION_RESISTANCE
+        if (stat === 32) {
+            return obj.getStat('DR Poison')
+        } // STAT_POISON_RESISTANCE
         if (stat === 33) {
             // STAT_AGE — CE stat.cc critterGetStat: base age + game years (Critter.getStat)
             return obj.getStat('Age')
         }
-        if (stat === 36) return obj.poisonLevel ?? 0 // STAT_CURRENT_POISON_LEVEL
-        if (stat === 37) return obj.radiationLevel ?? 0 // STAT_CURRENT_RADIATION_LEVEL
+        if (stat === 36) {
+            return obj.poisonLevel ?? 0
+        } // STAT_CURRENT_POISON_LEVEL
+        if (stat === 37) {
+            return obj.radiationLevel ?? 0
+        } // STAT_CURRENT_RADIATION_LEVEL
         const namedStat = statMap[stat]
-        if (namedStat !== undefined) return obj.getStat(namedStat)
+        if (namedStat !== undefined) {
+            return obj.getStat(namedStat)
+        }
         dbgWarn('script', `get_critter_stat: unknown stat ${stat}`)
         return 0
     },
@@ -109,7 +121,9 @@ export const critterOpcodes = {
         // CE stat.cc:439 critterSetBaseStat: derived stats (STAT_MAXIMUM_HIT_POINTS 7 ..
         // STAT_POISON_RESISTANCE 32) can't be set; current HP / poison / radiation (35-37)
         // route through their adjust functions with the delta.
-        if (stat > 6 && stat <= 32) return 0
+        if (stat > 6 && stat <= 32) {
+            return 0
+        }
         if (stat === 35) {
             critterAdjustHitPoints(obj as Critter, value)
             return 0
@@ -145,7 +159,9 @@ export const critterOpcodes = {
             // `trait` is the CE perk id (perk_defs.h), not an index into DH2's
             // selectable PERKS list (the two diverge from id 33 on).
             const name = perkNameById(trait)
-            if (!name) return 0
+            if (!name) {
+                return 0
+            }
             return getPerkRank(perkRankOwner(obj as Critter) as any, name)
         }
 
@@ -159,7 +175,9 @@ export const critterOpcodes = {
                 case 10:
                     return obj.orientation // OBJECT_CUR_ROT
                 case 34: // OBJECT_SEX — CE ref: critter.cc critterGetSex
-                    if ((<Critter>obj).isPlayer) return (<Player>obj).gender === 'female' ? 1 : 0
+                    if ((<Critter>obj).isPlayer) {
+                        return (<Player>obj).gender === 'female' ? 1 : 0
+                    }
                     return 0
                 case 666: // OBJECT_VISIBILITY — CE: (flags & OBJECT_HIDDEN) == 0
                     return obj.visible === false || ((obj.flags ?? 0) & 0x01) !== 0 ? 0 : 1 // 1 = visible, 0 = invisible
@@ -198,7 +216,9 @@ export const critterOpcodes = {
                 'Gifted',
             ]
             const traitName = TRAIT_NAMES[trait]
-            if (!traitName) return 0
+            if (!traitName) {
+                return 0
+            }
             return world.player?.traits?.includes(traitName) ? 1 : 0
         }
 
@@ -225,9 +245,13 @@ export const critterOpcodes = {
                     // … and the proto's packet when _isPotentialPartyMember — which ignores
                     // its argument and holds whenever the dude is party member 0, i.e.
                     // always: critters of this pid made later start with the new packet
-                    if ((<Critter>obj).pro?.extra) (<Critter>obj).pro!.extra.AI = amount
+                    if ((<Critter>obj).pro?.extra) {
+                        ;(<Critter>obj).pro!.extra.AI = amount
+                    }
                     // the cached packet (combat/AI.ts) is rebuilt from the new number
-                    if ((<Critter>obj).ai) (<Critter>obj).ai = new AI(<Critter>obj)
+                    if ((<Critter>obj).ai) {
+                        ;(<Critter>obj).ai = new AI(<Critter>obj)
+                    }
                     return
                 case 6: {
                     // OBJECT_TEAM_NUM
@@ -235,10 +259,14 @@ export const critterOpcodes = {
                     // game loads; then combat_ai.cc critterSetTeam — who hit it is forgotten if
                     // now on that team, and so is its last target
                     const c = <Critter>obj
-                    if (world.gParty?.isPartyMember(c) || c.teamNum === amount || loadingGame) return
+                    if (world.gParty?.isPartyMember(c) || c.teamNum === amount || loadingGame) {
+                        return
+                    }
                     c.teamNum = amount
                     const who = c.whoHitMe
-                    if (who && who.teamNum === amount) (c as any).whoHitMe = null
+                    if (who && who.teamNum === amount) {
+                        ;(c as any).whoHitMe = null
+                    }
                     ;(c as any).aiLastTarget = null
                     return
                 }
@@ -271,7 +299,9 @@ export const critterOpcodes = {
             }
             if (amount > 0) {
                 const rank = getPerkRank(player as any, name)
-                if (ce.maxRank !== -1 && rank >= ce.maxRank) return
+                if (ce.maxRank !== -1 && rank >= ce.maxRank) {
+                    return
+                }
                 player.perks.push(name)
                 perkApplyEffect(target, trait, 1)
             } else {
@@ -288,19 +318,24 @@ export const critterOpcodes = {
     },
     // CE opCritterRemoveTrait (0x8103) — TRAIT_PERK only: remove every rank.
     critter_rm_trait(this: Script, obj: Obj, kind: number, param: number, _value: number) {
-        if (!isGameObject(obj) || obj.type !== 'critter') return -1
+        if (!isGameObject(obj) || obj.type !== 'critter') {
+            return -1
+        }
         if (kind !== 0) {
             warn('critter_rm_trait: trait out of range')
             return -1
         }
         const name = perkNameById(param)
         const perks: string[] = (perkRankOwner(obj as Critter) as any).perks ?? [] // perkGetRankData
-        if (name)
+        if (name) {
             for (let i = perks.length - 1; i >= 0; i--) {
-                if (perks[i] !== name) continue
+                if (perks[i] !== name) {
+                    continue
+                }
                 perks.splice(i, 1)
                 perkApplyEffect(obj as Critter, param, -1) // CE perkRemove → perkRemoveEffect
             }
+        }
         return -1
     },
     critter_mod_skill(this: Script, obj: Obj, skill: number, amount: number) {
@@ -344,7 +379,9 @@ export const critterOpcodes = {
     // ROLL_CRITICAL_FAILURE.
     roll_vs_skill(this: Script, obj: Obj, skill: number, bonus: number) {
         const skillName = SKILL_NAMES[skill]
-        if (!isGameObject(obj) || obj.type !== 'critter' || skillName === undefined) return RollResult.CriticalFailure
+        if (!isGameObject(obj) || obj.type !== 'critter' || skillName === undefined) {
+            return RollResult.CriticalFailure
+        }
         const out = { howMuch: 0 }
         const roll = skillRoll(obj as Critter, skillName, bonus, out)
         this.howMuch = out.howMuch
@@ -393,8 +430,12 @@ export const critterOpcodes = {
     critter_attempt_placement(this: Script, obj: Obj, tileNum: number, elevation: number) {
         // CE opCritterAttemptPlacement: the critter leaves its tile (tile 0) first, then
         // proto_instance.cc _obj_attempt_placement(critter, tile, elevation, 1)
-        if (!isGameObject(obj) || !world.gMap) return -1
-        if (tileNum === -1) return -1
+        if (!isGameObject(obj) || !world.gMap) {
+            return -1
+        }
+        if (tileNum === -1) {
+            return -1
+        }
         obj.position = fromTileNum(0)
         const placed = world.gMap.attemptPlacement(tileNum, elevation, 1)
         this.move_to(obj, placed, elevation)
@@ -413,9 +454,13 @@ export const critterOpcodes = {
         // is a knockdown fall, plus its DAM_CRIP bits (0x04-0x40); an inactive one
         // (knocked out) is PRONE, a dead one DEAD.
         const c = obj as Critter
-        if (c.dead === true || c.getStat('HP') <= 0) return 1 // CRITTER_STATE_DEAD
+        if (c.dead === true || c.getStat('HP') <= 0) {
+            return 1
+        } // CRITTER_STATE_DEAD
         const results = c.injuryFlags ?? 0
-        if ((results & 0x01) !== 0) return 2 // knocked out: !critterIsActive → PRONE
+        if ((results & 0x01) !== 0) {
+            return 2
+        } // knocked out: !critterIsActive → PRONE
         let state = c.knockdownAnim !== null && (results & 0x02) !== 0 ? 2 : 0
         state |= results & 0x7c // DAM_CRIP
         return state
@@ -430,13 +475,17 @@ export const critterOpcodes = {
     // visible critter of `pid` on the map. deathFrame 1 cycles CE's ftList.
     kill_critter_type(this: Script, pid: number, deathFrame: number) {
         // CE opKillCritterType: refused while a game loads
-        if (loadingGame) return
+        if (loadingGame) {
+            return
+        }
         // interpreter_extra.cc:2367 ftList (single-frame deaths)
         const FT_LIST = [62, 51, 52, 53, 63, 62, 54, 56, 59, 62, 63]
         let ft = 0
         let count = 0
         for (const obj of world.gMap!.getObjects().slice()) {
-            if (obj.type !== 'critter' || obj.pid !== pid || (obj as Critter).dead || obj.visible === false) continue
+            if (obj.type !== 'critter' || obj.pid !== pid || (obj as Critter).dead || obj.visible === false) {
+                continue
+            }
             if (++count > 200) {
                 warn('kill_critter_type: infinite loop destroying critters!')
                 return
@@ -486,7 +535,9 @@ export const critterOpcodes = {
     set_pc_stat(this: Script, pcstat: number, value: number) {
         // FO2-CE ref: stat.cc pcSetStat()
         const p = world.player
-        if (!p) return -1
+        if (!p) {
+            return -1
+        }
         switch (pcstat) {
             case 0: // PCSTAT_unspent_skill_points
                 p.skills.skillPoints = Math.max(0, value)
@@ -497,7 +548,9 @@ export const critterOpcodes = {
             case 2: {
                 // PCSTAT_experience: below 0 refused (−2); a higher value runs the level-ups
                 // (pcAddExperienceWithOptions(0)), a lower one pcSetExperience (level down)
-                if (value < 0) return -2
+                if (value < 0) {
+                    return -2
+                }
                 if (value >= p.stats.getBase('Experience')) {
                     p.stats.setBase('Experience', value)
                     p.addExperience?.(0)
@@ -522,7 +575,9 @@ export const critterOpcodes = {
     mod_pc_stat(this: Script, pcstat: number, delta: number) {
         // FO2-CE ref: scripts.cc opModifyPcStat()
         const p = world.player
-        if (!p) return -1
+        if (!p) {
+            return -1
+        }
         switch (pcstat) {
             case 0: // PCSTAT_unspent_skill_points
                 p.skills.skillPoints = Math.max(0, p.skills.skillPoints + delta)
@@ -565,11 +620,15 @@ export const critterOpcodes = {
         const reverse = (how & 0x800000) !== 0
         const flags = how & 0x7c
         c.injuryFlags = (reverse ? c.injuryFlags & ~flags : c.injuryFlags | flags) >>> 0
-        if (c.isPlayer && (flags & 0x30) !== 0) uiDrawWeapon() // interfaceUpdateItems
+        if (c.isPlayer && (flags & 0x30) !== 0) {
+            uiDrawWeapon()
+        } // interfaceUpdateItems
         info('critter_injure: ' + obj.name + ' flags=0x' + how.toString(16))
     },
     critter_is_fleeing(this: Script, obj: Obj) {
-        if (!isGameObject(obj)) return 0
+        if (!isGameObject(obj)) {
+            return 0
+        }
         return (obj as any).fleeing ? 1 : 0
     },
     // CE opCritterDamage → actions.cc actionDamage: bit 0x100 of the type bypasses
@@ -592,8 +651,12 @@ export const critterOpcodes = {
         let amount = damage
         if (!bypassArmor) {
             amount = damage - obj.damageThreshold(damageType)
-            if (amount > 0) amount -= Math.trunc((obj.damageResistance(damageType) * amount) / 100)
-            if (amount < 0) amount = 0
+            if (amount > 0) {
+                amount -= Math.trunc((obj.damageResistance(damageType) * amount) / 100)
+            }
+            if (amount < 0) {
+                amount = 0
+            }
         }
         // actionDamage: reg_anim_clear(defender) — the walk stops (the goo in the Toxic Caves
         // hits mid-step) so the hit animation plays; the punch sound "whc1xxx1"
@@ -648,12 +711,16 @@ export const critterOpcodes = {
             warn('critter_heal: not game object: ' + obj)
             return 0
         }
-        if (obj.type !== 'critter') return 0
+        if (obj.type !== 'critter') {
+            return 0
+        }
         const c = obj as Critter
         const maxHp = c.getStat('Max HP')
         const newHp = c.getStat('HP') + amount
         c.stats.setBase('HP', Math.min(newHp, maxHp))
-        if (newHp <= 0 && !c.dead) critterKill(c, undefined, false)
+        if (newHp <= 0 && !c.dead) {
+            critterKill(c, undefined, false)
+        }
         if (c.isPlayer) {
             // CE interpreter_extra.cc opCritterHeal: interfaceRenderHitPoints(true) for the dude
             drawHP(c.getStat('HP'))
@@ -664,18 +731,24 @@ export const critterOpcodes = {
     },
     poison(this: Script, obj: Obj, amount: number) {
         // CE ref: interpreter_extra.cc opPoison → critter.cc:327 critterAdjustPoison.
-        if (!isGameObject(obj) || obj.type !== 'critter') return
+        if (!isGameObject(obj) || obj.type !== 'critter') {
+            return
+        }
         adjustPoison(obj as Critter, amount)
     },
     radiation_inc(this: Script, obj: Obj, amount: number) {
         // CE ref: interpreter_extra.cc:2777 opRadiationIncrease → critter.cc:412
         // critterAdjustRadiation (player only; resistance, geiger, CRITTER_RADIATED).
-        if (!isGameObject(obj) || obj.type !== 'critter') return
+        if (!isGameObject(obj) || obj.type !== 'critter') {
+            return
+        }
         critterAdjustRadiation(obj as Critter, amount)
     },
     radiation_dec(this: Script, obj: Obj, amount: number) {
         // CE ref: interpreter_extra.cc:2792 opRadiationDecrease.
-        if (!isGameObject(obj) || obj.type !== 'critter') return
+        if (!isGameObject(obj) || obj.type !== 'critter') {
+            return
+        }
         const radiation = (obj as Critter).radiationLevel ?? 0
         critterAdjustRadiation(obj as Critter, radiation >= 0 ? -amount : 0)
     },
@@ -689,7 +762,9 @@ export const critterOpcodes = {
     },
     // CE opCritterStopAttacking (0x8155) — CRITTER_MANEUVER_DISENGAGING, forget target.
     critter_stop_attacking(this: Script, obj: Obj) {
-        if (!isGameObject(obj)) return
+        if (!isGameObject(obj)) {
+            return
+        }
         const c = obj as Critter
         c.disengaging = true
         c.whoHitMe = null
@@ -706,10 +781,18 @@ export const critterOpcodes = {
     obj_can_hear_obj(this: Script, a: Obj, b: Obj) {
         // CE ref: interpreter_extra.cc:2620 opObjectCanHearObject (sfall-fixed form CE
         // ships): same elevation, both on valid tiles, and isWithinPerception(a, b).
-        if (!isGameObject(a) || !isGameObject(b)) return 0
-        if (a.type !== 'critter') return 0
-        if (a.elevation !== b.elevation) return 0
-        if (!a.position || !b.position) return 0
+        if (!isGameObject(a) || !isGameObject(b)) {
+            return 0
+        }
+        if (a.type !== 'critter') {
+            return 0
+        }
+        if (a.elevation !== b.elevation) {
+            return 0
+        }
+        if (!a.position || !b.position) {
+            return 0
+        }
         return isWithinPerception(a as Critter, b) ? 1 : 0
     },
     // CE opSkillContest (0x80AD) — "not implemented" in CE too; returns 0.

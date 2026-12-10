@@ -126,7 +126,7 @@ export class Critter extends Obj {
     AP: ActionPoints | null = null
 
     aiNum = -1 // AI packet number
-    teamNum = -1 // AI team number (TODO: implement this)
+    teamNum = -1 // AI team number (proto / OBJECT_TEAM_NUM)
     ai: AI | null = null // AI packet
     // Per-field overrides on top of the resolved AI packet, set via the
     // companion "Custom" behavior screen (uiCompanion.ts /
@@ -265,9 +265,12 @@ export class Critter extends Obj {
             obj.rightHand = Critter.makeFist()
             for (const inv of obj.inventory) {
                 const w = inv as WeaponObj
-                if (inv.flags & 0x1000000)
-                    obj.leftHand = w // OBJECT_IN_LEFT_HAND
-                else if (inv.flags & 0x2000000) obj.rightHand = w // OBJECT_IN_RIGHT_HAND
+                if (inv.flags & 0x1000000) {
+                    obj.leftHand = w
+                } // OBJECT_IN_LEFT_HAND
+                else if (inv.flags & 0x2000000) {
+                    obj.rightHand = w
+                } // OBJECT_IN_RIGHT_HAND
             }
         } else if (typeof mobj.extra?.hp === 'number') {
             // CE: the map file stores each critter's current HP (data.critter.hp), and
@@ -299,7 +302,9 @@ export class Critter extends Obj {
     // CE critter.cc critterGetName: scrname.msg 101 + the script's scripts.lst index wins over
     // the proto name when it is non-empty (the dude keeps his own name).
     protected override scriptAttached(): void {
-        if (this.isPlayer || !this.script) return
+        if (this.isPlayer || !this.script) {
+            return
+        }
         this.nameFromScript(this.script)
     }
 
@@ -354,9 +359,13 @@ export class Critter extends Obj {
 
     override nameFromScript(script: string): void {
         const number = scriptNumberOf(script) // scripts.lst index + 1
-        if (number === 0) return
+        if (number === 0) {
+            return
+        }
         const name = getMessage('scrname', 100 + number)
-        if (name) this.name = name
+        if (name) {
+            this.name = name
+        }
     }
 
     // CE object.cc objectGetName → critterGetName
@@ -389,13 +398,18 @@ export class Critter extends Obj {
         this.rightHand = Critter.makeFist()
         for (const inv of this.inventory) {
             const w = inv as WeaponObj
-            if (inv.flags & 0x1000000)
-                this.leftHand = w // OBJECT_IN_LEFT_HAND
-            else if (inv.flags & 0x2000000) this.rightHand = w // OBJECT_IN_RIGHT_HAND
+            if (inv.flags & 0x1000000) {
+                this.leftHand = w
+            } // OBJECT_IN_LEFT_HAND
+            else if (inv.flags & 0x2000000) {
+                this.rightHand = w
+            } // OBJECT_IN_RIGHT_HAND
         }
         // CE: a critter other than the player acts with its right-hand item
         // (critterGetItem2 — the fid's weapon code, HIT_MODE_RIGHT_WEAPON_*).
-        if (!this.isPlayer && this.rightHand?.pid !== undefined) this.activeHand = 'rightHand'
+        if (!this.isPlayer && this.rightHand?.pid !== undefined) {
+            this.activeHand = 'rightHand'
+        }
 
         // set them in their proper idle state for the weapon
         this.art = this.getAnimation('idle')
@@ -422,22 +436,33 @@ export class Critter extends Obj {
         this.leftHand = undefined
         this.rightHand = undefined
         for (const inv of this.inventory) {
-            if (inv.subtype !== 'weapon') continue
+            if (inv.subtype !== 'weapon') {
+                continue
+            }
             const w = inv as WeaponObj
-            if (!w.weapon?.canEquip(this)) continue
-            if (this.leftHand === undefined) this.leftHand = w
-            else if (this.rightHand === undefined) {
+            if (!w.weapon?.canEquip(this)) {
+                continue
+            }
+            if (this.leftHand === undefined) {
+                this.leftHand = w
+            } else if (this.rightHand === undefined) {
                 this.rightHand = w
                 break
             }
         }
-        if (!this.leftHand) this.leftHand = Critter.makeFist()
-        if (!this.rightHand) this.rightHand = Critter.makeFist()
+        if (!this.leftHand) {
+            this.leftHand = Critter.makeFist()
+        }
+        if (!this.rightHand) {
+            this.rightHand = Critter.makeFist()
+        }
     }
 
     // CE animation.cc _dude_run: the dude's run command ends Sneak (unless Silent Running)
     stopSneakToRun(): void {
-        if (!this.isPlayer || !this.isSneaking || this.hasPerk('Silent Running')) return
+        if (!this.isPlayer || !this.isSneaking || this.hasPerk('Silent Running')) {
+            return
+        }
         this.isSneaking = false
         this.sneakWorking = false
         Scripting.timeEventList.splice(
@@ -545,9 +570,13 @@ export class Critter extends Obj {
         // Player stores armor in a dedicated slot; NPCs wear only the inventory armor
         // flagged OBJECT_WORN (CE inventory.cc critterGetArmor) — carried armor gives nothing.
         const self = this
-        if (self.armor !== undefined) return self.armor
+        if (self.armor !== undefined) {
+            return self.armor
+        }
         for (const item of this.inventory) {
-            if (((item.flags ?? 0) & 0x4000000) !== 0) return item // OBJECT_WORN
+            if (((item.flags ?? 0) & 0x4000000) !== 0) {
+                return item
+            } // OBJECT_WORN
         }
         return null
     }
@@ -563,7 +592,9 @@ export class Critter extends Obj {
 
     getArmorAC(): number {
         const armor = this.getEquippedArmor()
-        if (!armor?.pro?.extra) return 0
+        if (!armor?.pro?.extra) {
+            return 0
+        }
         return armor.pro.extra.AC ?? 0
     }
 
@@ -681,14 +712,19 @@ export class Critter extends Obj {
         // command, ends it: stopSneakToRun)
         if (running && this.getInventoryWeight() > this.getStat('Carry')) {
             running = false
-            if (this.isPlayer) uiLog(getMessage('misc', 8000) ?? 'You are overloaded.')
-            else if (world.gParty?.isPartyMember(this)) {
+            if (this.isPlayer) {
+                uiLog(getMessage('misc', 8000) ?? 'You are overloaded.')
+            } else if (world.gParty?.isPartyMember(this)) {
                 const fmt = getMessage('misc', 8001) ?? '%s is overloaded.'
                 uiLog(fmt.replace('%s', this.getName()))
             }
         }
-        if (running && (this.crippledLeftLeg || this.crippledRightLeg)) running = false
-        if (running && this.isPlayer && this.isSneaking && !this.hasPerk('Silent Running')) running = false
+        if (running && (this.crippledLeftLeg || this.crippledRightLeg)) {
+            running = false
+        }
+        if (running && this.isPlayer && this.isSneaking && !this.hasPerk('Silent Running')) {
+            running = false
+        }
 
         // Critters without a walk/run FRM (spore plants, floaters' stand-only art) can't
         // move: CE _object_move does nothing when artLock(sad->fid) fails (animation.cc).
@@ -716,7 +752,9 @@ export class Critter extends Obj {
         // hex centre (objectSetLocation) and then adds frame 0's FRM delta.
         if (Config.engine.walkModel !== 'dh2') {
             const d0 = assets.imageInfo![this.art]?.frameOffsets[dir]?.[0]
-            if (d0) this.shift = { x: d0.x, y: d0.y }
+            if (d0) {
+                this.shift = { x: d0.x, y: d0.y }
+            }
         }
 
         return true
@@ -758,7 +796,9 @@ export class Critter extends Obj {
     walkInFrontOfToAct(targetPos: Point, action: () => void, apCost = 3, exactHex?: Point): void {
         const ap = this.AP
         const walkThere = (then: () => void): boolean => {
-            if (!exactHex) return this.walkInFrontOf(targetPos, then)
+            if (!exactHex) {
+                return this.walkInFrontOf(targetPos, then)
+            }
             if (this.position.x === exactHex.x && this.position.y === exactHex.y) {
                 then()
                 return true
@@ -769,7 +809,9 @@ export class Critter extends Obj {
             walkThere(action)
             return
         }
-        if (!(world.combat?.inPlayerTurn || Config.combat.allowWalkDuringAnyTurn)) return
+        if (!(world.combat?.inPlayerTurn || Config.combat.allowWalkDuringAnyTurn)) {
+            return
+        }
         const redraw = () => drawAP(ap.getAvailableCombatAP(), ap.getTotalMaxAP(), ap.move)
         const act = () => {
             if (apCost > 0) {
@@ -785,13 +827,17 @@ export class Critter extends Obj {
         const path = exactHex
             ? world.gMap!.recalcPath(this.position, exactHex, true, this)
             : world.gMap!.recalcPath(this.position, targetPos, false, this)
-        if (path.length === 0 && !(exactHex && this.position.x === exactHex.x && this.position.y === exactHex.y)) return
+        if (path.length === 0 && !(exactHex && this.position.x === exactHex.x && this.position.y === exactHex.y)) {
+            return
+        }
         const steps = exactHex ? Math.max(0, path.length - 1) : Math.max(0, path.length - 2) // walkInFrontOf stops next to the target
         if (steps > ap.getAvailableMoveAP()) {
             uiLog(getProtoMsg(700) ?? "You don't have enough action points.")
             return
         }
-        if (!walkThere(act)) return
+        if (!walkThere(act)) {
+            return
+        }
         if (steps > 0) {
             ap.subtractMoveAP(steps)
             redraw()

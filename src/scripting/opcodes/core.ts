@@ -104,7 +104,9 @@ export const coreOpcodes = {
             return
         }
         info('set_map_var: ' + mvar + ' = ' + value, 'mvars')
-        if (mapVars[scriptName] === undefined) mapVars[scriptName] = {}
+        if (mapVars[scriptName] === undefined) {
+            mapVars[scriptName] = {}
+        }
         mapVars[scriptName][mvar] = value
     },
     global_var(this: Script, gvar: number) {
@@ -145,7 +147,9 @@ export const coreOpcodes = {
     give_exp_points(this: Script, xp: number) {
         // CE opGiveExpPoints → pcAddExperience: no message — the scripts display their
         // own "You gain %d experience points." (the extra uiLog doubled it)
-        if (!world.player) return
+        if (!world.player) {
+            return
+        }
         world.player.addExperience(xp)
     },
     // combat
@@ -206,7 +210,9 @@ export const coreOpcodes = {
         // CE ref: interpreter_extra.cc:3734 opGetDaysSinceLastVisit
         // Returns floor((currentTick - lastVisitTime) / TICKS_PER_DAY), or -1 if never visited.
         const lastVisit = world.gMap?.lastVisitTime ?? 0
-        if (lastVisit === 0) return -1
+        if (lastVisit === 0) {
+            return -1
+        }
         return Math.floor((GameTime.getTime() - lastVisit) / GameTime.TICKS_PER_DAY)
     },
     game_time_advance(this: Script, ticks: number) {
@@ -244,7 +250,9 @@ export const coreOpcodes = {
             return
         }
         for (let i = timeEventList.length - 1; i >= 0; i--) {
-            if (timeEventList[i].obj === obj) timeEventList.splice(i, 1)
+            if (timeEventList[i].obj === obj) {
+                timeEventList.splice(i, 1)
+            }
         }
     },
     // Not an opcode: the decompiled Lua asks this before a script fix

@@ -117,7 +117,9 @@ async function crawlOneCritter(critter: Critter): Promise<CombatCritterResult> {
                     `[AutoCrawler] stuck-player-turn-timeout: active uid=${_ptActive.uid} name="${_ptActive.name}" inAnim=${_ptActive.inAnim?.()}`,
                 )
             }
-            if (world.combat) world.combat.forceEnd()
+            if (world.combat) {
+                world.combat.forceEnd()
+            }
             await waitFor(() => !isCombatActive(), COMBAT_ACTIVE_TIMEOUT_MS)
             result.durationMs = performance.now() - t0
             return result
@@ -138,7 +140,9 @@ async function crawlOneCritter(critter: Critter): Promise<CombatCritterResult> {
         } catch (e) {
             result.status = 'exception-in-combat'
             result.error = String(e)
-            if (world.combat) world.combat.forceEnd()
+            if (world.combat) {
+                world.combat.forceEnd()
+            }
             await waitFor(() => !isCombatActive(), COMBAT_ACTIVE_TIMEOUT_MS)
             result.durationMs = performance.now() - t0
             return result
@@ -179,9 +183,13 @@ async function crawlOneCritter(critter: Critter): Promise<CombatCritterResult> {
         result.durationMs = performance.now() - t0
         return result
     } finally {
-        if (window.__test) window.__test.fastMode = _prevFastMode
+        if (window.__test) {
+            window.__test.fastMode = _prevFastMode
+        }
         player.stats.setBase('HP', prevHP)
-        for (const snap of hostileSnapshots) snap.c.hostile = snap.was
+        for (const snap of hostileSnapshots) {
+            snap.c.hostile = snap.was
+        }
     }
 }
 

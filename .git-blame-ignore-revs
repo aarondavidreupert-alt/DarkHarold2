@@ -3,3 +3,6 @@
 
 # Prettier over src/ (code_quality Q8)
 130cbf9e3b8079bf9b379cc946b299c617dd9df3
+
+# ESLint curly autofix over src/ (2026-12-08 audit)
+0e8d383a4b1e1e585ff28c75c2e4ac854a2e5bd5

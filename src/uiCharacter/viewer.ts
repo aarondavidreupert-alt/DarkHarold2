@@ -37,7 +37,9 @@ export function renderCardTitle(title: string, subtitle?: string): HTMLElement {
     const row = document.createElement('div')
     Object.assign(row.style, { display: 'flex', alignItems: 'flex-end', gap: '8px', whiteSpace: 'nowrap' })
     row.appendChild(font2.renderText(title.toUpperCase(), '#000000'))
-    if (subtitle) row.appendChild(font1.renderText(subtitle, '#000000'))
+    if (subtitle) {
+        row.appendChild(font1.renderText(subtitle, '#000000'))
+    }
     return row
 }
 import { setIndicatorBarHidden, updateIndicatorBar } from '../uiHud.js'
@@ -573,8 +575,9 @@ export function showCharacterScreen() {
     cardBodyEl.appendChild(cardDescEl)
 
     const drawCard = (title: string, desc: string, imgPath?: string, subtitle?: string): void => {
-        if (cardTitleEl.firstChild && cardTitleEl.firstChild !== cardDividerEl)
+        if (cardTitleEl.firstChild && cardTitleEl.firstChild !== cardDividerEl) {
             cardTitleEl.removeChild(cardTitleEl.firstChild)
+        }
         cardTitleEl.insertBefore(renderCardTitle(title, subtitle), cardDividerEl)
         cardDescEl.textContent = desc
         if (imgPath) {
@@ -700,7 +703,9 @@ export function showCharacterScreen() {
     const renderPanel3 = () => {}
 
     const redrawStatsSkills = () => {
-        while (skillRowsEl.firstChild) skillRowsEl.removeChild(skillRowsEl.firstChild)
+        while (skillRowsEl.firstChild) {
+            skillRowsEl.removeChild(skillRowsEl.firstChild)
+        }
 
         for (const skill of SKILLS) {
             const val = newSkillSet.get(skill, newStatSet, playerSkillOpts)
@@ -753,15 +758,20 @@ export function showCharacterScreen() {
     }
 
     const modifySkill = (inc: boolean) => {
-        if (!selectedSkill) return
+        if (!selectedSkill) {
+            return
+        }
 
         // CE characterEditorHandleAdjustSkillButton: editor.msg 132 / 133 at 300 %, 136 without the
         // points, 134 / 135 back at the value the editor opened with
         if (inc) {
             const changed = newSkillSet.incBase(selectedSkill, newStatSet, playerSkillOpts)
             if (!changed) {
-                if (newSkillSet.get(selectedSkill, newStatSet, playerSkillOpts) >= 300) void editorRefuse(132, 133)
-                else void editorRefuse(136)
+                if (newSkillSet.get(selectedSkill, newStatSet, playerSkillOpts) >= 300) {
+                    void editorRefuse(132, 133)
+                } else {
+                    void editorRefuse(136)
+                }
             }
         } else {
             const currentBase = newSkillSet.getBase(selectedSkill)
@@ -871,7 +881,9 @@ export function showCharacterScreen() {
         newStatSet.baseStats = Object.assign({}, player.stats.baseStats)
         newStatSet.bonusStats = Object.assign({}, player.stats.bonusStats)
         playerSkillOpts.traits = player.traits
-        for (const skill of SKILLS) openingBaseSkills[skill] = newSkillSet.getBase(skill)
+        for (const skill of SKILLS) {
+            openingBaseSkills[skill] = newSkillSet.getBase(skill)
+        }
         redrawStatsSkills()
         folderView?.refresh() // the Perks folder lists the new perk (CE characterEditorDrawFolders)
     }
@@ -884,19 +896,30 @@ export function showCharacterScreen() {
     characterWindow.onShow = null
     uiState.uiMode = UIMode.char
     const onKey = (e: KeyboardEvent) => {
-        if (!characterWindow.showing || uiState.uiMode !== UIMode.char) return
-        if (document.getElementById('perk-modal-overlay')) return // the perk dialog has its own keys
+        if (!characterWindow.showing || uiState.uiMode !== UIMode.char) {
+            return
+        }
+        if (document.getElementById('perk-modal-overlay')) {
+            return
+        } // the perk dialog has its own keys
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
-        if (k === 'Enter' || k === 'd') doneButton.elem.click()
-        else if (k === 'p') printCharacterSheet()
-        else if (k === 'Escape' || k === 'c') cancel()
-        else return
+        if (k === 'Enter' || k === 'd') {
+            doneButton.elem.click()
+        } else if (k === 'p') {
+            printCharacterSheet()
+        } else if (k === 'Escape' || k === 'c') {
+            cancel()
+        } else {
+            return
+        }
         e.preventDefault()
         e.stopPropagation()
     }
     document.addEventListener('keydown', onKey, true)
     characterWindow.onClose = () => {
         document.removeEventListener('keydown', onKey, true)
-        if (uiState.uiMode === UIMode.char) uiState.uiMode = UIMode.none
+        if (uiState.uiMode === UIMode.char) {
+            uiState.uiMode = UIMode.none
+        }
     }
 }

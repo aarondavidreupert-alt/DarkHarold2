@@ -178,8 +178,12 @@ export function setMapScrollLimits(mapName: string): void {
 //   4. mapContentBounds     — interior floor bbox fallback
 //   5. null                 — no data; overlay skips drawing
 export function getActiveScrollBarBounds(): typeof CE_CENTER_BOUNDS | null {
-    if (window.scrollLimits) return window.scrollLimits
-    if (_activeBarBounds) return _activeBarBounds
+    if (window.scrollLimits) {
+        return window.scrollLimits
+    }
+    if (_activeBarBounds) {
+        return _activeBarBounds
+    }
     if (Config.ui.scrollBounds === 'ce') {
         // the ring the player is in, a CE view half (320×190) out: where the original
         // 640×380 view's edge is when its centre stands on the ring
@@ -234,7 +238,9 @@ export function getActiveScrollLimits(): typeof CE_CENTER_BOUNDS {
     if (scrollBlockerBounds) {
         const w = scrollBlockerBounds.maxX - scrollBlockerBounds.minX
         const h = scrollBlockerBounds.maxY - scrollBlockerBounds.minY
-        if (w < 3500 && h < 2500) return scrollBlockerBounds
+        if (w < 3500 && h < 2500) {
+            return scrollBlockerBounds
+        }
     }
     if (mapContentBounds) {
         const b = mapContentBounds
@@ -270,12 +276,22 @@ export function computeObjectContentBounds(objects: Obj[]): void {
         maxY = -Infinity
     for (const obj of objects) {
         const pos = obj.position
-        if (!pos || pos.x == null || pos.y == null) continue
+        if (!pos || pos.x == null || pos.y == null) {
+            continue
+        }
         const p = hexToScreen(pos.x, pos.y)
-        if (p.x - OBJ_HALF_W < minX) minX = p.x - OBJ_HALF_W
-        if (p.x + OBJ_HALF_W > maxX) maxX = p.x + OBJ_HALF_W
-        if (p.y - OBJ_HALF_H < minY) minY = p.y - OBJ_HALF_H
-        if (p.y + OBJ_HALF_H > maxY) maxY = p.y + OBJ_HALF_H
+        if (p.x - OBJ_HALF_W < minX) {
+            minX = p.x - OBJ_HALF_W
+        }
+        if (p.x + OBJ_HALF_W > maxX) {
+            maxX = p.x + OBJ_HALF_W
+        }
+        if (p.y - OBJ_HALF_H < minY) {
+            minY = p.y - OBJ_HALF_H
+        }
+        if (p.y + OBJ_HALF_H > maxY) {
+            maxY = p.y + OBJ_HALF_H
+        }
     }
     objectContentBounds = minX === Infinity ? null : { minX, maxX, minY, maxY }
     window.objectContentBounds = objectContentBounds
@@ -304,15 +320,27 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
         maxY = -Infinity
     let count = 0
     for (const obj of objects) {
-        if (obj.type !== SCROLL_BLOCKER_TYPE || obj.pidID !== SCROLL_BLOCKER_PIDID) continue
+        if (obj.type !== SCROLL_BLOCKER_TYPE || obj.pidID !== SCROLL_BLOCKER_PIDID) {
+            continue
+        }
         const pos = obj.position
-        if (!pos || pos.x == null || pos.y == null) continue
+        if (!pos || pos.x == null || pos.y == null) {
+            continue
+        }
         count++
         const p = hexToScreen(pos.x, pos.y)
-        if (p.x < minX) minX = p.x
-        if (p.x > maxX) maxX = p.x
-        if (p.y < minY) minY = p.y
-        if (p.y > maxY) maxY = p.y
+        if (p.x < minX) {
+            minX = p.x
+        }
+        if (p.x > maxX) {
+            maxX = p.x
+        }
+        if (p.y < minY) {
+            minY = p.y
+        }
+        if (p.y > maxY) {
+            maxY = p.y
+        }
     }
     scrollBlockerBounds = count === 0 ? null : { minX, maxX, minY, maxY }
     window.scrollBlockerBounds = scrollBlockerBounds
@@ -324,14 +352,20 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
     // its ring plus a second, outside one.
     _blockerHexes = new Set()
     for (const obj of objects) {
-        if (obj.type !== SCROLL_BLOCKER_TYPE || obj.pidID !== SCROLL_BLOCKER_PIDID) continue
+        if (obj.type !== SCROLL_BLOCKER_TYPE || obj.pidID !== SCROLL_BLOCKER_PIDID) {
+            continue
+        }
         const pos = obj.position
-        if (pos && pos.x != null && pos.y != null) _blockerHexes.add(pos.x + pos.y * 200)
+        if (pos && pos.x != null && pos.y != null) {
+            _blockerHexes.add(pos.x + pos.y * 200)
+        }
     }
     _blockerGroups = []
     const seen = new Set<number>()
     for (const start of _blockerHexes) {
-        if (seen.has(start)) continue
+        if (seen.has(start)) {
+            continue
+        }
         seen.add(start)
         const g = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
         const stack = [start]
@@ -348,7 +382,9 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
                 for (let dx = -2; dx <= 2; dx++) {
                     const nx = hx + dx,
                         ny = hy + dy
-                    if (nx < 0 || nx >= 200 || ny < 0 || ny >= 200) continue
+                    if (nx < 0 || nx >= 200 || ny < 0 || ny >= 200) {
+                        continue
+                    }
                     const n = nx + ny * 200
                     if (_blockerHexes.has(n) && !seen.has(n)) {
                         seen.add(n)
@@ -367,7 +403,9 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
     _areas = []
     if (_blockerHexes.size > 0) {
         for (let start = 0; start < 40000; start++) {
-            if (_hexArea[start] !== -1 || _blockerHexes.has(start)) continue
+            if (_hexArea[start] !== -1 || _blockerHexes.has(start)) {
+                continue
+            }
             const id = _areas.length
             const a = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, open: false }
             _hexArea[start] = id
@@ -376,14 +414,18 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
                 const k = stack.pop() as number
                 const hx = k % 200,
                     hy = (k / 200) | 0
-                if (hx === 0 || hx === 199 || hy === 0 || hy === 199) a.open = true
+                if (hx === 0 || hx === 199 || hy === 0 || hy === 199) {
+                    a.open = true
+                }
                 const p = hexToScreen(hx, hy)
                 a.minX = Math.min(a.minX, p.x)
                 a.maxX = Math.max(a.maxX, p.x)
                 a.minY = Math.min(a.minY, p.y)
                 a.maxY = Math.max(a.maxY, p.y)
                 for (const n of hexNeighbors({ x: hx, y: hy })) {
-                    if (n.x < 0 || n.x >= 200 || n.y < 0 || n.y >= 200) continue
+                    if (n.x < 0 || n.x >= 200 || n.y < 0 || n.y >= 200) {
+                        continue
+                    }
                     const nk = n.x + n.y * 200
                     if (_hexArea[nk] === -1 && !_blockerHexes.has(nk)) {
                         _hexArea[nk] = id
@@ -402,10 +444,14 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
     _exitGroups = new Map()
     for (const obj of objects) {
         const pid = obj.pid as number
-        if (obj.type !== 'misc' || pid < 0x5000010 || pid > 0x5000017 || !obj.position) continue
+        if (obj.type !== 'misc' || pid < 0x5000010 || pid > 0x5000017 || !obj.position) {
+            continue
+        }
         const ex = obj.extra ?? {}
         const key = `${ex.exitMapID}/${ex.startingPosition}/${ex.startingElevation}`
-        if (!_exitGroups.has(key)) _exitGroups.set(key, [])
+        if (!_exitGroups.has(key)) {
+            _exitGroups.set(key, [])
+        }
         _exitGroups.get(key)!.push(hexToScreen(obj.position.x, obj.position.y))
     }
 }
@@ -419,12 +465,18 @@ let _walkBounds: typeof CE_CENTER_BOUNDS | null | undefined = undefined
 // Fixed per elevation, as the border is.
 export function walkBorderBounds(): typeof CE_CENTER_BOUNDS | null {
     const bar = getActiveScrollBarBounds() // may choose the ring again (resets _walkBounds)
-    if (_walkBounds !== undefined) return _walkBounds
-    if (!bar) return null
+    if (_walkBounds !== undefined) {
+        return _walkBounds
+    }
+    if (!bar) {
+        return null
+    }
     const b = { ...bar }
     const inside = (p: Point) => p.x >= bar.minX && p.x <= bar.maxX && p.y >= bar.minY && p.y <= bar.maxY
     for (const hexes of _exitGroups.values()) {
-        if (hexes.some(inside)) continue
+        if (hexes.some(inside)) {
+            continue
+        }
         for (const p of hexes) {
             b.minX = Math.min(b.minX, p.x - 16)
             b.maxX = Math.max(b.maxX, p.x + 16)
@@ -433,7 +485,9 @@ export function walkBorderBounds(): typeof CE_CENTER_BOUNDS | null {
         }
     }
     // a live blackBar() edit changes the border: don't keep it
-    if (!window.scrollLimits && !window.borderDebug) _walkBounds = b
+    if (!window.scrollLimits && !window.borderDebug) {
+        _walkBounds = b
+    }
     return b
 }
 
@@ -463,7 +517,9 @@ export function scrollRingBounds(): typeof CE_CENTER_BOUNDS | null {
     const pl = world.player
     if (_ringBounds !== undefined && pl && pl.position && _hexArea.length === 40000) {
         const id = _hexArea[pl.position.x + pl.position.y * 200]
-        if (id >= 0 && !_areas[id].open && _areas[id] !== _ringArea) _ringBounds = undefined
+        if (id >= 0 && !_areas[id].open && _areas[id] !== _ringArea) {
+            _ringBounds = undefined
+        }
     }
     if (_ringBounds === undefined) {
         _ringBounds = chooseRingBounds()
@@ -479,13 +535,17 @@ function closedAreaNear(pos: Point): (typeof _areas)[number] | null {
     for (let r = 0; r <= 3; r++) {
         for (const h of ring) {
             const id = _hexArea[h.x + h.y * 200]
-            if (id >= 0 && !_areas[id].open) return _areas[id]
+            if (id >= 0 && !_areas[id].open) {
+                return _areas[id]
+            }
         }
         const next: Point[] = []
         for (const h of ring) {
             for (const n of hexNeighbors(h)) {
                 const k = n.x + n.y * 200
-                if (n.x < 0 || n.x >= 200 || n.y < 0 || n.y >= 200 || seen.has(k)) continue
+                if (n.x < 0 || n.x >= 200 || n.y < 0 || n.y >= 200 || seen.has(k)) {
+                    continue
+                }
                 seen.add(k)
                 next.push(n)
             }
@@ -497,7 +557,9 @@ function closedAreaNear(pos: Point): (typeof _areas)[number] | null {
 
 function chooseRingBounds(): typeof CE_CENTER_BOUNDS | null {
     _ringArea = null
-    if (_blockerGroups.length === 0) return null
+    if (_blockerGroups.length === 0) {
+        return null
+    }
     const pl = world.player
     if (pl && pl.position && _hexArea.length === 40000) {
         const a = closedAreaNear(pl.position)
@@ -511,7 +573,9 @@ function chooseRingBounds(): typeof CE_CENTER_BOUNDS | null {
     if (p && p.position) {
         const s = hexToScreen(p.position.x, p.position.y)
         const around = _blockerGroups.filter((g) => s.x >= g.minX && s.x <= g.maxX && s.y >= g.minY && s.y <= g.maxY)
-        if (around.length) groups = around
+        if (around.length) {
+            groups = around
+        }
     }
     return {
         minX: Math.min(...groups.map((g) => g.minX)),
@@ -539,15 +603,27 @@ export function computeMapContentBounds(floorMap: string[][] | null): void {
         maxY = -Infinity
     for (let y = 0; y < floorMap.length; y++) {
         const row = floorMap[y]
-        if (!row) continue
+        if (!row) {
+            continue
+        }
         for (let x = 0; x < row.length; x++) {
             const name = row[x]
-            if (name === 'grid000' || name.startsWith('edg')) continue
+            if (name === 'grid000' || name.startsWith('edg')) {
+                continue
+            }
             const p = tileToScreen(x, y)
-            if (p.x < minX) minX = p.x
-            if (p.x + TILE_WIDTH > maxX) maxX = p.x + TILE_WIDTH
-            if (p.y < minY) minY = p.y
-            if (p.y + TILE_HEIGHT > maxY) maxY = p.y + TILE_HEIGHT
+            if (p.x < minX) {
+                minX = p.x
+            }
+            if (p.x + TILE_WIDTH > maxX) {
+                maxX = p.x + TILE_WIDTH
+            }
+            if (p.y < minY) {
+                minY = p.y
+            }
+            if (p.y + TILE_HEIGHT > maxY) {
+                maxY = p.y + TILE_HEIGHT
+            }
         }
     }
     if (minX === Infinity) {
@@ -645,7 +721,9 @@ function scrollReach(): Record<string, number> {
             cam.x += dx * 32
             cam.y += dy * 24
             clampCameraPosition()
-            if (cam.x === bx && cam.y === by) break
+            if (cam.x === bx && cam.y === by) {
+                break
+            }
         }
         reach[name] = Math.round(Math.abs(cam.x - save.x) + Math.abs(cam.y - save.y))
     }
@@ -687,7 +765,9 @@ export function blackBar(side?: 'W' | 'E' | 'N' | 'S') {
         }
         const mapName = world.gMap?.name ?? '?'
         const lim = window.scrollLimits
-        if (lim) console.log('[blackBar] SAVE → ' + mapName + ': ' + JSON.stringify(lim))
+        if (lim) {
+            console.log('[blackBar] SAVE → ' + mapName + ': ' + JSON.stringify(lim))
+        }
         console.log('[blackBar] OFF — bars solid black, clamp active')
         return
     }
@@ -706,19 +786,31 @@ export function blackBar(side?: 'W' | 'E' | 'N' | 'S') {
     window._bbSide = side
 
     // Remove any previous listener before adding a new one
-    if (_bbKeyListener) document.removeEventListener('keydown', _bbKeyListener)
+    if (_bbKeyListener) {
+        document.removeEventListener('keydown', _bbKeyListener)
+    }
 
     _bbKeyListener = function (e: KeyboardEvent) {
-        if (e.code !== 'PageUp' && e.code !== 'PageDown') return
+        if (e.code !== 'PageUp' && e.code !== 'PageDown') {
+            return
+        }
         e.preventDefault()
         const step = e.shiftKey ? 5 : BB_STEP
         const out = e.code === 'PageUp' // true = more visible = bar moves outward
         const lim = window.scrollLimits
         const s = window._bbSide
-        if (s === 'W') lim.minX += out ? -step : +step
-        if (s === 'E') lim.maxX += out ? +step : -step
-        if (s === 'N') lim.minY += out ? -step : +step
-        if (s === 'S') lim.maxY += out ? +step : -step
+        if (s === 'W') {
+            lim.minX += out ? -step : +step
+        }
+        if (s === 'E') {
+            lim.maxX += out ? +step : -step
+        }
+        if (s === 'N') {
+            lim.minY += out ? -step : +step
+        }
+        if (s === 'S') {
+            lim.maxY += out ? +step : -step
+        }
         // Keep overlay source in sync (objectContentBounds is immutable; scroll limits override it)
         const mapName = world.gMap?.name ?? '?'
         console.log('[blackBar] ' + mapName + ' ' + s + ' → ' + JSON.stringify(lim))
@@ -757,9 +849,14 @@ export const MAP_WORLD_BOUNDS = CE_CENTER_BOUNDS
 export function clampCameraPosition(): void {
     // Calibration mode (borderCalib()): let the camera scroll freely so each
     // edge can be reached and grabbed without half-set bounds locking scroll.
-    if (window.borderDebug) return
-    if (Config.ui.scrollBounds === 'ce') clampCameraCE(false)
-    else clampCameraDH2()
+    if (window.borderDebug) {
+        return
+    }
+    if (Config.ui.scrollBounds === 'ce') {
+        clampCameraCE(false)
+    } else {
+        clampCameraDH2()
+    }
 }
 
 // CE's player limit (tile.cc tileSetCenter, gTileScrollLimitingEnabled): a step
@@ -777,9 +874,13 @@ let _ceCentre: Point | null = null
 
 function playerLimitRefuses(fromX: number, fromY: number, toX: number, toY: number): boolean {
     // [dh2] scroll_player_limit=0 / console setScrollPlayerLimit(false): off
-    if (!Config.ui.scrollPlayerLimit) return false
+    if (!Config.ui.scrollPlayerLimit) {
+        return false
+    }
     const p = world.player
-    if (!p || !p.position) return false
+    if (!p || !p.position) {
+        return false
+    }
     // CE compares the two tiles' tileToScreenXY points; hexToScreen is the hex's
     // centre, as the view centre is
     const d = hexToScreen(p.position.x, p.position.y)
@@ -793,10 +894,14 @@ function playerLimitRefuses(fromX: number, fromY: number, toX: number, toY: numb
 
 // CE ref: object.cc _obj_scroll_blocking_at — the centre hex holds a scroll blocker.
 function blockerAtCentre(cx: number, cy: number): boolean {
-    if (_blockerHexes.size === 0) return false
+    if (_blockerHexes.size === 0) {
+        return false
+    }
     const h = hexFromScreen(cx, cy)
     const tile = h.x + h.y * 200
-    if (tile <= 0 || tile >= 40000) return false // CE excludes tile 0 (and off-grid tiles)
+    if (tile <= 0 || tile >= 40000) {
+        return false
+    } // CE excludes tile 0 (and off-grid tiles)
     return _blockerHexes.has(tile)
 }
 
@@ -994,7 +1099,9 @@ function clampCameraCE(ignoreRestrictions: boolean): void {
             for (;;) {
                 const cur = axis === 'x' ? cx : cy
                 const left = target - cur
-                if (left === 0) break
+                if (left === 0) {
+                    break
+                }
                 const step = Math.sign(left) * Math.min(Math.abs(left), CE_SCROLL_SAMPLE)
                 let nx = axis === 'x' ? cx + step : cx
                 let ny = axis === 'y' ? cy + step : cy
@@ -1135,8 +1242,11 @@ export function centerCamera(around: Point) {
     const centre = viewCentreOffset()
     view.cameraPosition.x = (scr.x - centre.x) | 0
     view.cameraPosition.y = (scr.y - centre.y) | 0
-    if (Config.ui.scrollBounds === 'ce' && !window.borderDebug) clampCameraCE(true)
-    else clampCameraPosition()
+    if (Config.ui.scrollBounds === 'ce' && !window.borderDebug) {
+        clampCameraCE(true)
+    } else {
+        clampCameraPosition()
+    }
 }
 
 // CE tile.cc tileSetCenter(tile, TILE_SET_CENTER_REFRESH_WINDOW): the checks on, the move
@@ -1168,9 +1278,13 @@ export function tileScrollTo(around: Point): void {
 // at most every 33 ms ([dh2] scroll_mode=ce for edge / arrow scrolling, mouse_wheel=ce).
 let lastMapScroll = 0
 export function ceMapScroll(dx: number, dy: number): boolean {
-    if (dx === 0 && dy === 0) return false
+    if (dx === 0 && dy === 0) {
+        return false
+    }
     const now = performance.now()
-    if (now - lastMapScroll < 33) return false
+    if (now - lastMapScroll < 33) {
+        return false
+    }
     lastMapScroll = now
     view.cameraPosition.x += dx * 32
     view.cameraPosition.y += dy * 24

@@ -47,8 +47,12 @@ export function combatIsShotBlocked(
     let current = from
     while (obstacle !== null && !samePos(current, to)) {
         obstacle = nextShootObstacle(source, current, to, obstacle)
-        if (obstacle === null) break
-        if (obstacle.type !== 'critter' && obstacle !== target) return { blocked: true, critters }
+        if (obstacle === null) {
+            break
+        }
+        if (obstacle.type !== 'critter' && obstacle !== target) {
+            return { blocked: true, critters }
+        }
 
         if (obstacle !== target && target !== null) {
             const c = obstacle as Critter
@@ -56,7 +60,9 @@ export function combatIsShotBlocked(
             const down = c.dead || c.isKnockedDown || (results & (DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN)) !== 0
             if (!down) {
                 critters += 1
-                if ((flagsOf(obstacle) & OBJECT_MULTIHEX) !== 0) critters += 1
+                if ((flagsOf(obstacle) & OBJECT_MULTIHEX) !== 0) {
+                    critters += 1
+                }
             }
         }
 

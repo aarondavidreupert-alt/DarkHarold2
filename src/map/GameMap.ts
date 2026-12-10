@@ -109,7 +109,9 @@ export class GameMap {
     getObjects(level?: number): Obj[] {
         // While a map loads `objects` is null (mapLoader clears it); input handlers such as
         // the mouse-move hover test can still ask — nothing is there yet.
-        if (!this.objects) return []
+        if (!this.objects) {
+            return []
+        }
         return this.objects[level === undefined ? this.currentElevation : level] ?? []
     }
 
@@ -138,7 +140,9 @@ export class GameMap {
     // after all per-frame script/animation updates have run. Draining at the end of
     // the tick prevents index drift when a script removes objects during iteration.
     drainRemovalQueue(): void {
-        if (this._removalQueue.length === 0) return
+        if (this._removalQueue.length === 0) {
+            return
+        }
         const toRemove = this._removalQueue
         this._removalQueue = []
         for (const obj of toRemove) {
@@ -153,15 +157,21 @@ export class GameMap {
                         break
                     }
                 }
-                if (found) break
+                if (found) {
+                    break
+                }
             }
-            if (!found) dbgWarn('object', 'drainRemovalQueue: object not found on map')
+            if (!found) {
+                dbgWarn('object', 'drainRemovalQueue: object not found on map')
+            }
         }
     }
 
     destroyObject(obj: Obj): void {
         // CE object.cc / opDestroyObject: _combat_delete_critter — out of the turn order
-        if (obj.type === 'critter' && world.inCombat) world.combat?.removeCombatant(obj as Critter)
+        if (obj.type === 'critter' && world.inCombat) {
+            world.combat?.removeCombatant(obj as Critter)
+        }
         Scripting.destroy(obj)
         this.removeObject(obj)
         // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source (any intensity, radius 0
@@ -232,7 +242,9 @@ export class GameMap {
     updateMap(): void {
         // CE ref: scripts.cc:2601 scriptsExecMapUpdateScripts — iterates ALL script lists
         // regardless of elevation, so off-floor critters still tick.
-        if (!this.objects) return // no map loaded yet
+        if (!this.objects) {
+            return
+        } // no map loaded yet
         // CE destroy_object removes the object at once: one destroyed and still waiting in the
         // removal queue gets no map update (Anna's ghost dropped her bones twice)
         const destroyed = new Set(this._removalQueue)
@@ -295,7 +307,9 @@ export class GameMap {
         // CE places the party once, before map_enter_p_proc (partyMemberRestore); a
         // re-entry at the same elevation mustn't undo scripts' move_to on party members
         // (e.g. the car trunk, which its script parks next to the car).
-        if (isMapLoading || level !== oldElevation) this.placeParty()
+        if (isMapLoading || level !== oldElevation) {
+            this.placeParty()
+        }
 
         // draw order: the arrays come from the map file / a save in their own order, and
         // the party was just appended (Obj.ts zsortMap, [dh2] object_sort)
@@ -364,13 +378,17 @@ export class GameMap {
     // stay where they are; their scripts place them.
     placeParty() {
         const dude = world.player
-        if (!dude) return
+        if (!dude) {
+            return
+        }
         const clockwise = (dude.orientation + 2) % 6
         const counterClockwise = (dude.orientation + 4) % 6
         let n = 0
         let distance = 2
         for (const member of world.gParty.getPartyMembers()) {
-            if (member.type !== 'critter' || GameMap.isHiddenObj(member)) continue
+            if (member.type !== 'critter' || GameMap.isHiddenObj(member)) {
+                continue
+            }
             const rotation = n % 2 !== 0 ? clockwise : counterClockwise
             const tile = hexInDirectionDistance(dude.position, rotation, Math.trunc(distance / 2))
             member.position =
@@ -388,7 +406,9 @@ export class GameMap {
     // so the last examined tile is kept, as in CE — and, when that ends farther than
     // radius + 2, any free neighbour (reachable or not). Returns the tile to use.
     attemptPlacement(tile: number, elevation: number, radius: number): number {
-        if (tile === -1) return -1
+        if (tile === -1) {
+            return -1
+        }
         const dude = world.player
         let newTile = tile
         if (this.blockingObjectAt(tile, elevation, 0, null) !== null) {
@@ -397,7 +417,9 @@ export class GameMap {
             const from = fromTileNum(tile)
             while (dist < 7) {
                 attempts++
-                if (attempts >= 100) break
+                if (attempts >= 100) {
+                    break
+                }
                 for (let rotation = 0; rotation < 6; rotation++) {
                     newTile = toTileNum(hexInDirectionDistance(from, rotation, dist))
                     if (
@@ -405,8 +427,9 @@ export class GameMap {
                         dist > 1 &&
                         dude &&
                         this.recalcPath(dude.position, fromTileNum(newTile), false, dude).length > 0
-                    )
+                    ) {
                         break
+                    }
                 }
                 dist++
             }
@@ -468,15 +491,23 @@ export class GameMap {
 
     private attemptPartyPlacement(dude: Obj, tile: Point): Point {
         const ok = (p: Point): boolean => {
-            if (this.blockingObjectAt(toTileNum(p), dude.elevation, 0, dude) !== null) return false
+            if (this.blockingObjectAt(toTileNum(p), dude.elevation, 0, dude) !== null) {
+                return false
+            }
             return this.recalcPath(dude.position, p, false, dude).length > 0
         }
-        if (ok(tile)) return tile
+        if (ok(tile)) {
+            return tile
+        }
         let cur = dude.position
         for (let v = 1; v <= 100; v++) {
             cur = hexInDirection(cur, v % 6)
-            if (ok(cur)) return cur
-            if (hexDistance(dude.position, cur) > 8) return tile
+            if (ok(cur)) {
+                return cur
+            }
+            if (hexDistance(dude.position, cur) > 8) {
+                return tile
+            }
         }
         return cur
     }
@@ -488,12 +519,16 @@ export class GameMap {
     // is_loading_game; create / destroy / kill / visibility opcodes refuse meanwhile.
     // The map music starts as on any map load (wmMapMusicStart).
     runLoadGameProcs(): void {
-        if (!Config.engine.doLoadScripts) return
+        if (!Config.engine.doLoadScripts) {
+            return
+        }
         Scripting.setLoadingGame(true)
         try {
             for (const level of this.objects!) {
                 for (const obj of level.slice()) {
-                    if (obj._script) Scripting.initScript(obj._script, obj)
+                    if (obj._script) {
+                        Scripting.initScript(obj._script, obj)
+                    }
                 }
             }
             // CE loadsave.cc _master_load_list: _SlotMap2Game (the map with its map_enter_p_proc,
@@ -504,7 +539,9 @@ export class GameMap {
             Scripting.enterMap(this.mapScript, this.getObjectsAndSpatials(), this.currentElevation, this.mapID, false)
             this.objects!.forEach((level) => {
                 for (const obj of level.slice()) {
-                    if (level.includes(obj)) obj.enterMap()
+                    if (level.includes(obj)) {
+                        obj.enterMap()
+                    }
                 }
             })
             this.spatials!.forEach((level) =>
@@ -564,7 +601,9 @@ export class GameMap {
         // TODO: Does this apply to all levels or just the current elevation?
         this.objects!.forEach((level) => {
             for (const obj of level.slice()) {
-                if (level.includes(obj)) obj.enterMap()
+                if (level.includes(obj)) {
+                    obj.enterMap()
+                }
             }
         })
         this.spatials!.forEach((level) =>
@@ -578,7 +617,9 @@ export class GameMap {
     playMapMusic(): void {
         // The startup map DH2 loads behind the intro movies and the main menu stays silent:
         // CE has no map loaded there (main.cc), so no map music plays over the movies.
-        if (globalState.backgroundMapLoad) return
+        if (globalState.backgroundMapLoad) {
+            return
+        }
         const curMapInfo = getCurrentMapInfo()
         dbg('audio', '[Music] curMapInfo:', curMapInfo)
         dbg('audio', '[Music] music field:', curMapInfo?.music)
@@ -660,7 +701,9 @@ export class GameMap {
         excludeObj?: Obj | null,
         aiState?: { moveBlockObj: Obj | null },
     ): Obj | null {
-        if (tile < 0 || tile >= 40000) return null
+        if (tile < 0 || tile >= 40000) {
+            return null
+        }
         const pos = fromTileNum(tile)
         const objs = this.getObjects(elevation)
         const at = (p: Point) => objs.filter((o) => o.position && o.position.x === p.x && o.position.y === p.y)
@@ -673,7 +716,9 @@ export class GameMap {
         const neighbourMultihex = (pred: (o: Obj) => boolean): Obj | null => {
             for (const nb of hexNeighbors(pos)) {
                 for (const o of at(nb)) {
-                    if ((flagsOf(o) & MULTIHEX) !== 0 && pred(o)) return o
+                    if ((flagsOf(o) & MULTIHEX) !== 0 && pred(o)) {
+                        return o
+                    }
                 }
             }
             return null
@@ -681,9 +726,15 @@ export class GameMap {
 
         if (blockType === 3) {
             for (const o of at(pos)) {
-                if (o === excludeObj || GameMap.isHiddenObj(o)) continue
-                if ((flagsOf(o) & LIGHT_THRU) !== 0) continue
-                if (o.type === 'scenery' || o.type === 'wall') return o
+                if (o === excludeObj || GameMap.isHiddenObj(o)) {
+                    continue
+                }
+                if ((flagsOf(o) & LIGHT_THRU) !== 0) {
+                    continue
+                }
+                if (o.type === 'scenery' || o.type === 'wall') {
+                    return o
+                }
             }
             return null
         }
@@ -691,19 +742,33 @@ export class GameMap {
         if (blockType === 1) {
             const centre = (o: Obj) => {
                 const f = flagsOf(o)
-                if (o === excludeObj || GameMap.isHiddenObj(o)) return false
+                if (o === excludeObj || GameMap.isHiddenObj(o)) {
+                    return false
+                }
                 // CE: (flags & NO_BLOCK) == 0 || (flags & SHOOT_THRU) == 0
-                if ((f & NO_BLOCK) !== 0 && (f & SHOOT_THRU) !== 0) return false
+                if ((f & NO_BLOCK) !== 0 && (f & SHOOT_THRU) !== 0) {
+                    return false
+                }
                 // SFALL fix kept by CE: corpses don't block line of fire.
-                if (o.type === 'critter') return !(o as Critter).dead
+                if (o.type === 'critter') {
+                    return !(o as Critter).dead
+                }
                 return o.type === 'scenery' || o.type === 'wall'
             }
             const multihex = (o: Obj) => {
-                if (o === excludeObj || GameMap.isHiddenObj(o) || (flagsOf(o) & NO_BLOCK) !== 0) return false
-                if (o.type === 'critter') return !(o as Critter).dead
+                if (o === excludeObj || GameMap.isHiddenObj(o) || (flagsOf(o) & NO_BLOCK) !== 0) {
+                    return false
+                }
+                if (o.type === 'critter') {
+                    return !(o as Critter).dead
+                }
                 return o.type === 'scenery' || o.type === 'wall'
             }
-            for (const o of at(pos)) if (centre(o)) return o
+            for (const o of at(pos)) {
+                if (centre(o)) {
+                    return o
+                }
+            }
             return neighbourMultihex(multihex)
         }
 
@@ -713,17 +778,29 @@ export class GameMap {
         if (blockType === 2) {
             const state = aiState ?? { moveBlockObj: null }
             const check = (o: Obj): boolean => {
-                if (!plain(o)) return false
-                if (state.moveBlockObj !== null || o.type !== 'critter') return true
+                if (!plain(o)) {
+                    return false
+                }
+                if (state.moveBlockObj !== null || o.type !== 'critter') {
+                    return true
+                }
                 state.moveBlockObj = o
                 return false
             }
-            for (const o of at(pos)) if (check(o)) return o
+            for (const o of at(pos)) {
+                if (check(o)) {
+                    return o
+                }
+            }
             return neighbourMultihex(check)
         }
 
         // BLOCK (0) and the SCROLL (4) fallback.
-        for (const o of at(pos)) if (plain(o)) return o
+        for (const o of at(pos)) {
+            if (plain(o)) {
+                return o
+            }
+        }
         return neighbourMultihex(plain)
     }
 
@@ -755,8 +832,12 @@ export class GameMap {
         const aiState = { moveBlockObj: null as Obj | null }
         const test = (p: Point): Obj | null => {
             const o = this.blockingObjectAt(toTileNum(p), elev, blockType, source, aiState)
-            if (o === null || o === prev) return null
-            if (shoot && (((o.flags ?? 0) >>> 0) & 0x80000000) !== 0) return null
+            if (o === null || o === prev) {
+                return null
+            }
+            if (shoot && (((o.flags ?? 0) >>> 0) & 0x80000000) !== 0) {
+                return null
+            }
             if (passFlags !== 0 && (((o.flags ?? 0) >>> 0) & passFlags) !== 0) {
                 return null
             }
@@ -764,7 +845,9 @@ export class GameMap {
         }
 
         const first = test(from)
-        if (first) return first
+        if (first) {
+            return first
+        }
 
         const fromSc = hexToScreen(from.x, from.y)
         const toSc = hexToScreen(to.x, to.y)
@@ -788,7 +871,9 @@ export class GameMap {
             let middle = ddx - ddy / 2
             while (true) {
                 const cur = hexFromScreen(tileX, tileY)
-                if (tileY === toY) return null
+                if (tileY === toY) {
+                    return null
+                }
                 if (middle >= 0) {
                     tileX += stepX
                     middle -= ddy
@@ -797,7 +882,9 @@ export class GameMap {
                 middle += ddx
                 if (cur.x !== prevTile.x || cur.y !== prevTile.y) {
                     const o = test(cur)
-                    if (o) return o
+                    if (o) {
+                        return o
+                    }
                     prevTile = cur
                 }
             }
@@ -805,7 +892,9 @@ export class GameMap {
             let middle = ddy - ddx / 2
             while (true) {
                 const cur = hexFromScreen(tileX, tileY)
-                if (tileX === toX) return null
+                if (tileX === toX) {
+                    return null
+                }
                 if (middle >= 0) {
                     tileY += stepY
                     middle -= ddx
@@ -814,7 +903,9 @@ export class GameMap {
                 middle += ddy
                 if (cur.x !== prevTile.x || cur.y !== prevTile.y) {
                     const o = test(cur)
-                    if (o) return o
+                    if (o) {
+                        return o
+                    }
                     prevTile = cur
                 }
             }
@@ -835,10 +926,18 @@ export class GameMap {
             const objs = this.objectsAtPosition(line[i])
             for (const o of objs) {
                 const flags = o.flags ?? 0
-                if (GameMap.isHiddenObj(o)) continue
-                if ((flags & SHOOT_THRU) !== 0) continue
-                if (o.type === 'critter' && (o as any).dead) continue
-                if (!o.blocks()) continue
+                if (GameMap.isHiddenObj(o)) {
+                    continue
+                }
+                if ((flags & SHOOT_THRU) !== 0) {
+                    continue
+                }
+                if (o.type === 'critter' && (o as any).dead) {
+                    continue
+                }
+                if (!o.blocks()) {
+                    continue
+                }
                 return o
             }
         }
@@ -961,7 +1060,9 @@ export class GameMap {
                     }
                     const scr = Scripting.loadScript(s.script)
                     if (scr) {
-                        if (s.lvars) scr.lvars = s.lvars
+                        if (s.lvars) {
+                            scr.lvars = s.lvars
+                        }
                         spatial._script = scr
                     }
                     return spatial

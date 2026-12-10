@@ -39,10 +39,18 @@ export function buildReport(
 export function printSummary(report: CrawlerReport): void {
     const s = report.summary
     const extras: string[] = []
-    if (s.combatTriggered !== undefined) extras.push(`combat-triggered=${s.combatTriggered}`)
-    if (s.noDialogue !== undefined) extras.push(`no-dialogue=${s.noDialogue}`)
-    if (s.timeout !== undefined) extras.push(`timeout=${s.timeout}`)
-    if (s.playerMissing !== undefined) extras.push(`player-missing=${s.playerMissing}`)
+    if (s.combatTriggered !== undefined) {
+        extras.push(`combat-triggered=${s.combatTriggered}`)
+    }
+    if (s.noDialogue !== undefined) {
+        extras.push(`no-dialogue=${s.noDialogue}`)
+    }
+    if (s.timeout !== undefined) {
+        extras.push(`timeout=${s.timeout}`)
+    }
+    if (s.playerMissing !== undefined) {
+        extras.push(`player-missing=${s.playerMissing}`)
+    }
     const extra = extras.map((e) => `  ${e}`).join('')
     console.log(
         `[AutoCrawler] ── ${report.type.toUpperCase()} DONE on "${report.map}" ──\n` +

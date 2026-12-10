@@ -354,10 +354,14 @@ export function renderBitmapText(
     let lineH = 0
     for (let i = 0; i < text.length; i++) {
         const glyph = glyphMap[String(text.charCodeAt(i))]
-        if (i > 0) totalWidth += letterSpacing
+        if (i > 0) {
+            totalWidth += letterSpacing
+        }
         if (glyph) {
             totalWidth += glyph.w
-            if (glyph.h > lineH) lineH = glyph.h
+            if (glyph.h > lineH) {
+                lineH = glyph.h
+            }
         } else {
             totalWidth += 4
         }
@@ -372,7 +376,9 @@ export function renderBitmapText(
     let x = 0
     for (let i = 0; i < text.length; i++) {
         const glyph = glyphMap[String(text.charCodeAt(i))]
-        if (i > 0) x += letterSpacing
+        if (i > 0) {
+            x += letterSpacing
+        }
         if (glyph) {
             // A space only advances (CE wordSpacing): in the font3 / font4 atlases its cell is
             // wider than its packed slot and reaches into the '!' beside it, which drew a

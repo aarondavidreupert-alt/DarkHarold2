@@ -167,7 +167,9 @@ function promptAmount(item: Obj): Promise<number> {
 
         function redraw() {
             ctx.clearRect(0, 0, DIALOG_W, DIALOG_H)
-            if (bignumReady) drawBignumDigits(ctx, bignumImg, count)
+            if (bignumReady) {
+                drawBignumDigits(ctx, bignumImg, count)
+            }
             if (iconReady && item.invArt) {
                 drawItemIcon(ctx, iconImg) // CE ref: inventory.cc:5800 artRender
             }
@@ -232,8 +234,11 @@ function promptAmount(item: Obj): Promise<number> {
             redraw()
         }
         function onDoneClick() {
-            if (count >= 1 && count <= max) cleanup(count)
-            else services.audioEngine?.playSfxByName?.('iisxxxx1')
+            if (count >= 1 && count <= max) {
+                cleanup(count)
+            } else {
+                services.audioEngine?.playSfxByName?.('iisxxxx1')
+            }
         }
         function onCancelClick() {
             cleanup(0)
@@ -257,7 +262,9 @@ function promptAmount(item: Obj): Promise<number> {
                 if (count >= 1 && count <= max) {
                     services.audioEngine?.playSfxByName?.('ib1p1xx1')
                     cleanup(count)
-                } else services.audioEngine?.playSfxByName?.('iisxxxx1')
+                } else {
+                    services.audioEngine?.playSfxByName?.('iisxxxx1')
+                }
                 return
             }
             if (e.key === 'Escape') {
@@ -266,13 +273,17 @@ function promptAmount(item: Obj): Promise<number> {
             }
             const d = e.key.length === 1 ? parseInt(e.key) : NaN
             if (!isNaN(d) && d >= 0 && d <= 9) {
-                if (!typing) count = 0
+                if (!typing) {
+                    count = 0
+                }
                 count = ((10 * count) % 100000) + d
                 typing = true
                 redraw()
             }
             if (e.key === 'Backspace') {
-                if (!typing) count = 0
+                if (!typing) {
+                    count = 0
+                }
                 count = Math.trunc(count / 10)
                 typing = true
                 redraw()
@@ -364,7 +375,9 @@ function promptTimer(item: Obj): Promise<number> {
         let ready = 0
         const redraw = () => {
             ctx.clearRect(0, 0, DIALOG_W, DIALOG_H)
-            if (timer.complete && timer.naturalWidth) ctx.drawImage(timer, 113, 34)
+            if (timer.complete && timer.naturalWidth) {
+                ctx.drawImage(timer, 113, 34)
+            }
             if (icon.complete && icon.naturalWidth) {
                 drawItemIcon(ctx, icon)
             }
@@ -392,7 +405,9 @@ function promptTimer(item: Obj): Promise<number> {
             [timer, 'art/intrface/timer.png'],
             [icon, item.invArt ? item.invArt + '.png' : ''],
         ] as [HTMLImageElement, string][]) {
-            if (!src) continue
+            if (!src) {
+                continue
+            }
             img.onload = () => {
                 ready++
                 redraw()
@@ -424,7 +439,9 @@ function promptTimer(item: Obj): Promise<number> {
             if (value >= MIN && value <= MAX && value % 10 === 0) {
                 sfx('ib1p1xx1')
                 cleanup(value)
-            } else sfx('iisxxxx1')
+            } else {
+                sfx('iisxxxx1')
+            }
         }
         const onCancel = () => cleanup(-1)
         const keyHandler = (e: KeyboardEvent) => {
@@ -461,8 +478,11 @@ function _uiAddItem(items: Obj[], item: Obj, count: number) {
     for (let i = 0; i < items.length; i++) {
         if (items[i].approxEq(item)) {
             // CE itemAdd: ammo stacks combine their top boxes
-            if (item.subtype === 'ammo') ammoMergeInto(items[i], count, ammoGetQuantity(item))
-            else items[i].amount += count
+            if (item.subtype === 'ammo') {
+                ammoMergeInto(items[i], count, ammoGetQuantity(item))
+            } else {
+                items[i].amount += count
+            }
             return
         }
     }

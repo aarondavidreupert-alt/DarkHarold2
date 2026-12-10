@@ -35,7 +35,9 @@ const NUM_MINUS_IDX = 12
  * @param suffix     Optional text to append (e.g. '%').
  */
 export function setNumberDial(container: HTMLElement, value: number, suffix?: string): void {
-    while (container.firstChild) container.removeChild(container.firstChild)
+    while (container.firstChild) {
+        container.removeChild(container.firstChild)
+    }
 
     const negative = value < 0
     const digits = Math.abs(value).toString()
@@ -123,13 +125,19 @@ export function renderBignum(
         previous <= 99
     ) {
         const steps: [HTMLDivElement, number][] = []
-        if (previous % 10 !== value % 10) steps.push([cells[1], value % 10])
-        if (Math.trunc(previous / 10) !== Math.trunc(value / 10)) steps.push([cells[0], Math.trunc(value / 10)])
+        if (previous % 10 !== value % 10) {
+            steps.push([cells[1], value % 10])
+        }
+        if (Math.trunc(previous / 10) !== Math.trunc(value / 10)) {
+            steps.push([cells[0], Math.trunc(value / 10)])
+        }
         steps.forEach(([div, n], i) => {
             setTimeout(() => glyph(div, 11), i * BIG_NUM_ANIMATION_DELAY)
             setTimeout(() => glyph(div, n), (i + 1) * BIG_NUM_ANIMATION_DELAY)
         })
-        for (const [div] of steps) glyph(div, Math.trunc(previous / (div === cells[0] ? 10 : 1)) % 10)
+        for (const [div] of steps) {
+            glyph(div, Math.trunc(previous / (div === cells[0] ? 10 : 1)) % 10)
+        }
     }
     return container
 }
@@ -138,7 +146,9 @@ export function renderBignum(
 // last time (CE: the editor's +/- and level-up redraws pass ANIMATE).
 export function setBignum(el: HTMLElement, value: number, color: 'yellow' | 'red' = 'yellow'): void {
     const prev = el.dataset.bignum !== undefined ? Number(el.dataset.bignum) : undefined
-    while (el.firstChild) el.removeChild(el.firstChild)
+    while (el.firstChild) {
+        el.removeChild(el.firstChild)
+    }
     el.appendChild(renderBignum(value, 2, color, prev))
     el.dataset.bignum = String(value)
 }

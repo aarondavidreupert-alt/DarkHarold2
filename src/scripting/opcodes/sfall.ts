@@ -70,7 +70,9 @@ export const sfallOpcodes = {
     },
     // CE opGetArray (0x822F): with a string instead of an array id, the character at key
     get_array(this: Script, id: any, key: any) {
-        if (typeof id === 'string') return typeof key === 'number' && key >= 0 && key < id.length ? id[key] : ''
+        if (typeof id === 'string') {
+            return typeof key === 'number' && key >= 0 && key < id.length ? id[key] : ''
+        }
         return SfallArrays.getArray(id, key)
     },
     // CE opLenArray (0x8231): -1 for no such array; opResizeArray (0x8232): also sort / reverse / shuffle
@@ -103,11 +105,19 @@ export const sfallOpcodes = {
         const map = world.gMap
         const out: object[] = []
         if (map && type === 6) {
-            for (const level of (map.spatials ?? []) as any[][]) for (const s of level ?? []) out.push(s)
+            for (const level of (map.spatials ?? []) as any[][]) {
+                for (const s of level ?? []) {
+                    out.push(s)
+                }
+            }
         } else if (map && type !== 4) {
             const kinds: { [t: number]: string } = { 0: 'critter', 1: 'item', 2: 'scenery', 3: 'wall', 5: 'misc' }
             for (const level of map.objects ?? []) {
-                for (const o of level ?? []) if (type === 9 || o.type === kinds[type]) out.push(o)
+                for (const o of level ?? []) {
+                    if (type === 9 || o.type === kinds[type]) {
+                        out.push(o)
+                    }
+                }
             }
         }
         return SfallArrays.arrayFromObjects(out)
@@ -129,40 +139,69 @@ export const sfallOpcodes = {
     // field: an item's 96 (weapon d.max_ammo) and a critter's 388 (d.body). Others: -1.
     get_proto_data(this: Script, pid: number, offset: number) {
         const pro = loadPRO(pid, pid & 0xffff)
-        if (!pro) return -1
-        if (offset === 96 && pro.type === 0) return pro.extra?.maxAmmo ?? -1
-        if (offset === 388 && pro.type === 1) return pro.extra?.bodyType ?? -1
+        if (!pro) {
+            return -1
+        }
+        if (offset === 96 && pro.type === 0) {
+            return pro.extra?.maxAmmo ?? -1
+        }
+        if (offset === 388 && pro.type === 1) {
+            return pro.extra?.bodyType ?? -1
+        }
         warn('get_proto_data: offset ' + offset + ' of pid ' + pid + ' is not mapped')
         return -1
     },
     set_proto_data(this: Script, pid: number, offset: number, value: number) {
         const pro = loadPRO(pid, pid & 0xffff)
-        if (!pro || !pro.extra) return
-        if (offset === 96 && pro.type === 0) pro.extra.maxAmmo = value
-        else if (offset === 388 && pro.type === 1) pro.extra.bodyType = value
-        else warn('set_proto_data: offset ' + offset + ' of pid ' + pid + ' is not mapped')
+        if (!pro || !pro.extra) {
+            return
+        }
+        if (offset === 96 && pro.type === 0) {
+            pro.extra.maxAmmo = value
+        } else if (offset === 388 && pro.type === 1) {
+            pro.extra.bodyType = value
+        } else {
+            warn('set_proto_data: offset ' + offset + ' of pid ' + pid + ' is not mapped')
+        }
     },
     // CE opGetWeaponAmmoPid / opSetWeaponAmmoPid / opGetWeaponAmmoCount /
     // opSetWeaponAmmoCount (0x8217-0x821A): a weapon's loaded ammo (misc items:
     // their charges)
     get_weapon_ammo_pid(this: Script, obj: Obj) {
-        if (!isGameObject(obj) || obj.type !== 'item') return -1
-        if (obj.subtype === 'weapon') return weaponGetAmmoTypePid(obj)
+        if (!isGameObject(obj) || obj.type !== 'item') {
+            return -1
+        }
+        if (obj.subtype === 'weapon') {
+            return weaponGetAmmoTypePid(obj)
+        }
         return -1
     },
     set_weapon_ammo_pid(this: Script, obj: Obj, pid: number) {
-        if (isGameObject(obj) && obj.type === 'item' && obj.subtype === 'weapon') weaponSetAmmoTypePid(obj, pid)
+        if (isGameObject(obj) && obj.type === 'item' && obj.subtype === 'weapon') {
+            weaponSetAmmoTypePid(obj, pid)
+        }
     },
     get_weapon_ammo_count(this: Script, obj: Obj) {
-        if (!isGameObject(obj) || obj.type !== 'item') return 0
-        if (obj.subtype === 'weapon' || obj.subtype === 'ammo') return ammoGetQuantity(obj)
-        if (obj.subtype === 'misc') return (obj as any).charges ?? 0
+        if (!isGameObject(obj) || obj.type !== 'item') {
+            return 0
+        }
+        if (obj.subtype === 'weapon' || obj.subtype === 'ammo') {
+            return ammoGetQuantity(obj)
+        }
+        if (obj.subtype === 'misc') {
+            return (obj as any).charges ?? 0
+        }
         return 0
     },
     set_weapon_ammo_count(this: Script, obj: Obj, count: number) {
-        if (!isGameObject(obj) || obj.type !== 'item') return
-        if (obj.subtype === 'weapon' || obj.subtype === 'ammo') ammoSetQuantity(obj, count)
-        else if (obj.subtype === 'misc') (obj as any).charges = count
+        if (!isGameObject(obj) || obj.type !== 'item') {
+            return
+        }
+        if (obj.subtype === 'weapon' || obj.subtype === 'ammo') {
+            ammoSetQuantity(obj, count)
+        } else if (obj.subtype === 'misc') {
+            ;(obj as any).charges = count
+        }
     },
     // CE op_set_pc_base_stat / op_get_pc_base_stat / opSetPcBonusStat / opGetPcBonusStat
     // (0x815A-0x815D) and sfall's critter forms (0x815F-0x8161; not in CE, same work)
@@ -192,33 +231,49 @@ export const sfallOpcodes = {
     // functions — the bonus by the value, the base to the value; a derived stat's base
     // can't be set; a SPECIAL base outside 1..10 (less the dude's trait part) is refused.
     setCritterStatPart(this: Script, obj: Critter, stat: number, value: number, bonus: boolean) {
-        if (!isGameObject(obj) || obj.type !== 'critter') return
+        if (!isGameObject(obj) || obj.type !== 'critter') {
+            return
+        }
         if (stat >= 35 && stat <= 37) {
             const current =
                 stat === 35 ? obj.getStat('HP') : stat === 36 ? (obj.poisonLevel ?? 0) : (obj.radiationLevel ?? 0)
             const delta = bonus ? value : value - current
-            if (stat === 35) critterAdjustHitPoints(obj, delta)
-            else if (stat === 36) this.poison(obj, delta)
-            else critterAdjustRadiation(obj, delta)
+            if (stat === 35) {
+                critterAdjustHitPoints(obj, delta)
+            } else if (stat === 36) {
+                this.poison(obj, delta)
+            } else {
+                critterAdjustRadiation(obj, delta)
+            }
             return
         }
         const name = statMap[stat]
-        if (!name) return
+        if (!name) {
+            return
+        }
         if (bonus) {
             obj.stats.setBonus(name, value)
             return
         }
-        if (stat > 6 && stat <= 32) return // -1: a derived stat
+        if (stat > 6 && stat <= 32) {
+            return
+        } // -1: a derived stat
         if (stat <= 6) {
             const own = value - traitSpecialPart(obj, stat)
-            if (own < 1 || own > 10) return // -2 / -3
+            if (own < 1 || own > 10) {
+                return
+            } // -2 / -3
         }
         obj.stats.setBase(name, value)
     },
     getCritterStatPart(this: Script, obj: Critter, stat: number, bonus: boolean): number {
         const name = statMap[stat]
-        if (!isGameObject(obj) || obj.type !== 'critter' || !name) return 0
-        if (bonus) return obj.stats.getBonus(name)
+        if (!isGameObject(obj) || obj.type !== 'critter' || !name) {
+            return 0
+        }
+        if (bonus) {
+            return obj.stats.getBonus(name)
+        }
         // sfall get_pc_base_stat → critterGetBaseStat: the base without the dude's traits
         return obj.stats.getBase(name) - (stat <= 6 ? traitSpecialPart(obj, stat) : 0)
     },
@@ -346,7 +401,9 @@ export const sfallOpcodes = {
     },
     set_bodypart_hit_modifier(this: Script, location: number, penalty: number) {
         const region = SFALL_HIT_LOCATIONS[location]
-        if (region) CriticalEffects.regionHitChanceDecTable[region] = -(Number(penalty) || 0)
+        if (region) {
+            CriticalEffects.regionHitChanceDecTable[region] = -(Number(penalty) || 0)
+        }
     },
     // CE op_get_ini_string (0x81EB): the string, or -1
     get_ini_string(this: Script, triplet: string) {
@@ -359,8 +416,9 @@ export const sfallOpcodes = {
         const gMap = world.gMap
         let objects: any[] = []
         if (gMap && type !== 4) {
-            if (type === 6) objects = gMap.getSpatials ? gMap.getSpatials() : []
-            else {
+            if (type === 6) {
+                objects = gMap.getSpatials ? gMap.getSpatials() : []
+            } else {
                 const all = (gMap.objects ?? []).flat()
                 const kind = ['critter', 'item', 'scenery', 'wall', '', 'misc'][type]
                 objects = type === 9 ? all : all.filter((o: Obj) => o.type === kind)
@@ -372,7 +430,9 @@ export const sfallOpcodes = {
     },
     list_next(this: Script, id: number) {
         const list = sfallLists.get(id)
-        if (!list || list.next >= list.objects.length) return 0
+        if (!list || list.next >= list.objects.length) {
+            return 0
+        }
         return list.objects[list.next++]
     },
     list_end(this: Script, id: number) {
@@ -410,7 +470,9 @@ export const sfallOpcodes = {
     // CE opGetScreenHeight (0x8221)
     // CE op_create_message_window (0x8224): a message box, its text split at "\n"
     create_message_window(this: Script, text: string) {
-        if (typeof text !== 'string' || text === '' || scriptingState.sfallMessageWindowOpen) return
+        if (typeof text !== 'string' || text === '' || scriptingState.sfallMessageWindowOpen) {
+            return
+        }
         scriptingState.sfallMessageWindowOpen = true
         void showAlert(text).finally(() => {
             scriptingState.sfallMessageWindowOpen = false
@@ -420,17 +482,22 @@ export const sfallOpcodes = {
     // left primary / secondary, 2 / 3 right, the unarmed modes for an empty hand
     get_attack_type(this: Script) {
         const player = world.player
-        if (!player) return -1
+        if (!player) {
+            return -1
+        }
         const hand: 'leftHand' | 'rightHand' = player.activeHand ?? 'leftHand'
         const item = player[hand]
-        if (item && item.pid !== undefined && item.weapon)
+        if (item && item.pid !== undefined && item.weapon) {
             return (hand === 'leftHand' ? 0 : 2) + (item.weapon.usesSecondary?.() ? 1 : 0)
+        }
         return currentUnarmed(player).mode.hitMode
     },
     // CE opParseInt (0x8237): strtol(string, nullptr, 0) — decimal, 0x hex, 0 octal
     atoi(this: Script, text: any) {
         const m = /^\s*([+-]?)(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)/.exec(String(text ?? ''))
-        if (!m) return 0
+        if (!m) {
+            return 0
+        }
         const body = m[2]
         const v = /^0[xX]/.test(body)
             ? parseInt(body.slice(2), 16)
@@ -454,15 +521,23 @@ export const sfallOpcodes = {
         let count = length | 0
         if (startPos < 0) {
             startPos += len // from the end
-            if (startPos < 0) startPos = 0
+            if (startPos < 0) {
+                startPos = 0
+            }
         }
         if (count < 0) {
             count += len - startPos // cut off at the end
-            if (count === 0) return ''
+            if (count === 0) {
+                return ''
+            }
             count = Math.abs(count)
         }
-        if (startPos >= len) return ''
-        if (count === 0 || count + startPos > len) count = len - startPos
+        if (startPos >= len) {
+            return ''
+        }
+        if (count === 0 || count + startPos > len) {
+            count = len - startPos
+        }
         return str.substr(startPos, count)
     },
     strlen(this: Script, text: any) {
@@ -493,7 +568,9 @@ export const sfallOpcodes = {
             warn('tap_key: DirectInput key ' + dik + ' is not mapped')
             return
         }
-        for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }))
+        for (const type of ['keydown', 'keyup']) {
+            document.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }))
+        }
     },
     // sfall register_hook_proc (0x8262): `proc` a procedure of this script (a function on
     // both backends: vmBridge.ts wraps the procedure number), 0 unregisters
@@ -518,7 +595,9 @@ export const sfallOpcodes = {
     // object script number `value` (scripts.lst line, 1-based) and runs its start, then
     // its map_enter_p_proc unless bit 0x80000000 is set
     set_script(this: Script, obj: Obj, value: number) {
-        if (!isGameObject(obj)) return
+        if (!isGameObject(obj)) {
+            return
+        }
         const index = (value >>> 0) & ~0xf0000000
         if (index === 0) {
             warn('set_script: invalid script index ' + index)
@@ -528,8 +607,9 @@ export const sfallOpcodes = {
         obj._script = undefined
         obj.loadScript(index)
         const script = obj._script as Script | undefined
-        if (script && ((value >>> 0) & 0x80000000) === 0 && script.map_enter_p_proc !== undefined)
+        if (script && ((value >>> 0) & 0x80000000) === 0 && script.map_enter_p_proc !== undefined) {
             objectEnterMap(obj, obj.elevation ?? 0, currentMapID ?? 0)
+        }
     },
     // sfall_func0-2 (0x8276-0x8278) → CE sfall_metarules.cc sfall_metarule, by name. The
     // UPU uses combat_data (mf_combat_data: the current attack while in combat),
@@ -572,7 +652,9 @@ export const sfallOpcodes = {
                 const a: any = args[0]
                 if (isGameObject(a)) {
                     // CE object_types.h Object, sfall define_extra.h OBJ_DATA_*
-                    if (args[1] === 0x64) return a.pid ?? 0 // OBJ_DATA_PID
+                    if (args[1] === 0x64) {
+                        return a.pid ?? 0
+                    } // OBJ_DATA_PID
                     if (args[1] === 0x78 || args[1] === 0x80) {
                         // OBJ_DATA_SID / SCRIPT_INDEX
                         const name = a._script?.scriptName

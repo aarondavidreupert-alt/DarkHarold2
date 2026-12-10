@@ -21,13 +21,19 @@ const MAX_SPATIAL_DISTANCE = 5
 /** The elevator spatial `obj` belongs to, or null (option off, not elevator scenery,
  *  no elevator spatial nearby). */
 export function elevatorSpatialFor(obj: Obj): any | null {
-    if (!Config.ui.elevatorUse || obj.type !== 'scenery' || !world.gMap || !obj.position) return null
+    if (!Config.ui.elevatorUse || obj.type !== 'scenery' || !world.gMap || !obj.position) {
+        return null
+    }
     const art = ((obj as any).art ?? '').split('/').pop().toLowerCase()
-    if (!art.startsWith('elev') && !ELEVATOR_DOOR_PIDS.has(obj.pidID)) return null
+    if (!art.startsWith('elev') && !ELEVATOR_DOOR_PIDS.has(obj.pidID)) {
+        return null
+    }
     let best: any = null
     let bestDist = Infinity
     for (const s of world.gMap.getSpatials(obj.elevation) ?? []) {
-        if (!/elev/i.test(s.script ?? '') || !s._script?.spatial_p_proc || !s.position) continue
+        if (!/elev/i.test(s.script ?? '') || !s._script?.spatial_p_proc || !s.position) {
+            continue
+        }
         const d = hexDistance(s.position, obj.position)
         if (d <= MAX_SPATIAL_DISTANCE && d < bestDist) {
             best = s

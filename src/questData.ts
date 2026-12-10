@@ -33,9 +33,13 @@ function readNumberTable(path: string, columns: number): number[][] {
     const rows: number[][] = []
     for (const raw of text.split(/\r?\n/)) {
         const line = raw.trim()
-        if (line === '' || line.startsWith('#')) continue
+        if (line === '' || line.startsWith('#')) {
+            continue
+        }
         const toks = line.split(/[ \t,]+/).filter((t) => t !== '')
-        if (toks.length < columns) continue
+        if (toks.length < columns) {
+            continue
+        }
         rows.push(toks.slice(0, columns).map((t) => parseInt(t, 10) || 0))
     }
     return rows
@@ -45,7 +49,9 @@ let quests: QuestDef[] | null = null
 let holodisks: HolodiskDef[] | null = null
 
 export function getQuestDefs(): QuestDef[] {
-    if (quests) return quests
+    if (quests) {
+        return quests
+    }
     quests = readNumberTable('data/data/quests.txt', 5)
         .map(([locationId, descMsgId, gvarIndex, displayThreshold, completedThreshold]) => ({
             location: getMessage('map', locationId) ?? `Location ${locationId}`,
@@ -61,12 +67,13 @@ export function getQuestDefs(): QuestDef[] {
 }
 
 export function getHolodiskDefs(): HolodiskDef[] {
-    if (!holodisks)
+    if (!holodisks) {
         holodisks = readNumberTable('data/data/holodisk.txt', 3).map(([gvar, name, description]) => ({
             gvar,
             name,
             description,
         }))
+    }
     return holodisks
 }
 

@@ -80,10 +80,14 @@ export interface EncounterRoll {
 let forcedEncounterMapId = -1
 let forcedEncounterFlags = 0
 export function forceEncounter(mapId: number, flags: number): void {
-    if ((forcedEncounterFlags & 0x80000000) !== 0) return
+    if ((forcedEncounterFlags & 0x80000000) !== 0) {
+        return
+    }
     forcedEncounterMapId = mapId
     forcedEncounterFlags = (flags >>> 0) & ~0x80000000
-    if ((forcedEncounterFlags & 0x2) !== 0) forcedEncounterFlags = (forcedEncounterFlags | 0x80000000) >>> 0
+    if ((forcedEncounterFlags & 0x2) !== 0) {
+        forcedEncounterFlags = (forcedEncounterFlags | 0x80000000) >>> 0
+    }
 }
 
 // CE wmInterfaceInit: wmLastRndTime = getTicks()
@@ -110,7 +114,9 @@ function worldmapMsg(id: number): string {
 function partyBestSkill(skill: string): number {
     let best = 0
     for (const c of world.gParty?.getPartyMembersAndPlayer() ?? [world.player]) {
-        if (!c || c.type !== 'critter' || c.visible === false) continue
+        if (!c || c.type !== 'critter' || c.visible === false) {
+            continue
+        }
         best = Math.max(best, c.getSkill(skill))
     }
     return best
@@ -182,8 +188,11 @@ export function rndEncounterOccurred(
     let frequency = data.freqValues[(square.frequencies[dayPart] ?? '').toLowerCase()] ?? 0
     if (frequency > 0 && frequency < 100) {
         const modifier = Math.trunc(frequency / 15)
-        if (difficulty() === 0) frequency -= modifier
-        else if (difficulty() === 2) frequency += modifier
+        if (difficulty() === 0) {
+            frequency -= modifier
+        } else if (difficulty() === 2) {
+            frequency += modifier
+        }
         // [dh2] encounter_rate (DH2 option; 100 = CE): Forced and None squares stay as they are
         if (Config.engine.encounterRate !== 100) {
             frequency = Math.min(100, Math.round((frequency * Config.engine.encounterRate) / 100))
@@ -219,12 +228,16 @@ export function rndEncounterOccurred(
             `[encounter] roll ${wmDebug.rolls} ${time} at ${pos.x},${pos.y}: ${name} ${frequency}%, rolled ${chance} → ${chance < frequency ? 'ENCOUNTER' : 'nothing'} | since last roll: ${since}`,
         )
     }
-    if (chance >= frequency) return null
+    if (chance >= frequency) {
+        return null
+    }
 
     rndEncounterPick(square)
     const table = data.tables[encounterTableId]
     const entry = table?.entries[encounterEntryId]
-    if (!entry) return null
+    if (!entry) {
+        return null
+    }
 
     if (entry.special) {
         // CE: the area of the encounter map is put at the party (worldPos + hotspot / 2 +
@@ -235,18 +248,26 @@ export function rndEncounterOccurred(
         if (area) {
             area.worldPosition = areaPosAtParty(area, pos.x, pos.y)
             updateAreaMarkerPos(String(areaIdx), area.worldPosition.x, area.worldPosition.y)
-            if (!area.lockState) setAreaVisible(areaIdx, true)
+            if (!area.lockState) {
+                setAreaVisible(areaIdx, true)
+            }
         }
     }
 
-    if (isInCar) frequency -= DAY_PART_CAR_MODIFIERS[dayPart]
+    if (isInCar) {
+        frequency -= DAY_PART_CAR_MODIFIERS[dayPart]
+    }
 
     let detected = false
     if (frequency > chance) {
         let outdoorsman = partyBestSkill('Outdoorsman')
         const player = world.player
-        if (player?.inventory.some((it) => it.pid === PROTO_ID_MOTION_SENSOR)) outdoorsman += 20
-        if (outdoorsman > 95) outdoorsman = 95
+        if (player?.inventory.some((it) => it.pid === PROTO_ID_MOTION_SENSOR)) {
+            outdoorsman += 20
+        }
+        if (outdoorsman > 95) {
+            outdoorsman = 95
+        }
         outdoorsman += square.difficulty ?? 0
         if (getRandomInt(1, 100) < outdoorsman) {
             detected = true
@@ -255,7 +276,9 @@ export function rndEncounterOccurred(
                 const before = player.getStat('Experience')
                 player.addExperience(xp)
                 const text = getMessage('misc', 8500)
-                if (text) uiLog(text.replace('%d', String(player.getStat('Experience') - before)))
+                if (text) {
+                    uiLog(text.replace('%d', String(player.getStat('Experience') - before)))
+                }
             }
         }
     } else {
@@ -308,7 +331,9 @@ function rndEncounterPick(square: Square): void {
     let totalChance = 0
     table.entries.forEach((entry, index) => {
         let selected = entry.cond === null || Encounters.evalConds(entry.cond)
-        if (entry.counter === 0) selected = false
+        if (entry.counter === 0) {
+            selected = false
+        }
         if (selected) {
             candidates.push(index)
             totalChance += entry.chance
@@ -317,24 +342,38 @@ function rndEncounterPick(square: Square): void {
 
     const player = world.player
     let chance = getRandomInt(0, totalChance) + ((player?.getStat('LUK') ?? 5) - 5)
-    if (hasPerk(player, 'Explorer')) chance += 2
-    if (hasPerk(player, 'Ranger')) chance += 1
-    if (hasPerk(player, 'Scout')) chance += 1
+    if (hasPerk(player, 'Explorer')) {
+        chance += 2
+    }
+    if (hasPerk(player, 'Ranger')) {
+        chance += 1
+    }
+    if (hasPerk(player, 'Scout')) {
+        chance += 1
+    }
     if (difficulty() === 0) {
         chance += 5
-        if (chance > totalChance) chance = totalChance
+        if (chance > totalChance) {
+            chance = totalChance
+        }
     } else if (difficulty() === 2) {
         chance -= 5
-        if (chance < 0) chance = 0
+        if (chance < 0) {
+            chance = 0
+        }
     }
 
     let index = 0
     for (; index < candidates.length; index++) {
         const entry = table.entries[candidates[index]]
-        if (chance < entry.chance) break
+        if (chance < entry.chance) {
+            break
+        }
         chance -= entry.chance
     }
-    if (index === candidates.length) index = candidates.length - 1
+    if (index === candidates.length) {
+        index = candidates.length - 1
+    }
     encounterEntryId = candidates[index] ?? -1
 
     const entry = table.entries[encounterEntryId]
@@ -342,7 +381,9 @@ function rndEncounterPick(square: Square): void {
         encounterMapId = -1
         return
     }
-    if (entry.counter > 0) entry.counter--
+    if (entry.counter > 0) {
+        entry.counter--
+    }
 
     if (entry.map === -1) {
         if (table.maps.length <= 0) {
@@ -365,7 +406,9 @@ export function setupRandomEncounter(): void {
     const table = getWorldmap()?.encounters.tables[encounterTableId]
     const entry = table?.entries[encounterEntryId]
     cancelEncounter()
-    if (mapId === -1 || !entry) return
+    if (mapId === -1 || !entry) {
+        return
+    }
 
     // SFALL: the description in one line
     uiLog(
@@ -383,15 +426,22 @@ export function setupRandomEncounter(): void {
         let critterCount = getRandomInt(sub.min, sub.max)
         if (difficulty() === 0) {
             critterCount -= 2
-            if (critterCount < sub.min) critterCount = sub.min
+            if (critterCount < sub.min) {
+                critterCount = sub.min
+            }
         } else if (difficulty() === 2) {
             critterCount += 2
         }
-        if (party > 2) critterCount += 2
+        if (party > 2) {
+            critterCount += 2
+        }
 
-        if (critterCount === 0) return
-        if (sub.baseType !== -1)
+        if (critterCount === 0) {
+            return
+        }
+        if (sub.baseType !== -1) {
             critter = setupCritterObjs(getWorldmap().encounters.baseTypes[sub.baseType], critterCount)
+        }
 
         if (index > 0 && prevCritter !== null && prevCritter !== critter && critter !== null && !world.inCombat) {
             if (entry.subEntries.length === 2 && Config.engine.doCombat === true) {
@@ -465,9 +515,13 @@ function setupRndNextTileNumInit(base: EncBaseType): boolean {
 function evalTileNumForPlacement(tile: number): boolean {
     const dude = world.player!
     const gMap = world.gMap!
-    if (gMap.blockingObjectAt(tile, dude.elevation ?? gMap.currentElevation, 0, dude) !== null) return false
+    if (gMap.blockingObjectAt(tile, dude.elevation ?? gMap.currentElevation, 0, dude) !== null) {
+        return false
+    }
     const to = fromTileNum(tile)
-    if (to.x === dude.position.x && to.y === dude.position.y) return true
+    if (to.x === dude.position.x && to.y === dude.position.y) {
+        return true
+    }
     return pathfinderFindPath(dude, dude.position, to, false, true).length > 0
 }
 
@@ -484,12 +538,20 @@ function setupRndNextTileNum(base: EncBaseType, e: EncEntry): number {
                     distance = e.distance
                 } else {
                     distance = getRandomInt(-2, 2) + dude.getStat('PER')
-                    if (hasPerk(dude, 'Cautious Nature')) distance += 3
+                    if (hasPerk(dude, 'Cautious Nature')) {
+                        distance += 3
+                    }
                 }
-                if (distance < 0) distance = 0
+                if (distance < 0) {
+                    distance = 0
+                }
                 let origin = e.tile
-                if (origin === -1) origin = tileInDirection(dudeTile, rndTileDirs[0], distance)
-                if (++rndTileDirs[0] >= 6) rndTileDirs[0] = 0
+                if (origin === -1) {
+                    origin = tileInDirection(dudeTile, rndTileDirs[0], distance)
+                }
+                if (++rndTileDirs[0] >= 6) {
+                    rndTileDirs[0] = 0
+                }
                 const randomizedDistance = getRandomInt(0, Math.trunc(distance / 2))
                 const randomizedRotation = getRandomInt(0, 5)
                 tile = tileInDirection(origin, (randomizedRotation + rndTileDirs[0]) % 6, randomizedDistance)
@@ -541,36 +603,58 @@ function setupRndNextTileNum(base: EncBaseType, e: EncEntry): number {
                 break
         }
         rndCallCount++
-        if (evalTileNumForPlacement(tile)) return tile
-        if (hexDistance(fromTileNum(rndOriginalCenterTile), fromTileNum(rndCenterTiles[rndIndex])) > 25) return -1
-        if (attempt > 25) return -1
+        if (evalTileNumForPlacement(tile)) {
+            return tile
+        }
+        if (hexDistance(fromTileNum(rndOriginalCenterTile), fromTileNum(rndCenterTiles[rndIndex])) > 25) {
+            return -1
+        }
+        if (attempt > 25) {
+            return -1
+        }
     }
 }
 
 // CE wmSetupCritterObjs: one group's critters. Returns the first critter created.
 function setupCritterObjs(base: EncBaseType | undefined, critterCount: number): Critter | null {
-    if (!base || !world.gMap || !world.player) return null
+    if (!base || !world.gMap || !world.player) {
+        return null
+    }
     dbg('worldmap', `setupCritterObjs: ${base.name}, formation ${base.formation}, ${critterCount} critters`)
-    if (!setupRndNextTileNumInit(base)) return null
+    if (!setupRndNextTileNumInit(base)) {
+        return null
+    }
 
     const gMap = world.gMap
     const dude = world.player
     const elevation = gMap.currentElevation
     let first: Critter | null = null
     for (const e of base.entries) {
-        if (e.pid === -1) continue
-        if (e.cond !== null && !Encounters.evalConds(e.cond, critterCount)) continue
+        if (e.pid === -1) {
+            continue
+        }
+        if (e.cond !== null && !Encounters.evalConds(e.cond, critterCount)) {
+            continue
+        }
 
         let count = e.useRatio ? Math.trunc((e.ratio * critterCount) / 100) : 1
-        if (count < 1) count = 1
+        if (count < 1) {
+            count = 1
+        }
 
         for (let n = 0; n < count; n++) {
             const tile = setupRndNextTileNum(base, e)
-            if (tile === -1) continue
+            if (tile === -1) {
+                continue
+            }
 
             const obj = createObjectWithPID(e.pid, e.scriptIdx !== -1 ? e.scriptIdx : undefined) as Obj
-            if (first === null && obj instanceof Critter) first = obj
-            if (e.team !== -1 && obj instanceof Critter) obj.teamNum = e.team
+            if (first === null && obj instanceof Critter) {
+                first = obj
+            }
+            if (e.team !== -1 && obj instanceof Critter) {
+                obj.teamNum = e.team
+            }
 
             const placeTile =
                 base.formation !== FORMATION_SURROUNDING ? tile : gMap.attemptPlacement(tile, elevation, 0)
@@ -581,16 +665,24 @@ function setupCritterObjs(base: EncBaseType | undefined, critterCount: number): 
 
             for (const item of e.items) {
                 let quantity = item.max === item.min ? item.max : getRandomInt(item.min, item.max)
-                if (quantity === 0) continue
+                if (quantity === 0) {
+                    continue
+                }
                 const itemObj = createObjectWithPID(item.pid) as Obj
-                if (item.pid === PROTO_ID_MONEY && hasPerk(dude, 'Fortune Finder')) quantity *= 2
+                if (item.pid === PROTO_ID_MONEY && hasPerk(dude, 'Fortune Finder')) {
+                    quantity *= 2
+                }
                 obj.addInventoryItem(itemObj, quantity)
                 if (item.equipped && obj instanceof Critter) {
                     const ref = obj.inventory.find((s) => s.pid === item.pid) ?? null
-                    if (ref) invenWield(obj, ref, 'rightHand')
+                    if (ref) {
+                        invenWield(obj, ref, 'rightHand')
+                    }
                 }
             }
-            if (obj instanceof Critter) obj.setIdleArt?.()
+            if (obj instanceof Critter) {
+                obj.setIdleArt?.()
+            }
         }
     }
     return first
@@ -606,7 +698,9 @@ export function serializeEncounters(): SavedEncounters {
     const counters: [number, number, number][] = []
     getWorldmap()?.encounters.tables.forEach((t, ti) =>
         t.entries.forEach((e, ei) => {
-            if (e.counter !== -1) counters.push([ti, ei, e.counter])
+            if (e.counter !== -1) {
+                counters.push([ti, ei, e.counter])
+            }
         }),
     )
     return { horrigan: didMeetFrankHorrigan, counters }
@@ -616,7 +710,9 @@ export function deserializeEncounters(data: SavedEncounters | undefined): void {
     const tables = getWorldmap()?.encounters.tables
     for (const [ti, ei, counter] of data?.counters ?? []) {
         const e = tables?.[ti]?.entries[ei]
-        if (e) e.counter = counter
+        if (e) {
+            e.counter = counter
+        }
     }
 }
 export function resetEncounters(): void {

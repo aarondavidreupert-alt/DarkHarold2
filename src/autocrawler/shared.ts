@@ -41,7 +41,9 @@ export function getLastReport(): CrawlerReport | StoryReport | null {
 // We add 1 ms over the target tick time so the frame-rate accumulator
 // is guaranteed to cross the target threshold on every call.
 export function stepEngine(): void {
-    if (heart._lastTick === undefined) return
+    if (heart._lastTick === undefined) {
+        return
+    }
     const dt = (heart._targetTickTime ?? 33) + 1
     heart._stepOnly(heart._lastTick + dt)
 }
@@ -55,7 +57,9 @@ export async function waitFor(pred: () => boolean, timeoutMs: number): Promise<b
     while (!pred()) {
         stepEngine()
         await new Promise<void>((r) => setTimeout(r, 0))
-        if (performance.now() > deadline) return false
+        if (performance.now() > deadline) {
+            return false
+        }
     }
     return true
 }
@@ -65,11 +69,19 @@ export async function waitFor(pred: () => boolean, timeoutMs: number): Promise<b
 /** All living, visible, scripted NPCs on the current map that have a talk_p_proc. */
 export function listTalkableNPCs(): Critter[] {
     const map = world.gMap
-    if (!map) return []
+    if (!map) {
+        return []
+    }
     return map.getObjects().filter((obj): obj is Critter => {
-        if (!(obj instanceof Critter)) return false
-        if (obj.isPlayer || obj.dead || obj.visible === false) return false
-        if (!obj._script || typeof obj._script.talk_p_proc !== 'function') return false
+        if (!(obj instanceof Critter)) {
+            return false
+        }
+        if (obj.isPlayer || obj.dead || obj.visible === false) {
+            return false
+        }
+        if (!obj._script || typeof obj._script.talk_p_proc !== 'function') {
+            return false
+        }
         return true
     })
 }
@@ -78,12 +90,20 @@ export function listTalkableNPCs(): Critter[] {
  *  These are the targets for the combat crawler. */
 export function listHostileCritters(): Critter[] {
     const map = world.gMap
-    if (!map) return []
+    if (!map) {
+        return []
+    }
     getAiPacket(0) // trigger lazy init of ai.txt before checking the map
     return map.getObjects().filter((obj): obj is Critter => {
-        if (!(obj instanceof Critter)) return false
-        if (obj.isPlayer || obj.dead || obj.visible === false) return false
-        if (obj.aiNum < 0) return false
+        if (!(obj instanceof Critter)) {
+            return false
+        }
+        if (obj.isPlayer || obj.dead || obj.visible === false) {
+            return false
+        }
+        if (obj.aiNum < 0) {
+            return false
+        }
         return aiPackets.has(obj.aiNum)
     })
 }
@@ -99,9 +119,13 @@ export function critterDisplayName(c: Critter): string {
 // Returns false only if the current map or player are unavailable.
 export function movePlayerAdjacent(target: Critter): boolean {
     const player = world.player
-    if (!player || !world.gMap) return false
+    if (!player || !world.gMap) {
+        return false
+    }
     const neighbors = hexNeighbors(target.position)
-    if (neighbors.length === 0) return false
+    if (neighbors.length === 0) {
+        return false
+    }
     player.position = neighbors[0]
     centerCamera(player.position)
     return true
@@ -110,7 +134,9 @@ export function movePlayerAdjacent(target: Critter): boolean {
 // Collect the option div elements currently displayed in the dialogue box.
 export function getOptionElements(): HTMLElement[] {
     const area = document.getElementById('dialogueBoxTextArea')
-    if (!area) return []
+    if (!area) {
+        return []
+    }
     return Array.from(area.children) as HTMLElement[]
 }
 

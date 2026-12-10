@@ -107,7 +107,9 @@ export function critterKill(
 ) {
     // Prevent re-triggering the death sequence on an already-dying critter.
     // critterDamage (e.g. burst fire overkill) or scripts can call this twice.
-    if (obj.dead) return
+    if (obj.dead) {
+        return
+    }
     obj.dead = true
     // CE critter.cc critterKill (and combat.cc's kill path): partyMemberRemove first —
     // a dead companion leaves the party.
@@ -117,13 +119,18 @@ export function critterKill(
     if (hidden.length) {
         obj.inventory = obj.inventory.filter((it) => !itemIsHidden(it))
         const a = obj as any
-        for (const hand of ['leftHand', 'rightHand'])
-            if (hidden.includes(a[hand])) a[hand] = (obj.constructor as any).makeFist?.()
+        for (const hand of ['leftHand', 'rightHand']) {
+            if (hidden.includes(a[hand])) {
+                a[hand] = (obj.constructor as any).makeFist?.()
+            }
+        }
     }
     obj.outline = null
     obj.critDeath = false
     // CE critter.cc:894 — critter->data.critter.hp = 0; DAM_DEAD replaces the other results
-    if (obj.stats.getBase('HP') > 0) obj.stats.setBase('HP', 0)
+    if (obj.stats.getBase('HP') > 0) {
+        obj.stats.setBase('HP', 0)
+    }
     removeKnockoutEvents(obj)
     obj.injuryFlags = (obj.injuryFlags | DAM_DEAD) >>> 0
 
@@ -160,7 +167,9 @@ export function critterKill(
             obj.flags = ((obj.flags ?? 0) | 0x10 | 0x08) >>> 0
             const gm = world.gMap
             const level = gm?.objects?.[obj.elevation ?? gm.currentElevation]
-            if (level && Config.engine.objectSort !== 'dh2') zsort(level)
+            if (level && Config.engine.objectSort !== 'dh2') {
+                zsort(level)
+            }
         }
         obj.frame-- // freeze on the last frame of the death animation
         // Use 'dead' sentinel: updateAnim() returns immediately for this value,
@@ -175,11 +184,15 @@ export function critterKill(
         ) {
             itemDropAll(obj)
         }
-        if (callback) callback()
+        if (callback) {
+            callback()
+        }
 
         // Player death: CE ref: critter.cc:912 — calls endgameSetupDeathEnding(REASON_DEATH)
         // then the death ending scene plays (narrator slide with voiceover).
-        if (obj.isPlayer && typeof document !== 'undefined') Endgame.dudeDeathScene()
+        if (obj.isPlayer && typeof document !== 'undefined') {
+            Endgame.dudeDeathScene()
+        }
 
         // Corpse auto-cleanup: remove empty corpses after a configurable timeout.
         // Corpses with loot are left on the map so the player can still loot them.
@@ -205,8 +218,11 @@ export function critterKill(
     // frame, so inAnim() can't tell; compare against the frame count.)
     const whenReady = (fn: () => void) => {
         const frames = assets.imageInfo![obj.art]?.numFrames ?? 0
-        if (fallAnim !== null && obj.frame < frames - 1) obj.animCallback = fn
-        else fn()
+        if (fallAnim !== null && obj.frame < frames - 1) {
+            obj.animCallback = fn
+        } else {
+            fn()
+        }
     }
     const play = (anim: number, next: () => void) => obj.staticAnimation(animName(anim), next, true)
 
@@ -219,8 +235,11 @@ export function critterKill(
     if (fallAnim !== null) {
         whenReady(() => {
             const blood = bloodAnim(obj, fallAnim)
-            if (blood !== null) play(blood, finalizeCallback)
-            else finalizeCallback()
+            if (blood !== null) {
+                play(blood, finalizeCallback)
+            } else {
+                finalizeCallback()
+            }
         })
         return
     }
@@ -247,8 +266,11 @@ export function critterKill(
             // actions.cc:318 — knocked back while dying: slide with the fall, then blood.
             const fall = actionKnockdown(obj, anim, knockback, options.knockbackRotation ?? 0, () => {
                 const blood = bloodAnim(obj, fall)
-                if (blood !== null) play(blood, finalizeCallback)
-                else finalizeCallback()
+                if (blood !== null) {
+                    play(blood, finalizeCallback)
+                } else {
+                    finalizeCallback()
+                }
             })
             deathAnim = fall
             return
@@ -267,15 +289,20 @@ export function critterKill(
     // across an exit grid, a clear straight path), then burns to nothing.
     deathAnim = ANIM_BURNED_TO_NOTHING
     const burn = () => {
-        if (!critterHasAnim(obj, ANIM_BURNED_TO_NOTHING)) return finalizeCallback()
+        if (!critterHasAnim(obj, ANIM_BURNED_TO_NOTHING)) {
+            return finalizeCallback()
+        }
         playCharAnimSfx(obj, ANIM_BURNED_TO_NOTHING)
         play(ANIM_BURNED_TO_NOTHING, finalizeCallback)
     }
     if (critterHasAnim(obj, ANIM_FIRE_DANCE)) {
         playCharAnimSfx(obj, ANIM_FIRE_DANCE)
         const target = fireDanceTarget(obj)
-        if (target) moveStraight(obj, animName(ANIM_FIRE_DANCE), target.path, burn)
-        else play(ANIM_FIRE_DANCE, burn)
+        if (target) {
+            moveStraight(obj, animName(ANIM_FIRE_DANCE), target.path, burn)
+        } else {
+            play(ANIM_FIRE_DANCE, burn)
+        }
     } else {
         burn()
     }
@@ -293,12 +320,17 @@ function fireDanceTarget(obj: Critter): { path: Point[] } | null {
         const dir = (rotation + randomRotation) % 6
         const path = straightHexes(obj.position, dir, distance)
         const end = path[path.length - 1] ?? obj.position
-        if (!isExitGridAt(end) && path.every((t) => !blockedTile(obj, t))) return path.length ? { path } : null
-        if (distance > 0) distance--
-        else if (rotation < 6) {
+        if (!isExitGridAt(end) && path.every((t) => !blockedTile(obj, t))) {
+            return path.length ? { path } : null
+        }
+        if (distance > 0) {
+            distance--
+        } else if (rotation < 6) {
             rotation++
             distance = randomDistance
-        } else return null
+        } else {
+            return null
+        }
     }
 }
 
@@ -307,7 +339,9 @@ function straightHexes(from: Point, dir: number, distance: number): Point[] {
     let cur = from
     for (let i = 0; i < distance; i++) {
         const next = hexInDirection(cur, dir)
-        if (!next || next.x < 0 || next.y < 0 || next.x >= HEX_GRID_SIZE || next.y >= HEX_GRID_SIZE) break
+        if (!next || next.x < 0 || next.y < 0 || next.x >= HEX_GRID_SIZE || next.y >= HEX_GRID_SIZE) {
+            break
+        }
         out.push(next)
         cur = next
     }
@@ -339,7 +373,9 @@ function moveStraight(obj: Critter, anim: string, path: Point[], then: () => voi
     let animDone = false
     let slideDone = path.length === 0
     const finish = () => {
-        if (animDone && slideDone) then()
+        if (animDone && slideDone) {
+            then()
+        }
     }
     obj.staticAnimation(
         anim,
@@ -349,13 +385,17 @@ function moveStraight(obj: Critter, anim: string, path: Point[], then: () => voi
         },
         true,
     )
-    if (slideDone) return
+    if (slideDone) {
+        return
+    }
     const fps = assets.imageInfo![obj.art]?.fps || 10
     let from = { ...obj.position }
     let frame = 0
     let moved = false
     const step = () => {
-        if (obj.dead && index === 0 && !world.gMap) return
+        if (obj.dead && index === 0 && !world.gMap) {
+            return
+        }
         const to = path[index]
         const a = hexToScreen(from.x, from.y),
             b = hexToScreen(to.x, to.y)
@@ -396,8 +436,12 @@ function actionKnockdown(obj: Critter, anim: number, maxDistance: number, rotati
         obj.staticAnimation(animName(anim), then, true)
         return anim
     }
-    if (anim === ANIM_FALL_FRONT && !critterHasAnim(obj, ANIM_FALL_FRONT)) anim = ANIM_FALL_BACK
-    if (maxDistance > 20) maxDistance = 20
+    if (anim === ANIM_FALL_FRONT && !critterHasAnim(obj, ANIM_FALL_FRONT)) {
+        anim = ANIM_FALL_BACK
+    }
+    if (maxDistance > 20) {
+        maxDistance = 20
+    }
     let distance: number
     for (distance = 1; distance <= maxDistance; distance++) {
         const tile = straightHexes(obj.position, rotation, distance)
@@ -425,15 +469,21 @@ function actionKnockdown(obj: Critter, anim: number, maxDistance: number, rotati
 // the hands empty the art is the unarmed one.
 export function itemDropAll(obj: Critter): void {
     const gMap = world.gMap
-    if (!gMap) return
+    if (!gMap) {
+        return
+    }
     const self = obj as any
     const items: Obj[] = [...obj.inventory]
     obj.inventory.length = 0
     let hadEquipped = false
     for (const slot of ['leftHand', 'rightHand', 'armor']) {
         const item = self[slot]
-        if (item && item.pid !== undefined && !items.includes(item)) items.push(item)
-        if (item && item.pid !== undefined) hadEquipped = true
+        if (item && item.pid !== undefined && !items.includes(item)) {
+            items.push(item)
+        }
+        if (item && item.pid !== undefined) {
+            hadEquipped = true
+        }
         if (slot === 'armor') {
             if (self.armor) {
                 const worn = self.armor
@@ -443,7 +493,9 @@ export function itemDropAll(obj: Critter): void {
                     uiPort.applyArmorArt(null)
                 }
             }
-        } else if (item && item.pid !== undefined) self[slot] = undefined
+        } else if (item && item.pid !== undefined) {
+            self[slot] = undefined
+        }
     }
     const pieces: Obj[] = []
     for (const item of items) {
@@ -457,7 +509,9 @@ export function itemDropAll(obj: Critter): void {
         for (let k = 1; k < n; k++) {
             const piece = giveNewUid(item.clone())
             piece.amount = 1
-            if (item.subtype === 'ammo') piece.ammoQuantity = ammoGetCapacity(item)
+            if (item.subtype === 'ammo') {
+                piece.ammoQuantity = ammoGetCapacity(item)
+            }
             pieces.push(piece)
         }
     }
@@ -465,10 +519,15 @@ export function itemDropAll(obj: Critter): void {
     for (const item of pieces) {
         item.elevation = level
         gMap.addObject(item, level)
-        if (level === gMap.currentElevation) item.move({ ...obj.position }, gMap.getObjects().length - 1, false)
-        else item.position = { ...obj.position }
+        if (level === gMap.currentElevation) {
+            item.move({ ...obj.position }, gMap.getObjects().length - 1, false)
+        } else {
+            item.position = { ...obj.position }
+        }
     }
-    if (hadEquipped) obj.setIdleArt?.()
+    if (hadEquipped) {
+        obj.setIdleArt?.()
+    }
 }
 
 // CE ref: actions.cc:1512 _is_hit_from_front(attacker, defender) — compares the two
@@ -524,7 +583,9 @@ export function critterDamage(
     // _show_damage_to_object looks at the critter before this hit's results apply.
     const wasProne = critterIsProne(obj)
     setNewResults(obj, flags)
-    if ((flags & DAM_DEAD) !== 0) obj.critDeath = true
+    if ((flags & DAM_DEAD) !== 0) {
+        obj.critDeath = true
+    }
 
     // CE combat.cc _damage_object: an invulnerable critter (CRITTER_INVULNERABLE) takes nothing
     const invulnerable = (((obj.pro?.extra?.flags ?? 0) >>> 0) & 0x400) !== 0
@@ -535,20 +596,25 @@ export function critterDamage(
         // CE _damage_object: damage_p_proc only for damage that landed, not with a4 set, and
         // not when the victim and the attacker are both in the party (the dude included)
         const inParty = (c: Critter | undefined) => !!c && (c.isPlayer || !!world.gParty?.isPartyMember(c))
-        if (useScript && obj._script && !killOptions.noDamageProc && !(inParty(obj) && inParty(source)))
+        if (useScript && obj._script && !killOptions.noDamageProc && !(inParty(obj) && inParty(source))) {
             Scripting.damage(obj, killOptions.weapon ?? 0, killOptions.procSource ?? source ?? 0, damage)
+        }
     }
     // A critical with DAM_DEAD kills whatever the HP (CE combat.cc _apply_damage).
     if (obj.getStat('HP') <= 0 || obj.critDeath) {
         return critterKill(obj, source, useScript, { animate: useAnim, damage, ...killOptions }, damageType)
     }
-    if (!useAnim || wasProne) return
+    if (!useAnim || wasProne) {
+        return
+    }
 
     const knockback = ((obj.pro?.extra?.flags ?? 0) & CRITTER_NO_KNOCKBACK) !== 0 ? 0 : (killOptions.knockback ?? 0)
     const rotation = killOptions.knockbackRotation ?? 0
     const hitFromFront = killOptions.hitFromFront ?? isHitFromFrontOf(obj, source)
     const done = () => {
-        if (callback) callback()
+        if (callback) {
+            callback()
+        }
     }
 
     if ((flags & (DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN)) !== 0) {
@@ -581,19 +647,21 @@ export function critterDamage(
         // Knocked back without falling over: slide with the fall, then get up.
         const fall = actionKnockdown(obj, hitFromFront ? ANIM_FALL_BACK : ANIM_FALL_FRONT, knockback, rotation, () => {
             const getUp = fall === ANIM_FALL_BACK ? 'getUpFront' : 'getUpBack'
-            if (obj.hasAnimation(getUp))
+            if (obj.hasAnimation(getUp)) {
                 obj.staticAnimation(getUp, () => {
                     obj.clearAnim()
                     done()
                 })
-            else {
+            } else {
                 obj.clearAnim()
                 done()
             }
         })
         return
     }
-    if (obj.inAnim()) return
+    if (obj.inAnim()) {
+        return
+    }
     // CE actions.cc:431 — a hit plays ANIM_HIT_FROM_FRONT/BACK (front when there is no
     // back art), never a dodge.
     const hitAnim = hitFromFront || !obj.hasAnimation('hitBack') ? 'hitFront' : 'hitBack'

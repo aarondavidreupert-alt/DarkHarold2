@@ -39,10 +39,14 @@ const PERK_WEAPON_NIGHT_SIGHT = 66
 export function getAmmoStats(weaponObj: Obj): { X: number; Y: number; RM: number; ACmod: number } {
     const defaults = { X: 1, Y: 1, RM: 0, ACmod: 0 }
     const ammoPID = weaponGetAmmoTypePid(weaponObj)
-    if (ammoPID === undefined || ammoPID < 0) return defaults
+    if (ammoPID === undefined || ammoPID < 0) {
+        return defaults
+    }
 
     const ammoPro = loadPRO(ammoPID, ammoPID & 0xffff)
-    if (!ammoPro || !ammoPro.extra) return defaults
+    if (!ammoPro || !ammoPro.extra) {
+        return defaults
+    }
 
     return {
         X: ammoPro.extra.damMult ?? 1,
@@ -55,7 +59,9 @@ export function getAmmoStats(weaponObj: Obj): { X: number; Y: number; RM: number
 // CE ref: combat.cc:4398 — attackDetermineToHit's line-of-fire penalty, -10 per live,
 // standing critter that _combat_is_shot_blocked counts between attacker and target.
 export function accountForPartialCover(obj: Critter, target: Critter, from: Point = obj.position): number {
-    if (!world.gMap) return 0
+    if (!world.gMap) {
+        return 0
+    }
     return combatIsShotBlocked(obj, from, target.position, target).critters * 10
 }
 
@@ -63,8 +69,12 @@ export function accountForPartialCover(obj: Critter, target: Critter, from: Poin
 // multihex object (OBJECT_MULTIHEX 0x800), never below 0.
 export function objectDistance(a: Obj, from: Point, b: Obj, to: Point = b.position): number {
     let d = hexDistance(from, to)
-    if ((((a.flags ?? 0) >>> 0) & 0x800) !== 0) d -= 1
-    if ((((b.flags ?? 0) >>> 0) & 0x800) !== 0) d -= 1
+    if ((((a.flags ?? 0) >>> 0) & 0x800) !== 0) {
+        d -= 1
+    }
+    if ((((b.flags ?? 0) >>> 0) & 0x800) !== 0) {
+        d -= 1
+    }
     return Math.max(0, d)
 }
 
@@ -81,15 +91,18 @@ export function getHitDistanceModifier(
     const weaponPerk = weapon?.pro?.extra?.perk
     let perceptionBonusMult = 2
     let minEffectiveDist = 0
-    if (weaponPerk === PERK_WEAPON_LONG_RANGE) perceptionBonusMult = 4
-    else if (weaponPerk === PERK_WEAPON_SCOPE_RANGE) {
+    if (weaponPerk === PERK_WEAPON_LONG_RANGE) {
+        perceptionBonusMult = 4
+    } else if (weaponPerk === PERK_WEAPON_SCOPE_RANGE) {
         perceptionBonusMult = 5
         minEffectiveDist = 8
     }
 
     let perception = obj.getStat('PER')
     // SFALL fix kept by CE: Sharpshooter adds 2 PER per rank (player only).
-    if (obj.isPlayer) perception += 2 * obj.perks.filter((p) => p === 'Sharpshooter').length
+    if (obj.isPlayer) {
+        perception += 2 * obj.perks.filter((p) => p === 'Sharpshooter').length
+    }
 
     // _determine_to_hit_no_range (useDistance = false) counts the distance as 0.
     let distanceMod = useDistance ? objectDistance(obj, from, target) : 0
@@ -98,13 +111,20 @@ export function getHitDistanceModifier(
     } else {
         distanceMod += minEffectiveDist
     }
-    if (distanceMod < -2 * perception) distanceMod = -2 * perception
+    if (distanceMod < -2 * perception) {
+        distanceMod = -2 * perception
+    }
 
-    if (distanceMod >= 0) distanceMod *= obj.isBlinded ? -12 : -4
-    else distanceMod *= -4
+    if (distanceMod >= 0) {
+        distanceMod *= obj.isBlinded ? -12 : -4
+    } else {
+        distanceMod *= -4
+    }
     // CE: toHit += distanceMod only with useDistance or when it is a bonus — the no-range check
     // doesn't take a scope's minimum-distance penalty (−32 for Scope Range)
-    if (!useDistance && distanceMod <= 0) return 0
+    if (!useDistance && distanceMod <= 0) {
+        return 0
+    }
     return -distanceMod
 }
 
@@ -115,7 +135,9 @@ export function getObjectLightIntensity(obj: Critter, isPlayer: boolean): number
     // CE object.cc objectGetLightIntensity: the true (unclamped) tile intensity, minus
     // the dude's own light, then clamped to ambient..MAX.
     let intensity = Lightmap.tile_intensity[tileNum] ?? 655
-    if (isPlayer) intensity -= obj.lightIntensity
+    if (isPlayer) {
+        intensity -= obj.lightIntensity
+    }
     const ambient = GameTime.getAmbientLight()
     return Math.max(ambient, Math.min(65536, intensity))
 }
@@ -123,9 +145,15 @@ export function getObjectLightIntensity(obj: Critter, isPlayer: boolean): number
 // CE ref: combat.cc:4458-4463 — darkness penalty tiers for player attacks.
 function darknessPenalty(target: Critter): number {
     const light = getObjectLightIntensity(target, false)
-    if (light <= 26214) return 40 // < 40% light → -40
-    if (light <= 39321) return 25 // < 60% light → -25
-    if (light <= 52428) return 10 // < 80% light → -10
+    if (light <= 26214) {
+        return 40
+    } // < 40% light → -40
+    if (light <= 39321) {
+        return 25
+    } // < 60% light → -25
+    if (light <= 52428) {
+        return 10
+    } // < 80% light → -10
     return 0
 }
 
@@ -133,7 +161,9 @@ function darknessPenalty(target: Critter): number {
 // hit mode is the secondary attack for burst, else the primary.
 export function weaponAttackType(weaponObj: Obj | null): 'unarmed' | 'melee' | 'throw' | 'ranged' | 'none' {
     const weapon = (weaponObj as any)?.weapon
-    if (!weaponObj || !weapon) return 'unarmed'
+    if (!weaponObj || !weapon) {
+        return 'unarmed'
+    }
     const modes = weaponObj.pro?.extra?.attackMode ?? 0
     const index = weapon.usesSecondary?.() ? (modes >> 4) & 0xf : modes & 0xf
     const types = ['none', 'unarmed', 'unarmed', 'melee', 'melee', 'throw', 'ranged', 'ranged', 'ranged'] as const
@@ -186,10 +216,16 @@ export function getHitChance(
         }
 
         let minStrengthMod = (extra.minST ?? 0) - obj.getStat('STR')
-        if (obj.isPlayer && obj.hasPerk('Weapon Handling')) minStrengthMod -= 3
-        if (minStrengthMod > 0) toHit -= 20 * minStrengthMod
+        if (obj.isPlayer && obj.hasPerk('Weapon Handling')) {
+            minStrengthMod -= 3
+        }
+        if (minStrengthMod > 0) {
+            toHit -= 20 * minStrengthMod
+        }
 
-        if (extra.perk === PERK_WEAPON_ACCURATE) toHit += 20
+        if (extra.perk === PERK_WEAPON_ACCURATE) {
+            toHit += 20
+        }
         ammoACmod = getAmmoStats(weaponObj!).ACmod
     }
 
@@ -201,7 +237,9 @@ export function getHitChance(
     const regionPenalty = CriticalEffects.regionHitChanceDecTable[region] ?? 0
     toHit -= isRanged ? regionPenalty : Math.trunc(regionPenalty / 2)
 
-    if ((((target.flags ?? 0) >>> 0) & 0x800) !== 0) toHit += 15 // OBJECT_MULTIHEX
+    if ((((target.flags ?? 0) >>> 0) & 0x800) !== 0) {
+        toHit += 15
+    } // OBJECT_MULTIHEX
 
     // Darkness, player attacker only; PERK_WEAPON_NIGHT_SIGHT ignores it.
     if (obj.isPlayer && weaponObj?.pro?.extra?.perk !== PERK_WEAPON_NIGHT_SIGHT) {
@@ -212,18 +250,27 @@ export function getHitChance(
     // the first combatant's turn, before the 95 cap (spray lines and AI decisions included)
     toHit += world.combat?.gcsd?.accuracyBonus ?? 0
 
-    if (obj.isBlinded) toHit -= 25
-    if (((target.injuryFlags ?? 0) & 0x03) !== 0) toHit += 40 // DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN
+    if (obj.isBlinded) {
+        toHit -= 25
+    }
+    if (((target.injuryFlags ?? 0) & 0x03) !== 0) {
+        toHit += 40
+    } // DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN
 
     // Combat difficulty applies to everyone not on the player's team.
     const player = world.player
     if (player && obj.teamNum !== player.teamNum) {
         const d = Config.combat.difficultyModifier
-        if (d === 75) toHit -= 20
-        else if (d === 125) toHit += 20
+        if (d === 75) {
+            toHit -= 20
+        } else if (d === 125) {
+            toHit += 20
+        }
     }
 
-    if (toHit > 95) toHit = 95
+    if (toHit > 95) {
+        toHit = 95
+    }
 
     // Critical chance (attackCompute): STAT_CRITICAL_CHANCE - hit_location_penalty. (Finesse's
     // +10 is in the stat; an unarmed move's bonus crit chance is its own roll in rollHit.)

@@ -78,7 +78,9 @@ WebGLRenderer.prototype.renderCanvas = function (canvas: HTMLCanvasElement, x: n
 // is drawn). Source of the bounds is getActiveScrollBarBounds() in camera.ts.
 WebGLRenderer.prototype.renderScrollBorderOverlay = function (): void {
     const b = getActiveScrollBarBounds()
-    if (!b) return
+    if (!b) {
+        return
+    }
     const cam = view.cameraPosition
     const z = getZoom()
     const ctx = this.textCtx
@@ -99,11 +101,18 @@ WebGLRenderer.prototype.renderScrollBorderOverlay = function (): void {
     const innerL = Math.max(0, leftEdge)
     const innerR = Math.min(SCREEN_WIDTH, rightEdge)
 
-    if (leftEdge > 0) ctx.fillRect(0, 0, leftEdge, SCREEN_HEIGHT)
-    if (rightEdge < SCREEN_WIDTH) ctx.fillRect(rightEdge, 0, SCREEN_WIDTH - rightEdge, SCREEN_HEIGHT)
-    if (topEdge > 0 && innerR > innerL) ctx.fillRect(innerL, 0, innerR - innerL, topEdge)
-    if (botEdge < SCREEN_HEIGHT && innerR > innerL)
+    if (leftEdge > 0) {
+        ctx.fillRect(0, 0, leftEdge, SCREEN_HEIGHT)
+    }
+    if (rightEdge < SCREEN_WIDTH) {
+        ctx.fillRect(rightEdge, 0, SCREEN_WIDTH - rightEdge, SCREEN_HEIGHT)
+    }
+    if (topEdge > 0 && innerR > innerL) {
+        ctx.fillRect(innerL, 0, innerR - innerL, topEdge)
+    }
+    if (botEdge < SCREEN_HEIGHT && innerR > innerL) {
         ctx.fillRect(innerL, botEdge, innerR - innerL, SCREEN_HEIGHT - botEdge)
+    }
 }
 
 WebGLRenderer.prototype.drawTileMap = function (tilemap: TileMap, offsetY: number): void {
@@ -117,7 +126,9 @@ WebGLRenderer.prototype.drawTileMap = function (tilemap: TileMap, offsetY: numbe
     const z = getZoom()
     gl.uniform2f(this.uScaleLocation, 80 * z, 36 * z)
     // CE ref: cycle.cc colorCycleTicker — floor tiles animate palette entries 229-254 too.
-    if (this.uCycleTime) gl.uniform1f(this.uCycleTime, cycleTime())
+    if (this.uCycleTime) {
+        gl.uniform1f(this.uCycleTime, cycleTime())
+    }
 
     // Roofs and fallback (unlit) floors are world geometry — react to
     // day/night + per-tile intensity like everything else on the map.
@@ -173,7 +184,9 @@ WebGLRenderer.prototype.setRoofLighting = function (): void {
     const gl = this.gl
     gl.uniform1f(this.uTileAmbient, GameTime.getAmbientLightNormalized())
     gl.uniform2f(this.uTileCamera, view.cameraPosition.x, view.cameraPosition.y)
-    if (this.uTileZoom) gl.uniform1f(this.uTileZoom, getZoom())
+    if (this.uTileZoom) {
+        gl.uniform1f(this.uTileZoom, getZoom())
+    }
     gl.activeTexture(gl.TEXTURE5)
     gl.bindTexture(gl.TEXTURE_2D, this.roofDummyTexture)
     gl.activeTexture(gl.TEXTURE0)
@@ -229,8 +242,12 @@ WebGLRenderer.prototype.renderRoof = function (roof: TileMap, hideSet?: Set<stri
     for (let i = 0; i < roof.length; i++) {
         for (let j = 0; j < roof[0].length; j++) {
             const tile = roof[j][i]
-            if (tile === 'grid000') continue
-            if (hideSet && hideSet.has(`${i},${j}`)) continue
+            if (tile === 'grid000') {
+                continue
+            }
+            if (hideSet && hideSet.has(`${i},${j}`)) {
+                continue
+            }
             const img = 'art/tiles/' + tile
 
             const scr = tileToScreen(i, j)
@@ -263,7 +280,9 @@ WebGLRenderer.prototype.renderRoof = function (roof: TileMap, hideSet?: Set<stri
     }
 
     // Restore non-egg state so later tileShader draws aren't left faded.
-    if (roofEggActive && this.uEggMode) gl.uniform1i(this.uEggMode, 0)
+    if (roofEggActive && this.uEggMode) {
+        gl.uniform1i(this.uEggMode, 0)
+    }
 }
 
 WebGLRenderer.prototype.renderFloor = function (floor: TileMap): void {
@@ -336,7 +355,9 @@ export function isCEOccludingWall(obj: Obj, player: Obj): boolean {
     // satisfies dx ≤ dy*−4), correctly suppressing the egg. CE ref: 4556 lighting.
     if ((extendedFlags & 0x40000000) !== 0) {
         let v = frontObjDude
-        if (v && rightObjDude && (objFlags & OBJECT_WALL_TRANS_END) !== 0) v = false
+        if (v && rightObjDude && (objFlags & OBJECT_WALL_TRANS_END) !== 0) {
+            v = false
+        }
         return v
     }
     // Bit 27 (0x8000000): E-W run type (e.g. extFlags=0x8002000). CE used fOD here
@@ -353,7 +374,9 @@ export function isCEOccludingWall(obj: Obj, player: Obj): boolean {
     // for wall-run end tiles.
     if ((extendedFlags & 0x8000000) !== 0) {
         let v = player.position.y < obj.position.y
-        if (v && rightObjDude && (objFlags & OBJECT_WALL_TRANS_END) !== 0) v = false
+        if (v && rightObjDude && (objFlags & OBJECT_WALL_TRANS_END) !== 0) {
+            v = false
+        }
         return v
     }
     if ((extendedFlags & 0x10000000) !== 0) {
@@ -403,7 +426,9 @@ export function isCEOccludingWall(obj: Obj, player: Obj): boolean {
         }
         const frontDudeObj = hexIsInFrontOf(player.position, obj.position)
         let v = rightDudeObj
-        if (v && frontDudeObj && (objFlags & OBJECT_WALL_TRANS_END) !== 0) v = false
+        if (v && frontDudeObj && (objFlags & OBJECT_WALL_TRANS_END) !== 0) {
+            v = false
+        }
         return v
     }
 }
@@ -426,7 +451,9 @@ export function isCEOccludingWallLiteral(obj: Obj, player: Obj): boolean {
 
     if ((extendedFlags & 0x8000000) !== 0 || (extendedFlags & 0x80000000) !== 0) {
         let v = frontObjDude
-        if (v && rightObjDude && (objFlags & OBJECT_WALL_TRANS_END) !== 0) v = false
+        if (v && rightObjDude && (objFlags & OBJECT_WALL_TRANS_END) !== 0) {
+            v = false
+        }
         return v
     } else if ((extendedFlags & 0x10000000) !== 0) {
         return frontObjDude || rightDudeObj
@@ -434,7 +461,9 @@ export function isCEOccludingWallLiteral(obj: Obj, player: Obj): boolean {
         return frontObjDude && rightDudeObj
     } else {
         let v = rightDudeObj
-        if (v && frontDudeObj && (objFlags & OBJECT_WALL_TRANS_END) !== 0) v = false
+        if (v && frontDudeObj && (objFlags & OBJECT_WALL_TRANS_END) !== 0) {
+            v = false
+        }
         return v
     }
 }
@@ -453,17 +482,23 @@ export function isCEOccludingWallLiteral(obj: Obj, player: Obj): boolean {
 // the ambiguous case is rare); when the depth test is inconclusive this
 // errs toward NOT occluding rather than risk an incorrect see-through wall.
 export function isBBoxOccludingWall(obj: Obj, player: Obj): boolean {
-    if (!hexIsInFrontOf(obj.position, player.position)) return false
+    if (!hexIsInFrontOf(obj.position, player.position)) {
+        return false
+    }
     return spriteOverlapsPlayer(obj, player)
 }
 
 // Does the object's drawn sprite rect overlap the player's?
 function spriteOverlapsPlayer(obj: Obj, player: Obj): boolean {
     const renderer = services.renderer
-    if (!renderer) return false
+    if (!renderer) {
+        return false
+    }
     const objInfo = renderer.objectRenderInfo(obj)
     const playerInfo = renderer.objectRenderInfo(player)
-    if (!objInfo || !playerInfo) return false
+    if (!objInfo || !playerInfo) {
+        return false
+    }
 
     return (
         objInfo.x < playerInfo.x + playerInfo.frameWidth &&
@@ -483,12 +518,20 @@ function usesEggMaskTexture(): boolean {
 
 function isEggObject(obj: Obj): boolean {
     // 'beta' mode is a pure floor overlay — no wall transparency at all.
-    if (Config.ui.eggMode === 'beta') return false
+    if (Config.ui.eggMode === 'beta') {
+        return false
+    }
 
-    if (obj.type !== 'scenery' && obj.type !== 'wall') return false
+    if (obj.type !== 'scenery' && obj.type !== 'wall') {
+        return false
+    }
     const player = world.player
-    if (!player) return false
-    if (hexDistance(player.position, obj.position) > getEggRadius()) return false
+    if (!player) {
+        return false
+    }
+    if (hexDistance(player.position, obj.position) > getEggRadius()) {
+        return false
+    }
 
     if (Config.ui.eggMode === 'dh2-egg') {
         // DH2: scenery (a hydrant, a sign, a door) only when it can hide the player — drawn
@@ -548,10 +591,18 @@ WebGLRenderer.prototype.renderObject = function (obj: Obj): void {
     if (stealth) {
         const gl = this.gl
         gl.useProgram(this.tileShader)
-        if (this.uAlpha) gl.uniform1f(this.uAlpha, Config.ui.stealthAlpha ?? 0.9)
-        if (this.uStealth) gl.uniform1i(this.uStealth, Config.ui.stealthGrayscale !== false ? 1 : 0)
-        if (this.uTransGray) gl.uniform1i(this.uTransGray, 0)
-        if (this.uTransQuant) gl.uniform1i(this.uTransQuant, 0)
+        if (this.uAlpha) {
+            gl.uniform1f(this.uAlpha, Config.ui.stealthAlpha ?? 0.9)
+        }
+        if (this.uStealth) {
+            gl.uniform1i(this.uStealth, Config.ui.stealthGrayscale !== false ? 1 : 0)
+        }
+        if (this.uTransGray) {
+            gl.uniform1i(this.uTransGray, 0)
+        }
+        if (this.uTransQuant) {
+            gl.uniform1i(this.uTransQuant, 0)
+        }
         if (this.uStealthTint) {
             const t = Config.ui.stealthTint ?? [1.0, 1.0, 1.0]
             gl.uniform3f(this.uStealthTint, t[0], t[1], t[2])
@@ -559,10 +610,18 @@ WebGLRenderer.prototype.renderObject = function (obj: Obj): void {
     } else if (trans) {
         const gl = this.gl
         gl.useProgram(this.tileShader)
-        if (this.uStealth) gl.uniform1i(this.uStealth, 1)
-        if (this.uTransGray) gl.uniform1i(this.uTransGray, trans.glassGray ? 0 : 1)
-        if (this.uTransQuant) gl.uniform1i(this.uTransQuant, 1)
-        if (this.uStealthTint) gl.uniform3f(this.uStealthTint, trans.rgb[0], trans.rgb[1], trans.rgb[2])
+        if (this.uStealth) {
+            gl.uniform1i(this.uStealth, 1)
+        }
+        if (this.uTransGray) {
+            gl.uniform1i(this.uTransGray, trans.glassGray ? 0 : 1)
+        }
+        if (this.uTransQuant) {
+            gl.uniform1i(this.uTransQuant, 1)
+        }
+        if (this.uStealthTint) {
+            gl.uniform3f(this.uStealthTint, trans.rgb[0], trans.rgb[1], trans.rgb[2])
+        }
     }
 
     if (egg) {
@@ -572,7 +631,9 @@ WebGLRenderer.prototype.renderObject = function (obj: Obj): void {
         // uniform1f/uniform1i calls below to target the wrong program and
         // silently do nothing (WebGL error, no state change).
         gl.useProgram(this.tileShader)
-        if (this.uAlpha) gl.uniform1f(this.uAlpha, getEggAlpha())
+        if (this.uAlpha) {
+            gl.uniform1f(this.uAlpha, getEggAlpha())
+        }
 
         // Egg-mask mode: anchor the egg to the player's actual rendered foot
         // point (bottom-center of the sprite), not the raw hex position.
@@ -667,9 +728,15 @@ WebGLRenderer.prototype.renderObject = function (obj: Obj): void {
             smoothPx = Config.engine.objectLightSmoothPx ?? 12
         }
         gl.uniform1f(this.uObjectBaseY, baseY)
-        if (this.uObjectBaseX) gl.uniform1f(this.uObjectBaseX, baseX)
-        if (this.uObjectSmoothPx) gl.uniform1f(this.uObjectSmoothPx, smoothPx)
-        if (this.uObjectHardClampY) gl.uniform1i(this.uObjectHardClampY, hardClamp)
+        if (this.uObjectBaseX) {
+            gl.uniform1f(this.uObjectBaseX, baseX)
+        }
+        if (this.uObjectSmoothPx) {
+            gl.uniform1f(this.uObjectSmoothPx, smoothPx)
+        }
+        if (this.uObjectHardClampY) {
+            gl.uniform1i(this.uObjectHardClampY, hardClamp)
+        }
 
         // Wall top-edge fade — walls only (fading a critter/item top would darken
         // its head). The fade reads the sprite's own alpha silhouette in the shader
@@ -729,17 +796,33 @@ WebGLRenderer.prototype.renderObject = function (obj: Obj): void {
 
     if (egg || stealth || trans) {
         const gl = this.gl
-        if (this.uAlpha) gl.uniform1f(this.uAlpha, 1.0)
-        if ((stealth || trans) && this.uStealth) gl.uniform1i(this.uStealth, 0)
-        if (trans && this.uTransQuant) gl.uniform1i(this.uTransQuant, 0)
-        if (egg && usesEggMaskTexture() && this.uEggMode) gl.uniform1i(this.uEggMode, 0)
+        if (this.uAlpha) {
+            gl.uniform1f(this.uAlpha, 1.0)
+        }
+        if ((stealth || trans) && this.uStealth) {
+            gl.uniform1i(this.uStealth, 0)
+        }
+        if (trans && this.uTransQuant) {
+            gl.uniform1i(this.uTransQuant, 0)
+        }
+        if (egg && usesEggMaskTexture() && this.uEggMode) {
+            gl.uniform1i(this.uEggMode, 0)
+        }
     }
     if (this.uObjectBaseY) {
         this.gl.uniform1f(this.uObjectBaseY, -1.0)
-        if (this.uObjectBaseX) this.gl.uniform1f(this.uObjectBaseX, -1.0)
-        if (this.uObjectSmoothPx) this.gl.uniform1f(this.uObjectSmoothPx, 0.0)
-        if (this.uObjectHardClampY) this.gl.uniform1i(this.uObjectHardClampY, 0)
-        if (this.uWallFadePx) this.gl.uniform1f(this.uWallFadePx, 0.0)
+        if (this.uObjectBaseX) {
+            this.gl.uniform1f(this.uObjectBaseX, -1.0)
+        }
+        if (this.uObjectSmoothPx) {
+            this.gl.uniform1f(this.uObjectSmoothPx, 0.0)
+        }
+        if (this.uObjectHardClampY) {
+            this.gl.uniform1i(this.uObjectHardClampY, 0)
+        }
+        if (this.uWallFadePx) {
+            this.gl.uniform1f(this.uWallFadePx, 0.0)
+        }
     }
     if (mode === 'off' && this.tileIntensityTexture) {
         // Restore the filter the active interpolation mode wants (not a hardcoded
@@ -819,14 +902,20 @@ const THROUGH_WALLS_FILL_ALPHA = 0.35
 // → a fill with a more solid border ring around it.
 WebGLRenderer.prototype.renderOutlinePass = function (objs: Obj[]): void {
     const gl = this.gl
-    if (!this.uOutlineMode || !this.uOutlineColor || !this.uOutlineAlpha) return
+    if (!this.uOutlineMode || !this.uOutlineColor || !this.uOutlineAlpha) {
+        return
+    }
     const z = getZoom()
     const borderAlpha = getOutlineBorderAlpha()
 
     for (const obj of objs) {
-        if (!obj.outline) continue
+        if (!obj.outline) {
+            continue
+        }
         const renderInfo = this.objectRenderInfo(obj)
-        if (!renderInfo || !renderInfo.visible) continue
+        if (!renderInfo || !renderInfo.visible) {
+            continue
+        }
 
         const color = OUTLINE_COLORS[obj.outline] ?? OUTLINE_COLORS.red
         if (this.uCellTexel) {
@@ -937,7 +1026,9 @@ WebGLRenderer.prototype.renderFrame = function (
     gl.activeTexture(gl.TEXTURE7)
     gl.bindTexture(gl.TEXTURE_2D, this.getCycleMaskTex(imgPath))
     gl.activeTexture(gl.TEXTURE0)
-    if (this.uCycleTime) gl.uniform1f(this.uCycleTime, cycleTime())
+    if (this.uCycleTime) {
+        gl.uniform1f(this.uCycleTime, cycleTime())
+    }
 
     gl.uniform1f(this.uNumFramesLocation, cell.columns)
     gl.uniform1f(this.uFrameLocation, cell.column)

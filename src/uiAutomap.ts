@@ -107,8 +107,12 @@ export function attachAutomapDragPan(
     canvas.style.cursor = 'grab'
 
     const onMouseDown = (e: MouseEvent) => {
-        if (e.button !== 0) return
-        if (!getMap()) return
+        if (e.button !== 0) {
+            return
+        }
+        if (!getMap()) {
+            return
+        }
         isDragging = true
         lastX = e.clientX
         lastY = e.clientY
@@ -117,25 +121,33 @@ export function attachAutomapDragPan(
     }
 
     const onMouseMove = (e: MouseEvent) => {
-        if (!isDragging) return
+        if (!isDragging) {
+            return
+        }
         if (!canvas.isConnected) {
             isDragging = false
             return
         }
         const m = getMap()
-        if (!m) return
+        if (!m) {
+            return
+        }
         const dx = e.clientX - lastX
         const dy = e.clientY - lastY
         lastX = e.clientX
         lastY = e.clientY
-        if (dx === 0 && dy === 0) return
+        if (dx === 0 && dy === 0) {
+            return
+        }
         const cur = getAutomapPan(m.mapName, m.elevation)
         setAutomapPan(m.mapName, m.elevation, cur.x + dx, cur.y + dy)
         onPanned()
     }
 
     const onMouseUp = () => {
-        if (!isDragging) return
+        if (!isDragging) {
+            return
+        }
         isDragging = false
         canvas.style.cursor = 'grab'
     }
@@ -151,11 +163,17 @@ export function attachAutomapDragPan(
 // listeners stay attached.
 export function attachAutomapWheelZoom(canvas: HTMLCanvasElement, onZoomed: () => void): void {
     const onWheel = (e: WheelEvent) => {
-        if (!canvas.isConnected) return
+        if (!canvas.isConnected) {
+            return
+        }
         e.preventDefault()
-        if (e.deltaY < 0) zoomIn()
-        else if (e.deltaY > 0) zoomOut()
-        else return
+        if (e.deltaY < 0) {
+            zoomIn()
+        } else if (e.deltaY > 0) {
+            zoomOut()
+        } else {
+            return
+        }
         onZoomed()
     }
     // passive: false so preventDefault() actually blocks page scroll
@@ -164,11 +182,15 @@ export function attachAutomapWheelZoom(canvas: HTMLCanvasElement, onZoomed: () =
 
 export function openAutomap(useScanner = false): void {
     // CE automapShow(isInGame, isUsingScanner) — using the Motion Sensor opens it scanning
-    if (useScanner) closeAllPanels()
+    if (useScanner) {
+        closeAllPanels()
+    }
     scannerOn = useScanner
     // Remove any stale container
     const existing = document.getElementById('automapContainer')
-    if (existing) existing.remove()
+    if (existing) {
+        existing.remove()
+    }
 
     uiState.uiMode = UIMode.automap
 
@@ -218,7 +240,9 @@ export function openAutomap(useScanner = false): void {
         canvas,
         () => {
             const map = world.gMap
-            if (!map || !map.name) return null
+            if (!map || !map.name) {
+                return null
+            }
             return { mapName: map.name, elevation: map.currentElevation }
         },
         refresh,
@@ -246,7 +270,9 @@ export function openAutomap(useScanner = false): void {
             } else {
                 services.audioEngine?.playSfxByName('iisxxxx1')
                 const msg = getMessage('misc', scanner ? 18 : 17)
-                if (msg) uiLog(msg)
+                if (msg) {
+                    uiLog(msg)
+                }
             }
         }
         refresh()
@@ -263,7 +289,9 @@ export function openAutomap(useScanner = false): void {
         background-size: contain; background-repeat: no-repeat; cursor: pointer;`
     drawToggle()
     const setDetail = (high: boolean) => {
-        if (high === highDetail) return
+        if (high === highDetail) {
+            return
+        }
         highDetail = high
         services.audioEngine?.playSfxByName?.('toggle')
         drawToggle()
@@ -273,9 +301,13 @@ export function openAutomap(useScanner = false): void {
     screen.appendChild(toggle)
     automapDetailKeys = (e: KeyboardEvent) => {
         const k = e.key.toLowerCase()
-        if (k === 'h') setDetail(true)
-        else if (k === 'l') setDetail(false)
-        else if (k === 's') scannerDot.click()
+        if (k === 'h') {
+            setDetail(true)
+        } else if (k === 'l') {
+            setDetail(false)
+        } else if (k === 's') {
+            scannerDot.click()
+        }
     }
 
     // Zoom controls (DH2): inside the top-right corner of the map inset
@@ -332,7 +364,9 @@ export function openAutomap(useScanner = false): void {
 }
 
 export function closeAutomap(): void {
-    if (!automapContainer) return
+    if (!automapContainer) {
+        return
+    }
 
     automapContainer.remove()
     automapContainer = null

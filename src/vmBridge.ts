@@ -30,7 +30,9 @@ import { BuiltinVarReader, setBuiltinVarReader, sslValue } from './lua/luaRuntim
 function bridged(procName: string, argc: number, pushResult: boolean = true) {
     return function (this: GameScriptVM) {
         const args = []
-        for (let i = 0; i < argc; i++) args.push(this.pop())
+        for (let i = 0; i < argc; i++) {
+            args.push(this.pop())
+        }
         args.reverse()
 
         const self = this.scriptObj.self_obj
@@ -42,12 +44,16 @@ function bridged(procName: string, argc: number, pushResult: boolean = true) {
             return
         }
         // CE values are typed: a null object is 0, a truth value 0 / 1 (as the Lua backend's sslValue)
-        if (pushResult) this.push(sslValue(r))
+        if (pushResult) {
+            this.push(sslValue(r))
+        }
     }
 }
 
 function varName(this: ScriptVM, value: any): string {
-    if (typeof value === 'number') return this.intfile.identifiers[value]
+    if (typeof value === 'number') {
+        return this.intfile.identifiers[value]
+    }
     return value
 }
 
@@ -77,7 +83,9 @@ const builtinVars: { [name: string]: (script: Scripting.Script) => any } = {
  *  Script methods (game_difficulty, ...) are called. */
 export function readBuiltinVar(script: Scripting.Script, name: string): any {
     const reader = builtinVars[name]
-    if (reader) return reader(script)
+    if (reader) {
+        return reader(script)
+    }
     const f = (<any>script)[name]
     return typeof f === 'function' ? f.call(script) : undefined
 }
@@ -418,7 +426,9 @@ let bridgeOpMap: { [opcode: number]: (this: GameScriptVM) => void } = {
         // usually to run cleanup code.
         // CE _gdialogGo: the dialogue runs only while a reply is pending
         const r = this.scriptObj.gsay_end()
-        if (!r) return
+        if (!r) {
+            return
+        }
         dbg('script', 'halting in gsay_end (pc=0x%s)', this.pc.toString(16))
         this.retStack.push(this.pc + 2)
         this.halted = true
@@ -482,8 +492,9 @@ export class GameScriptVM extends ScriptVM {
             }
             // CE programFindProcedure compares names case-insensitively (Talk_P_Proc is talk_p_proc)
             const lower = procName.toLowerCase()
-            if (lower !== procName && !(lower in this.intfile.procedures))
-                (<any>this.scriptObj)[lower] = (<any>this.scriptObj)[procName]
+            if (lower !== procName && !(lower in this.intfile.procedures)) {
+                ;(<any>this.scriptObj)[lower] = (<any>this.scriptObj)[procName]
+            }
         }
     }
 
@@ -500,12 +511,16 @@ export class GameScriptVM extends ScriptVM {
         so.action = scriptProcNumber(procName)
         const waiting = this.suspended.length
         const r = this.call(procName, args)
-        if (this.suspended.length <= waiting) so.source_obj = 0
+        if (this.suspended.length <= waiting) {
+            so.source_obj = 0
+        }
         return r
     }
 
     mapScript(): any {
-        if (this.scriptObj._mapScript) return this.scriptObj._mapScript
+        if (this.scriptObj._mapScript) {
+            return this.scriptObj._mapScript
+        }
         return this.scriptObj
     }
 }

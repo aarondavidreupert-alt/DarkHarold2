@@ -28,13 +28,21 @@ export const combatOpcodes = {
         info('[enter combat via attack_complex]')
         // CE opAttackComplex: self attacks the target. Nothing happens when either is
         // inactive (dead / knocked out) or hidden, or the target is fleeing.
-        if (!Config.engine.doCombat) return
+        if (!Config.engine.doCombat) {
+            return
+        }
         const initiator = this.self_obj as Critter
         const target = obj as Critter
-        if (!initiator || !isGameObject(obj) || target.type !== 'critter') return
+        if (!initiator || !isGameObject(obj) || target.type !== 'critter') {
+            return
+        }
         const inactive = (c: Critter) => c.dead || (c.injuryFlags & 0x01) !== 0 || c.visible === false
-        if (inactive(initiator) || inactive(target)) return
-        if (target.fleeing) return
+        if (inactive(initiator) || inactive(target)) {
+            return
+        }
+        if (target.fleeing) {
+            return
+        }
         if (isCombatActive() || world.combat) {
             // In combat: the attacker engages the target.
             if (!initiator.hostile && !initiator.isPlayer) {
@@ -46,7 +54,9 @@ export const combatOpcodes = {
         initiator.whoHitMe = target
         // Mark the initiating critter hostile before combat starts so the LOS
         // scan in nextTurn() counts it as active and doesn't skip its turn.
-        if (!initiator.isPlayer) initiator.hostile = true
+        if (!initiator.isPlayer) {
+            initiator.hostile = true
+        }
         // CombatStartData: bonus → accuracy, min/max damage; equal attacker / target
         // results override the hit's results (CE's quirk: the target's are used).
         // CE scriptsRequestCombat: the fight starts from the game loop once the script returns
@@ -67,26 +77,40 @@ export const combatOpcodes = {
     },
     terminate_combat(this: Script) {
         info('[terminate_combat]')
-        if (world.combat) world.combat.forceEnd()
+        if (world.combat) {
+            world.combat.forceEnd()
+        }
     },
     // CE opAttackSetup (0x8143) — attacker engages defender (starts combat if needed).
     attack_setup(this: Script, attacker: Obj, defender: Obj) {
-        if (!isGameObject(attacker) || !isGameObject(defender)) return
+        if (!isGameObject(attacker) || !isGameObject(defender)) {
+            return
+        }
         const a = attacker as Critter,
             d = defender as Critter
-        if (a.dead || a.visible === false) return
-        if (d.dead || d.visible === false) return
-        if ((d as any).isFleeing) return // CRITTER_MANUEVER_FLEEING
+        if (a.dead || a.visible === false) {
+            return
+        }
+        if (d.dead || d.visible === false) {
+            return
+        }
+        if ((d as any).isFleeing) {
+            return
+        } // CRITTER_MANUEVER_FLEEING
         if (world.inCombat) {
             // in combat: ENGAGING with the defender as who hit it (unless already engaging)
             if (!a.engaging) {
                 a.engaging = true
                 a.whoHitMe = d
             }
-            if (!a.isPlayer) a.hostile = true
+            if (!a.isPlayer) {
+                a.hostile = true
+            }
         } else if (Config.engine.doCombat) {
             // scriptsRequestCombat with neutral start data
-            if (!a.isPlayer) a.hostile = true
+            if (!a.isPlayer) {
+                a.hostile = true
+            }
             requestScript('combat', () =>
                 Combat.start(a.isPlayer ? undefined : a, {
                     attacker: a,
@@ -117,14 +141,18 @@ export const combatOpcodes = {
     party_add(this: Script, obj: Critter) {
         log('party_add', [obj])
         world.gParty.addPartyMember(obj)
-        if (scriptingState.currentDialogueObject) SfallHooks.gameModeSpecial(true) // sfall: joins in dialogue
+        if (scriptingState.currentDialogueObject) {
+            SfallHooks.gameModeSpecial(true)
+        } // sfall: joins in dialogue
     },
     party_remove(this: Script, obj: Critter) {
         // CE ref: interpreter_extra.cc:3956 — silently no-ops when obj isn't a
         // party member (dismissal dialogue hook).
         log('party_remove', [obj])
         world.gParty.dismissPartyMember(obj)
-        if (scriptingState.currentDialogueObject) SfallHooks.gameModeSpecial(true) // sfall: leaves in dialogue
+        if (scriptingState.currentDialogueObject) {
+            SfallHooks.gameModeSpecial(true)
+        } // sfall: leaves in dialogue
     },
     // CE opPartyMemberList (0x8271): a temporary array of the party (party_member.cc
     // get_all_party_members_objects: the dude first; without include_hidden only

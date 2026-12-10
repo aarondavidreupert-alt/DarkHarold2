@@ -56,8 +56,9 @@ export function parseIni(text: string) {
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i].replace(/\s*;.*/, '') // replace comments
         if (line.trim() === '') {
-        } else if (line[0] === '[') category = line.trim().slice(1, -1)
-        else {
+        } else if (line[0] === '[') {
+            category = line.trim().slice(1, -1)
+        } else {
             // key=value (value may be empty)
             const eqIdx = line.indexOf('=')
             if (eqIdx === -1) {
@@ -65,11 +66,15 @@ export function parseIni(text: string) {
                 dbgWarn('script', `warning: parseIni: not a key=value line: ${line}`)
                 continue
             }
-            if (category === null) throw new Error('parseIni: key=value not in category: ' + line)
+            if (category === null) {
+                throw new Error('parseIni: key=value not in category: ' + line)
+            }
 
             const key = line.slice(0, eqIdx).trim()
             const val = line.slice(eqIdx + 1).trim() // may be empty string — that's valid
-            if (ini[category] === undefined) ini[category] = {}
+            if (ini[category] === undefined) {
+                ini[category] = {}
+            }
             ini[category][key] = val
         }
     }
@@ -88,7 +93,9 @@ export function getFileText(path: string, err?: () => void): string {
     const xhr = new XMLHttpRequest()
     xhr.open('GET', assetUrl(path), false) // an active mod's copy first (modAssets.ts)
     xhr.send(null)
-    if (xhr.status !== 200) throw Error(`getFileText: got status ${xhr.status} when requesting '${path}'`)
+    if (xhr.status !== 200) {
+        throw Error(`getFileText: got status ${xhr.status} when requesting '${path}'`)
+    }
 
     return xhr.responseText
 }
@@ -116,14 +123,18 @@ export function getFileBinarySync(path: string) {
     xhr.overrideMimeType('text/plain; charset=x-user-defined')
     xhr.send(null)
 
-    if (xhr.status !== 200) throw Error(`getFileBinarySync: got status ${xhr.status} when requesting '${path}'`)
+    if (xhr.status !== 200) {
+        throw Error(`getFileBinarySync: got status ${xhr.status} when requesting '${path}'`)
+    }
 
     // Convert to ArrayBuffer, and then to DataView
     const data = xhr.responseText
     const buffer = new ArrayBuffer(data.length)
     const arr = new Uint8Array(buffer)
 
-    for (let i = 0; i < data.length; i++) arr[i] = data.charCodeAt(i) & 0xff
+    for (let i = 0; i < data.length; i++) {
+        arr[i] = data.charCodeAt(i) & 0xff
+    }
 
     return new DataView(buffer)
 }
@@ -227,13 +238,15 @@ export function clamp(min: number, max: number, value: number) {
 }
 
 export function getMessage(name: string, id: number): string | null {
-    if (assets.messageFiles[name] !== undefined && assets.messageFiles[name][id] !== undefined)
+    if (assets.messageFiles[name] !== undefined && assets.messageFiles[name][id] !== undefined) {
         return assets.messageFiles[name][id]
-    else {
+    } else {
         loadMessage(name)
-        if (assets.messageFiles[name] !== undefined && assets.messageFiles[name][id] !== undefined)
+        if (assets.messageFiles[name] !== undefined && assets.messageFiles[name][id] !== undefined) {
             return assets.messageFiles[name][id]
-        else return null
+        } else {
+            return null
+        }
     }
 }
 
@@ -286,12 +299,15 @@ export class BinaryReader {
 }
 
 export function assert(value: boolean, message: string) {
-    if (!value) throw new Error('AssertionError: ' + message)
+    if (!value) {
+        throw new Error('AssertionError: ' + message)
+    }
 }
 
 export function assertEq<T>(value: T, expected: T, message: string) {
-    if (value !== expected)
+    if (value !== expected) {
         throw new Error(`AssertionError: value (${value}) does not match expected (${expected}): ${message}`)
+    }
 }
 
 declare function structuredClone(value: any, options?: StructuredSerializeOptions): any

@@ -143,7 +143,9 @@ export function uiLoot(object: Obj) {
         } catch (e) {
             dbg('inventory', '[Loot] pickup_p_proc error: ' + e)
         }
-        if (overridden) return
+        if (overridden) {
+            return
+        }
     }
 
     uiState.uiMode = UIMode.loot
@@ -222,7 +224,9 @@ export function uiLoot(object: Obj) {
         // CE inventory.cc _display_inventory: newest first (items[length − (i + offset + 1)])
         for (let i = objects.length - 1; i >= 0; i--) {
             // CE inventory.cc itemMoveAllHidden: natural weapons aren't shown
-            if (itemIsHidden(objects[i])) continue
+            if (itemIsHidden(objects[i])) {
+                continue
+            }
             const inventoryImage = objects[i].invArt
             const img = makeEl('img', {
                 src: inventoryImage + '.png',
@@ -246,10 +250,14 @@ export function uiLoot(object: Obj) {
                     const bags = ownerIsDude ? leftBags : rightBags
                     const owner = bags[bags.length - 1] ?? (ownerIsDude ? world.player : object)
                     if (action === 'use' && item.subtype === 'container') {
-                        if (bags.length < MAX_OPEN_BAGS) bags.push(item)
-                    } else if (action === 'look') examineToLog(item)
-                    else if (action === 'unload') unloadWeapon(item, (ammo) => owner.addInventoryItem(ammo, 1))
-                    else if (action === 'drop') {
+                        if (bags.length < MAX_OPEN_BAGS) {
+                            bags.push(item)
+                        }
+                    } else if (action === 'look') {
+                        examineToLog(item)
+                    } else if (action === 'unload') {
+                        unloadWeapon(item, (ammo) => owner.addInventoryItem(ammo, 1))
+                    } else if (action === 'drop') {
                         const list = ownerIsDude ? leftList() : rightList()
                         if (list !== world.player!.inventory) {
                             list.splice(list.indexOf(item), 1)
@@ -327,7 +335,9 @@ export function drawLootBagViews(leftBags: Obj[], rightBags: Obj[], redraw: () =
         who: Obj | undefined,
         lastFrame: boolean,
     ): HTMLElement | undefined => {
-        if (!who) return undefined
+        if (!who) {
+            return undefined
+        }
         let $b = document.getElementById(id)
         if (!$b) {
             $b = makeEl('div', { attrs: { id }, style: { position: 'absolute', pointerEvents: 'none', zIndex: '1' } })
@@ -357,7 +367,9 @@ export function drawLootBagViews(leftBags: Obj[], rightBags: Obj[], redraw: () =
 // CE inventoryOpenLooting's keys (the steal window too): Esc closes, A (Shift+A) takes all
 export function lootKey(e: KeyboardEvent): boolean {
     const quantity = document.getElementById('moveMultOverlay') // the quantity window has its own keys
-    if (quantity && getComputedStyle(quantity).display !== 'none') return false
+    if (quantity && getComputedStyle(quantity).display !== 'none') {
+        return false
+    }
     if (e.key === 'Escape') {
         $id('lootBoxDoneButton').click()
         return true
@@ -368,7 +380,9 @@ export function lootKey(e: KeyboardEvent): boolean {
     }
     if (e.key === 'A') {
         const takeAll = $id('lootBoxTakeAllButton')
-        if (takeAll.style.visibility !== 'hidden') takeAll.click() // (none while stealing)
+        if (takeAll.style.visibility !== 'hidden') {
+            takeAll.click()
+        } // (none while stealing)
         return true
     }
     return false

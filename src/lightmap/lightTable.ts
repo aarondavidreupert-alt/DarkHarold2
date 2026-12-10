@@ -24,7 +24,9 @@ import { fromTileNum, toTileNum } from '../tile.js'
 import { dbg } from '../logger.js'
 
 function zeroArray(arr: any[]) {
-    for (let i = 0; i < arr.length; i++) arr[i] = 0
+    for (let i = 0; i < arr.length; i++) {
+        arr[i] = 0
+    }
 }
 
 // Light-propagation offsets indexed by (parity, dir, distance). Filled in by
@@ -42,8 +44,12 @@ let isInit = false
 
 // eax = tile, edx = direction, ebx = distance
 function tile_num_in_direction(tileNum: number, dir: number, distance: number): number {
-    if (dir < 0 || dir > 5) throw new Error('tile_num_in_direction: dir = ' + dir)
-    if (distance === 0) return tileNum
+    if (dir < 0 || dir > 5) {
+        throw new Error('tile_num_in_direction: dir = ' + dir)
+    }
+    if (distance === 0) {
+        return tileNum
+    }
 
     const hex = hexInDirectionDistance(fromTileNum(tileNum), dir, distance)
     if (!hex) {
@@ -213,7 +219,9 @@ export function obj_light_table_init(): void {
 // resetLight() calls obj_light_table_init() directly (unconditional re-init),
 // matching the pre-split behaviour.
 export function ensureLightTableInit(): void {
-    if (isInit) return
+    if (isInit) {
+        return
+    }
     dbg('lighting', 'initializing light tables')
     obj_light_table_init()
     isInit = true

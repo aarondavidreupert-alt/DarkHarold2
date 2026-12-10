@@ -50,8 +50,12 @@ WebGLRenderer.prototype.renderLitFloorCPU = function (tileMap: TileMap, useColor
     gl.useProgram(this.floorLightShader)
     gl.uniform1i(this.uUseGPULighting, 0)
     // RD10 colour cycling: per-tile mask on unit 7 (bound with each texture below).
-    if (this.uFloorUseCycle) gl.uniform1i(this.uFloorUseCycle, 1)
-    if (this.uFloorCycleTime) gl.uniform1f(this.uFloorCycleTime, cycleTime())
+    if (this.uFloorUseCycle) {
+        gl.uniform1i(this.uFloorUseCycle, 1)
+    }
+    if (this.uFloorCycleTime) {
+        gl.uniform1f(this.uFloorCycleTime, cycleTime())
+    }
     const ambientCPU = GameTime.getAmbientLightNormalized()
     gl.uniform1f(this.uAmbient, ambientCPU)
     if (this.uFloorLightQuant) {
@@ -228,7 +232,9 @@ WebGLRenderer.prototype.renderFloorToFBO = function (tileMap: TileMap): void {
     gl.disable(gl.DEPTH_TEST)
 
     gl.useProgram(this.tileShader)
-    if (this.uCycleTime) gl.uniform1f(this.uCycleTime, cycleTime())
+    if (this.uCycleTime) {
+        gl.uniform1f(this.uCycleTime, cycleTime())
+    }
     gl.activeTexture(gl.TEXTURE0)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.texCoordBuffer)
     gl.enableVertexAttribArray(this.texCoordLocation)
@@ -258,7 +264,9 @@ WebGLRenderer.prototype.renderFloorToFBO = function (tileMap: TileMap): void {
     for (let i = tileMap.length - 1; i >= 0; i--) {
         for (let j = 0; j < tileMap[0].length; j++) {
             const tile = tileMap[j][i]
-            if (tile === 'grid000') continue
+            if (tile === 'grid000') {
+                continue
+            }
             const img = 'art/tiles/' + tile
             const scr = tileToScreen(i, j)
             if (
@@ -272,14 +280,18 @@ WebGLRenderer.prototype.renderFloorToFBO = function (tileMap: TileMap): void {
 
             if (img !== lastTexture) {
                 const texture = this.getTextureFromHack(img)
-                if (!texture) continue
+                if (!texture) {
+                    continue
+                }
                 gl.bindTexture(gl.TEXTURE_2D, texture)
                 // Palette colour cycling for floor tiles (RD10); unit 7 = cycle mask.
                 gl.activeTexture(gl.TEXTURE7)
                 gl.bindTexture(gl.TEXTURE_2D, this.getCycleMaskTex(img))
                 gl.activeTexture(gl.TEXTURE0)
                 const cm = assets.cycleMasks[img]
-                if (cm === undefined || cm !== null) hasCycling = true // pending or cycling
+                if (cm === undefined || cm !== null) {
+                    hasCycling = true
+                } // pending or cycling
                 lastTexture = img
             }
 
@@ -318,7 +330,9 @@ WebGLRenderer.prototype.compositeFloorWithLighting = function (): void {
     gl.vertexAttribPointer(litPositionLoc, 2, gl.FLOAT, false, 0, 0)
 
     // Set uniforms for fullscreen quad composite (the FBO is already cycled)
-    if (this.uFloorUseCycle) gl.uniform1i(this.uFloorUseCycle, 0)
+    if (this.uFloorUseCycle) {
+        gl.uniform1i(this.uFloorUseCycle, 0)
+    }
     gl.uniform1i(this.uUseGPULighting, 1)
     const ambientGPU = GameTime.getAmbientLightNormalized()
     gl.uniform1f(this.uAmbient, ambientGPU)
@@ -336,7 +350,9 @@ WebGLRenderer.prototype.compositeFloorWithLighting = function (): void {
     gl.uniform2f(this.uCamera, view.cameraPosition.x, view.cameraPosition.y)
     // Zoom tells the lighting shader how to recover world coords from
     // gl_FragCoord — `world = camera + gl_FragCoord / (dpr * zoom)`.
-    if (this.uFloorLightZoom) gl.uniform1f(this.uFloorLightZoom, getZoom())
+    if (this.uFloorLightZoom) {
+        gl.uniform1f(this.uFloorLightZoom, getZoom())
+    }
     gl.uniform2f(this.litOffsetLocation, 0, 0)
     gl.uniform1i(gl.getUniformLocation(this.floorLightShader, 'u_image'), 0)
     gl.uniform1i(gl.getUniformLocation(this.floorLightShader, 'u_tileIntensity'), 5)

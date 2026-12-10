@@ -34,36 +34,56 @@ const isAmmo = (a: Obj | null | undefined): boolean => !!a && a.subtype === 'amm
 // CE proto.cc:758 _proto_update_init — a new weapon is full, with the proto's ammo type;
 // object.cc:455 clamps a negative map value to 0. Map/save values win when present.
 export function initWeaponAmmo(w: Obj, quantity?: number, typePid?: number): void {
-    if (!isWeapon(w)) return
+    if (!isWeapon(w)) {
+        return
+    }
     const extra = w.pro!.extra
-    if (w.ammoQuantity === undefined) w.ammoQuantity = quantity ?? extra.maxAmmo ?? 0
-    if (w.ammoTypePid === undefined) w.ammoTypePid = typePid ?? extra.ammoPID ?? -1
-    if (w.ammoQuantity! < 0) w.ammoQuantity = 0
+    if (w.ammoQuantity === undefined) {
+        w.ammoQuantity = quantity ?? extra.maxAmmo ?? 0
+    }
+    if (w.ammoTypePid === undefined) {
+        w.ammoTypePid = typePid ?? extra.ammoPID ?? -1
+    }
+    if (w.ammoQuantity! < 0) {
+        w.ammoQuantity = 0
+    }
 }
 
 // CE item.cc ammoGetQuantity / ammoSetQuantity — a weapon's loaded rounds, or the
 // rounds in an ammo stack's top box (a full box when not set).
 export function ammoGetQuantity(w: Obj | null | undefined): number {
-    if (isWeapon(w)) return w.ammoQuantity ?? 0
-    if (isAmmo(w)) return (w as unknown as Obj).ammoQuantity ?? ammoGetCapacity(w)
+    if (isWeapon(w)) {
+        return w.ammoQuantity ?? 0
+    }
+    if (isAmmo(w)) {
+        return (w as unknown as Obj).ammoQuantity ?? ammoGetCapacity(w)
+    }
     return 0
 }
 export function ammoSetQuantity(w: Obj, quantity: number): void {
-    if (!isWeapon(w) && !isAmmo(w)) return
+    if (!isWeapon(w) && !isAmmo(w)) {
+        return
+    }
     const capacity = ammoGetCapacity(w)
     w.ammoQuantity = Math.max(0, capacity > 0 ? Math.min(quantity, capacity) : quantity)
 }
 
 // CE item.cc ammoGetCapacity — a weapon's ammoCapacity, an ammo box's quantity.
 export function ammoGetCapacity(w: Obj | null | undefined): number {
-    if (isWeapon(w)) return w.pro!.extra.maxAmmo ?? 0
-    if (isAmmo(w)) return Math.max(1, (w as unknown as Obj).pro!.extra.quantity ?? 1)
+    if (isWeapon(w)) {
+        return w.pro!.extra.maxAmmo ?? 0
+    }
+    if (isAmmo(w)) {
+        return Math.max(1, (w as unknown as Obj).pro!.extra.quantity ?? 1)
+    }
     return 0
 }
 
 // All rounds in an ammo stack: full boxes plus the top box.
 export function ammoStackRounds(a: Obj): number {
-    if (!isAmmo(a)) return 0
+    if (!isAmmo(a)) {
+        return 0
+    }
     return Math.max(0, (a.amount ?? 1) - 1) * ammoGetCapacity(a) + ammoGetQuantity(a)
 }
 
@@ -84,14 +104,18 @@ export function ammoMergeInto(stack: Obj, count: number, topRounds: number): voi
 // CE item.cc itemRemove (ammo): boxes split off a stack take its top box with them; the
 // boxes left behind are all full.
 export function ammoSplitOff(source: Obj, moved: Obj): void {
-    if (!isAmmo(source)) return
+    if (!isAmmo(source)) {
+        return
+    }
     moved.ammoQuantity = ammoGetQuantity(source)
     source.ammoQuantity = ammoGetCapacity(source)
 }
 
 // Old saves kept an ammo stack's rounds in `amount`; turn them into boxes + top box.
 export function ammoFromRounds(a: Obj, rounds: number): void {
-    if (!isAmmo(a)) return
+    if (!isAmmo(a)) {
+        return
+    }
     const capacity = ammoGetCapacity(a)
     const boxes = Math.max(1, Math.ceil(rounds / capacity))
     a.amount = boxes
@@ -103,7 +127,9 @@ export function weaponGetAmmoTypePid(w: Obj | null | undefined): number {
     return isWeapon(w) ? (w.ammoTypePid ?? -1) : -1
 }
 export function weaponSetAmmoTypePid(w: Obj, pid: number): void {
-    if (isWeapon(w)) w.ammoTypePid = pid
+    if (isWeapon(w)) {
+        w.ammoTypePid = pid
+    }
 }
 
 // CE item.cc weaponGetBurstRounds — proto burstRounds (proto.py names it `rounds`).
@@ -118,9 +144,15 @@ const LIGHT_INTENSITY_MAX = 65536
 // more of the ammo type already loaded. (Solar Scorcher's ambient-light recharge is
 // handled by the caller, which owns the message.)
 export function weaponCanBeReloadedWith(w: Obj, ammo: Obj | null | undefined): boolean {
-    if (!isWeapon(w) || !ammo || ammo.subtype !== 'ammo' || !ammo.pro?.extra) return false
-    if ((w.pro!.extra.caliber ?? -1) !== (ammo.pro.extra.caliber ?? -2)) return false
-    if (ammoGetQuantity(w) !== 0 && weaponGetAmmoTypePid(w) !== ammo.pid) return false
+    if (!isWeapon(w) || !ammo || ammo.subtype !== 'ammo' || !ammo.pro?.extra) {
+        return false
+    }
+    if ((w.pro!.extra.caliber ?? -1) !== (ammo.pro.extra.caliber ?? -2)) {
+        return false
+    }
+    if (ammoGetQuantity(w) !== 0 && weaponGetAmmoTypePid(w) !== ammo.pid) {
+        return false
+    }
     return true
 }
 
@@ -136,7 +168,9 @@ export function solarScorcherCanRecharge(ambient: number): boolean {
 // in that box (0: it is used up — the caller removes it with ammoUseTopBox), or -1 if
 // the ammo doesn't fit.
 export function weaponReload(w: Obj, ammo: Obj): number {
-    if (!weaponCanBeReloadedWith(w, ammo)) return -1
+    if (!weaponCanBeReloadedWith(w, ammo)) {
+        return -1
+    }
     const quantity = ammoGetQuantity(w)
     const capacity = ammoGetCapacity(w)
     const top = ammoGetQuantity(ammo)
@@ -165,14 +199,18 @@ export function ammoUseTopBox(ammo: Obj, inventory: Obj[]): void {
         ammo.ammoQuantity = ammoGetCapacity(ammo)
     } else {
         const i = inventory.indexOf(ammo)
-        if (i !== -1) inventory.splice(i, 1)
+        if (i !== -1) {
+            inventory.splice(i, 1)
+        }
     }
 }
 
 // CE item.cc weaponAttemptReload — one box of the loaded ammo type first, else of any
 // type that fits. Returns -1 when the weapon is full or there is nothing to load.
 export function weaponAttemptReload(w: Obj, inventory: Obj[]): number {
-    if (ammoGetQuantity(w) >= ammoGetCapacity(w)) return -1
+    if (ammoGetQuantity(w) >= ammoGetCapacity(w)) {
+        return -1
+    }
     // CE: the Solar Scorcher skips the ammo search; weaponReload(weapon, NULL) fills it
     // to capacity above 95% ambient light, else item.msg 500.
     if (isSolarScorcher(w)) {
@@ -187,18 +225,28 @@ export function weaponAttemptReload(w: Obj, inventory: Obj[]): number {
         inventory.find(
             (a) => a.subtype === 'ammo' && a.pid === weaponGetAmmoTypePid(w) && weaponCanBeReloadedWith(w, a),
         ) ?? inventory.find((a) => weaponCanBeReloadedWith(w, a))
-    if (!ammo) return -1
+    if (!ammo) {
+        return -1
+    }
     const rc = weaponReload(w, ammo)
-    if (rc === 0) ammoUseTopBox(ammo, inventory)
+    if (rc === 0) {
+        ammoUseTopBox(ammo, inventory)
+    }
     return rc === -1 ? -1 : 0
 }
 
 // CE item.cc weaponCanBeUnloaded: a weapon with a magazine holding rounds of a known ammo
 // type (not the Solar Scorcher)
 export function weaponCanBeUnloaded(w: Obj | null | undefined): boolean {
-    if (!w || !isWeapon(w)) return false
-    if (ammoGetCapacity(w) <= 0 || ammoGetQuantity(w) <= 0) return false
-    if (isSolarScorcher(w)) return false
+    if (!w || !isWeapon(w)) {
+        return false
+    }
+    if (ammoGetCapacity(w) <= 0 || ammoGetQuantity(w) <= 0) {
+        return false
+    }
+    if (isSolarScorcher(w)) {
+        return false
+    }
     return weaponGetAmmoTypePid(w) !== -1
 }
 

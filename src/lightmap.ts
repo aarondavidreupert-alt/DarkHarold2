@@ -56,7 +56,9 @@ function light_add_to_tile(tileNum: number, intensity: number) {
 }
 
 function zeroArray(arr: any[]) {
-    for (let i = 0; i < arr.length; i++) arr[i] = 0
+    for (let i = 0; i < arr.length; i++) {
+        arr[i] = 0
+    }
 }
 
 // obj_adjust_light(eax=obj_ptr, ebx=0, edx=0)
@@ -72,7 +74,9 @@ function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point |
     // equivalent; OBJECT_LIGHTING is modelled as lightIntensity > 0 (objectSetLight /
     // _obj_turn_on_light set it exactly then). A light of distance 0 still lights its own
     // tile, and one at or below 655 its cone too (the step goes negative) — as in CE.
-    if (obj.visible === false) return
+    if (obj.visible === false) {
+        return
+    }
     if (!(obj.lightIntensity > 0)) {
         return
     }
@@ -97,7 +101,9 @@ function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point |
     const pos = posOverride ?? obj.position
 
     const srcTile = toTileNum(pos)
-    if (srcTile < 0 || srcTile >= 40000) return // off-grid override → skip
+    if (srcTile < 0 || srcTile >= 40000) {
+        return
+    } // off-grid override → skip
     lightModifier(srcTile, obj.lightIntensity)
 
     obj.lightIntensity = Math.min(obj.lightIntensity, 65536)
@@ -467,8 +473,10 @@ function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point |
                         for (let objsN = 0; objsN < objs.length; objsN++) {
                             const curObj = objs[objsN]
                             if (!curObj.pro)
-                                // XXX: why wouldn't an object have pro?
+                            // XXX: why wouldn't an object have pro?
+                            {
                                 continue
+                            }
 
                             // if(curObj+24h & 1 === 0) { continue }
                             if ((curObj.flags & 1) !== 0) {
@@ -495,12 +503,17 @@ function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point |
                                     // LD11 / wiki/extended_flags.md §4.
                                     const flags = curObj.pro.extra?.extendedFlags ?? 0
                                     if (flags & 0x8000000 || flags & 0x40000000) {
-                                        if (dir !== 4 && dir !== 5 && (dir || i >= 8) && (dir !== 3 || i <= 15)) edi = 0
-                                    } else if (flags & 0x10000000) {
-                                        if (dir && dir !== 5) edi = 0
-                                    } else if (flags & 0x20000000) {
-                                        if (dir && dir !== 1 && dir !== 4 && dir !== 5 && (dir !== 3 || i <= 15))
+                                        if (dir !== 4 && dir !== 5 && (dir || i >= 8) && (dir !== 3 || i <= 15)) {
                                             edi = 0
+                                        }
+                                    } else if (flags & 0x10000000) {
+                                        if (dir && dir !== 5) {
+                                            edi = 0
+                                        }
+                                    } else if (flags & 0x20000000) {
+                                        if (dir && dir !== 1 && dir !== 4 && dir !== 5 && (dir !== 3 || i <= 15)) {
+                                            edi = 0
+                                        }
                                     } else if (dir && dir !== 1 && (dir !== 5 || i <= 7)) {
                                         edi = 0
                                     }
@@ -512,7 +525,9 @@ function obj_adjust_light(obj: Obj, isSub: boolean = false, posOverride: Point |
                                 edi = 0
                             }
                             // CE: the first opaque object on the tile decides (break)
-                            if (isLightBlocked) break
+                            if (isLightBlocked) {
+                                break
+                            }
                         }
 
                         if (edi !== 0) {
@@ -563,12 +578,18 @@ export function bakeStaticLight(): void {
 //               (hexToScreen(position) + shift), tracking the sprite exactly.
 function playerLightSplits(obj: Obj): { x: number; y: number; w: number }[] | null {
     const mode = Config.engine.playerLightSmooth ?? 'ce'
-    if (mode === 'ce') return null
-    if (Config.engine.lightPropagationMode !== 'dh2') return null // dh2-only
+    if (mode === 'ce') {
+        return null
+    }
+    if (Config.engine.lightPropagationMode !== 'dh2') {
+        return null
+    } // dh2-only
     const c = obj as any // Critter (has getWalkLerp / shift)
     if (mode === 'blend') {
         const wl = typeof c.getWalkLerp === 'function' ? c.getWalkLerp() : null
-        if (!wl) return null
+        if (!wl) {
+            return null
+        }
         return [
             { x: wl.hexA.x, y: wl.hexA.y, w: 1 - wl.t },
             { x: wl.hexB.x, y: wl.hexB.y, w: wl.t },
@@ -577,7 +598,9 @@ function playerLightSplits(obj: Obj): { x: number; y: number; w: number }[] | nu
     // egg-split: animated foot world pos → barycentric split. Needs a walk shift;
     // when idle (shift null) the point is the tile centre → single stamp → == ce.
     const shift: Point | null = c.shift ?? null
-    if (!shift) return null
+    if (!shift) {
+        return null
+    }
     const scr = hexToScreen(obj.position.x, obj.position.y)
     return worldToHexBarycentric(scr.x + shift.x, scr.y + shift.y)
 }
@@ -590,7 +613,9 @@ export function rebuildDynamicLight(): void {
         if (obj.type === 'critter' && obj.lightIntensity > 0) {
             const splits = playerLightSplits(obj)
             if (splits) {
-                for (const s of splits) obj_adjust_light(obj, false, { x: s.x, y: s.y }, s.w)
+                for (const s of splits) {
+                    obj_adjust_light(obj, false, { x: s.x, y: s.y }, s.w)
+                }
             } else {
                 obj_adjust_light(obj, false)
             }

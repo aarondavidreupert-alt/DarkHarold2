@@ -52,9 +52,15 @@ export class SkillSet {
 
     constructor(baseSkills?: { [name: string]: number }, tagged?: string[], skillPoints?: number) {
         // Copy construct a SkillSet
-        if (baseSkills) this.baseSkills = baseSkills
-        if (tagged) this.tagged = tagged
-        if (skillPoints) this.skillPoints = skillPoints
+        if (baseSkills) {
+            this.baseSkills = baseSkills
+        }
+        if (tagged) {
+            this.tagged = tagged
+        }
+        if (skillPoints) {
+            this.skillPoints = skillPoints
+        }
     }
 
     clone(): SkillSet {
@@ -79,7 +85,9 @@ export class SkillSet {
     // stores the sum in baseSkills, as it does for the dude, so get() treats both alike.
     static withProtoDefaults(raw: { [name: string]: number }): { [name: string]: number } {
         const out: { [name: string]: number } = {}
-        for (const skill in skillDependencies) out[skill] = skillDependencies[skill].startValue + (raw[skill] ?? 0)
+        for (const skill in skillDependencies) {
+            out[skill] = skillDependencies[skill].startValue + (raw[skill] ?? 0)
+        }
         return out
     }
 
@@ -89,7 +97,9 @@ export class SkillSet {
     getBase(skill: string): number {
         const skillDep = skillDependencies[skill]
 
-        if (!skillDep) throw Error(`No dependencies for skill '${skill}'`)
+        if (!skillDep) {
+            throw Error(`No dependencies for skill '${skill}'`)
+        }
 
         return this.baseSkills[skill] !== undefined ? this.baseSkills[skill] : skillDep.startValue
     }
@@ -110,14 +120,18 @@ export class SkillSet {
         const base = this.getBase(skill)
         const skillDep = skillDependencies[skill]
 
-        if (!skillDep) throw Error(`No dependencies for skill '${skill}'`)
+        if (!skillDep) {
+            throw Error(`No dependencies for skill '${skill}'`)
+        }
 
         const isPlayer = options?.isPlayer ?? false
 
         // Stat bonus: sum of stat * multiplier for each dependency
         let statBonus = 0
         for (const dep of skillDep.dependencies) {
-            if (dep.statType) statBonus += Math.floor(stats.get(dep.statType) * dep.multiplier)
+            if (dep.statType) {
+                statBonus += Math.floor(stats.get(dep.statType) * dep.multiplier)
+            }
         }
 
         // investedPoints = raw base minus the startValue default
@@ -228,14 +242,20 @@ export class SkillSet {
     }
 
     tag(skill: string): boolean {
-        if (this.isTagged(skill)) return false
-        if (this.tagged.length >= this.getMaxTaggedSkills()) return false
+        if (this.isTagged(skill)) {
+            return false
+        }
+        if (this.tagged.length >= this.getMaxTaggedSkills()) {
+            return false
+        }
         this.tagged.push(skill)
         return true
     }
 
     untag(skill: string) {
-        if (this.isTagged(skill)) this.tagged.splice(this.tagged.indexOf(skill), 1)
+        if (this.isTagged(skill)) {
+            this.tagged.splice(this.tagged.indexOf(skill), 1)
+        }
     }
 }
 
@@ -250,7 +270,9 @@ export class StatSet {
 
     constructor(baseStats?: { [name: string]: number }, useBonuses: boolean = true) {
         // Copy construct a StatSet
-        if (baseStats) this.baseStats = baseStats
+        if (baseStats) {
+            this.baseStats = baseStats
+        }
         // proto/pro.json (proto.py) names charisma CHR; DH2's stat is CHA (CE STAT_CHARISMA). Critters
         // built from a proto, and saves made before 2026-12-06, had their CHR ignored: CHA read the
         // default 5 (AG24, npm run partycheck).
@@ -273,16 +295,22 @@ export class StatSet {
         const stats = Object.assign({}, baseStats)
 
         for (const stat in stats) {
-            if (bonusStats[stat] !== undefined) stats[stat] += bonusStats[stat]
+            if (bonusStats[stat] !== undefined) {
+                stats[stat] += bonusStats[stat]
+            }
         }
 
         // TODO: armor, appears to be hardwired into the proto?
 
         // Define Max HP = HP if it does not exist
-        if (stats['Max HP'] === undefined && stats['HP'] !== undefined) stats['Max HP'] = stats['HP']
+        if (stats['Max HP'] === undefined && stats['HP'] !== undefined) {
+            stats['Max HP'] = stats['HP']
+        }
 
         // Define HP = Max HP if it does not exist
-        if (stats['HP'] === undefined && stats['Max HP'] !== undefined) stats['HP'] = stats['Max HP']
+        if (stats['HP'] === undefined && stats['Max HP'] !== undefined) {
+            stats['HP'] = stats['Max HP']
+        }
 
         return new StatSet(stats, false)
     }
@@ -290,7 +318,9 @@ export class StatSet {
     getBase(stat: string): number {
         const statDep = statDependencies[stat]
 
-        if (!statDep) throw Error(`No dependencies for stat '${stat}'`)
+        if (!statDep) {
+            throw Error(`No dependencies for stat '${stat}'`)
+        }
 
         // `??`, not `||`: a stored 0 is a value (HP 0 = dead), not "unset".
         return this.baseStats[stat] ?? statDep.defaultValue
@@ -304,7 +334,9 @@ export class StatSet {
      *  dude's trait modifiers — Player.getStat). */
     clampStat(stat: string, value: number): number {
         const statDep = statDependencies[stat]
-        if (!statDep) throw Error(`No dependencies for stat '${stat}'`)
+        if (!statDep) {
+            throw Error(`No dependencies for stat '${stat}'`)
+        }
         return clamp(statDep.min, statDep.max, value)
     }
 
@@ -314,18 +346,23 @@ export class StatSet {
 
         const statDep = statDependencies[stat]
 
-        if (!statDep) throw Error(`No dependencies for stat '${stat}'`)
+        if (!statDep) {
+            throw Error(`No dependencies for stat '${stat}'`)
+        }
 
         let statValue = base + (this.bonusStats[stat] ?? 0)
         if (this.useBonuses) {
             let derived = 0
             for (const dep of statDep.dependencies) {
-                if (dep.statType)
+                if (dep.statType) {
                     derived += Math.floor(
                         (dep.baseOnly ? this.getBase(dep.statType) : this.get(dep.statType)) * dep.multiplier,
                     )
+                }
             }
-            if (statDep.derivedMin !== undefined) derived = Math.max(statDep.derivedMin, derived)
+            if (statDep.derivedMin !== undefined) {
+                derived = Math.max(statDep.derivedMin, derived)
+            }
             statValue += derived
         }
 
@@ -350,8 +387,11 @@ export class StatSet {
     }
 
     setBonus(stat: string, value: number) {
-        if (value === 0) delete this.bonusStats[stat]
-        else this.bonusStats[stat] = value
+        if (value === 0) {
+            delete this.bonusStats[stat]
+        } else {
+            this.bonusStats[stat] = value
+        }
     }
 
     serialize() {

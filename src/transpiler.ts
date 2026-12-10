@@ -119,13 +119,17 @@ const opNames: { [opcode: number]: string } = {
 export function transpile(intfile: IntFile, reader: BinaryReader): string {
     let str = ''
     function emit(msg: string, t: number = 0) {
-        for (let i = 0; i < t; i++) str += ' '
+        for (let i = 0; i < t; i++) {
+            str += ' '
+        }
         str += msg + '\n'
     }
     function emitOp(opcode: number, offset: number, args: any[], t: number = 0) {
         const sargs = args.map((x) => '0x' + x.toString(16))
         let p = ''
-        if (opcode === 0x9001) p = ` ("${intfile.strings[args[0]]}" | ${intfile.identifiers[args[0]]})`
+        if (opcode === 0x9001) {
+            p = ` ("${intfile.strings[args[0]]}" | ${intfile.identifiers[args[0]]})`
+        }
         emit(`0x${offset.toString(16)}: ${opcode.toString(16)} ${opNames[opcode]} ${sargs}` + p, t)
     }
 
@@ -141,7 +145,9 @@ export function transpile(intfile: IntFile, reader: BinaryReader): string {
 
     // disassemble __start (the code at 00x0-0x2A)
     emit('__start:')
-    for (; reader.offset < 0x2a;) disasm(2)
+    for (; reader.offset < 0x2a;) {
+        disasm(2)
+    }
     emit('')
 
     const procOffsets: { [offset: number]: string } = {}
