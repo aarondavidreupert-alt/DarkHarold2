@@ -43,11 +43,13 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 export const LIGHT_INTENSITY_MIN = 65536 / 4 // 16384
 export const LIGHT_INTENSITY_MAX = 65536
 
-// Night floor used by the day/night curve. Decoupled from LIGHT_INTENSITY_MIN
-// (which is the engine-wide floor fallout2-ce uses for set_light_level
-// mapping) so we can keep nights visible without affecting the script
-// intrinsic's 0..100 range. 0.35 * MAX ≈ 22937.
-const LIGHT_CURVE_NIGHT_FLOOR = Math.round(0.35 * LIGHT_INTENSITY_MAX)
+// Night floor used by the day/night curve: CE's outdoor night. The clock-lit map scripts' Lighting
+// macro sets set_light_level(40) at night (and 100 by day, the curve's top), which CE
+// interpreter_extra.cc opSetLightLevel maps to MIN + 40 * (MID - MIN) / 100 = 26214. The curve
+// between them is DH2's; its floor and top are CE's (known_bugs AG73: the floor was 35 %, darker).
+export const LIGHT_CURVE_NIGHT_FLOOR = Math.trunc(
+    LIGHT_INTENSITY_MIN + (40 * ((LIGHT_INTENSITY_MIN + LIGHT_INTENSITY_MAX) / 2 - LIGHT_INTENSITY_MIN)) / 100,
+)
 
 // Script-controlled override. Scripts (set_light_level opcode) can force
 // darkness or full brightness regardless of the time-of-day curve.
@@ -200,7 +202,7 @@ export function advanceHours(hours: number): void {
 // game_time_hour). That is the CE mode (Config.engine.dayNightCycle = false).
 //
 // DH2 option (default, Config.engine.dayNightCycle = true; not in CE): a smooth
-// hour-of-day curve between a night floor (0.35) and full light, with 4-hour dawn
+// hour-of-day curve between a night floor (CE's outdoor night) and full light, with 4-hour dawn
 // and dusk ramps, so the light fades continuously and follows time skips at once.
 // The script level then acts as a ceiling — min(curve, script) — so dark interiors
 // stay dark and set_light_level(100) leaves the curve in charge.
@@ -266,9 +268,15 @@ export function getAmbientLight(): number {
     return Math.min(Math.min(LIGHT_INTENSITY_MAX, curve), ambientIntensity)
 }
 
-// 0..1 for the GL fragment shader.
+// 0..1 for the GL fragment shader: CE's ambient light, darkened linearly by [dh2] light_dim (a DH2
+// look, 0 = CE): full light stays 1, the night floor (CE's outdoor night, 40 %) lands light_dim
+// percent lower, everything between on the straight line through both. The game logic reads
+// getAmbientLight, undimmed.
 export function getAmbientLightNormalized(): number {
-    return getAmbientLight() / LIGHT_INTENSITY_MAX
+    const light = getAmbientLight() / LIGHT_INTENSITY_MAX
+    const gap = 1 - LIGHT_CURVE_NIGHT_FLOOR / LIGHT_INTENSITY_MAX
+    const scale = (gap + (Config.engine.lightDim ?? 0) / 100) / gap
+    return Math.max(0, Math.min(1, 1 - (1 - light) * scale))
 }
 
 // Called by the scripting intrinsic `set_light_level(level)`. Fallout 2

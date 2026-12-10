@@ -162,7 +162,13 @@ export function critterKill(
             const level = gm?.objects?.[obj.elevation ?? gm.currentElevation]
             if (level && Config.engine.objectSort !== 'dh2') zsort(level)
         }
-        obj.frame-- // freeze on the last frame of the death animation
+        // Freeze on the last frame of the death animation (CE _show_death leaves the frame as it is):
+        // the frame is one past the end after the fall, but a knockback slide's fall was already
+        // held on its last frame (updateStaticAnim), and stepping back from there showed the one before.
+        const deathFrames = assets.imageInfo?.[obj.art]?.numFrames ?? 0
+        if (obj.frame >= deathFrames) {
+            obj.frame = Math.max(0, deathFrames - 1)
+        }
         // Use 'dead' sentinel: updateAnim() returns immediately for this value,
         // keeping the corpse frozen on its last frame indefinitely.
         obj.anim = 'dead'
@@ -208,7 +214,21 @@ export function critterKill(
         if (fallAnim !== null && obj.frame < frames - 1) obj.animCallback = fn
         else fn()
     }
-    const play = (anim: number, next: () => void) => obj.staticAnimation(animName(anim), next, true)
+    // (`next` once: a fall's callback stays set while it holds its last frame, and came again while
+    // the blood pool's art loaded — the pool started twice, known_bugs AG65)
+    const play = (anim: number, next: () => void) => {
+        let done = false
+        obj.staticAnimation(
+            animName(anim),
+            () => {
+                if (!done) {
+                    done = true
+                    next()
+                }
+            },
+            true,
+        )
+    }
 
     if (!options.animate) {
         whenReady(() => play(corpseFrame(obj, options.deathFrame, fallAnim), finalizeCallback))
@@ -338,8 +358,15 @@ function moveStraight(obj: Critter, anim: string, path: Point[], then: () => voi
     let index = 0
     let animDone = false
     let slideDone = path.length === 0
+    let finished = false
+    // once: the animation's callback stays set while it holds its last frame (a slide outlasting
+    // it), and came again a frame later — a knockback's stand-up and a death's blood pool played
+    // twice (known_bugs AG65)
     const finish = () => {
-        if (animDone && slideDone) then()
+        if (animDone && slideDone && !finished) {
+            finished = true
+            then()
+        }
     }
     obj.staticAnimation(
         anim,
@@ -547,7 +574,19 @@ export function critterDamage(
         return critterKill(obj, source, useScript, { animate: useAnim, damage, ...killOptions }, damageType)
     }
     if (!useAnim || wasProne) return
+    showDamageReaction(obj, flags, source, killOptions, callback)
+}
 
+// CE actions.cc _show_damage_to_object for a critter that lives through the hit (not lying before
+// it): knocked out / down, on fire, knocked back, or the hit animation. Combat.attack calls it for
+// the attacker's own damage after its attack animation.
+export function showDamageReaction(
+    obj: Critter,
+    flags: number,
+    source: Critter | undefined,
+    killOptions: KillOptions = {},
+    callback?: () => void,
+): void {
     const knockback = ((obj.pro?.extra?.flags ?? 0) & CRITTER_NO_KNOCKBACK) !== 0 ? 0 : (killOptions.knockback ?? 0)
     const rotation = killOptions.knockbackRotation ?? 0
     const hitFromFront = killOptions.hitFromFront ?? isHitFromFrontOf(obj, source)
@@ -597,7 +636,9 @@ export function critterDamage(
         })
         return
     }
-    if (obj.inAnim()) return
+    if (obj.inAnim()) {
+        return done()
+    }
     // CE actions.cc:431 — a hit plays ANIM_HIT_FROM_FRONT/BACK (front when there is no
     // back art), never a dodge.
     const hitAnim = hitFromFront || !obj.hasAnimation('hitBack') ? 'hitFront' : 'hitBack'
@@ -607,5 +648,7 @@ export function critterDamage(
             obj.clearAnim()
             done()
         })
+    } else {
+        done()
     }
 }

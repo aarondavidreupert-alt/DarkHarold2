@@ -723,7 +723,13 @@ export class Critter extends Obj {
         return true
     }
 
-    walkInFrontOf(targetPos: Point, callback?: () => void): boolean {
+    // CE actions.cc actionPickUp / _action_use_an_item_on_object / actionUseSkill: out of combat
+    // animationRegisterRunToObject when objectGetDistanceBetween(critter, target) >= 5, else
+    // animationRegisterMoveToObject; in combat always the (AP-limited) move. `run` overrides it
+    // (actionTalk runs whenever it walks).
+    walkInFrontOf(targetPos: Point, callback?: () => void, run?: boolean): boolean {
+        const runs =
+            run ?? (Config.engine.doAlwaysRun || (!world.inCombat && hexDistance(this.position, targetPos) >= 5))
         const path = world.gMap!.recalcPath(this.position, targetPos, false, this)
         if (path.length === 0) {
             // invalid path
@@ -740,12 +746,7 @@ export class Critter extends Obj {
         const target = path[path.length - 1]
         targetPos = { x: target[0], y: target[1] }
 
-        let running = Config.engine.doAlwaysRun
-        if (hexDistance(this.position, targetPos) > 5) {
-            running = true
-        }
-
-        return this.walkTo(targetPos, running, callback, undefined, path)
+        return this.walkTo(targetPos, runs, callback, undefined, path)
     }
 
     // CE actions.cc _action_use_an_object / actionPickUp / _action_loot_container /

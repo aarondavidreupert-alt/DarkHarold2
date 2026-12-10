@@ -59,7 +59,7 @@ export const dialogueOpcodes = {
             resetFloatMessages() // CE _gdialogInitFromScript → textObjectsReset
             // CE game_dialog.cc _gdialogInitFromScript → animationStop: a walk in progress ends.
             // A dude walking when a critter_p_proc starts a dialogue (the Vault City vault guard)
-            // walked on during it in DH2, onto the exit grid behind the guard (AG65). Walks only:
+            // walked on during it in DH2, onto the exit grid behind the guard (AG89). Walks only:
             // a static animation keeps its callback (DH2's world is not frozen in dialogue).
             for (const c of world.gParty.getPartyMembersAndPlayer()) {
                 if (c.type === 'critter' && (c as Critter).path) {

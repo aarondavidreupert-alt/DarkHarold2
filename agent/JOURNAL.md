@@ -93,8 +93,8 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 113_Vault_City_Hof | vctyctyd | zurück in Vault City |
 | 114_VC_387_Dollar | vctyctyd | Eds Flaschen-Auftrag erledigt |
 | 115_VC_Buergerpapiere | vctydwtn | mit gefälschten Papieren in der Innenstadt |
-| 116_VC_Innenstadt | vctyvlt | ungültig: durch AG65 im Vault gelandet |
-| 117_VC_Vault_abgewiesen | vctydwtn (64,78) | Vault-Wache weist ab (nach dem AG65-Fix) |
+| 116_VC_Innenstadt | vctyvlt | ungültig: durch AG89 im Vault gelandet |
+| 117_VC_Vault_abgewiesen | vctydwtn (64,78) | Vault-Wache weist ab (nach dem AG89-Fix) |
 | 118_VC_Lynette_hoeflich | vctycocl | Lynette glaubt mir, verweist an Gregory |
 | 119_VC_Test_durchgefallen | vctycocl (122,64) | Bürgertest nicht bestanden (Glück 4) |
 | 120_VC_McClure_Randal | vctycocl | McClure schickt mich zu Randal |
@@ -139,7 +139,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 162_vault13_location | vault15 (Ebene 2) | Wachen per Bluff umgangen, Computer: Standort von Vault 13 |
 | 163_vault13_entrance | v13ent | vor der Tür von Vault 13 |
 | 164_gruthar_job | vault13 | Level 8 (Science 49, First Aid 50); Gruthar: Steuercomputer auf Ebene 3 reparieren |
-| 165–169 | Weltkarte | Etappen NCR → Broken Hills → Vault City (damals ging Speichern auf der Weltkarte; seit AG74 nicht mehr, wie CE) |
+| 165–169 | Weltkarte | Etappen NCR → Broken Hills → Vault City (damals ging Speichern auf der Weltkarte; seit AG98 nicht mehr, wie CE) |
 | 170_vc_vault_lager | vctyvlt (Ebene 1) | vor der verschlossenen Lagertür mit dem Computer Voice Module |
 | 174_eldridge_tuer | newr3 | vor Eldridges Hintertür (offen, aber verschlossen) |
 | 175_eldridge_innen | newr3 | Sackgasse: im Hinterraum eingeschlossen (Tür zu, verschlossen) — nicht laden |
@@ -150,7 +150,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 180_elektro_dietrich | newr3 (Ebene 1) | Elektronischer Dietrich aus dem Kühlschrank (exportiert) |
 | 183_vc_lagertuer | vctyvlt (Ebene 1) | vor der Lagertür, mit Elektronischem Dietrich |
 | 184_voice_module | vctyvlt (Ebene 1) | Computer Voice Module aus dem Fußspind (exportiert) |
-| 181, 182, 185, 186 | Weltkarte | Weltkarten-Speicherstände: laden auf der letzten lokalen Karte (AG74), nur mit Vorsicht |
+| 181, 182, 185, 186 | Weltkarte | Weltkarten-Speicherstände: laden auf der letzten lokalen Karte (AG98), nur mit Vorsicht |
 | 188–198 | Begegnungskarten | Rückweg Vault City → Vault 13; 198 (mountn2, 963,1247 auf der Weltkarte) ist der letzte, mit Voice Module |
 | 201_v13_ankunft – 203_computer_repariert | v13ent / vault13 | Ankunft, Steuercomputer mit dem Voice Module repariert |
 | 204_geck | vault13 | Gruthar: +5000 XP, **GECK** im Gepäck (exportiert) |
@@ -236,24 +236,24 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   hatte ich ein Barter-Popup umgangen — daher das hängende Barter-Fenster); `useItem` kostet im Kampf 4 AP wie
   das Inventar in CE. Einmal zurück nach Klamath zum Ausruhen, 3 Heilpulver für 148 $. Smiley sitzt hinter der
   Tür bei (52,91), folgt per Skript (kein Partymitglied). An der Leiter blieb er auf Ebene 2 zurück: DH2 ließ
-  `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG60). Am
+  `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG84). Am
   Höhleneingang verabschiedet er sich: +1000 XP. Nächstes Ziel: Ardin in Klamath, dann Geld für Vic.
 - **2026-12-06 (15)** — Ardin bedankt sich für Smiley. Statt Geld: Suliks Schulden erlassen. Maida regelt es,
   Sulik schließt sich an. Level 4. „You feel very nauseous": bei 34 Rad ein misslungener Ausdauerwurf —
   CE-Verhalten (`critter.cc _critter_check_rads`). Nächstes Ziel: Skillpunkte, 256 $ für Vic.
 - **2026-12-06 (16)** — Skillpunkte erst beim Öffnen des Charakterbildschirms (CE). Dabei: C öffnete den
-  Bildschirm nicht — er ging im selben Tastendruck wieder zu (AG61, behoben). Unarmed 92, First Aid 36. Smiley
+  Bildschirm nicht — er ging im selben Tastendruck wieder zu (AG85, behoben). Unarmed 92, First Aid 36. Smiley
   bringt Gecko Skinning bei. In den Fanggründen (klatrap) mit Sulik 9 Geckos erlegt — mein `fists`-Helfer
   schlug nach dem Tod des Geckos Sulik, repariert (keine Partymitglieder als Ziel). Maida hat nur 155 $ Bargeld:
   Goldfell + 2 Felle dafür. Unterwegs zum Den Banditen (zu stark, neu geladen), beim zweiten Versuch ein
   optionales Encounter-Popup — mit NEIN beantwortet. Flick (59 $) und Tubby (75 $) kaufen den Rest: 1033 $.
   Metzger nimmt 1000 $, Vic ist frei und kommt mit (+200 XP); er zeigt Vault City auf der Karte. Hängendes
-  Dialogfenster nach einem Handel (AG62, behoben). Nächstes Ziel: Vault City.
+  Dialogfenster nach einem Handel (AG86, behoben). Nächstes Ziel: Vault City.
 - **2026-12-06 (17)** — Reise nach Vault City. Unterwegs die Enclave-Szene (gammovie): Wachen verlangen einen
   Farmer, er weigert sich, sie erschießen die Familie und schicken mich weg — ich griff nicht ein. Danach eine
   friedliche Händlerkarawane. Vault City erreicht (Hof).
 - **2026-12-06 (18)** — Modoc übersprungen: `dh2agent.worldmap()` listete nur besuchte Städte, der Bildschirm
-  zeigt aber jede bekannte Stadt, deren Subtile aufgedeckt ist (CE `worldmap.cc`) — behoben (AG63). Zurück nach
+  zeigt aber jede bekannte Stadt, deren Subtile aufgedeckt ist (CE `worldmap.cc`) — behoben (AG87). Zurück nach
   Modoc, unterwegs eine Vault-City-Patrouille.
 - **2026-12-06 (19)** — Modoc: Jo verspricht GECK-Infos gegen die Ghost Farm. Auf der Farm in eine Grube
   gefallen — die „Geister" sind Slags, unterirdisch lebende Menschen. Vegeir schickt mich mit einer Botschaft
@@ -262,12 +262,12 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   33 $). Mit Karls Geschichte willigt Jo ein (+3500 XP, Gecko auf der Karte — vom GECK weiß er nichts). Vegeir
   gibt ein Sturmgewehr und eine Eskorte, Jonny ist zurück (+2500 XP, Combat Leather Jacket). Bugs: seit der
   Enclave-Szene war die Spieleingabe gesperrt — mein Agent war mitten in der Szene losgelaufen, `game_ui_enable`
-  lief nie (AG64, Agent wartet jetzt). Neu: `examine(uid)`. Nächstes Ziel: Gecko.
+  lief nie (AG88, Agent wartet jetzt). Neu: `examine(uid)`. Nächstes Ziel: Gecko.
 - **2026-12-06 (20)** — Gecko: Harold, Lenny und Skeeter kennengelernt; das Kraftwerk braucht einen Regler
   aus Vault City, Skeeter will ein Super Tool Kit. Vault City: Eds Flaschen-Auftrag, mit gefälschten Papieren
   in die Innenstadt. Bug: Die Vault-Wache spricht einen an, wenn man aufs Tor zuläuft — der Laufweg ging in
   DH2 während des Dialogs weiter bis ins Exit-Grid, so landete ich trotz Abweisung im Vault. CE beendet beim
-  Dialogstart jede Animation (`game_dialog.cc` _gdialogInitFromScript → animationStop) — behoben (AG65).
+  Dialogstart jede Animation (`game_dialog.cc` _gdialogInitFromScript → animationStop) — behoben (AG89).
   Lynette diesmal höflich: Vics Feldflasche überzeugt sie, Vault-Archive nur für Bürger. Gregorys Test
   verlangt IQ, Wahrnehmung und Glück über 8 — mit Glück 4 durchgefallen (Skript, kein Bug). Lynette verweigert
   den Regler. Nächstes Ziel: McClure / anderer Weg zum Regler.
@@ -277,7 +277,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Schlossknacken ruft die Wachen (neu geladen). Auf Hinweis des Nutzers die Spinde durchsucht: Yellow Pass Key,
   damit die Tür auf. Festus baut den Regler ein (+4250 XP, Level 6). Agent: neuer Routenplaner `route()` /
   `goto()` (plant durch Türen, meldet verschlossene), `useItemOn()`. Bugs: Startbildschirm blieb mit
-  `#nomovies` über dem Spiel (AG66); HUD-AC ohne Rüstung nach dem Laden (AG67).
+  `#nomovies` über dem Spiel (AG90); HUD-AC ohne Rüstung nach dem Laden (AG91).
 - **2026-12-06 (22)** — Kraftwerk ausgeräumt: 26 Behälter, darin Red und Blue Pass Key, Alkohol, Essen,
   ein Kartenspiel und das Big Book of Science (Science 26 → 33). Agent schneller: `use()` auf einen Behälter
   wartete jedes Mal die vollen 15 s (die Use-Animation bleibt offen, solange der Loot-Bildschirm offen ist),
@@ -291,7 +291,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   „nur über meine Leiche“ — und so den Kampf ausgelöst (kein Spielfehler; das Betreten über die Stadtkarte
   bei Nacht ist CE-Verhalten, `worldmap.cc` wmTownMapFunc prüft nur den Eingang). Neu geladen, bis 8 Uhr
   gerastet, dann McClure: „I repaired Gecko's plant“ → Bürgerrecht. Beim Export stürzte die Seite ab: der
-  Agent las alle 130 Spielstände in den Speicher (AG68, behoben). Aktionen melden jetzt `settled`
+  Agent las alle 130 Spielstände in den Speicher (AG92, behoben). Aktionen melden jetzt `settled`
   (still / screen / timeout); ich warte per `Promise.race` auf ihr Ende statt fester 40 s.
 
 - **2026-12-06 (25)** — Als Bürger in den Vault. Der Zentralcomputer (unterste Ebene) kennt Vault 13 nicht,
@@ -304,7 +304,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   also nur Kram verkauft: $500. Agent-Notizen: `goto(uid)` auf den Aufzugsstummel fand keinen Weg; der Aufzug
   geht über sein Spatial-Feld hinter einer geschlossenen Tür; das Tor Innenstadt → Hof öffnet nur `use` von
   innen (Skript `VIEntDor`), `goto` meldete es als verschlossen.
-- **2026-12-06 (26)** — Die Agent-Schwächen behoben (AG70): `goto(uid)` erreicht Objekte ohne freies
+- **2026-12-06 (26)** — Die Agent-Schwächen behoben (AG94): `goto(uid)` erreicht Objekte ohne freies
   Nachbarfeld (nächstes erreichbares Feld, `near`), probiert verschlossene Türen einmal mit `use`, neues
   `elevator(level)`, und im verdeckten Fenster holt das Warten die verpassten Frames nach (`caughtUp`).
   Geprüft im Spiel: Aufzug Ebene 1 → 0 in 17 s, Tor Innenstadt → Hof mit einem einfachen `goto`.
@@ -330,7 +330,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Luftreiniger: die Minenluft trifft alle alle 20 s, und eine Kampfrunde zählt 5 s (CE `combat.cc`) — mit
   den Riesenameisen auf dem Weg ging jedes Mal das Leben aus (einmal repariert, aber Vic tot). Vertagt, bis
   Stimpaks da sind. Dabei gefunden: CA178 (Barter: mehr Geld auf den Tisch gelegt als vorhanden erzeugte
-  Geld) und AG72 (`endTurn` unter offenem Zielschuss-Fenster ließ den Kampf stehen). Eigene Hilfen
+  Geld) und AG96 (`endTurn` unter offenem Zielschuss-Fenster ließ den Kampf stehen). Eigene Hilfen
   verbessert: `fists` geht auf Gegner zu, lädt nach, und greift nur Feinde an — auf dem Weg nach NCR hatte
   sie Karawanenwachen angegriffen, die mich dann töteten. Nach NCR gereist (Innenstadt).
   Offen: warum Chuck Stodgers bei einem zweiten Mineneintritt feindlich wurde (er stand mit im Kampf gegen
@@ -364,11 +364,11 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   lassen sich in Vanilla weder knacken (`use_skill_on_p_proc` ruft sich selbst auf → Stack overflow, L17; CE
   `skillUse` tut für Lockpick nichts) noch aufhebeln (der Brecheisen-Zweig steht hinter `if 0 == 0 … elseif`) —
   nur Sprengstoff: Dynamit + Plastiksprengstoff gekauft, zwei Türen gesprengt. Explosionen landen erst am Ende der
-  Animation (bei verborgenem Browser-Fenster langsam) — kein Bug. AG73 behoben: `load('name')` lud nichts.
+  Animation (bei verborgenem Browser-Fenster langsam) — kein Bug. AG97 behoben: `load('name')` lud nichts.
 
 - **2026-12-06 (35)** — Vault City: Lagertür mit dem Elektronischen Dietrich (5 %) gleich beim ersten Versuch
   offen, Computer Voice Module geholt. Auf dem Rückweg Raider (tot, neu geladen), Hunde/Sporenpflanzen,
-  Radskorpione, Maulwurfsratten — jeweils neu geladen. AG74: der Agent speicherte auf der Weltkarte (in CE gibt
+  Radskorpione, Maulwurfsratten — jeweils neu geladen. AG98: der Agent speicherte auf der Weltkarte (in CE gibt
   es dort keine Speichertaste); solche Stände luden auf der letzten lokalen Karte. `save` lehnt das jetzt ab.
   Südlich von ~1000,1200 fast nur Todeskrallen (zweimal tot bzw. neu geladen), dazwischen Gottesanbeterinnen
   und Hunde (gewonnen). Ausruhen über den Pip-Boy (`openPipBoyRest`, „Rest until healed“) heilt zwischendurch.
@@ -457,7 +457,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 - **2026-12-07 (45)** — Broken Hills: die Minenteile beim Ballast-Abwerfen versehentlich weggeworfen, per
   Neuladen (Save 273) zurückgeholt. In der Mine (broken2, Ebene 2) den Luftreiniger repariert: +1500 XP,
   Level 12. Perk Action Boy (11 AP), Erste Hilfe 62 → 82. Dabei gab das Perk-Fenster bei einem Doppelklick
-  den Perk zweimal (AG75, behoben: DONE / CANCEL laufen nur einmal, wie CE `perkDialogShow`). Mit
+  den Perk zweimal (AG99, behoben: DONE / CANCEL laufen nur einmal, wie CE `perkDialogShow`). Mit
   „Rest until party is healed“ voll geheilt. Stand: Level 12, 88 HP, 524 $, Save 280.
 
 - **2026-12-07 (46)** — Ameisen auf dem Weg aus der Mine; die .223-Pistole war leer (Agent: `wield` nimmt die
@@ -479,23 +479,23 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   verbraucht). Zurück in SF 5-mm-JHP gekauft und ihm gegeben. Das Tauschfenster für Begleiter
   (`uiCompanionTrade`) hat keine Agent-Schnittstelle, deshalb wurden die Gegenstände direkt verschoben, mit
   demselben Ergebnis wie `offer()`. Save 292, 94 $.
-  Nachtrag: Die Lücken sind geschlossen. Der Begleiter-Tausch setzt jetzt auch `activeBarter` (AG77), `wield`
-  nimmt auch einen Namen, `worldTravel` meldet `blocked` (AG78). Dabei fiel auf, dass DH2 den Begleiter nach dem
-  Tausch nicht nachlud, CE aber schon (`_gdialog_barter_destroy_win` → `aiAttemptWeaponReload`, AG76, behoben).
+  Nachtrag: Die Lücken sind geschlossen. Der Begleiter-Tausch setzt jetzt auch `activeBarter` (AG101), `wield`
+  nimmt auch einen Namen, `worldTravel` meldet `blocked` (AG102). Dabei fiel auf, dass DH2 den Begleiter nach dem
+  Tausch nicht nachlud, CE aber schon (`_gdialog_barter_destroy_win` → `aiAttemptWeaponReload`, AG100, behoben).
   Zweite Runde Agenten-Fixes: das Spiel läuft im ausgeblendeten Bereich jetzt auch zwischen meinen Aufrufen
-  weiter (AG79), `observe()` zeigt Munition und Gruppe, neu `reload()` (AG80), Barter `move(…, amount)` und
-  `offerValue()`, `worldTravel` schaltet von der Stadtkarte auf die Weltansicht (AG81). Aus älteren Einträgen
+  weiter (AG103), `observe()` zeigt Munition und Gruppe, neu `reload()` (AG104), Barter `move(…, amount)` und
+  `offerValue()`, `worldTravel` schaltet von der Stadtkarte auf die Weltansicht (AG105). Aus älteren Einträgen
   übernommen: Nachladen nur über den Waffenknopf (Eintrag 40) und die anhaltende Stadtkarte (Eintrag 40).
   Dritte Runde: `rest(until)`, `screenshot(name)` (der Agent-Server schreibt `agent/shots/<name>.jpg`),
-  `leaveMap(toMap?)`, `talkTo(uid)` jetzt fest in der API (AG83). Sweep durchs ganze Journal: `load()` von der
-  Weltkarte ließ die Weltkarte offen, ein späterer Klick betrat Karte 148 (zweimal „sfchina2“, AG82, behoben);
+  `leaveMap(toMap?)`, `talkTo(uid)` jetzt fest in der API (AG107). Sweep durchs ganze Journal: `load()` von der
+  Weltkarte ließ die Weltkarte offen, ein späterer Klick betrat Karte 148 (zweimal „sfchina2“, AG106, behoben);
   „couldn't find player?“ aus Eintrag 33 war ein verzögerter Kampfstart nach einer tödlichen Explosion (CA187,
   behoben). Noch offen: AG8 (Lara zahlt ohne Kampf), Chuck Stodgers feindlich (Eintrag 30), fliehender Outcast
   ohne Zugende (Eintrag 37, nicht nachgestellt).
 
 - **2026-12-07 (48)** — Zweiter Versuch nach Navarro, jetzt mit einer Reise-Routine (`trip`): Begegnungen
   verlassen, statt sie auszukämpfen. Dafür zwei Agenten-Fixes: `leaveMap()` läuft im Kampf Runde für Runde zum
-  nächsten Ausgang (AG85), `worldTravel` meldet ein bemerktes Begegnungsfenster (AG84). Das klappt gegen Aliens,
+  nächsten Ausgang (AG109), `worldTravel` meldet ein bemerktes Begegnungsfenster (AG108). Das klappt gegen Aliens,
   Floater und Geckos auf offenen Karten. In einer Höhle umzingelten mich die Floater, sodass ich nicht weg konnte,
   und ich starb an ihrem Gift. Der dritte Tod kam durch eine Enklave-Patrouille bei (450,940): vier Treffer,
   98 Schadenspunkte, noch bevor ich am Zug war. Die Todesmeldung lautete „You is killed by …“, eine Zeile, die
@@ -504,13 +504,13 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 
   Nachtrag: Marcus' „out of ammo“ war kein Nachlade-Bug. Er hatte 50 Schuss 5mm AP geladen, die zwei Schachteln
   5mm JHP passen erst in eine leere Waffe (CE `weaponCanBeReloadedWith`), und ein Minigun-Feuerstoß braucht bis zu
-  40 Schuss. Irreführend war nur `observe()` mit `spare: 0`; es zeigt jetzt auch `laterSpare` (AG86). `leaveMap`
-  macht auch dann weiter, wenn der Kampf erst unterwegs beginnt (AG85). Kampfgeschwindigkeit steht jetzt auf 50
+  40 Schuss. Irreführend war nur `observe()` mit `spare: 0`; es zeigt jetzt auch `laterSpare` (AG110). `leaveMap`
+  macht auch dann weiter, wenn der Kampf erst unterwegs beginnt (AG109). Kampfgeschwindigkeit steht jetzt auf 50
   mit Player Speedup (CE-Optionen). Die Robe des Brückenwächters war ein Fehler: Sie hat die Werte der Kampfrüstung
   (AC 20, nicht 30 wie oben notiert) und ist besser als die Metallrüstung, gegen die ich sie getauscht habe.
 
 - **2026-12-07 (49)** — `main` hereingemergt (Autochecks, Fehler-Log in den Saves); meine Bug-Nummern AG14–AG40
-  heißen jetzt AG60–AG86. Neu `dh2agent.errors()` (AG87): nur das, was seit dem letzten Aufruf neu ist. Das Log
+  heißen jetzt AG84–AG110. Neu `dh2agent.errors()` (AG111): nur das, was seit dem letzten Aufruf neu ist. Das Log
   meines bisherigen Durchlaufs durchgesehen und behoben: Laden einer fehlenden Save (CA189), Speichern mit einem
   Namen als Slot (CA190), Klick auf eine verschwundene Dialogoption (CA191), MVARs erst nach den Start-Procs der
   Karte (CA192, Gecko-Reaktor). Die MOD-durch-0-Fehler sind Vanilla (Heimweg-Schleife ohne Pfad, CE bricht genauso
@@ -592,7 +592,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 
 `wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).
 
-## 58 — Gezielte Schüsse für den Agenten (AG88)
+## 58 — Gezielte Schüsse für den Agenten (AG112)
 
 Neu: `attackModes()`, `hitChances(uid)`, `attack(uid,{hand,mode,region})` — alle Modi beider Hände (waffenlos
 Haupt-/Zweittechnik je gezielt, Waffe Einzel/gezielt/Feuerstoß) und die Chance pro Zone mit den Zonennamen des
@@ -664,7 +664,7 @@ sind durch Kraftfelder (fsemt1–3) abgeschlossen: „I'm interested in joining�
 Kampfmodus, zwei Feuerstöße (FN FAL HPFA: 20 Schuss je Stoß, laut Proto) — tot. Danach greift die ganze Basis an.
 
 Erster Versuch: gestorben, weil die Kampfschleife nicht heilte (zwei Rüstung umgehende Kritische, 25 und 22). Der
-Todesbildschirm blieb danach hängen (CA201), und der Agent lud darunter einen Spielstand (AG90). Zweiter Versuch mit
+Todesbildschirm blieb danach hängen (CA201), und der Agent lud darunter einen Spielstand (AG114). Zweiter Versuch mit
 Stimpaks und erbeuteter Munition lief gut, bis die Browserleiste neu startete: Ihr Speicher war gelöscht (IndexedDB weg,
 laut Dateizeiten 10.12. ~01:57) und mit ihm alle Spielstände nach dem Export 206. Weiterspielen eingestellt.
 Lehre: wichtige Stände mit `saveAndExport` sichern.

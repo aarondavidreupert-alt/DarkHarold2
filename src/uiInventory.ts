@@ -33,4 +33,5 @@ export {
     MAX_OPEN_BAGS,
     showItemMenu,
     unloadWeapon,
+    unloadInventoryWeapon,
 } from './uiInventory/itemMenu.js'

@@ -18,7 +18,7 @@ limitations under the License.
 // loot (and steal) and trade windows — which actions an item gets, and the menu itself.
 
 import { world } from '../state/world.js'
-import { Obj, createObjectWithPID } from '../object.js'
+import { Obj, createObjectWithPID, listAddItem, listTakeOne, listStackItem } from '../object.js'
 import { objExamine } from '../examine.js'
 import { uiLog } from '../messageLog.js'
 import { $id, clearEl, hidev, makeEl } from '../uiDom.js'
@@ -80,6 +80,19 @@ export function unloadWeapon(weapon: Obj, giveAmmo: (ammo: Obj) => void): void {
         ammoSetQuantity(ammo, Math.min(rounds, capacity))
         ammoSetQuantity(weapon, Math.max(0, rounds - capacity))
         giveAmmo(ammo)
+    }
+}
+
+/** CE inventory.cc GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD (the inventory, loot and trade windows): a
+ *  weapon in an owner's list — a critter's, a bag's, a trade table's (_inven_from_button) — is taken
+ *  out (itemRemove(owner, item, 1): one of a stack splits off), unloaded into that owner (itemAdd: the
+ *  boxes join a stack of the same ammo, else the end of the list), and added back (itemAdd); one in a
+ *  hand stays where it is. */
+export function unloadInventoryWeapon(list: Obj[], weapon: Obj, inList: boolean): void {
+    const one = inList ? listTakeOne(list, weapon) : weapon
+    unloadWeapon(one, (ammo) => listAddItem(list, ammo, 1))
+    if (inList) {
+        listStackItem(list, one)
     }
 }
 

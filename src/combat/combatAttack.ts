@@ -5,7 +5,7 @@
 
 import type { Combat } from './Combat.js'
 import { ANIM, CHARACTER_SOUND_EFFECT, critterWeaponCode, playCharAnimSfx, sfxBuildWeaponName } from '../sfxNames.js'
-import { ANIM_KICK_LEG, critterDamage, isHitFromFront, unarmedAttackAnim } from '../critter.js'
+import { ANIM_KICK_LEG, critterDamage, isHitFromFront, showDamageReaction, unarmedAttackAnim } from '../critter.js'
 import { AudioEngine } from '../audio.js'
 import { Critter, Obj, createObjectWithPID } from '../object.js'
 import {
@@ -14,6 +14,7 @@ import {
     DAM_CRIP_RANDOM,
     DAM_CRITICAL,
     DAM_DEAD,
+    DAM_DUD,
     DAM_DESTROY,
     DAM_DROP,
     DAM_EXPLODE,
@@ -48,6 +49,7 @@ import { drawHP, uiDrawWeapon } from '../hudRefresh.js'
 import { explosionRingWalk } from './explosion.js'
 import { world } from '../state/world.js'
 import { services } from '../state/services.js'
+import { assets } from '../state/assets.js'
 import { lazyLoadImage } from '../images.js'
 import { makePID } from '../pro.js'
 import { randomBetween } from '../random.js'
@@ -626,6 +628,16 @@ export const combatAttackMethods = {
         let unpointed = false
         const afterAttack = (): void => {
             if (!fireDone || !finished || unpointed) return
+            // CE actions.cc _show_damage → _show_damage_to_object(attacker, …, delay −1): the
+            // attacker's own damage (a critical failure) shows after its attack animation, before
+            // ANIM_UNPOINT (AG66)
+            const own = a.attackerReaction
+            if (own !== undefined && own !== null && !obj.dead) {
+                a.attackerReaction = null
+                obj.clearAnim() // (the attack animation's step is over)
+                showDamageReaction(obj, own, obj, { weapon: a.weapon, hitFromFront: true }, afterAttack)
+                return
+            }
             unpointed = true
             if (aims && !obj.dead && !obj.isKnockedDown && obj.hasAnimation(UNPOINT)) {
                 obj.staticAnimation(
@@ -650,7 +662,8 @@ export const combatAttackMethods = {
             })
             if (!deferred) finished = true
         }
-        const fire = (): void => {
+        type FrameCallback = { frame: number; fn: () => void } // (critterAnimation.ts)
+        const fire = (atFrame?: FrameCallback): void => {
             playAttackSound()
             obj.staticAnimation(
                 attackAnim,
@@ -662,10 +675,51 @@ export const combatAttackMethods = {
                 attackAnim !== 'attack',
                 undefined,
                 resolveAttack,
+                atFrame,
             )
         }
-        if (aims && obj.hasAnimation(POINT)) obj.staticAnimation(POINT, fire, true)
-        else fire()
+        a.deferAttackerReaction = true
+        // CE actions.cc _action_melee, a miss (attackerFlags & 0x300 clear) on a defender not lying
+        // down: it dodges, timed so that the two action frames meet — the dodge starts on the
+        // attacker's frame delay − dodgeDelay, or the attack on the dodge's frame dodgeDelay − delay
+        // (AG67). (A critical miss takes the hit branch: no dodge.)
+        const dodger = a.defender
+        const melee = !aims && attackTypeOf(weaponObj) !== 'throw'
+        if (
+            melee &&
+            (a.attackerFlags & (DAM_HIT | DAM_CRITICAL)) === 0 &&
+            dodger &&
+            dodger !== obj &&
+            dodger.type === 'critter' &&
+            !dodger.dead &&
+            !dodger.isKnockedDown &&
+            dodger.hasAnimation('dodge')
+        ) {
+            a.dodged = true
+            const actionFrame = (c: Critter, anim: string): number => {
+                const af = assets.imageInfo![c.getAnimation(anim)]?.actionFrame
+                return (Array.isArray(af) ? af[c.orientation ?? 0] : af) ?? 0
+            }
+            const delay = actionFrame(obj, attackAnim)
+            const dodgeDelay = actionFrame(dodger, 'dodge')
+            const dodge = (atFrame?: FrameCallback): void => {
+                if (!window.__test?.fastMode) {
+                    playCharAnimSfx(dodger, ANIM.dodge)
+                }
+                dodger.staticAnimation('dodge', () => dodger.clearAnim(), true, false, undefined, atFrame)
+            }
+            if (dodgeDelay <= delay) {
+                fire({ frame: delay - dodgeDelay, fn: () => dodge() })
+            } else {
+                dodge({ frame: dodgeDelay - delay, fn: () => fire() })
+            }
+            return
+        }
+        if (aims && obj.hasAnimation(POINT)) {
+            obj.staticAnimation(POINT, () => fire(), true)
+        } else {
+            fire()
+        }
     },
     // Second half of attack(): on the action frame — the projectile (CE _action_ranged:
     // only when the attack hit or did not critically fail), the dodge, then
@@ -695,35 +749,44 @@ export const combatAttackMethods = {
         const thrownItem = flies && thrown ? this.takeThrownItem(obj, weaponObj!) : null
         const targetTile = { ...intended.position }
 
+        const playHitSound = (): void => {
+            if (window.__test?.fastMode) {
+                return
+            }
+            // CE ref: actions.cc:637 — an unarmed hit sounds sfxBuildCharName(attacker,
+            // anim, CONTACT); a weapon its HIT sound.
+            if (a.unarmedAnim >= 0) {
+                playCharAnimSfx(obj, a.unarmedAnim, CHARACTER_SOUND_EFFECT.contact)
+            } else if (soundIdChar) {
+                audio.playSfxByName(
+                    sfxBuildWeaponName(
+                        4,
+                        weaponObj,
+                        weaponSecondaryMode(weaponObj),
+                        a.defender ?? intended,
+                    ).toLowerCase(),
+                    a.defender ?? intended,
+                )
+            }
+        }
         const impact = (): void => {
-            if (hit) {
-                if (!window.__test?.fastMode) {
-                    // CE ref: actions.cc:637 — an unarmed hit sounds sfxBuildCharName(attacker,
-                    // anim, CONTACT); a weapon its HIT sound.
-                    if (a.unarmedAnim >= 0) playCharAnimSfx(obj, a.unarmedAnim, CHARACTER_SOUND_EFFECT.contact)
-                    else if (soundIdChar)
-                        audio.playSfxByName(
-                            sfxBuildWeaponName(
-                                4,
-                                weaponObj,
-                                weaponSecondaryMode(weaponObj),
-                                a.defender ?? intended,
-                            ).toLowerCase(),
-                            a.defender ?? intended,
-                        )
+            if (!isRangedType) {
+                // CE actions.cc _action_melee: attackerFlags & 0x300 (a hit, or a critical miss) plays
+                // the HIT sound on the action frame; a miss dodged with the attack (attack() above)
+                if (hit || critical) {
+                    playHitSound()
+                } else if (!a.dodged && !intended.dead && !intended.isKnockedDown && intended.hasAnimation('dodge')) {
+                    playCharAnimSfx(intended, ANIM.dodge)
+                    intended.staticAnimation('dodge', () => intended.clearAnim())
                 }
-            } else {
-                if (!window.__test?.fastMode && isRangedType) audio.playSfxByName('cmbtflx', intended)
-                // CE actions.cc: a miss dodges unless prone; a ranged miss only when the
-                // weapon has no visible projectile. Melee dodges play their sound.
-                if (
-                    !projectilePid &&
-                    !intended.dead &&
-                    !intended.isKnockedDown &&
-                    !intended.inAnim() &&
-                    intended.hasAnimation('dodge')
-                ) {
-                    if (!isRangedType) playCharAnimSfx(intended, ANIM.dodge)
+            } else if (projectilePid !== null) {
+                // CE actions.cc _action_ranged: the projectile's HIT sound — where it lands, a miss too
+                // (AG68)
+                playHitSound()
+            } else if (!hit && !critical) {
+                // CE _action_ranged without a visible projectile: no HIT sound; a miss that is not a
+                // critical one makes the defender dodge at the action frame, silent (AG68)
+                if (!intended.dead && !intended.isKnockedDown && !intended.inAnim() && intended.hasAnimation('dodge')) {
                     intended.staticAnimation('dodge', () => intended.clearAnim())
                 }
             }
@@ -751,6 +814,18 @@ export const combatAttackMethods = {
 
         if (projectilePid !== null) {
             const dest = hit ? { ...a.defender.position } : (a.tile ?? targetTile)
+            // CE _action_ranged: the projectile's AMMO_FLYING sound as it leaves (AG68)
+            if (soundIdChar && !window.__test?.fastMode) {
+                audio.playSfxByName(
+                    sfxBuildWeaponName(
+                        3,
+                        weaponObj,
+                        weaponSecondaryMode(weaponObj),
+                        a.defender ?? intended,
+                    ).toLowerCase(),
+                    obj,
+                )
+            }
             this.flyProjectile(obj, intended, dest, projectilePid, () => {
                 try {
                     impact()
@@ -772,17 +847,28 @@ export const combatAttackMethods = {
         if (!attacker.dead) {
             this.attackerWeaponEffects(a)
             if (a.attackerFlags !== 0 || a.attackerDamage > 0) {
-                // The damage lands on the attack's action frame, while its animation still runs
-                // and holds the turn's continuation. A fall from its own critical failure replaced
-                // that animation and dropped the continuation: the turn never ended and combat
-                // hung (a wolf "knocked down and hurt himself"). CE actions.cc _action_melee /
-                // _action_ranged queue the attacker's damage animation after the attack in one
-                // sequence, so the turn goes on once both are done: chain the two here.
-                // The continuation goes to critterDamage as the damage animation's callback, not
-                // read back from animCallback afterwards: a fall whose art is not loaded yet starts
-                // later (staticAnimation → lazyLoadImage) and then replaced the continuation all
-                // the same (CA181, a gecko's first fall). It runs once, whichever animation ends it.
-                const attackDone = attacker.animCallback
+                // (Combat.attack shows a surviving attacker's damage after its attack animation)
+                const dies =
+                    (a.attackerFlags & DAM_DEAD) !== 0 || attacker.getStat('HP') - Math.max(0, a.attackerDamage) <= 0
+                const deferred = !!a.deferAttackerReaction && !dies
+                // CE actions.cc _show_damage: the attacker's own damage shows for a miss with
+                // DAM_CRITICAL or DAM_BACKWASH, for a hit with DAM_DUD — never else
+                const shows =
+                    (a.attackerFlags & DAM_HIT) !== 0
+                        ? (a.attackerFlags & DAM_DUD) !== 0
+                        : (a.attackerFlags & (DAM_CRITICAL | DAM_BACKWASH)) !== 0
+                if (deferred && shows) {
+                    a.attackerReaction = a.attackerFlags & ~DAM_HIT
+                }
+                // Shown now (not deferred), the damage animation replaces the attack animation that
+                // still holds the turn's continuation: a fall from its own critical failure dropped
+                // it and combat hung (a wolf "knocked down and hurt himself"). CE actions.cc
+                // _action_melee / _action_ranged queue the attacker's damage animation after the
+                // attack in one sequence, so the turn goes on once both are done: chain the two.
+                // The continuation goes to critterDamage as the damage animation's callback too: a
+                // fall whose art is not loaded yet starts later (staticAnimation → lazyLoadImage)
+                // and replaced the continuation all the same (CA181). It runs once.
+                const attackDone = deferred ? null : attacker.animCallback
                 let continued = false
                 const continueAttack = (): void => {
                     if (continued) {
@@ -801,7 +887,7 @@ export const combatAttackMethods = {
                     a.attackerDamage,
                     attacker,
                     true,
-                    true,
+                    !deferred,
                     dmgType,
                     attackDone ? continueAttack : undefined,
                     {

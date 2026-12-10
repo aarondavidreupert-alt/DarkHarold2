@@ -189,6 +189,7 @@ export interface RollEvent {
     chance: number // skill + modifier, or stat + modifier
     roll: RollResult
     player: boolean
+    critChance?: number // the critical chance the roll was made with (skillUse.ts: skillRoll, the HP rolls)
 }
 let rollHook: ((e: RollEvent) => RollResult | undefined) | null = null
 export function setRollHook(h: ((e: RollEvent) => RollResult | undefined) | null): void {

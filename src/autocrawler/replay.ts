@@ -125,7 +125,7 @@ export function getLastReplayReport(): ReplayReport | null {
 // it — so the game sees the recorded frames at the recorded times, however fast the steps run.
 const realNow = performance.now.bind(performance)
 let virtualNow = 0
-const FRAME_MS = 1000 / 30
+const FRAME_MS = 1000 / 60 // heart.ts _targetFPS
 let frameTimes: number[] = [] // the recording's frame times (ms since the frame before)
 let replayFrame = 0 // frames the replay ran
 let frameOffset = 0 // replayFrame - recorded frame (moves when a load or a turn takes other frames)

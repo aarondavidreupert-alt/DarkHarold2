@@ -376,7 +376,7 @@ function showPickList(
         doneBtn.style.backgroundImage = "url('" + assetUrl('art/intrface/lilredup.png') + "')"
     }
     // CE perkDialogShow returns once: DONE / CANCEL end its input loop. A second DONE (a
-    // click on a list row still held after the overlay went away) must not add another rank (AG75)
+    // click on a list row still held after the overlay went away) must not add another rank (AG99)
     let closed = false
     const close = () => {
         closed = true

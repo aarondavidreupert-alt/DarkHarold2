@@ -1649,7 +1649,7 @@ function save(name: string, slot = -1): Promise<number> {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
     // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
-    // loaded on the last local map, with the party far away on the world map (AG74)
+    // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {
         return Promise.reject(new Error('cannot save on the world map (CE)'))
     }
@@ -1697,7 +1697,7 @@ async function load(idOrName: number | string): Promise<Record<string, unknown>>
         return b
     }
     // A save's name works too (listSaves); a name gameLoad doesn't know loaded nothing and
-    // returned the current state as if it had (AG73).
+    // returned the current state as if it had (AG97).
     let id = idOrName
     if (typeof id === 'string') {
         const name = id
@@ -1719,7 +1719,7 @@ async function load(idOrName: number | string): Promise<Record<string, unknown>>
     }
     // CE has no Load on the world map (wmWorldMapFunc takes no save keys); the agent's load
     // from there left the world map open over the loaded map, and the next click on it entered
-    // a town entrance (AG82)
+    // a town entrance (AG106)
     if (globalState.uiMode === UIMode.worldMap) {
         uiPort.uiCloseWorldMap()
     }
