@@ -668,3 +668,34 @@ Todesbildschirm blieb danach hängen (CA203), und der Agent lud darunter einen S
 Stimpaks und erbeuteter Munition lief gut, bis die Browserleiste neu startete: Ihr Speicher war gelöscht (IndexedDB weg,
 laut Dateizeiten 10.12. ~01:57) und mit ihm alle Spielstände nach dem Export 206. Weiterspielen eingestellt.
 Lehre: wichtige Stände mit `saveAndExport` sichern.
+
+# Zweiter Lauf (ab 2026-12-10)
+
+Charakter: **Claudia**, weiblich, 25. Kampfschwierigkeit: Normal.
+SPECIAL: ST 7 · PE 7 · EN 5 · CH 3 · IN 8 · AG 8 · LK 2 — Traits: Heavy Handed, Fast Metabolism.
+Tag-Skills: Melee Weapons, Sneak, Science. HP 32, AP 9. Absicht: andere Code-Pfade als im ersten Lauf
+(Nahkampf statt Pistole, Schleichen und Wissenschaft statt Sprache, Charisma 3, Glück 2).
+
+Exportierte Stände heißen `r2_<nr>_<ort>` (in `<Hauptcheckout>/agent_saves/`). Agent-Helfer (Kampf-Schleife,
+Hintergrund-Aufrufe für Abläufe über 45 s) liegen in `agent_saves/r2_helpers.js` des Worktrees (gitignored).
+Dev-Server diesmal auf Port 8125 (8124 war belegt), daher eigene IndexedDB.
+
+## 64 — Tempel der Prüfungen mit Fäusten und Stab, Nagors Hund
+
+Ebene 0: die verschlossene Tür (108,55) mit Lockpick 25 % beim ersten Versuch offen. Ebene 1: Plastiksprengstoff
+im Topf, angespitzter Stab daneben. Die versiegelte Tür (Szenerie bei 122,71) gesprengt; der Traps-Wurf misslang,
+der Sprengstoff ging früher hoch — ich stand schon weit genug weg. Cameron diesmal im waffenlosen Kampf statt per
+Sprache: beim ersten Versuch auf 1 HP geprügelt und tot (Vanilla: `actemvil` `combat_p_proc` beendet den Kampf nur,
+wenn *er* unter die Hälfte fällt), beim zweiten mit 6 HP gewonnen. Tempel bestanden: +300 XP (statt 600 im ersten
+Lauf mit Sprache). Ältester mit der Gegenfrage „wolltet ihr mich umbringen?“. Nagors Hund Smoke im Jagdgebiet
+gefunden (+100 XP).
+
+Fehler: CA204 — eine Riesenameise wich auf dem Weg zu mir einem Fallenpfeil aus und blieb dann mit 3 AP stehen,
+der Kampf hing. Das Fallenskript spielt `anim(source_obj, ANIM_dodge_anim)` auf die laufende Ameise; CE lässt
+die Ausweich-Animation neben dem Laufweg laufen (eigener Slot in `_anim_animate`), DH2 ersetzte den Lauf und
+verlor die Fortsetzung des KI-Zugs. Behoben.
+
+Agent-Notizen: `use(uid)` auf einen Gegner außer Reichweite startet zwar den Kampf, schlägt aber nicht — erst
+hinlaufen. `walk` auf das Feld eines Critters findet keinen Weg; die Sporenpflanzen am Dorfeingang stehen hinter
+Szenerie und sind nicht erreichbar (man geht außer Reichweite und beendet den Kampf). Die Weltkarte betritt eine
+Stadt über `mousedown`/`mouseup` auf `#worldmapTarget` (ein `click()` schickt die Gruppe zum Klickpunkt).
