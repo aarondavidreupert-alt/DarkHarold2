@@ -239,6 +239,12 @@ export interface Attack {
     extras: AttackExtra[]
     damageType: string
     unarmedAnim: number // ANIM_THROW_PUNCH / ANIM_KICK_LEG for an unarmed attack, else -1
+    // Combat.attack's sequence: the defender's dodge already started with the attack (CE
+    // _action_melee lines the two action frames up); the attacker's own damage shown after its
+    // attack animation (CE _show_damage_to_object(attacker, …, delay −1)), its results then
+    dodged?: boolean
+    deferAttackerReaction?: boolean
+    attackerReaction?: number | null
 }
 
 // CE item.cc weaponGetDamageType: with no weapon, the critter proto's damage type

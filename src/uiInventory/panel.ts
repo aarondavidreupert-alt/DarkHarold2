@@ -58,7 +58,7 @@ import * as Events from '../events.js'
 import { unarmedHandMode } from '../unarmed.js'
 import { getMessage, getProtoMsg } from '../util.js'
 import { objExamine } from '../examine.js'
-import { itemCountLabel, itemMenuActions, unloadWeapon } from './itemMenu.js'
+import { itemCountLabel, itemMenuActions, unloadInventoryWeapon } from './itemMenu.js'
 
 // --- Public open / close lifecycle -----------------------------------------
 
@@ -681,7 +681,7 @@ export function showInventory(useOn = false) {
             case 'unload': {
                 dbg('inventory', `[UI] unload: ammoPID=${weaponGetAmmoTypePid(obj)} rounds=${ammoGetQuantity(obj)}`)
                 const bagNow = slot === 'inventory' ? currentContainer() : null
-                unloadWeapon(obj, (ammo) => (bagNow ?? world.player)!.addInventoryItem(ammo, 1))
+                unloadInventoryWeapon((bagNow ?? world.player)!.inventory, obj, slot === 'inventory')
                 uiDrawWeapon()
                 showInventory()
                 break

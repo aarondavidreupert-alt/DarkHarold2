@@ -28,6 +28,7 @@ export { Weapon } from './critter/Weapon.js'
 export {
     critterKill,
     critterDamage,
+    showDamageReaction,
     isHitFromFront,
     itemDropAll,
     killCounts,

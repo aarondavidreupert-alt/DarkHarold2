@@ -56,7 +56,8 @@ import {
 export const objUseMethods = {
     // Returns whether or not the object was used
     // fromInventory: the inventory window's Use (an armed explosive then stays in the inventory)
-    use(this: Obj, source?: Critter, useScript?: boolean, fromInventory = false): boolean {
+    // animate: false when the caller already played CE's magic-hands animation (useAction)
+    use(this: Obj, source?: Critter, useScript?: boolean, fromInventory = false, animate = true): boolean {
         // CE proto_instance.cc _obj_use_misc_item: Ramirez's box, the Raiders map, Cat's Paw #5,
         // the Pip-Boy enhancers and the survey map run their use_p_proc (no override) and are
         // then used up (_obj_use_item rc 1: itemRemove + _obj_destroy)
@@ -173,7 +174,7 @@ export const objUseMethods = {
         // Play the interact animation on the source critter (non-blocking: the
         // interaction effect proceeds concurrently). Skipped for ladders because
         // the climb animation already handles the timing in the isLadder branch.
-        if (source && !this.isLadder && source.hasAnimation('use')) {
+        if (animate && source && !this.isLadder && source.hasAnimation('use')) {
             source.staticAnimation('use', () => source.clearAnim())
         }
 
@@ -267,7 +268,7 @@ export const objUseMethods = {
                     climb()
                 }
                 return true // updateMap() runs in transition()
-            } else if (actor!.hasAnimation('use')) {
+            } else if (animate && actor!.hasAnimation('use')) {
                 // A ladder down: the normal magic-hands use (CE _action_use_an_item_on_object)
                 actor!.staticAnimation('use', () => {
                     actor!.clearAnim()
@@ -440,6 +441,49 @@ export const objUseMethods = {
 
         world.gMap?.destroyObject(this)
     },
+    // CE actions.cc _action_use_an_object → _action_use_an_item_on_object(user, target, nullptr), the
+    // part after the walk and _check_scenery_ap_cost: a drawn weapon put away (ANIM_PUT_AWAY with
+    // its sound), ANIM_MAGIC_HANDS_GROUND on a prone critter or on scenery with extendedFlags 0x01,
+    // else _MIDDLE (none on stairs), _obj_use once the animation is over (delay −1), then the weapon
+    // taken out (animationRegisterTakeOutWeapon). A ladder up is _action_climb_ladder (use() does
+    // it). Cut short (Critter.clearAnim, CE reg_anim_clear) before its end, _obj_use does not run:
+    // it is not a forced callback.
+    useAction(this: Obj, user: Critter): void {
+        if (this.isLadder && this.pro?.extra?.subType === 3) {
+            this.use(user)
+            return
+        }
+        const weaponCode = critterWeaponCode(user)
+        const takeOut = () => {
+            if (weaponCode > 0 && user.hasAnimation('weapon-draw')) {
+                playCharAnimSfx(user, ANIM.takeOut, weaponCode)
+                user.staticAnimation('weapon-draw', () => user.clearAnim())
+            }
+        }
+        const target = this as unknown as Critter
+        const ground =
+            (this.type === 'critter' && (target.isKnockedDown || target.dead)) ||
+            (this.type === 'scenery' && ((this.pro?.extra?.extendedFlags ?? 0) & 0x01) !== 0)
+        const anim = ground ? 'pickUp' : 'use'
+        const magicHands = () => {
+            if (!this.isStairs && user.hasAnimation(anim)) {
+                user.staticAnimation(anim, () => {
+                    user.clearAnim()
+                    this.use(user, undefined, false, false)
+                    takeOut()
+                })
+            } else {
+                this.use(user, undefined, false, false)
+                takeOut()
+            }
+        }
+        if (weaponCode > 0 && user.hasAnimation('weapon-holster')) {
+            playCharAnimSfx(user, ANIM.putAway)
+            user.staticAnimation('weapon-holster', magicHands)
+        } else {
+            magicHands()
+        }
+    },
     // CE actions.cc actionPickUp: walk to the item (in combat: AP-limited walk + 3 AP,
     // _check_scenery_ap_cost), ANIM_MAGIC_HANDS_GROUND, and on its action frame the pickup
     // sound and proto_instance.cc _obj_pickup — the item's pickup_p_proc (an override keeps
@@ -449,7 +493,9 @@ export const objUseMethods = {
         const objPickup = () => {
             if (done) return
             done = true
-            services.audioEngine.playSfxByName('ipickup1', source)
+            // (no sound: CE registers animationRegisterPlaySoundEffect(item, <the item's art file
+            // name, artCopyFileName>) — "<NAME>.FRM", so soundEffectLoad looks for <NAME>.FRM.ACM,
+            // which no sound list holds; ipickup1 is the inventory window's, inventory.cc)
             if (this._script) {
                 dbg('object', '[Object] picking up %o', this)
                 if (Scripting.pickup(this, source)) return // script handled it

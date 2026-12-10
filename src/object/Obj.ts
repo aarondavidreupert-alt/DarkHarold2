@@ -17,7 +17,7 @@ limitations under the License.
 // Obj base class + top-of-file helpers + SerializedObj interface.
 // Split out of object.ts per wiki/ts-split-refactor.md §2.
 
-import { gameNow } from '../frameClock.js'
+import { frameDue, gameNow } from '../frameClock.js'
 import * as GameTime from '../gametime.js'
 import { playOpenSfx, SCENERY_SOUND_EFFECT } from '../sfxNames.js'
 import { ammoFromRounds, ammoGetCapacity, ammoGetQuantity, ammoMergeInto, initWeaponAmmo } from '../weaponAmmo.js'
@@ -146,48 +146,88 @@ export function explosiveGetDamage(pid: number, plainOnly = false): { min: numbe
 // CE proto_instance.cc _obj_use_explosive — set the timer (10-180 s), then a Traps
 // roll (none with Demolition Expert): success arms it for 10 × seconds ticks, a
 // failure goes off early (half the time), a critical failure at once — both with
-// "Due to your inept handling..." (misc.msg 4000). Used from the inventory window the armed
-// explosive stays with the user (CE inventory.cc GAME_MOUSE_ACTION_MENU_ITEM_USE: itemRemove one,
-// _protinst_use_item, itemAdd it back unless it returned 1) — to drop by hand, plant on someone
-// or put in a container; used from the hand on the interface bar it is put down at the user's
-// feet (CE _obj_use_item rc 2: _obj_connect at the owner's tile).
+// "Due to your inept handling..." (misc.msg 4000). It returns 2 whatever happened (a ticking
+// one, Cancel), and the callers then move it:
+// - from the inventory window (CE inventory.cc GAME_MOUSE_ACTION_MENU_ITEM_USE): one comes off
+//   the list (itemRemove: one of a stack splits off) and is added back after (itemAdd: an
+//   identical stack, else the end of the list — an armed one is never identical); one in a hand
+//   (itemSlot) stays there — to drop by hand, plant on someone or put in a container;
+// - from the hand on the interface bar (CE _obj_use_item rc 2): out of the hand after the use
+//   (itemRemove + itemReplace: the hand takes an identical one — only after a Cancel, an armed
+//   one has another pid), put down at the user's feet (_obj_connect), then
+//   _protinstTestDroppedExplosive.
 export async function useExplosive(obj: Obj, source: Critter, fromInventory = false): Promise<void> {
-    if (!source.isPlayer) return
-    const desc = EXPLOSIVES[obj.pid]
-    if (!desc) {
-        // An armed explosive (206 / 209): CE OBJECT_QUEUED → "The timer is already ticking!"
-        if (obj.pid === 206 || obj.pid === 209) uiLog(getMessage('proto', 590) ?? 'The timer is already ticking!')
+    if (!source.isPlayer) {
         return
     }
-    if (
-        Scripting.timeEventList.some(
-            (e) => e.obj === obj && (e.userdata === 'explosion' || e.userdata === 'explosionFailure'),
-        )
-    ) {
-        uiLog(getMessage('proto', 590) ?? 'The timer is already ticking!') // OBJECT_QUEUED
-        return
-    }
-    const seconds = await uiGetTimer(obj)
-    if (seconds === -1) return
-    uiLog(getMessage('proto', 589) ?? 'You set the timer.')
-
     const inHand = source.leftHand === obj || source.rightHand === obj
-    if (fromInventory && inHand) {
-        // CE: an item in a hand slot is not taken off (itemSlot): it is armed where it is
-    } else {
-        // one explosive comes off its owner (CE itemRemove / itemReplace)
-        obj = takeOneFromOwner(obj, source)
+    // the one used: off a stack first (the rest stays where it is)
+    let one = obj
+    if ((obj.amount ?? 1) > 1) {
+        obj.amount -= 1
+        one = cloneItem(obj)
+        one.amount = 1
+    } else if (fromInventory && !inHand) {
+        const i = source.inventory.indexOf(obj)
+        if (i !== -1) {
+            source.inventory.splice(i, 1)
+        }
     }
-    // explosiveActivate: the armed proto
-    switchItemProto(obj, desc.active)
-    // from the inventory window: back into the inventory, as its own (armed) item — CE itemAdd;
-    // pushed, not merged, so its queued explosion keeps its object
-    if (fromInventory && !inHand) {
-        source.inventory.push(obj)
+    const detonate = await armExplosive(one, source)
+    if (fromInventory) {
+        if (!inHand) {
+            // itemAdd: an identical stack (an unarmed one after a Cancel), else the end of the list
+            const stack = source.inventory.find((s) => s !== one && s.approxEq(one))
+            if (stack) {
+                stack.amount += 1
+            } else {
+                source.inventory.push(one)
+            }
+        }
+    } else {
+        // the bar: out of the hand (itemReplace refills it from an identical one), at the feet
+        if (one === obj) {
+            takeOneFromOwner(obj, source)
+        }
+        const gMap = world.gMap
+        if (gMap) {
+            gMap.addObject(one)
+            one.position = { x: source.position.x, y: source.position.y }
+            if (EXPLOSIVES_ARMED.includes(one.pid)) {
+                testDroppedExplosive(source)
+            }
+        }
     }
     // the inventory window (open while the timer was set) redraws on statsChanged — it drew
     // itself before the timer dialog closed
     Events.emit('statsChanged')
+    detonate?.()
+}
+
+const EXPLOSIVES_ARMED = [206, 209] // CE explosiveIsActiveExplosive
+
+// The _obj_use_explosive part: the timer, the roll, the queued explosion. Returns the delay-0
+// failure's explosion, for the caller to run once the explosive is where it goes (CE queues it at
+// 0 ticks: it goes off on the next queue pass).
+async function armExplosive(obj: Obj, source: Critter): Promise<(() => void) | null> {
+    const desc = EXPLOSIVES[obj.pid]
+    if (
+        !desc ||
+        Scripting.timeEventList.some(
+            (e) => e.obj === obj && (e.userdata === 'explosion' || e.userdata === 'explosionFailure'),
+        )
+    ) {
+        // an armed explosive (206 / 209), OBJECT_QUEUED: "The timer is already ticking!"
+        uiLog(getMessage('proto', 590) ?? 'The timer is already ticking!')
+        return null
+    }
+    const seconds = await uiGetTimer(obj)
+    if (seconds === -1) {
+        return null
+    }
+    uiLog(getMessage('proto', 589) ?? 'You set the timer.')
+    // explosiveActivate: the armed proto
+    switchItemProto(obj, desc.active)
 
     let delay = 10 * seconds
     const roll = source.hasPerk('Demolition Expert') ? RollResult.Success : skillRoll(source, 'Traps', 0)
@@ -200,18 +240,12 @@ export async function useExplosive(obj: Obj, source: Critter, fromInventory = fa
         failure = true
     }
     dbg('object', `[Object] explosive armed: ${seconds}s, Traps ${RollResult[roll]}, fires in ${delay} ticks`)
-    // from the hand on the interface bar: placed at the owner's feet (_obj_connect), then
-    // _protinstTestDroppedExplosive
-    const gMap = world.gMap
-    if (gMap && !fromInventory) {
-        gMap.addObject(obj)
-        obj.position = { x: source.position.x, y: source.position.y }
-        testDroppedExplosive(source)
-    }
     if (delay === 0) {
         const dmg = explosiveGetDamage(obj.pid) ?? desc
-        explosiveDetonate(obj, dmg.min, dmg.max, failure)
-    } else scheduleExplosion(obj, delay, failure)
+        return () => explosiveDetonate(obj, dmg.min, dmg.max, failure)
+    }
+    scheduleExplosion(obj, delay, failure)
+    return null
 }
 
 // CE queue.cc EVENT_TYPE_EXPLOSION / EXPLOSION_FAILURE on an armed explosive (also queueLoad:
@@ -463,12 +497,17 @@ function explosiveDetonate(obj: Obj, min: number, max: number, failure: boolean,
         min += 10
         max += 10
     }
-    const owner =
-        (gMap.getObjects().find((o) => o.type === 'critter' && (o as Critter).inventory.includes(obj)) as
-            Critter | undefined) ?? (player && player.inventory.includes(obj) ? player : undefined)
+    // CE objectGetOwner: carried in the inventory or in a hand — it goes off at the owner's tile
+    const owner = itemOwner(obj)
     if (owner) {
         const idx = owner.inventory.indexOf(obj)
         if (idx !== -1) owner.inventory.splice(idx, 1)
+        for (const hand of ['leftHand', 'rightHand'] as const) {
+            if (owner[hand] === obj) {
+                owner[hand] = undefined
+                if (owner.isPlayer) uiDrawWeapon()
+            }
+        }
         obj.position = { ...owner.position }
         gMap.addObject(obj)
     }
@@ -521,6 +560,67 @@ export function setObjectOpen(obj: Obj, open: boolean, loot = true, signalEvent 
     })
 
     return true
+}
+
+// CE item.cc itemAdd on an inventory list (a critter's, a bag's, a trade table's): joins a stack of the
+// same item; an ammo stack combines its top boxes (ammoMergeInto). Ammo `amount` counts boxes, as CE's
+// quantity does. Without one, a copy of `count` goes to the end of the list.
+export function listAddItem(list: Obj[], item: Obj, count = 1): void {
+    for (const stack of list) {
+        if (!stack.approxEq(item)) {
+            continue
+        }
+        if (item.subtype === 'ammo') {
+            ammoMergeInto(stack, count, ammoGetQuantity(item))
+        } else {
+            stack.amount += count
+        }
+        return
+    }
+    list.push(item.clone().setAmount(count))
+}
+
+// CE item.cc itemRemove(owner, item, 1) for an item the owner keeps: one of a stack splits off (the
+// stack stays where it is, an ammo stack's next box full), a single item leaves the list. Returns the
+// item taken; listStackItem puts it back (inventory.cc _drop_ammo_into_weapon,
+// GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD).
+export function listTakeOne(list: Obj[], item: Obj): Obj {
+    const i = list.indexOf(item)
+    if (i === -1) {
+        return item
+    }
+    if ((item.amount ?? 1) > 1) {
+        const one = item.clone().setAmount(1)
+        item.amount -= 1
+        if (item.subtype === 'ammo') {
+            item.ammoQuantity = ammoGetCapacity(item)
+        }
+        return one
+    }
+    list.splice(i, 1)
+    return item
+}
+
+// CE item.cc itemAdd for an object the owner already has (a weapon or armor coming back from a hand
+// or the body, inventory.cc _inven_pickup / _switch_hand; an unloaded weapon): it joins a stack of the
+// same item, the object itself goes to the end when there is none
+export function listStackItem(list: Obj[], item: Obj): void {
+    const stack = list.find((s) => s !== item && s.approxEq(item))
+    if (!stack) {
+        if (!list.includes(item)) {
+            list.push(item)
+        }
+        return
+    }
+    const i = list.indexOf(item)
+    if (i !== -1) {
+        list.splice(i, 1)
+    }
+    if (item.subtype === 'ammo') {
+        ammoMergeInto(stack, item.amount, ammoGetQuantity(item))
+    } else {
+        stack.amount += item.amount
+    }
 }
 
 // CE object.cc objectGetOwner: the top of the owner chain — the critter carrying `obj`, in its
@@ -769,7 +869,9 @@ export class Obj {
     flags = 0 // Flags from PRO; may be overriden by map objects
     art!: string // TODO: Path // Art path
     frmPID: number | null = null // Art FID
-    orientation: number | null = null // Direction the object is facing
+    // Direction the object is facing: 0 (ROTATION_NE) until set, as CE object.cc objectAllocate memsets a
+    // new Object (objectCreateWithFidPid, create_object_sid); null made the renderer set it on the first draw
+    orientation: number | null = 0
     visible = true // Is the object visible?
     open = false // Is the object open? (Mainly for doors)
     locked = false // Is the object locked? (Mainly for doors)
@@ -924,7 +1026,8 @@ export class Obj {
         obj.pid = mobj.pid
         obj.pidID = mobj.pidID
         obj.frmPID = mobj.frmPID
-        obj.orientation = mobj.orientation
+        // (a record without one, a created object from a save before AG62: CE's 0, objectAllocate)
+        obj.orientation = mobj.orientation ?? 0
         if (obj.type === null) {
             obj.type = mobj.type
         }
@@ -1195,7 +1298,7 @@ export class Obj {
             fps = 10
         } // XXX: ?
 
-        if (time - this.lastFrameTime >= 1000 / fps) {
+        if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
             if (this.anim === 'reverse') {
                 this.frame--
             } else {
@@ -1316,40 +1419,19 @@ export class Obj {
         return cloneItem(this)
     }
 
-    // CE item.cc itemAdd — joins a stack of the same item; an ammo stack combines its top
-    // boxes (ammoMergeInto). Ammo `amount` counts boxes, as CE's quantity does.
+    // CE item.cc itemAdd — joins a stack of the same item (listAddItem)
     addInventoryItem(item: Obj, count = 1): void {
-        for (let i = 0; i < this.inventory.length; i++) {
-            const stack = this.inventory[i]
-            if (!stack.approxEq(item)) continue
-            if (item.subtype === 'ammo') ammoMergeInto(stack, count, ammoGetQuantity(item))
-            else stack.amount += count
-            return
-        }
-        // no existing item, add new inventory object
-        this.inventory.push(item.clone().setAmount(count))
+        listAddItem(this.inventory, item, count)
     }
 
-    // CE item.cc itemAdd for an object the critter already owns (a weapon or armor coming back
-    // from a hand or the body, inventory.cc _inven_pickup / _switch_hand): it joins a stack of
-    // the same item, the object itself when there is none
+    // CE item.cc itemRemove(owner, item, 1) for an item the owner keeps (listTakeOne)
+    takeOneInventoryItem(item: Obj): Obj {
+        return listTakeOne(this.inventory, item)
+    }
+
+    // CE item.cc itemAdd for an object the critter already owns (listStackItem)
     stackInventoryItem(item: Obj): void {
-        const stack = this.inventory.find((s) => s !== item && s.approxEq(item))
-        if (!stack) {
-            if (!this.inventory.includes(item)) {
-                this.inventory.push(item)
-            }
-            return
-        }
-        const i = this.inventory.indexOf(item)
-        if (i !== -1) {
-            this.inventory.splice(i, 1)
-        }
-        if (item.subtype === 'ammo') {
-            ammoMergeInto(stack, item.amount, ammoGetQuantity(item))
-        } else {
-            stack.amount += item.amount
-        }
+        listStackItem(this.inventory, item)
     }
 
     // CE item.cc itemGetWeight — the proto weight (0 when hidden); power armors weigh

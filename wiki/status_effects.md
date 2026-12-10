@@ -395,6 +395,7 @@ get_critter_stat(obj, 36)  // STAT_CURRENT_POISON_LEVEL → critterGetPoison(obj
 3. If `amount > 0`: set `CRITTER_RADIATED` flag on proto data.
 4. Geiger counter check: if Geiger Counter I or II is equipped and active, display
    click message (message 1009 "clicking wildly" if amount > 5, else 1008 "clicking").
+   With one in each hand the right hand's (`critterGetItem2`) is the one checked (known_bugs AG77).
 5. If `amount >= 10`: display "You have received a large dose of radiation."
 6. `obj->data.critter.radiation += amount` (clamp to 0 minimum).
 7. Refresh indicator bar.
@@ -455,7 +456,12 @@ schedules an event; it only adds to the stored value and sets the flag.
 2. For each of 8 effect slots: apply `modifier * penalty[level-1][effect]` to bonus
    stat (`critterSetBonusStat`).
 3. If not healing: check if any of the 6 primary stats (STR–AGI) dropped below
-   `PRIMARY_STAT_MIN = 1`. If so, kill the critter.
+   `PRIMARY_STAT_MIN = 1` — the raw base (with the trait modifier) + bonus, not the clamped stat
+   (known_bugs AG75: DH2 checked the clamped value, which never drops below 1). If so, kill the critter.
+
+> 2026-12-08: `npm run radcheck` (wiki/autocrawler.md §66) compares radiation and poison with CE. `_critter_check_rads`'s
+> `_old_rad_level` and `radiationEventProcess`'s clean-up go through the radiation events in the queue's time order
+> (known_bugs AG76).
 4. If dead: display "You have died from radiation sickness."
 
 #### Radiation Effect Tables

@@ -64,6 +64,17 @@ import { queueTry } from './queuecheck.js'
 import { fidMapTry, fidDudeTry, fidDeathTry } from './fidcheck.js'
 import { elevatorTry } from './elevatorcheck.js'
 import { flagMapTry } from './flagcheck.js'
+import { animSeqTry, walkOffsetTry, weaponSwapTry } from './animcheck.js'
+import { combatAnimTry } from './combatanimcheck.js'
+import { figOffsetTry } from './figcheck.js'
+import { healTry } from './healcheck.js'
+import { reloadTry } from './reloadcheck.js'
+import { trapTry } from './trapcheck.js'
+import { sneakTry } from './sneakcheck.js'
+import { doorTry } from './doorcheck.js'
+import { drugTry } from './drugcheck.js'
+import { radTry } from './radcheck.js'
+import { charTry } from './charcheck.js'
 import { procTry } from './proccheck.js'
 import { apTry } from './apcheck.js'
 import { restTry } from './restcheck.js'
@@ -679,6 +690,19 @@ export function installAutocheck(): void {
         fidDeathTry,
         elevatorTry, // tools/elevatorcheck.mjs
         flagMapTry, // tools/flagcheck.mjs
+        animSeqTry, // tools/animcheck.mjs
+        walkOffsetTry, // tools/animcheck.mjs --parts walk
+        weaponSwapTry, // tools/animcheck.mjs --parts swap
+        combatAnimTry, // tools/combatanimcheck.mjs
+        figOffsetTry, // tools/figcheck.mjs
+        healTry, // tools/healcheck.mjs
+        reloadTry, // tools/reloadcheck.mjs
+        trapTry, // tools/trapcheck.mjs
+        sneakTry, // tools/sneakcheck.mjs
+        doorTry, // tools/doorcheck.mjs
+        drugTry, // tools/drugcheck.mjs
+        radTry, // tools/radcheck.mjs
+        charTry, // tools/charcheck.mjs
         procTry, // tools/proccheck.mjs
         apTry, // tools/apcheck.mjs
         // the skill checker (skillcheck.ts), for tools/skillcheck.mjs
