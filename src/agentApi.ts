@@ -1607,7 +1607,10 @@ function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> 
 /** Press a key as the keyboard would (hotkeys.ts): ' ' ends the turn, 'Enter' ends combat, 'a' starts combat, … */
 function key(k: string, mods: { ctrl?: boolean; shift?: boolean } = {}): Promise<Record<string, unknown>> {
     return act(() => {
-        const init = { key: k, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift, bubbles: true, cancelable: true }
+        // `code` as the physical key gives it: the skill hotkeys 1–8 are read from `code`
+        // (hotkeys.ts DIGIT_CODES, so Shift+digit works too), and without it '1' did nothing
+        const code = /^[0-9]$/.test(k) ? 'Digit' + k : /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : undefined
+        const init = { key: k, code, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift, bubbles: true, cancelable: true }
         // From the focused element, as a real key press: it bubbles through document (the
         // character screen's and dialog boxes' listeners) up to window (the hotkeys)
         const target = document.activeElement ?? document.body
