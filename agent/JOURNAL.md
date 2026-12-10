@@ -731,3 +731,26 @@ Agent-Notizen: Der Charakterbildschirm arbeitet auf einer Kopie — Punkte über
 „Done“ (Element bei 456/453), nicht über `player.skills`. Ist der Browser-Pane verdeckt (`hidden: true`), laufen
 NPC-Züge sehr langsam — `show_pane` hilft nur, solange das Fenster sichtbar ist. Gebiete ohne Stadtkarte
 (Geisterfarm) über `H.enter()`; die `.worldmapEntrance`-Liste kann von der letzten Stadt stehen geblieben sein.
+
+## 66 — Modoc-Frieden über die Attrappen, Vault City, Gecko, Cassidy
+
+Nach dem Tod bei den Räubern r2_26 neu geladen. Im Den gefunden: Karl (Ostseite, `mcKarl`) erzählt seine Geschichte,
+will aber erst heim, wenn Jo das Flag „Karl soll heimkommen“ setzt (`mcjo Node075`). Den Weg brauchte es diesmal
+nicht: Jo glaubt die Brahmin-Attrappen (Vegeirs Auskunft, Option „Die Leichen sind falsch“) — Friede mit den Slags,
++3500 XP, Level 3 (anderer Weg als Lauf 1, der über Karl ging). Perk Bonus HtH Damage (Nahkampfschaden 8), 22 Punkte
+First Aid (52 %). Die Wildhunde ein drittes Mal: der Vorschlaghammer kostet 4 AP, zwei Schläge pro Runde gegen elf
+Hunde — wieder auf 15 HP, endgültig ausgelassen.
+
+Sklavenlauf ein drittes Mal (Level 3): die sechs Feindseligen haben je 50 HP (Proto: 32 + 18 Bonus-HP, CE-korrekt)
+und Speere/Messer; tot. Metzger zahlt 100 $ pro gefangenem Sklaven (`dcmetzge`, `100 * GVAR_SLAVES_COUNT`) — ein Lauf
+würde Vic bezahlen, aber nicht mit dieser Figur. Vic vorerst zurückgestellt.
+
+Weiter nach Osten: Vault City (start_state On — beim Hinreisen entdeckt), Gecko. Unterwegs vier Begegnungen
+(Räuber mit Jagdgewehr und 10-mm-Pistole, Radskorpione, Sporenpflanzen), jedes Mal zum Kartenrand geflohen.
+Rasten geht auf der Weltkarte nicht („You cannot rest at this location!“, CE) — in Modoc geheilt. Gecko: Harold
+erzählt vom fehlenden Hydroelectric Magnetosphere Regulator; Lenny lehnt das Mitkommen ab. In Vault City
+schließt sich Cassidy an (Bar im Hof: über sein Herzleiden und seinen Frust zum Angebot „komm mit“), 80 HP,
+Sawed-Off Shotgun und Lederrüstung im Gepäck.
+
+Keine neuen Bugs in diesem Abschnitt. Geprüft und als CE-Verhalten abgelegt: die Slag-Leiter auf der Farm führt in
+den bewachten Ausgangsraum; Begleiter ziehen ihre Waffe erst im Kampf; Proto-HP mit Bonus.
