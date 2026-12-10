@@ -22,7 +22,9 @@ export function registerEventLogCommands(): void {
         const FULL_OMIT = new Set(['RD', 'DT', 'DR', 'CD', 'ammoX', 'ammoY', 'critMultiplier', 'critChance'])
 
         const filtered = globalState.eventLog.map((entry) => {
-            if (tier === 'diagnostic') return entry
+            if (tier === 'diagnostic') {
+                return entry
+            }
             if (tier === 'summary') {
                 const out: Record<string, any> = {}
                 for (const k of SUMMARY_FIELDS) {
@@ -35,7 +37,9 @@ export function registerEventLogCommands(): void {
             // full
             const out: Record<string, any> = {}
             for (const k of Object.keys(entry)) {
-                if (!FULL_OMIT.has(k)) out[k] = entry[k]
+                if (!FULL_OMIT.has(k)) {
+                    out[k] = entry[k]
+                }
             }
             return out
         })

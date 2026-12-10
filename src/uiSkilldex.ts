@@ -67,7 +67,9 @@ export function initSkilldex(): void {
                 // Passive/self skills: execute immediately, no target selection needed
                 const skillName = SKILL_NAMES[skill - 1]
                 const player = world.player
-                if (!player) return
+                if (!player) {
+                    return
+                }
                 skillUse(player, player, skillName)
                 dbg('skills', `[UI] Passive skill executed: ${skillName}`)
                 return
@@ -136,10 +138,11 @@ export function initSkilldex(): void {
         btn.elem.addEventListener('mousedown', () => {
             label.color = CE_COLOR.labelPressed
         })
-        for (const ev of ['mouseup', 'mouseleave'])
+        for (const ev of ['mouseup', 'mouseleave']) {
             btn.elem.addEventListener(ev, () => {
                 label.color = CE_COLOR.label
             })
+        }
 
         const valWidget = new Widget(null, { x: 110, y: 48 + i * 36, w: 42, h: 28 })
         skillValueElems.push(valWidget.elem)
@@ -181,7 +184,9 @@ export function initSkilldex(): void {
                 const val = player.getSkill(skillName)
                 // FO2-CE: negative values (from Hard difficulty) shown in red
                 const el = skillValueElems[i]
-                while (el.firstChild) el.removeChild(el.firstChild)
+                while (el.firstChild) {
+                    el.removeChild(el.firstChild)
+                }
                 el.appendChild(renderBignum(val, 3, val < 0 ? 'red' : 'yellow'))
             }
         }
@@ -190,7 +195,9 @@ export function initSkilldex(): void {
 
     // FO2-CE ref: skilldex.cc — keyboard shortcuts: 1-8 for skills, ESC to close
     const skilldexKeyHandler = (e: KeyboardEvent) => {
-        if (!skilldexWindow.showing) return
+        if (!skilldexWindow.showing) {
+            return
+        }
 
         if (e.key === 'Escape') {
             skilldexWindow.close()
@@ -211,7 +218,9 @@ export function initSkilldex(): void {
         uiState.uiMode = UIMode.skilldex
     }
     skilldexWindow.onClose = () => {
-        if (uiState.uiMode === UIMode.skilldex) uiState.uiMode = UIMode.none
+        if (uiState.uiMode === UIMode.skilldex) {
+            uiState.uiMode = UIMode.none
+        }
     }
 }
 
@@ -221,7 +230,9 @@ export function initSkilldex(): void {
 export function beginSkillTargeting(skill: Skills): void {
     if (skill === Skills.Sneak) {
         const player = world.player
-        if (!player) return
+        if (!player) {
+            return
+        }
         skillUse(player, player, SKILL_NAMES[skill - 1])
         return
     }
@@ -230,7 +241,9 @@ export function beginSkillTargeting(skill: Skills): void {
     uiState.cursorMode = 'useSkill'
     // CSS cursor fallback — crosshair visible even if WebGL crossuse asset is missing
     const cnv = document.getElementById('cnv')
-    if (cnv) cnv.style.cursor = "url('" + assetUrl('art/intrface/crossuse.png') + "') 11 11, crosshair"
+    if (cnv) {
+        cnv.style.cursor = "url('" + assetUrl('art/intrface/crossuse.png') + "') 11 11, crosshair"
+    }
     dbg('skills', `[UI] Skill targeting mode: ${SKILL_NAMES[skill - 1]}`)
 }
 

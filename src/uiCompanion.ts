@@ -168,7 +168,9 @@ let escapeListenerInstalled = false
 
 function setActiveEscapeClose(close: (() => void) | null): void {
     activeEscapeClose = close
-    if (escapeListenerInstalled) return
+    if (escapeListenerInstalled) {
+        return
+    }
     escapeListenerInstalled = true
     document.addEventListener(
         'keydown',
@@ -181,7 +183,9 @@ function setActiveEscapeClose(close: (() => void) | null): void {
                 action()
                 return
             }
-            if (e.key !== 'Escape' || !activeEscapeClose) return
+            if (e.key !== 'Escape' || !activeEscapeClose) {
+                return
+            }
             e.preventDefault()
             const fn = activeEscapeClose
             activeEscapeClose = null
@@ -252,7 +256,9 @@ function makeGraphicButton(
         cursor: disabled ? 'default' : 'pointer',
         pointerEvents: disabled ? 'none' : 'auto',
     })
-    if (onClick && !disabled) el.addEventListener('click', onClick)
+    if (onClick && !disabled) {
+        el.addEventListener('click', onClick)
+    }
     return el
 }
 
@@ -263,7 +269,9 @@ function showAIUpdateMsg(companion: Critter): void {
     const dog = [0x1000088, 0x1000156, 0x1000180].includes(companion.pid)
     const num = dog ? 677 + randomBetween(0, 1) : 670 + randomBetween(0, 4)
     const msg = getProtoMsg(num)
-    if (msg) $id('dialogueBoxReply').textContent = msg
+    if (msg) {
+        $id('dialogueBoxReply').textContent = msg
+    }
 }
 
 // CE game_dialog.cc partyMemberControlWindowHandleEvents, key 'w': unwield the right
@@ -272,7 +280,9 @@ function showAIUpdateMsg(companion: Critter): void {
 function useBestWeapon(companion: Critter): boolean {
     const c = companion as any
     const old = c.rightHand
-    if (old && old.pid !== undefined) old.flags = ((old.flags ?? 0) & ~0x2000000) >>> 0 // OBJECT_IN_RIGHT_HAND
+    if (old && old.pid !== undefined) {
+        old.flags = ((old.flags ?? 0) & ~0x2000000) >>> 0
+    } // OBJECT_IN_RIGHT_HAND
     c.rightHand = Critter.makeFist()
     const weapon = Combat.aiSearchInvenWeap(companion, null, false)
     if (weapon) {
@@ -282,7 +292,9 @@ function useBestWeapon(companion: Critter): boolean {
         const cap = ammoGetCapacity(weapon)
         if (cap > 0 && ammoGetQuantity(weapon) < cap) {
             const ammo = findReloadAmmo(weapon, companion.inventory)
-            if (ammo && weaponReload(weapon, ammo) === 0) ammoUseTopBox(ammo, companion.inventory)
+            if (ammo && weaponReload(weapon, ammo) === 0) {
+                ammoUseTopBox(ammo, companion.inventory)
+            }
         }
         dbg('ai', `[Companion] ${companion.name} wields ${weapon.name}`)
         showAIUpdateMsg(companion)
@@ -299,7 +311,9 @@ function useBestArmor(companion: Critter): void {
         const armor = Combat.aiSearchInvenArmor(companion)
         if (armor) {
             const old = companion.getEquippedArmor()
-            if (old) old.flags = ((old.flags ?? 0) & ~0x4000000) >>> 0
+            if (old) {
+                old.flags = ((old.flags ?? 0) & ~0x4000000) >>> 0
+            }
             armor.flags = ((armor.flags ?? 0) | 0x4000000) >>> 0 // OBJECT_WORN
             armorPerkSwap(companion, old, armor)
             dbg('ai', `[Companion] ${companion.name} wears ${armor.name}`)
@@ -363,10 +377,14 @@ function makeStandingPreview(critter: Critter): HTMLCanvasElement {
     })
     const art = critter.getAnimation?.('idle') ?? critter.art
     const info = art ? assets.imageInfo?.[art] : undefined
-    if (!info) return canvas
+    if (!info) {
+        return canvas
+    }
     const direction = Math.min(3, info.frameOffsets.length - 1) // ROTATION_SW
     const frame = info.frameOffsets[direction]?.[0]
-    if (!frame) return canvas
+    if (!frame) {
+        return canvas
+    }
     const { sx, sy } = frameCell(info, direction, 0)
     const draw = (img: HTMLImageElement) => {
         canvas
@@ -384,8 +402,9 @@ function makeStandingPreview(critter: Critter): HTMLCanvasElement {
             )
     }
     const cached = assets.images?.[art] as HTMLImageElement | undefined
-    if (cached?.complete) draw(cached)
-    else {
+    if (cached?.complete) {
+        draw(cached)
+    } else {
         const img = new Image()
         img.onload = () => draw(img)
         img.src = assetUrl(art + '.png')
@@ -402,7 +421,9 @@ function makeStandingPreview(critter: Critter): HTMLCanvasElement {
 // CE game_dialog.cc _gdCanBarter: a critter without CRITTER_BARTER (proto flag 0x02) can't
 // trade — proto.msg 913 "This critter can't carry anything." for a party member (903 otherwise)
 function canBarter(critter: Critter): boolean {
-    if (((critter.pro?.extra?.flags ?? 0) & 0x02) !== 0) return true
+    if (((critter.pro?.extra?.flags ?? 0) & 0x02) !== 0) {
+        return true
+    }
     uiSetSupplementaryMessage(getProtoMsg(world.gParty?.isPartyMember(critter) ? 913 : 903) ?? '')
     return false
 }
@@ -474,14 +495,18 @@ export function uiCompanionControl(companion: Critter): void {
                 // dialogue (the barter window itself always exits back to Talk —
                 // _barter_end_to_talk_to, game_dialog.cc:3178-3186 — not back to
                 // Control, even though it was entered from here).
-                if (!canBarter(companion)) return
+                if (!canBarter(companion)) {
+                    return
+                }
                 activeEscapeClose = null
                 uiCompanionTrade(companion)
             }),
         )
         panel.appendChild(
             makeActionButton(236, 15, () => {
-                if (useBestWeapon(companion)) redraw()
+                if (useBestWeapon(companion)) {
+                    redraw()
+                }
             }),
         )
         panel.appendChild(
@@ -532,14 +557,18 @@ export function uiCompanionControl(companion: Critter): void {
     setActiveEscapeClose(close)
     activeScreenKeys = {
         w: () => {
-            if (useBestWeapon(companion)) redraw()
+            if (useBestWeapon(companion)) {
+                redraw()
+            }
         },
         a: () => {
             useBestArmor(companion)
             redraw()
         },
         d: () => {
-            if (!canBarter(companion)) return
+            if (!canBarter(companion)) {
+                return
+            }
             activeEscapeClose = null
             activeScreenKeys = null
             uiCompanionTrade(companion)

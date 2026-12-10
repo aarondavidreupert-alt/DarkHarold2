@@ -51,7 +51,9 @@ export function isMapFadeBlack(): boolean {
 
 /** Black at once (isoDisable / wmFadeOut). */
 export function beginMapFade(): void {
-    if (typeof document === 'undefined') return
+    if (typeof document === 'undefined') {
+        return
+    }
     // the startup map behind the splash / intro / main menu: nobody sees it, and the black
     // (above the splash) hid the splash until that map was in
     if (globalState.backgroundMapLoad) {
@@ -76,22 +78,31 @@ export function beginMapFade(): void {
     // screen black.
     const my = token
     setTimeout(() => {
-        if (my === token && overlay && overlay.style.opacity === '1') endMapFade()
+        if (my === token && overlay && overlay.style.opacity === '1') {
+            endMapFade()
+        }
     }, 2 * MAX_BLACK_MS)
 }
 
 /** Fade in once the map has finished loading and drawing (isoEnable / wmFadeIn). */
 export function endMapFade(): void {
-    if (!overlay) return
+    if (!overlay) {
+        return
+    }
     const my = token
     const start = performance.now()
     let quietFrames = 0
     let lastFrames = heart._numFrames ?? 0
     const poll = () => {
-        if (my !== token || !overlay) return // a newer map change took over
+        if (my !== token || !overlay) {
+            return
+        } // a newer map change took over
         const frames = heart._numFrames ?? 0
-        if (busy()) quietFrames = 0
-        else if (frames !== lastFrames) quietFrames++
+        if (busy()) {
+            quietFrames = 0
+        } else if (frames !== lastFrames) {
+            quietFrames++
+        }
         lastFrames = frames
         if (quietFrames >= SETTLE_FRAMES || performance.now() - start > MAX_BLACK_MS) {
             const el = overlay

@@ -116,12 +116,20 @@ class Cursor {
 // spaces) up to the next comma; on a match the cursor moves past it. A comma at the
 // cursor is skipped either way.
 function parseIntWithKey(c: Cursor, key: string): number | null {
-    if (c.done()) return null
-    if (c.s[c.i] === ',') c.i++
+    if (c.done()) {
+        return null
+    }
+    if (c.s[c.i] === ',') {
+        c.i++
+    }
     let j = c.i
-    while (c.s[j] === ' ') j++
+    while (c.s[j] === ' ') {
+        j++
+    }
     let end = c.s.indexOf(',', j)
-    if (end === -1) end = c.s.length
+    if (end === -1) {
+        end = c.s.length
+    }
     const field = c.s.slice(j, end)
     const colon = field.indexOf(':')
     let result: number | null = null
@@ -129,7 +137,9 @@ function parseIntWithKey(c: Cursor, key: string): number | null {
         result = atoi(colon === -1 ? '' : field.slice(colon + 1))
         c.i = end
     }
-    if (c.s[c.i] === ',') c.i++
+    if (c.s[c.i] === ',') {
+        c.i++
+    }
     return result
 }
 
@@ -137,9 +147,13 @@ function parseIntWithKey(c: Cursor, key: string): number | null {
 // spaces skipped); the cursor moves past it and its comma.
 function parseField(c: Cursor): string {
     let j = c.i
-    while (c.s[j] === ' ') j++
+    while (c.s[j] === ' ') {
+        j++
+    }
     let end = c.s.indexOf(',', j)
-    if (end === -1) end = c.s.length
+    if (end === -1) {
+        end = c.s.length
+    }
     c.i = end < c.s.length ? end + 1 : end
     return c.s.slice(j, end)
 }
@@ -147,13 +161,23 @@ function parseField(c: Cursor): string {
 // CE wmParseConditional (wmParseSubConditional needs "if" at the cursor, after an
 // optional comma and spaces): the condition runs to the next comma.
 function parseConditional(c: Cursor): Encounters.Node[] | null {
-    if (c.done()) return null
+    if (c.done()) {
+        return null
+    }
     let j = c.i
-    if (c.s[j] === ',') j++
-    while (c.s[j] === ' ') j++
-    if (!c.s.startsWith('if', j)) return null
+    if (c.s[j] === ',') {
+        j++
+    }
+    while (c.s[j] === ' ') {
+        j++
+    }
+    if (!c.s.startsWith('if', j)) {
+        return null
+    }
     let end = c.s.indexOf(',', j)
-    if (end === -1) end = c.s.length
+    if (end === -1) {
+        end = c.s.length
+    }
     c.i = end
     try {
         return Encounters.parseConds(c.s.slice(j, end).trim())
@@ -165,24 +189,36 @@ function parseConditional(c: Cursor): Encounters.Node[] | null {
 // CE wmParseItemType
 function parseItemType(s: string): EncItem {
     let i = 0
-    while (s[i] === ' ') i++
+    while (s[i] === ' ') {
+        i++
+    }
     const item: EncItem = { pid: 0, min: 1, max: 1, equipped: false }
     if (s[i] === '(') {
         i++
         item.min = atoi(s.slice(i))
-        while (i < s.length && /\d/.test(s[i])) i++
+        while (i < s.length && /\d/.test(s[i])) {
+            i++
+        }
         if (s[i] === '-') {
             i++
             item.max = atoi(s.slice(i))
-            while (i < s.length && /\d/.test(s[i])) i++
+            while (i < s.length && /\d/.test(s[i])) {
+                i++
+            }
         } else {
             item.max = item.min
         }
-        if (s[i] === ')') i++
+        if (s[i] === ')') {
+            i++
+        }
     }
-    while (s[i] === ' ') i++
+    while (s[i] === ' ') {
+        i++
+    }
     item.pid = atoi(s.slice(i))
-    while (i < s.length && /\d/.test(s[i])) i++
+    while (i < s.length && /\d/.test(s[i])) {
+        i++
+    }
     const rest = s.slice(i)
     item.equipped =
         rest.includes('{wielded}') || rest.includes('(wielded)') || rest.includes('{worn}') || rest.includes('(worn)')
@@ -191,15 +227,25 @@ function parseItemType(s: string): EncItem {
 
 // CE wmParseEncounterItemType: an "item:..." field at the cursor
 function parseEncounterItemType(c: Cursor, items: EncItem[]): boolean {
-    if (c.done()) return false
-    if (c.s[c.i] === ',') c.i++
+    if (c.done()) {
+        return false
+    }
+    if (c.s[c.i] === ',') {
+        c.i++
+    }
     let j = c.i
-    while (c.s[j] === ' ') j++
+    while (c.s[j] === ' ') {
+        j++
+    }
     let end = c.s.indexOf(',', j)
-    if (end === -1) end = c.s.length
+    if (end === -1) {
+        end = c.s.length
+    }
     const field = c.s.slice(j, end)
     const colon = field.indexOf(':')
-    if ((colon === -1 ? field : field.slice(0, colon)) !== 'item') return false
+    if ((colon === -1 ? field : field.slice(0, colon)) !== 'item') {
+        return false
+    }
     items.push(parseItemType(field.slice(colon + 1)))
     c.i = end < c.s.length ? end + 1 : end
     return true
@@ -230,17 +276,27 @@ function parseBaseSubType(str: string): EncEntry {
         c.i += 5
     }
     const pid = parseIntWithKey(c, 'pid')
-    if (pid !== null) e.pid = pid === 0 ? -1 : pid
+    if (pid !== null) {
+        e.pid = pid === 0 ? -1 : pid
+    }
     const distance = parseIntWithKey(c, 'distance')
-    if (distance !== null) e.distance = distance
+    if (distance !== null) {
+        e.distance = distance
+    }
     const tile = parseIntWithKey(c, 'tilenum')
-    if (tile !== null) e.tile = tile
+    if (tile !== null) {
+        e.tile = tile
+    }
     for (let n = 0; n < 10; n++) {
-        if (!c.rest().includes('item:')) break
+        if (!c.rest().includes('item:')) {
+            break
+        }
         parseEncounterItemType(c, e.items)
     }
     const script = parseIntWithKey(c, 'script')
-    if (script !== null) e.scriptIdx = script
+    if (script !== null) {
+        e.scriptIdx = script
+    }
     e.cond = parseConditional(c)
     return e
 }
@@ -248,7 +304,9 @@ function parseBaseSubType(str: string): EncEntry {
 // CE wmParseEncounterSubEncStr: "enc:" at the cursor, then "(min-max) Name [situation]"
 // groups up to the next comma.
 function parseSubEncStr(entry: EncTableEntry, c: Cursor, data: EncounterData, ini: IniLookup): boolean {
-    if (!c.s.startsWith('enc:', c.i)) return false
+    if (!c.s.startsWith('enc:', c.i)) {
+        return false
+    }
     const start = c.i + 4
     const comma = c.s.indexOf(',', start)
     const t = c.s.slice(start, comma === -1 ? c.s.length : comma)
@@ -260,38 +318,64 @@ function parseSubEncStr(entry: EncTableEntry, c: Cursor, data: EncounterData, in
         if (t[p] === '(') {
             p++
             sub.min = atoi(t.slice(p))
-            while (p < t.length && t[p] !== '-') p++
-            if (t[p] === '-') p++
+            while (p < t.length && t[p] !== '-') {
+                p++
+            }
+            if (t[p] === '-') {
+                p++
+            }
             sub.max = atoi(t.slice(p))
-            while (p < t.length && t[p] !== ')') p++
-            if (t[p] === ')') p++
+            while (p < t.length && t[p] !== ')') {
+                p++
+            }
+            if (t[p] === ')') {
+                p++
+            }
         }
-        while (t[p] === ' ') p++
+        while (t[p] === ' ') {
+            p++
+        }
         let end = p
-        while (end < t.length && t[end] !== ' ') end++
+        while (end < t.length && t[end] !== ' ') {
+            end++
+        }
         const baseType = findSubEncType(t.slice(p, end).trim(), data, ini)
-        if (baseType === null) return false
+        if (baseType === null) {
+            return false
+        }
         sub.baseType = baseType
         p = end
-        if (t[p] === ' ') p++
+        if (t[p] === ' ') {
+            p++
+        }
         end = p
-        while (end < t.length && t[end] !== ' ') end++
+        while (end < t.length && t[end] !== ' ') {
+            end++
+        }
         if (p < t.length) {
             const situation = ENC_OP_STRS.indexOf(t.slice(p, end))
-            if (situation !== -1) sub.situation = situation
+            if (situation !== -1) {
+                sub.situation = situation
+            }
         }
         p = end
         entry.subEntries.push(sub)
-        while (t[p] === ' ') p++
+        while (t[p] === ' ') {
+            p++
+        }
     }
     return true
 }
 
 // CE wmParseFindSubEncTypeMatch: "player" → -1, a known base type, or read it now
 function findSubEncType(name: string, data: EncounterData, ini: IniLookup): number | null {
-    if (name === 'player') return -1
+    if (name === 'player') {
+        return -1
+    }
     const known = data.baseTypes.findIndex((b) => b.name.toLowerCase() === name)
-    if (known !== -1) return known
+    if (known !== -1) {
+        return known
+    }
     return readBaseType(name, data, ini)
 }
 
@@ -299,27 +383,41 @@ function findSubEncType(name: string, data: EncounterData, ini: IniLookup): numb
 // "position=Formation, Spacing:n, Distance:n".
 function readBaseType(name: string, data: EncounterData, ini: IniLookup): number | null {
     const section = ini.section('encounter: ' + name)
-    if (!section || section.get('type_00') === undefined) return null
+    if (!section || section.get('type_00') === undefined) {
+        return null
+    }
     const base: EncBaseType = { name, formation: FORMATION_SURROUNDING, spacing: 1, distance: -1, entries: [] }
     for (let n = 0; ; n++) {
         const line = section.get('type_' + String(n).padStart(2, '0'))
-        if (line === undefined) break
+        if (line === undefined) {
+            break
+        }
         base.entries.push(parseBaseSubType(line))
     }
     // CE leaves `team` uninitialized without team_num; DH2 keeps the critters' teams.
     const team = section.get('team_num')
     if (team !== undefined) {
-        for (const e of base.entries) if (((e.pid >>> 24) & 0xff) === 1) e.team = atoi(team)
+        for (const e of base.entries) {
+            if (((e.pid >>> 24) & 0xff) === 1) {
+                e.team = atoi(team)
+            }
+        }
     }
     const position = section.get('position')
     if (position !== undefined) {
         const c = new Cursor(position.toLowerCase())
         const f = FORMATIONS.indexOf(parseField(c).trim())
-        if (f !== -1) base.formation = f
+        if (f !== -1) {
+            base.formation = f
+        }
         const spacing = parseIntWithKey(c, 'spacing')
-        if (spacing !== null) base.spacing = spacing
+        if (spacing !== null) {
+            base.spacing = spacing
+        }
         const distance = parseIntWithKey(c, 'distance')
-        if (distance !== null) base.distance = distance
+        if (distance !== null) {
+            base.distance = distance
+        }
     }
     data.baseTypes.push(base)
     return data.baseTypes.length - 1
@@ -340,28 +438,40 @@ function parseTableEntry(str: string, data: EncounterData, ini: IniLookup): EncT
     while (!c.done()) {
         const at = c.i
         const chance = parseIntWithKey(c, 'chance')
-        if (chance !== null) e.chance = chance
+        if (chance !== null) {
+            e.chance = chance
+        }
         const counter = parseIntWithKey(c, 'counter')
-        if (counter !== null) e.counter = counter
+        if (counter !== null) {
+            e.counter = counter
+        }
         if (c.rest().includes('special')) {
             e.special = true
             c.i += 7 // CE consumes "special" (+ its comma) at the cursor
-            if (!c.done()) c.i++
+            if (!c.done()) {
+                c.i++
+            }
         }
         const m = c.rest().indexOf('map:')
         if (m !== -1) {
             c.i += m + 4
             e.map = mapIndexFromLookup(parseField(c).trim())
         }
-        if (!parseSubEncStr(e, c, data, ini)) break
+        if (!parseSubEncStr(e, c, data, ini)) {
+            break
+        }
         const sc = c.rest().indexOf('scenery:')
         if (sc !== -1) {
             c.i += sc + 8
             const s = SCENERY.indexOf(parseField(c).trim())
-            if (s !== -1) e.scenery = s
+            if (s !== -1) {
+                e.scenery = s
+            }
         }
         e.cond = parseConditional(c) ?? e.cond
-        if (c.i === at) break
+        if (c.i === at) {
+            break
+        }
     }
     return e
 }
@@ -374,7 +484,9 @@ function iniLookup(ini: { [section: string]: { [key: string]: string } }): IniLo
     const sections = new Map<string, Map<string, string>>()
     for (const name in ini) {
         const keys = new Map<string, string>()
-        for (const key in ini[name]) keys.set(key.toLowerCase(), ini[name][key])
+        for (const key in ini[name]) {
+            keys.set(key.toLowerCase(), ini[name][key])
+        }
         sections.set(name.trim().toLowerCase(), keys)
     }
     return { section: (name) => sections.get(name.toLowerCase()) ?? null }
@@ -388,18 +500,24 @@ export function parseEncounterData(ini: { [section: string]: { [key: string]: st
     const dataSection = lookup.section('data')
     for (const name of ['forced', 'frequent', 'common', 'uncommon', 'rare', 'none']) {
         const v = dataSection?.get(name)
-        if (v !== undefined) data.freqValues[name] = atoi(v)
+        if (v !== undefined) {
+            data.freqValues[name] = atoi(v)
+        }
     }
 
     // wmParseTerrainTypes + wmParseTerrainRndMaps
     for (const part of (dataSection?.get('terrain_types') ?? '').toLowerCase().split(',')) {
         const [name, difficulty] = part.trim().split(':')
-        if (!name) continue
+        if (!name) {
+            continue
+        }
         const terrain: Terrain = { name: name.trim(), difficulty: atoi(difficulty ?? ''), maps: [] }
         const rnd = lookup.section('random maps: ' + terrain.name)
         for (let n = 0; rnd && n < 20; n++) {
             const v = rnd.get('map_' + String(n).padStart(2, '0'))
-            if (v === undefined) break
+            if (v === undefined) {
+                break
+            }
             terrain.maps.push(mapIndexFromLookup(v.trim()))
         }
         data.terrains.push(terrain)
@@ -409,20 +527,26 @@ export function parseEncounterData(ini: { [section: string]: { [key: string]: st
     for (let n = 0; ; n++) {
         const section = lookup.section('encounter table ' + n)
         const lookupName = section?.get('lookup_name')
-        if (!section || lookupName === undefined) break
+        if (!section || lookupName === undefined) {
+            break
+        }
         const table: EncTable = { lookupName: lookupName.trim(), maps: [], entries: [] }
         const maps = section.get('maps')
         if (maps !== undefined) {
             const c = new Cursor(maps.toLowerCase())
             while (!c.done() && table.maps.length < 6) {
                 const idx = mapIndexFromLookup(parseField(c).trim())
-                if (idx === -1) break
+                if (idx === -1) {
+                    break
+                }
                 table.maps.push(idx)
             }
         }
         for (let e = 0; e < 40; e++) {
             const line = section.get('enc_' + String(e).padStart(2, '0'))
-            if (line === undefined) break
+            if (line === undefined) {
+                break
+            }
             table.entries.push(parseTableEntry(line, data, lookup))
         }
         data.tables.push(table)

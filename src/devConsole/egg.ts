@@ -81,7 +81,9 @@ export function registerEggCommands(): void {
         if (walls) {
             for (const id of Object.keys(walls).slice(0, 50)) {
                 wallsSampled++
-                if ((walls[id]?.extra?.extendedFlags ?? 0) !== 0) wallsWithFlags++
+                if ((walls[id]?.extra?.extendedFlags ?? 0) !== 0) {
+                    wallsWithFlags++
+                }
             }
         }
         console.log('[Egg] diagnostic:', {
@@ -162,7 +164,9 @@ export function registerEggCommands(): void {
         // prefixed so caller knows which nesting level it came from.
         function flagsFrom(src: any, prefix: string): Record<string, string> {
             const out: Record<string, string> = {}
-            if (!src || typeof src !== 'object') return out
+            if (!src || typeof src !== 'object') {
+                return out
+            }
             for (const k of Object.keys(src)) {
                 if (/flag/i.test(k) && typeof src[k] === 'number') {
                     const v: number = src[k]

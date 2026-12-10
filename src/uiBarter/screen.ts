@@ -63,9 +63,13 @@ export function renderBarterPortrait(
     centerVertically = false,
 ): void {
     const art = critter.art
-    if (!art) return
+    if (!art) {
+        return
+    }
     const info = assets.imageInfo?.[art]
-    if (!info) return
+    if (!info) {
+        return
+    }
 
     // Clamp direction to the number of directions actually in this FRM (some
     // FRMs have only 1 direction — accessing index 3 would be undefined).
@@ -79,7 +83,9 @@ export function renderBarterPortrait(
     // narrower — use frameOffsets[d][f].w/h (actual trimmed content) for both the
     // source crop and the scale, so scale is relative to real content not padding.
     const frameInfo = info.frameOffsets[direction]?.[frameIndex]
-    if (!frameInfo) return
+    if (!frameInfo) {
+        return
+    }
     const fw = frameInfo.w,
         fh = frameInfo.h
 
@@ -169,7 +175,9 @@ let barterKeyHandler: ((e: KeyboardEvent) => void) | null = null
 function uiEndBarterMode() {
     activeBarter = null
     // CE _gdialog_barter_destroy_win: the merchant reloads (aiAttemptWeaponReload)
-    if (barterMerchant) aiAttemptWeaponReload(barterMerchant)
+    if (barterMerchant) {
+        aiAttemptWeaponReload(barterMerchant)
+    }
     barterMerchant = null
     stopBarterPortraitAnimation()
     const $barterBox = $id('barterBox')
@@ -374,8 +382,11 @@ export function uiBarterMode(merchant: Critter) {
         merchantInventory: () => workingMerchantInventory,
         quote: () => barterMinPlayerOffer(merchantBarterTable),
         put: (side, item, amount) => {
-            if (side === 'player') uiSwapItem(workingPlayerInventory, item, playerBarterTable, amount)
-            else uiSwapItem(workingMerchantInventory, item, merchantBarterTable, amount)
+            if (side === 'player') {
+                uiSwapItem(workingPlayerInventory, item, playerBarterTable, amount)
+            } else {
+                uiSwapItem(workingMerchantInventory, item, merchantBarterTable, amount)
+            }
         },
         offer: () => offer(),
         move: (data, where) => uiBarterMove(data, where),
@@ -422,9 +433,14 @@ export function uiBarterMode(merchant: Critter) {
                 showItemMenu(e, actions, (action) => {
                     const bags = who === 'p' ? playerBags : merchantBags
                     if (action === 'use') {
-                        if (bags.length < MAX_OPEN_BAGS) bags.push(obj)
-                    } else if (action === 'look') examineToLog(obj)
-                    else if (action === 'unload') unloadInventoryWeapon(objects, obj, true)
+                        if (bags.length < MAX_OPEN_BAGS) {
+                            bags.push(obj)
+                        }
+                    } else if (action === 'look') {
+                        examineToLog(obj)
+                    } else if (action === 'unload') {
+                        unloadInventoryWeapon(objects, obj, true)
+                    }
                     redrawBarterInventory()
                 })
                 return false
@@ -516,9 +532,13 @@ export function uiBarterMode(merchant: Critter) {
         offer()
     }
     // CE inventoryOpenTrade keys: T talk (back to the dialogue), M make the offer
-    if (barterKeyHandler) window.removeEventListener('keydown', barterKeyHandler)
+    if (barterKeyHandler) {
+        window.removeEventListener('keydown', barterKeyHandler)
+    }
     barterKeyHandler = (e: KeyboardEvent) => {
-        if (uiState.uiMode !== UIMode.barter) return
+        if (uiState.uiMode !== UIMode.barter) {
+            return
+        }
         const k = e.key.toLowerCase()
         if (k === 't') {
             recordAction({ t: 'bEnd' })

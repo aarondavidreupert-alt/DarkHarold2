@@ -156,16 +156,22 @@ interface FadeEffect {
 
 // CE movie.cc:559 movieLoadSubtitles — "frame:text" per line.
 function loadSubtitles(name: string): Subtitle[] {
-    if (!MOVIES_WITH_SUBTITLES.has(name)) return []
+    if (!MOVIES_WITH_SUBTITLES.has(name)) {
+        return []
+    }
     const lang = 'english'
     try {
         const text = getFileText(`data/text/${lang}/cuts/${name}.sve`)
         const out: Subtitle[] = []
         for (const raw of text.split('\n')) {
             const line = raw.replace(/\r$/, '')
-            if (line === '') break
+            if (line === '') {
+                break
+            }
             const i = line.indexOf(':')
-            if (i === -1) continue
+            if (i === -1) {
+                continue
+            }
             out.push({ frame: parseInt(line.slice(0, i), 10) || 0, text: line.slice(i + 1) })
         }
         return out
@@ -176,7 +182,9 @@ function loadSubtitles(name: string): Subtitle[] {
 
 // CE moviefx.cc movieEffectsLoad — art/cuts/<name>.cfg fade effects (colors 0-63).
 function loadEffects(name: string): FadeEffect[] {
-    if (!MOVIES_WITH_EFFECTS.has(name)) return []
+    if (!MOVIES_WITH_EFFECTS.has(name)) {
+        return []
+    }
     try {
         const ini = parseIni(getFileText(`data/art/cuts/${name}.cfg`))
         const frames = String(ini.info?.effect_frames ?? '')
@@ -186,7 +194,9 @@ function loadEffects(name: string): FadeEffect[] {
         const out: FadeEffect[] = []
         for (const f of frames) {
             const sec = ini[String(f)]
-            if (!sec) continue
+            if (!sec) {
+                continue
+            }
             const c = String(sec.fade_color ?? '0,0,0')
                 .split(',')
                 .map((s) => parseInt(s, 10) || 0)
@@ -216,7 +226,9 @@ function loadFps(name: string): number {
 let fadedLayer: HTMLDivElement | null = null
 export function gameMovieFadeOut(): void {
     const layer = fadedLayer
-    if (!layer) return
+    if (!layer) {
+        return
+    }
     fadedLayer = null
     void fadeTo(layer, 0).then(() => layer.remove())
 }
@@ -249,13 +261,19 @@ function fadeTo(layer: HTMLDivElement, opacity: number): Promise<void> {
  * converted movie is missing.
  */
 export function gameMoviePlay(movie: number, flags: number): Promise<void> {
-    if (playing) return playing.then(() => gameMoviePlay(movie, flags))
+    if (playing) {
+        return playing.then(() => gameMoviePlay(movie, flags))
+    }
     const name = MOVIE_FILE_NAMES[movie]
-    if (name === undefined) return Promise.resolve()
+    if (name === undefined) {
+        return Promise.resolve()
+    }
     if (skipAll) {
         // what finish() does once the movie ends
         world.seenMovies.add(movie)
-        if (movie === MOVIE_VSUIT) world.player?.updateNativeLook()
+        if (movie === MOVIE_VSUIT) {
+            world.player?.updateNativeLook()
+        }
         return Promise.resolve()
     }
     dbg('script', `[Movie] playing ${name}.mve (flags 0x${flags.toString(16)})`)
@@ -333,7 +351,9 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
         // — in that order, every exit path (end, skip, error) through this one place.
         let resumeListener: (() => void) | null = null
         const finish = async () => {
-            if (finished) return
+            if (finished) {
+                return
+            }
             finished = true
             video.removeEventListener('timeupdate', update)
             video.pause()
@@ -347,12 +367,20 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
             }
             world.seenMovies.add(movie) // CE gGameMoviesSeen[movie] = 1
             // CE interpreter_extra.cc:4625 — the vault-suit movie changes the dude's look.
-            if (movie === MOVIE_VSUIT) world.player?.updateNativeLook()
-            if (flags & GAME_MOVIE_FADE_OUT) fadeLayer.style.opacity = '1'
+            if (movie === MOVIE_VSUIT) {
+                world.player?.updateNativeLook()
+            }
+            if (flags & GAME_MOVIE_FADE_OUT) {
+                fadeLayer.style.opacity = '1'
+            }
             screen.remove()
             uiState.uiMode = prevUiMode
-            if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) musicEl!.play().catch(() => {})
-            if (flags & GAME_MOVIE_FADE_OUT) await fadeTo(fadeLayer, 0)
+            if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) {
+                musicEl!.play().catch(() => {})
+            }
+            if (flags & GAME_MOVIE_FADE_OUT) {
+                await fadeTo(fadeLayer, 0)
+            }
             if (flags & GAME_MOVIE_FADE_IN && !(flags & GAME_MOVIE_FADE_OUT)) {
                 // CE gGameMovieFaded: the palette stays black until gameMovieFadeOut (the
                 // next map load) — e.g. DERRICK's FADE_IN-only flags
@@ -369,12 +397,16 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
         const onInput = (e: Event) => {
             e.preventDefault()
             e.stopPropagation()
-            if (awaitingGesture) return // this click/key only starts playback
+            if (awaitingGesture) {
+                return
+            } // this click/key only starts playback
             void finish()
         }
 
         const update = () => {
-            if (finished) return
+            if (finished) {
+                return
+            }
             const frame = Math.floor(video.currentTime * fps)
             while (subIdx < subtitles.length && frame >= subtitles[subIdx].frame) {
                 sub.textContent = subtitles[subIdx].text
@@ -383,7 +415,9 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
             // moviefx: fade in = from colour to clear, fade out = clear to colour, over fade_steps frames.
             let alpha = 0
             for (const ef of effects) {
-                if (frame < ef.frame) continue
+                if (frame < ef.frame) {
+                    continue
+                }
                 const t = ef.steps > 0 ? Math.min(1, (frame - ef.frame) / ef.steps) : 1
                 alpha = ef.type === 'in' ? 1 - t : t
                 fx.style.background = `rgb(${ef.color.map((c) => Math.round((c * 255) / 63)).join(',')})`
@@ -402,18 +436,27 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
 
         video.addEventListener('ended', () => void finish())
         video.addEventListener('error', () => {
-            if (finished) return // the teardown's own src removal
+            if (finished) {
+                return
+            } // the teardown's own src removal
             dbgWarn('script', `[Movie] art/cuts/${name}.webm unavailable — run the export_movies pipeline stage`)
             void finish()
         })
 
         const start = async () => {
-            if (flags & GAME_MOVIE_STOP_MUSIC) audio?.stopMusic?.()
-            else if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) musicEl!.pause()
-            if (flags & GAME_MOVIE_FADE_IN) await fadeTo(fadeLayer, 1)
+            if (flags & GAME_MOVIE_STOP_MUSIC) {
+                audio?.stopMusic?.()
+            } else if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) {
+                musicEl!.pause()
+            }
+            if (flags & GAME_MOVIE_FADE_IN) {
+                await fadeTo(fadeLayer, 1)
+            }
             // An error during the fade-in may already have finished the movie; don't
             // put its window up afterwards (it would never be removed).
-            if (finished) return
+            if (finished) {
+                return
+            }
             // a movie brings its own palette: the black left by an earlier FADE_IN-only movie goes
             if (fadedLayer) {
                 fadedLayer.remove()
@@ -442,7 +485,9 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
                         screen.removeEventListener('mousedown', resumeListener)
                         resumeListener = null
                     }
-                    if (finished) return
+                    if (finished) {
+                        return
+                    }
                     sub.textContent = ''
                     video.play().catch((): void => void finish())
                 }

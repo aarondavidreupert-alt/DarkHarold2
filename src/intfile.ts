@@ -62,7 +62,9 @@ export function parseIntFile(reader: BinaryReader, name: string = ''): IntFile {
 
     let baseOffset = reader.offset
     while (true) {
-        if (reader.offset - baseOffset >= identEnd) break
+        if (reader.offset - baseOffset >= identEnd) {
+            break
+        }
 
         let len = reader.read16()
         let offset = reader.offset - baseOffset + 4
@@ -70,7 +72,9 @@ export function parseIntFile(reader: BinaryReader, name: string = ''): IntFile {
 
         for (let j = 0; j < len; j++) {
             let c = reader.read8()
-            if (c) str += String.fromCharCode(c)
+            if (c) {
+                str += String.fromCharCode(c)
+            }
         }
 
         identifiers[offset] = str
@@ -92,7 +96,9 @@ export function parseIntFile(reader: BinaryReader, name: string = ''): IntFile {
         // read string table
         let baseOffset = reader.offset
         while (true) {
-            if (reader.offset - baseOffset >= stringEnd) break
+            if (reader.offset - baseOffset >= stringEnd) {
+                break
+            }
 
             let len = reader.read16()
             let offset = reader.offset - baseOffset + 4
@@ -100,7 +106,9 @@ export function parseIntFile(reader: BinaryReader, name: string = ''): IntFile {
 
             for (let j = 0; j < len; j++) {
                 let c = reader.read8()
-                if (c) str += String.fromCharCode(c)
+                if (c) {
+                    str += String.fromCharCode(c)
+                }
             }
 
             strings[offset] = str

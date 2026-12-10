@@ -51,7 +51,9 @@ export function mapKey(mapName: string, elevation: number): string {
 // same overlay for an archived map. Critters are intentionally skipped.
 export function snapshotCurrentMapObjects(): void {
     const map = world.gMap
-    if (!map || !map.name) return
+    if (!map || !map.name) {
+        return
+    }
     const numLevels: number = map.numLevels ?? 1
     for (let level = 0; level < numLevels; level++) {
         let objs: any[] = []
@@ -62,13 +64,20 @@ export function snapshotCurrentMapObjects(): void {
         }
         const out: ObjectSnapshotEntry[] = []
         for (const obj of objs) {
-            if (!obj || !obj.position) continue
+            if (!obj || !obj.position) {
+                continue
+            }
             let t: ObjType | null = null
-            if (obj.type === 'wall') t = 'w'
-            else if (obj.type === 'scenery') {
+            if (obj.type === 'wall') {
+                t = 'w'
+            } else if (obj.type === 'scenery') {
                 t = obj.pro && obj.pro.extra && obj.pro.extra.subType === 0 ? 'd' : 's'
-            } else if (obj.type === 'item') t = 'i'
-            if (!t) continue
+            } else if (obj.type === 'item') {
+                t = 'i'
+            }
+            if (!t) {
+                continue
+            }
             out.push({ x: obj.position.x, y: obj.position.y, t })
         }
         const k = mapKey(map.name, level)
@@ -93,7 +102,9 @@ export function getArchivedMaps(): ArchivedMap[] {
     const out: ArchivedMap[] = []
     for (const [k, set] of seenData) {
         const idx = k.lastIndexOf(':')
-        if (idx < 0) continue
+        if (idx < 0) {
+            continue
+        }
         const mapName = k.substring(0, idx)
         const elevation = parseInt(k.substring(idx + 1), 10)
         out.push({ mapName, elevation, tileCount: set.size })
@@ -119,11 +130,17 @@ export function markSeenAt(mapName: string, elevation: number, position: Point):
     const byte = (position.y * 200 + position.x) >> 3
     for (let row = -16; row < 16; row++) {
         const center = byte + row * 25
-        if (center < 0 || center >= 5001) continue
+        if (center < 0 || center >= 5001) {
+            continue
+        }
         for (let b = -2; b <= 2; b++) {
             const v = center + b
-            if (v < 0 || v > 5000) continue
-            for (let t = v * 8; t < v * 8 + 8 && t < 40000; t++) set.add(`${t % 200},${Math.floor(t / 200)}`)
+            if (v < 0 || v > 5000) {
+                continue
+            }
+            for (let t = v * 8; t < v * 8 + 8 && t < 40000; t++) {
+                set.add(`${t % 200},${Math.floor(t / 200)}`)
+            }
         }
     }
     scheduleSave(k, 'tiles')
@@ -137,20 +154,28 @@ export function initAutomapTracking(): void {
 
     Events.on('playerMoved', (pos: Point) => {
         const map = world.gMap
-        if (!map || !map.name) return
+        if (!map || !map.name) {
+            return
+        }
         markSeenAt(map.name, map.currentElevation, pos)
     })
     Events.on('loadMapPost', () => {
         const map = world.gMap
         const player = world.player
-        if (!map || !map.name) return
-        if (player) markSeenAt(map.name, map.currentElevation, player.position)
+        if (!map || !map.name) {
+            return
+        }
+        if (player) {
+            markSeenAt(map.name, map.currentElevation, player.position)
+        }
         snapshotCurrentMapObjects()
         flushAutomapSave()
     })
     Events.on('loadMapPre', () => {
         const map = world.gMap
-        if (!map || !map.name) return
+        if (!map || !map.name) {
+            return
+        }
         snapshotCurrentMapObjects()
         flushAutomapSave()
     })

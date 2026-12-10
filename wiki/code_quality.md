@@ -63,8 +63,15 @@ which `src/uiPortInstall.ts` fills at boot, instead of importing the UI modules 
 encounters and the death endings read it without the scripting engine; `scripting.ts` re-exports it). CI
 limit 90 → 25. Tests, lint, parity, smoke and storycrawl unchanged.
 
-Open:the world-map map entries in Q13 (still loaded synchronously), and two Q13 leftovers by design (scripts
-a script spawns later, dialogue `.msg` on first talk).
+Re-measured 2026-12-08 (`SMOKE_SYNC_XHR=1 npm run smoke`, same on `main`): artemple 1, klamall 3, **denbus1 6**
+(was 3: three more `data/scripts/*` — scripts a script spawns later — and one `lut/lst/*`, from `map/prefetch.ts`
+reading a proto's script name). Not a regression of the audit branch; worth a look when Q13 is next touched.
+
+World-map map entries (Q13, 2026-12-08): a town map fetches its entrances' maps while it is shown
+(`uiWorldmap.ts uiWorldMapShowArea`), and a random encounter waits for its map's files before `loadMap`
+(`Worldmap.ts runEncounter`). Still synchronous, on purpose: an area without a town map and the wilderness
+(`enterArea`, `enterWilderness`) — the action recorder's replay calls them and needs the map loaded on return —
+plus the two Q13 leftovers by design (scripts a script spawns later, dialogue `.msg` on first talk).
 
 ## Scorecard (as assessed before the pass)
 
@@ -160,6 +167,19 @@ What Phase 1 delivered (2026-10-27):
 | Q15 | ✅ Split `globalState` into owned state (map, party, camera, UI mode, caches) with accessors; save format unchanged (`eventLog`, `seenMovies`, `knownAreas` ... keep their names). | yes (save format adjacent) | old saves load; ≤ 40 importers of `globalState` |
 | Q16 | ✅ Split files > 800 lines per `ts-split-refactor.md` (CA41), file renames to camelCase (CA40). | yes | no file > 1500 lines |
 | Q17 | ✅ Toolchain upgrade: TypeScript 5.x, ESLint 9 flat config + `typescript-eslint` 8, Python ≥ 3.11 for the pipeline (CA24). After Phase 1 so CI catches the fallout. | yes | CI green on the new versions |
+
+## Release checklist (2026-12-08)
+
+CI covers build, cycles, Prettier, the lint ratchet and `npm test`. What needs the extracted game data runs only
+locally, so before a release (or a merge that touches scripting, combat, maps or saves), on a checkout with the data:
+
+1. `npm run parity` — must print the luadiff baseline line (VM = Lua on every procedure).
+2. `npm run smoke` — the boot maps load without page errors (`SMOKE_SYNC_XHR=1` counts blocking requests).
+3. `npm run storycrawl` — both backends identical; `--compare` against the last saved run.
+4. `npm run checks` — every CE comparison script in one run; a failure lists its last lines.
+5. After a decompiler change: `decompile_scripts` must print no `script fix not applied` WARNING that the install's
+   `.int` does not explain (wiki/lua_scripts.md "Script fixes").
+6. `[dh2] profile=ce` once: the game as CE plays it (src/uiOptions/ceProfile.ts).
 
 ## How to re-measure
 

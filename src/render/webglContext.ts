@@ -318,7 +318,9 @@ export class WebGLRenderer extends Renderer {
         this.eggWidth = W
         this.eggHeight = H
         gl.useProgram(this.tileShader)
-        if (this.uEggSize) gl.uniform2f(this.uEggSize, W, H)
+        if (this.uEggSize) {
+            gl.uniform2f(this.uEggSize, W, H)
+        }
         dbg('renderer', `[Egg] procedural ellipse ready ${W}x${H}; loading egg.png for CE-accurate gradient`)
 
         // Upgrade to CE-accurate FRM-derived gradient asynchronously
@@ -337,7 +339,9 @@ export class WebGLRenderer extends Renderer {
             this.eggWidth = img.naturalWidth
             this.eggHeight = img.naturalHeight
             gl.useProgram(this.tileShader)
-            if (this.uEggSize) gl.uniform2f(this.uEggSize, img.naturalWidth, img.naturalHeight)
+            if (this.uEggSize) {
+                gl.uniform2f(this.uEggSize, img.naturalWidth, img.naturalHeight)
+            }
             dbg('renderer', `[Egg] upgraded to CE-accurate egg.png: ${img.naturalWidth}x${img.naturalHeight}`)
         }
         img.onerror = () => {
@@ -496,21 +500,35 @@ export class WebGLRenderer extends Renderer {
         // multiply at init time.
         gl.uniform1f(this.uTileAmbient, 1.0)
         gl.uniform2f(this.uTileCamera, 0.0, 0.0)
-        if (this.uTileZoom) gl.uniform1f(this.uTileZoom, 1.0)
+        if (this.uTileZoom) {
+            gl.uniform1f(this.uTileZoom, 1.0)
+        }
         this.uAlpha = gl.getUniformLocation(this.tileShader, 'u_alpha')
-        if (this.uAlpha) gl.uniform1f(this.uAlpha, 1.0)
+        if (this.uAlpha) {
+            gl.uniform1f(this.uAlpha, 1.0)
+        }
         this.uStealth = gl.getUniformLocation(this.tileShader, 'u_stealth')
-        if (this.uStealth) gl.uniform1i(this.uStealth, 0)
+        if (this.uStealth) {
+            gl.uniform1i(this.uStealth, 0)
+        }
         this.uStealthTint = gl.getUniformLocation(this.tileShader, 'u_stealthTint')
-        if (this.uStealthTint) gl.uniform3f(this.uStealthTint, 1.0, 1.0, 1.0)
+        if (this.uStealthTint) {
+            gl.uniform3f(this.uStealthTint, 1.0, 1.0, 1.0)
+        }
         this.uTransGray = gl.getUniformLocation(this.tileShader, 'u_transGray')
-        if (this.uTransGray) gl.uniform1i(this.uTransGray, 0)
+        if (this.uTransGray) {
+            gl.uniform1i(this.uTransGray, 0)
+        }
         this.uTransQuant = gl.getUniformLocation(this.tileShader, 'u_transQuant')
-        if (this.uTransQuant) gl.uniform1i(this.uTransQuant, 0)
+        if (this.uTransQuant) {
+            gl.uniform1i(this.uTransQuant, 0)
+        }
         this.uEggMode = gl.getUniformLocation(this.tileShader, 'u_eggMode')
         this.uEggCenter = gl.getUniformLocation(this.tileShader, 'u_eggCenter')
         this.uEggSize = gl.getUniformLocation(this.tileShader, 'u_eggSize')
-        if (this.uEggMode) gl.uniform1i(this.uEggMode, 0)
+        if (this.uEggMode) {
+            gl.uniform1i(this.uEggMode, 0)
+        }
         // Bind egg texture to unit 6 — loaded asynchronously after init
         gl.uniform1i(gl.getUniformLocation(this.tileShader, 'u_eggTex'), 6)
         this._loadEggTexture()
@@ -520,28 +538,48 @@ export class WebGLRenderer extends Renderer {
         this.uOutlineAlpha = gl.getUniformLocation(this.tileShader, 'u_outlineAlpha')
         this.uOutlineShift = gl.getUniformLocation(this.tileShader, 'u_outlineShift')
         this.uCellTexel = gl.getUniformLocation(this.tileShader, 'u_cellTexel')
-        if (this.uOutlineMode) gl.uniform1i(this.uOutlineMode, 0)
-        if (this.uOutlineAlpha) gl.uniform1f(this.uOutlineAlpha, 1.0)
+        if (this.uOutlineMode) {
+            gl.uniform1i(this.uOutlineMode, 0)
+        }
+        if (this.uOutlineAlpha) {
+            gl.uniform1f(this.uOutlineAlpha, 1.0)
+        }
         this.uObjectBaseY = gl.getUniformLocation(this.tileShader, 'u_objectBaseY')
         // -1.0 = per-fragment fallback (floor tiles, UI draws)
-        if (this.uObjectBaseY) gl.uniform1f(this.uObjectBaseY, -1.0)
+        if (this.uObjectBaseY) {
+            gl.uniform1f(this.uObjectBaseY, -1.0)
+        }
         this.uObjectBaseX = gl.getUniformLocation(this.tileShader, 'u_objectBaseX')
-        if (this.uObjectBaseX) gl.uniform1f(this.uObjectBaseX, -1.0) // <0 = not flat
+        if (this.uObjectBaseX) {
+            gl.uniform1f(this.uObjectBaseX, -1.0)
+        } // <0 = not flat
         this.uObjectSmoothPx = gl.getUniformLocation(this.tileShader, 'u_objectSmoothPx')
-        if (this.uObjectSmoothPx) gl.uniform1f(this.uObjectSmoothPx, 0.0) // 0 = no blur
+        if (this.uObjectSmoothPx) {
+            gl.uniform1f(this.uObjectSmoothPx, 0.0)
+        } // 0 = no blur
         this.uObjectHardClampY = gl.getUniformLocation(this.tileShader, 'u_objectHardClampY')
-        if (this.uObjectHardClampY) gl.uniform1i(this.uObjectHardClampY, 0) // 0 = soft ±6 clamp
+        if (this.uObjectHardClampY) {
+            gl.uniform1i(this.uObjectHardClampY, 0)
+        } // 0 = soft ±6 clamp
         this.uWallFadePx = gl.getUniformLocation(this.tileShader, 'u_wallFadePx')
-        if (this.uWallFadePx) gl.uniform1f(this.uWallFadePx, 0.0) // 0 = no top fade (non-wall/default)
+        if (this.uWallFadePx) {
+            gl.uniform1f(this.uWallFadePx, 0.0)
+        } // 0 = no top fade (non-wall/default)
         this.uWallTexelStepV = gl.getUniformLocation(this.tileShader, 'u_wallTexelStepV')
-        if (this.uWallTexelStepV) gl.uniform1f(this.uWallTexelStepV, 0.0)
+        if (this.uWallTexelStepV) {
+            gl.uniform1f(this.uWallTexelStepV, 0.0)
+        }
         this.uLightInterp = gl.getUniformLocation(this.tileShader, 'u_lightInterp')
-        if (this.uLightInterp) gl.uniform1i(this.uLightInterp, this.lightInterpValue)
+        if (this.uLightInterp) {
+            gl.uniform1i(this.uLightInterp, this.lightInterpValue)
+        }
 
         // Color cycling — CE ref: cycle.cc colorCycleTicker().
         // u_cycleMask bound to unit 7; u_cycleTime updated per draw in renderFrame.
         this.uCycleTime = gl.getUniformLocation(this.tileShader, 'u_cycleTime')
-        if (this.uCycleTime) gl.uniform1f(this.uCycleTime, 0.0)
+        if (this.uCycleTime) {
+            gl.uniform1f(this.uCycleTime, 0.0)
+        }
         this.uCycleMask = gl.getUniformLocation(this.tileShader, 'u_cycleMask')
         gl.uniform1i(gl.getUniformLocation(this.tileShader, 'u_cycleMask'), 7)
         // 1×1 R8=0 null texture — bound on unit 7 for sprites with no cycle data
@@ -578,7 +616,9 @@ export class WebGLRenderer extends Renderer {
             gl.uniform1i(gl.getUniformLocation(this.floorLightShader, 'u_cycleMask'), 7)
             this.uFloorCycleTime = gl.getUniformLocation(this.floorLightShader, 'u_cycleTime')
             this.uFloorUseCycle = gl.getUniformLocation(this.floorLightShader, 'u_useCycleMask')
-            if (this.uFloorUseCycle) gl.uniform1i(this.uFloorUseCycle, 0)
+            if (this.uFloorUseCycle) {
+                gl.uniform1i(this.uFloorUseCycle, 0)
+            }
             this.litOffsetLocation = gl.getUniformLocation(this.floorLightShader, 'u_offset')!
             this.litScaleLocation = gl.getUniformLocation(this.floorLightShader, 'u_scale')!
             this.uLightBuffer = gl.getUniformLocation(this.floorLightShader, 'u_lightBuffer')!
@@ -626,9 +666,13 @@ export class WebGLRenderer extends Renderer {
             this.uFloorLightZoom = gl.getUniformLocation(this.floorLightShader, 'u_zoom')
             this.uScreenResolutionLighting = gl.getUniformLocation(this.floorLightShader, 'u_screenResolution')
             gl.uniform2f(this.uScreenResolutionLighting, this.canvas.width, this.canvas.height)
-            if (this.uFloorLightZoom) gl.uniform1f(this.uFloorLightZoom, 1.0)
+            if (this.uFloorLightZoom) {
+                gl.uniform1f(this.uFloorLightZoom, 1.0)
+            }
             this.uFloorLightInterp = gl.getUniformLocation(this.floorLightShader, 'u_lightInterp')
-            if (this.uFloorLightInterp) gl.uniform1i(this.uFloorLightInterp, this.lightInterpValue)
+            if (this.uFloorLightInterp) {
+                gl.uniform1i(this.uFloorLightInterp, this.lightInterpValue)
+            }
             this.uFloorLightQuant = gl.getUniformLocation(this.floorLightShader, 'u_lightQuant')
 
             // Create floor FBO for caching unlit floor tiles (GPU lighting mode)
@@ -745,7 +789,9 @@ export class WebGLRenderer extends Renderer {
             gl.uniform2f(this.uTileCamera, view.cameraPosition.x, view.cameraPosition.y)
             // Zoom lets the fragment shader recover world coords from
             // gl_FragCoord for per-pixel tile-intensity sampling.
-            if (this.uTileZoom) gl.uniform1f(this.uTileZoom, getZoom())
+            if (this.uTileZoom) {
+                gl.uniform1f(this.uTileZoom, getZoom())
+            }
             // Re-bind tileIntensityTexture to unit 5 — other draw calls
             // (compositeFloorWithLighting, renderFloorToFBO, etc.) may have
             // disturbed the binding on that unit.
@@ -759,7 +805,9 @@ export class WebGLRenderer extends Renderer {
             }
             // UI draws don't sample world lighting (ambient=1 clamps to 1),
             // but keep u_zoom sane at 1.0 so any stray math stays stable.
-            if (this.uTileZoom) gl.uniform1f(this.uTileZoom, 1.0)
+            if (this.uTileZoom) {
+                gl.uniform1f(this.uTileZoom, 1.0)
+            }
         }
     }
 
@@ -771,7 +819,9 @@ export class WebGLRenderer extends Renderer {
     // cache so the next frame paints a fresh floor pass.
     resize(logicalWidth: number, logicalHeight: number): void {
         const gl = this.gl
-        if (!gl) return
+        if (!gl) {
+            return
+        }
 
         const dpr = window.devicePixelRatio || 1
         const physWidth = Math.max(1, Math.round(logicalWidth * dpr))
@@ -801,13 +851,21 @@ export class WebGLRenderer extends Renderer {
         // project logical pixel coords into clip space; the lighting
         // fragment path uses both to map gl_FragCoord back to world space.
         gl.useProgram(this.tileShader)
-        if (this.uTileResolution) gl.uniform2f(this.uTileResolution, logicalWidth, logicalHeight)
-        if (this.uTileScreenResolutionLoc) gl.uniform2f(this.uTileScreenResolutionLoc, physWidth, physHeight)
+        if (this.uTileResolution) {
+            gl.uniform2f(this.uTileResolution, logicalWidth, logicalHeight)
+        }
+        if (this.uTileScreenResolutionLoc) {
+            gl.uniform2f(this.uTileScreenResolutionLoc, physWidth, physHeight)
+        }
 
         if (this.floorLightShader) {
             gl.useProgram(this.floorLightShader)
-            if (this.uFloorLightResolution) gl.uniform2f(this.uFloorLightResolution, logicalWidth, logicalHeight)
-            if (this.uScreenResolutionLighting) gl.uniform2f(this.uScreenResolutionLighting, physWidth, physHeight)
+            if (this.uFloorLightResolution) {
+                gl.uniform2f(this.uFloorLightResolution, logicalWidth, logicalHeight)
+            }
+            if (this.uScreenResolutionLighting) {
+                gl.uniform2f(this.uScreenResolutionLighting, physWidth, physHeight)
+            }
         }
 
         // Font shader shares the vertex program with the tile shader, so
@@ -815,7 +873,9 @@ export class WebGLRenderer extends Renderer {
         if (this.fontShader) {
             gl.useProgram(this.fontShader)
             const fontRes = gl.getUniformLocation(this.fontShader, 'u_resolution')
-            if (fontRes) gl.uniform2f(fontRes, logicalWidth, logicalHeight)
+            if (fontRes) {
+                gl.uniform2f(fontRes, logicalWidth, logicalHeight)
+            }
         }
 
         // Reallocate the floor FBO color attachment at the new backing size.
@@ -853,7 +913,9 @@ export class WebGLRenderer extends Renderer {
     // lighting path can temporarily flip to NEAREST and restore to whatever the
     // active mode wants (not hardcoded LINEAR).
     applyTileIntensityFilter(): void {
-        if (!this.tileIntensityTexture) return
+        if (!this.tileIntensityTexture) {
+            return
+        }
         const gl = this.gl
         const filter = this.tileIntensityLinear ? gl.LINEAR : gl.NEAREST
         gl.activeTexture(gl.TEXTURE5)

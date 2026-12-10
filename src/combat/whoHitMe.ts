@@ -32,14 +32,20 @@ function intRollFails(c: Critter): boolean {
 
 // CE critter.cc:1285 _critter_set_who_hit_me.
 export function critterSetWhoHitMe(a1: Critter, a2: Critter | null): void {
-    if (!a1 || a1.type !== 'critter') return
-    if (a2 !== null && a2.type !== 'critter') return
+    if (!a1 || a1.type !== 'critter') {
+        return
+    }
+    if (a2 !== null && a2.type !== 'critter') {
+        return
+    }
     if (a2 === null || a1.teamNum !== a2.teamNum || (intRollFails(a1) && (!isPartyMember(a1) || !isPartyMember(a2)))) {
         a1.whoHitMe = a2
         if (a2 !== null && a2.isPlayer) {
             const script: any = a1._script
             if (script) {
-                if (!script.lvars) script.lvars = {}
+                if (!script.lvars) {
+                    script.lvars = {}
+                }
                 script.lvars[0] = -3 // reaction.cc reactionSetValue(a1, -3)
             }
         }
@@ -49,13 +55,19 @@ export function critterSetWhoHitMe(a1: Critter, a2: Critter | null): void {
 // CE combat_ai.cc _combatai_rating — best of melee damage and wielded weapons' max
 // damage, plus AC; 0 for non-critters and the dead/knocked out.
 export function combatAiRating(obj: Critter | null): number {
-    if (!obj || obj.type !== 'critter') return 0
-    if (obj.dead || ((obj.injuryFlags ?? 0) & 0x01) !== 0) return 0
+    if (!obj || obj.type !== 'critter') {
+        return 0
+    }
+    if (obj.dead || ((obj.injuryFlags ?? 0) & 0x01) !== 0) {
+        return 0
+    }
     let damage = obj.getStat('Melee') // STAT_MELEE_DAMAGE
     for (const hand of ['rightHand', 'leftHand'] as const) {
         const item: any = obj[hand]
         const max = item?.subtype === 'weapon' ? item.pro?.extra?.maxDmg : undefined
-        if (typeof max === 'number' && damage < max) damage = max
+        if (typeof max === 'number' && damage < max) {
+            damage = max
+        }
     }
     // STAT_ARMOR_CLASS: with the unused-AP bonus while it isn't the critter's turn
     return damage + obj.armorClass()
@@ -66,7 +78,9 @@ export function combatAiRating(obj: Critter | null): number {
 export function combatAiCheckRetaliation(a1: Critter, a2: Critter): void {
     const prev: Critter | null = a1.whoHitMe ?? null
     if (prev) {
-        if (combatAiRating(a2) > combatAiRating(prev)) critterSetWhoHitMe(a1, a2)
+        if (combatAiRating(a2) > combatAiRating(prev)) {
+            critterSetWhoHitMe(a1, a2)
+        }
     } else {
         critterSetWhoHitMe(a1, a2)
     }
@@ -77,9 +91,13 @@ export function combatAiCheckRetaliation(a1: Critter, a2: Critter): void {
 // knocked out records its attacker (unless it's the player hit by accident); the
 // intended target, or an accidental victim on another team, considers retaliating.
 export function noteHit(victim: Critter, attacker: Critter, accidental: boolean): void {
-    if (victim.type !== 'critter') return
+    if (victim.type !== 'critter') {
+        return
+    }
     if (victim.dead || ((victim.injuryFlags ?? 0) & 0x01) !== 0) {
-        if (!accidental || !victim.isPlayer) critterSetWhoHitMe(victim, attacker)
+        if (!accidental || !victim.isPlayer) {
+            critterSetWhoHitMe(victim, attacker)
+        }
     } else if (!accidental || victim.teamNum !== attacker.teamNum) {
         combatAiCheckRetaliation(victim, attacker)
     }

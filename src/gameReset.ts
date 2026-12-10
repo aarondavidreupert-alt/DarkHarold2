@@ -38,7 +38,9 @@ export function gameReset(): void {
     uiLogReset() // isoReset → interfaceReset → displayMonitorReset
     gameErrorLog.clear() // DH2 error log: the game's copy (a load restores the save's)
     // combatReset
-    if (world.inCombat) world.combat?.forceEnd()
+    if (world.inCombat) {
+        world.combat?.forceEnd()
+    }
     world.inCombat = false
     world.combat = null
 

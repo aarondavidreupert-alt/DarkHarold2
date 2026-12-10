@@ -146,7 +146,11 @@ function buildTileInspectorReport(mouseHex: Point): string {
 // A DH2 developer key that is bound (devKeys on) — then it isn't a CE game key.
 function devKeyBound(key: string): boolean {
     const k = key.length === 1 ? key.toLowerCase() : key
-    for (const c of DEV_CONTROLS) if ((Config.controls as any)[c] === k) return true
+    for (const c of DEV_CONTROLS) {
+        if ((Config.controls as any)[c] === k) {
+            return true
+        }
+    }
     return false
 }
 
@@ -205,7 +209,9 @@ const DEV_CONTROLS = new Set([
 ])
 
 function isKey(k: string, control: keyof typeof Config.controls): boolean {
-    if (k !== Config.controls[control]) return false
+    if (k !== Config.controls[control]) {
+        return false
+    }
     return Config.engine.devKeys || !DEV_CONTROLS.has(control)
 }
 
@@ -215,7 +221,9 @@ function isKey(k: string, control: keyof typeof Config.controls): boolean {
 let lastPointedObject: Obj | null = null
 function scheduleArrowHover(): void {
     uiState.showLookCursor = false
-    if (uiState.commandModeTimer !== null) clearTimeout(uiState.commandModeTimer)
+    if (uiState.commandModeTimer !== null) {
+        clearTimeout(uiState.commandModeTimer)
+    }
     // CE: the action menu runs its own loop (gameMouseActionMenu…), the cursor gets no action
     // icon while it is open — a hover over the menu put a second binoculars beside it
     if (uiState.uiMode === UIMode.contextMenu) {
@@ -237,7 +245,9 @@ function scheduleArrowHover(): void {
         uiState.showLookCursor = hoverObj !== null
         if (hoverObj && hoverObj !== lastPointedObject && world.player) {
             lastPointedObject = hoverObj
-            for (const line of objLookAt(world.player, hoverObj)) uiLog(line)
+            for (const line of objLookAt(world.player, hoverObj)) {
+                uiLog(line)
+            }
         }
     }, 250)
 }
@@ -248,12 +258,18 @@ function scheduleArrowHover(): void {
 let hexCursorTimer: number | null = null
 function scheduleHexCursorAP(): void {
     uiState.hexCursorText = null
-    if (hexCursorTimer !== null) clearTimeout(hexCursorTimer)
-    if (uiState.cursorMode !== 'move') return
+    if (hexCursorTimer !== null) {
+        clearTimeout(hexCursorTimer)
+    }
+    if (uiState.cursorMode !== 'move') {
+        return
+    }
     hexCursorTimer = window.setTimeout(() => {
         const player = world.player
         const gMap = world.gMap
-        if (!player || !gMap || uiState.cursorMode !== 'move') return
+        if (!player || !gMap || uiState.cursorMode !== 'move') {
+            return
+        }
         const mouse = heart.mouse.getPosition()
         const worldPos = screenToWorld(mouse[0], mouse[1])
         const hex = hexFromScreen(worldPos.x, worldPos.y)
@@ -263,10 +279,15 @@ function scheduleHexCursorAP(): void {
             uiState.hexCursorText = { text: 'X', color: '#fc0000' }
             return
         }
-        if (!world.inCombat || !player.AP) return
+        if (!world.inCombat || !player.AP) {
+            return
+        }
         let cost = distance
-        if (player.crippledLeftLeg && player.crippledRightLeg) cost *= 8
-        else if (player.crippledLeftLeg || player.crippledRightLeg) cost *= 4
+        if (player.crippledLeftLeg && player.crippledRightLeg) {
+            cost *= 8
+        } else if (player.crippledLeftLeg || player.crippledRightLeg) {
+            cost *= 4
+        }
         const required = Math.max(0, cost - player.AP.move)
         uiState.hexCursorText =
             required <= player.AP.getAvailableCombatAP()
@@ -318,9 +339,15 @@ export function installInputHandlers(): void {
         'keydown',
         (e: KeyboardEvent) => {
             const t = e.target as HTMLElement | null
-            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
-            if (globalState.isLoading || globalState.isInitializing || uiState.gameUIDisabled) return
-            if (Config.engine.devKeys && devKeyBound(e.key)) return
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
+                return
+            }
+            if (globalState.isLoading || globalState.isInitializing || uiState.gameUIDisabled) {
+                return
+            }
+            if (Config.engine.devKeys && devKeyBound(e.key)) {
+                return
+            }
             const mode = uiState.uiMode
             if (closeWindowKey(e)) {
                 e.preventDefault()
@@ -333,8 +360,12 @@ export function installInputHandlers(): void {
                 e.preventDefault()
                 return
             }
-            if (mode !== UIMode.none && mode !== UIMode.useSkill) return
-            if (gameHandleKey(e, cycleMouseMode)) e.preventDefault()
+            if (mode !== UIMode.none && mode !== UIMode.useSkill) {
+                return
+            }
+            if (gameHandleKey(e, cycleMouseMode)) {
+                e.preventDefault()
+            }
         },
         true,
     )
@@ -362,14 +393,20 @@ export function installInputHandlers(): void {
                 if (Config.ui.mouseMode === 'ce') {
                     // CE game_mouse.cc: the menu opens on LEFT_BUTTON_DOWN_REPEAT (held for
                     // BUTTON_REPEAT_TIME, 250 ms); a release before that is the primary action
-                    if (arrowHold) clearTimeout(arrowHold.timer)
+                    if (arrowHold) {
+                        clearTimeout(arrowHold.timer)
+                    }
                     arrowHold = {
                         menu: false,
                         timer: window.setTimeout(() => {
-                            if (!arrowHold) return
+                            if (!arrowHold) {
+                                return
+                            }
                             arrowHold.menu = true
                             const held = getObjectUnderCursor((_: Obj) => true)
-                            if (held) uiContextMenu(held, { clientX: x, clientY: y })
+                            if (held) {
+                                uiContextMenu(held, { clientX: x, clientY: y })
+                            }
                         }, 250),
                     }
                 } else if (obj) {
@@ -386,7 +423,9 @@ export function installInputHandlers(): void {
                     if (!world.inCombat && !(target as any).dead) {
                         recordAction({ t: 'combat', dude: true })
                         Combat.start(world.player!)
-                        if (!world.inCombat) return
+                        if (!world.inCombat) {
+                            return
+                        }
                     }
                     playerUse(target)
                 } else {
@@ -433,13 +472,18 @@ export function installInputHandlers(): void {
             clearTimeout(hold.timer)
             if (!hold.menu) {
                 const obj = getObjectUnderCursor((_: Obj) => true)
-                if (obj) uiPrimaryAction(obj)
+                if (obj) {
+                    uiPrimaryAction(obj)
+                }
                 return
             }
             const el = document.elementFromPoint(x, y) as HTMLElement | null
             const icon = el?.closest('.itemContextMenuButton') as HTMLElement | null
-            if (icon) icon.click()
-            else if (uiState.uiMode === UIMode.contextMenu) uiHideContextMenu()
+            if (icon) {
+                icon.click()
+            } else if (uiState.uiMode === UIMode.contextMenu) {
+                uiHideContextMenu()
+            }
             return
         }
         // If released on the canvas while context menu is open (no button selected), close + move mode
@@ -454,12 +498,16 @@ export function installInputHandlers(): void {
         // CE game_mouse.cc _gmouse_remove_item_outline: a move takes the hovered item's
         // outline off; the arrow-mode hover (scheduleArrowHover) puts it back after 250 ms
         if (uiState.hoveredItem) {
-            if (uiState.hoveredItem.outline === 'yellow') uiState.hoveredItem.outline = null
+            if (uiState.hoveredItem.outline === 'yellow') {
+                uiState.hoveredItem.outline = null
+            }
             uiState.hoveredItem = null
         }
 
         // Reset look-cursor timer on movement in command mode
-        if (uiState.cursorMode === 'command') scheduleArrowHover()
+        if (uiState.cursorMode === 'command') {
+            scheduleArrowHover()
+        }
         scheduleHexCursorAP()
 
         // Scroll interrupts any mode; HUD/move only apply when not in command/attack
@@ -473,7 +521,9 @@ export function installInputHandlers(): void {
             (y >= SCREEN_HEIGHT - SCROLL_PAD ? 's' : y <= SCROLL_PAD ? 'n' : '') +
             (x >= SCREEN_WIDTH - SCROLL_PAD ? 'e' : x <= SCROLL_PAD ? 'w' : '')
         const $bar = document.getElementById('bar')
-        if ($bar && ($bar.dataset.scroll ?? '') !== scrollDir) $bar.dataset.scroll = scrollDir
+        if ($bar && ($bar.dataset.scroll ?? '') !== scrollDir) {
+            $bar.dataset.scroll = scrollDir
+        }
         updateHudScrollCursor(scrollDir)
 
         if (anyScroll) {
@@ -657,7 +707,9 @@ export function installInputHandlers(): void {
                 // the container; only open loot if the script did not override.
                 if (obj.isContainer && obj._script) {
                     const overrode = Scripting.use(obj, world.player!)
-                    if (overrode === true) return
+                    if (overrode === true) {
+                        return
+                    }
                 }
                 uiLoot(obj)
             }

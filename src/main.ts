@@ -70,7 +70,9 @@ export { playerUse } from './playerUse.js'
 function miscHealingItemUse(item: import('./object.js').Obj, user: import('./object.js').Critter): boolean {
     // CE proto_types.h: First Aid Kit 47, Field Medic First Aid Kit 408, Doctor's Bag 91,
     // Paramedics Bag 409
-    if (![47, 408, 91, 409].includes(item.pid)) return false
+    if (![47, 408, 91, 409].includes(item.pid)) {
+        return false
+    }
     objUseItemOn(user, user, item)
     return true
 }
@@ -326,9 +328,13 @@ window.onload = async function () {
     // play.html#script_backend=lua (or =vm) overrides fallout2.cfg for this page load; the
     // query string is taken by the ?mapname shortcut (init.ts)
     const backendOverride = /script_backend=(lua|vm)/.exec(location.hash)
-    if (backendOverride) Config.scripting.backend = backendOverride[1] as 'lua' | 'vm'
+    if (backendOverride) {
+        Config.scripting.backend = backendOverride[1] as 'lua' | 'vm'
+    }
     const modsOverride = /mods=([^&]*)/.exec(location.hash) // play.html#script_backend=lua&mods=a,b
-    if (modsOverride) Config.scripting.mods = parseModList(decodeURIComponent(modsOverride[1]))
+    if (modsOverride) {
+        Config.scripting.mods = parseModList(decodeURIComponent(modsOverride[1]))
+    }
     // the active mods' asset folders (mods/<mod>/manifest.json), before any asset loads
     await initModAssets(Config.scripting.mods)
     // the static tables the engine reads synchronously while it starts (now that the mods are
@@ -340,7 +346,9 @@ window.onload = async function () {
     overrideStylesheets() // ui.css url()s and play.html <img>s: mod copies and the art version
     // CE gameInitWithOptions → showSplash while the game loads — not for a ?map / ?crawl
     // start, a return to the main menu, or SkipOpeningMovies=2
-    if (!location.search && !isMainMenuReturn() && skipOpeningMoviesLevel() < 2) showSplash()
+    if (!location.search && !isMainMenuReturn() && skipOpeningMoviesLevel() < 2) {
+        showSplash()
+    }
     // fallout2.cfg [dh2] script_backend=lua (the default) — start the Lua engine before
     // any script loads. An install whose pipeline did not decompile the scripts (no
     // data/scripts/obj_dude.lua, the player's script) runs the VM instead of asking
@@ -374,11 +382,12 @@ window.onload = async function () {
         } catch (_) {
             pixelFont = false
         }
-        if (!pixelFont)
+        if (!pixelFont) {
             dbgWarn(
                 'load',
                 'art/fonts/font1_aaf.woff did not load (run the export_fonts pipeline stage); using the browser font',
             )
+        }
     }
     document.documentElement.classList.toggle('dh2-pixel-font', pixelFont)
 
@@ -409,7 +418,9 @@ window.onload = async function () {
         }
         // Version query string so the HTTP cache can't hand back an old body either.
         const response = await fetch(assetUrl(stamp ? `${path}?v=${encodeURIComponent(stamp)}` : path))
-        if (response.status !== 200) throw Error(`cachedJSON: got status ${response.status} when requesting '${path}'`)
+        if (response.status !== 200) {
+            throw Error(`cachedJSON: got status ${response.status} when requesting '${path}'`)
+        }
         const value = await response.json()
         IDBCache.add(key, { __stamp: stamp, data: value })
         dbg('map', '[Main] %s loaded and cached (stamp %s)', key, stamp)
@@ -434,7 +445,9 @@ window.onload = async function () {
     heart._init()
 
     // the developer console commands: play.html#dev only (src/devConsole/register.ts)
-    if (devConsoleEnabled()) registerDevConsole()
+    if (devConsoleEnabled()) {
+        registerDevConsole()
+    }
 }
 
 installInputHandlers()

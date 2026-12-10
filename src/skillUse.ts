@@ -114,10 +114,16 @@ const SKILL_EXPERIENCE: { [skill: string]: [number, boolean] } = {
 }
 
 function showSkillUseMessages(obj: Critter, skill: string, successCount: number, criticalChanceModifier: number): void {
-    if (!obj.isPlayer || successCount <= 0) return
+    if (!obj.isPlayer || successCount <= 0) {
+        return
+    }
     let [baseExperience, field28] = SKILL_EXPERIENCE[skill] ?? [0, false]
-    if (baseExperience === 0) return
-    if (field28 && criticalChanceModifier < 0) baseExperience += Math.abs(criticalChanceModifier)
+    if (baseExperience === 0) {
+        return
+    }
+    if (field28 && criticalChanceModifier < 0) {
+        baseExperience += Math.abs(criticalChanceModifier)
+    }
     const player = obj as any
     const before = player.stats.get('Experience')
     player.addExperience(successCount * baseExperience)
@@ -136,7 +142,9 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
         let best: Critter | null = null
         let bestValue = 0
         for (const c of world.gParty?.getPartyMembersAndPlayer() ?? []) {
-            if (!c || c.visible === false) continue
+            if (!c || c.visible === false) {
+                continue
+            }
             const v = c.getSkill(skill)
             if (v > bestValue) {
                 bestValue = v
@@ -153,11 +161,15 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
                     ownBest = sk
                 }
             }
-            if (ownBest === skill) critter = best
+            if (ownBest === skill) {
+                critter = best
+            }
         }
     }
     let skillValue = critter.getSkill(skill)
-    if (critter.isPlayer && skill === 'Steal' && critter.isSneaking && critter.sneakWorking) skillValue += 30
+    if (critter.isPlayer && skill === 'Steal' && critter.isSneaking && critter.sneakWorking) {
+        skillValue += 30
+    }
     const chance = skillValue + modifier
     const rolled = randomRoll(chance, critter.getStat('Critical Chance'))
     const delta = rolled.delta
@@ -171,7 +183,9 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
         critChance,
     })
     emitSkillRoll(skill, critter, chance, roll, chance - delta)
-    if (out) out.howMuch = delta
+    if (out) {
+        out.howMuch = delta
+    }
     return roll
 }
 
@@ -214,7 +228,9 @@ const showTooTired = (): void => uiLog(skillMsg(590 + getRandomInt(0, 2)))
 
 // 501 / 502: You look healthy already. / %s looks healthy already.
 function showHealthy(obj: Critter, target: Obj): void {
-    if (!obj.isPlayer) return
+    if (!obj.isPlayer) {
+        return
+    }
     uiLog(
         target.type === 'critter' && (target as Critter).isPlayer
             ? skillMsg(501)
@@ -260,14 +276,18 @@ export function skillUse(
         }
         result.hpHealed = Math.min(hp, maximumHp - currentHp)
         t.fleeing = false // maneuver &= ~CRITTER_MANUEVER_FLEEING
-        if (t.isPlayer) drawHP(t.getStat('HP'))
+        if (t.isPlayer) {
+            drawHP(t.getStat('HP'))
+        }
     }
 
     // Doctor / Repair: one skillRoll per damage flag, then a plain HP roll.
     const healDamageFlags = (): void => {
         const t = target as Critter
         DAMAGE_FLAGS.forEach((flag, index) => {
-            if (!t[flag]) return
+            if (!t[flag]) {
+                return
+            }
             damageHealingAttempts++
             const roll = skillRoll(obj, skill, criticalChance)
             let prefix: number
@@ -306,7 +326,9 @@ export function skillUse(
         }
         if (rollIsSuccess(roll)) {
             healHp(getRandomInt(minimumHpToHeal + 4, maximumHpToHeal + 10))
-            if (!skillUseSlotAdded) skillUpdateLastUse(id)
+            if (!skillUseSlotAdded) {
+                skillUpdateLastUse(id)
+            }
             successCount = 1
             showSkillUseMessages(obj, skill, successCount, criticalChanceModifier)
             giveExp = false
@@ -342,7 +364,9 @@ export function skillUse(
                     giveExp = false
                 }
             }
-            if (obj.isPlayer) GameTime.advanceSeconds(1800)
+            if (obj.isPlayer) {
+                GameTime.advanceSeconds(1800)
+            }
             break
 
         case 'Doctor':
@@ -355,7 +379,9 @@ export function skillUse(
                 break
             }
             if (currentHp < maximumHp || isCrippled(target)) {
-                if (!isRobotic(target) && isCrippled(target)) healDamageFlags()
+                if (!isRobotic(target) && isCrippled(target)) {
+                    healDamageFlags()
+                }
                 healHpRoll()
             } else {
                 if (obj.isPlayer) {
@@ -363,7 +389,9 @@ export function skillUse(
                     giveExp = false
                 }
             }
-            if (obj.isPlayer) GameTime.advanceSeconds(3600 * damageHealingAttempts)
+            if (obj.isPlayer) {
+                GameTime.advanceSeconds(3600 * damageHealingAttempts)
+            }
             break
 
         case 'Sneak':
@@ -408,7 +436,9 @@ export function skillUse(
                 uiLog(skillMsg((target as Critter).isPlayer ? 501 : 502).replace('%s', target.name ?? ''))
                 giveExp = false
             }
-            if (obj.isPlayer) GameTime.advanceSeconds(1800 * damageHealingAttempts)
+            if (obj.isPlayer) {
+                GameTime.advanceSeconds(1800 * damageHealingAttempts)
+            }
             break
 
         default:
@@ -416,8 +446,12 @@ export function skillUse(
             return { rc: -1, hpHealed: 0 }
     }
 
-    if (giveExp) showSkillUseMessages(obj, skill, successCount, criticalChanceModifier)
-    if (skill === 'First Aid' || skill === 'Doctor') world.gMap?.updateMap()
+    if (giveExp) {
+        showSkillUseMessages(obj, skill, successCount, criticalChanceModifier)
+    }
+    if (skill === 'First Aid' || skill === 'Doctor') {
+        world.gMap?.updateMap()
+    }
     return result
 }
 
@@ -432,7 +466,9 @@ export function skillUse(
 
 function clearSneakTimer(player: any): void {
     const idx = Scripting.timeEventList.findIndex((e) => e.obj === player && e.userdata === 'sneak')
-    if (idx !== -1) Scripting.timeEventList.splice(idx, 1)
+    if (idx !== -1) {
+        Scripting.timeEventList.splice(idx, 1)
+    }
 }
 
 export function scheduleSneakEvent(player: any): void {
@@ -445,13 +481,21 @@ export function scheduleSneakEvent(player: any): void {
     let ticks: number
     if (!passed) {
         // CE ref: critter.cc:1201-1215 — shorter retry interval at higher skill
-        if (sneak > 250) ticks = 100
-        else if (sneak > 200) ticks = 120
-        else if (sneak > 170) ticks = 150
-        else if (sneak > 135) ticks = 200
-        else if (sneak > 100) ticks = 300
-        else if (sneak > 80) ticks = 400
-        else ticks = 600
+        if (sneak > 250) {
+            ticks = 100
+        } else if (sneak > 200) {
+            ticks = 120
+        } else if (sneak > 170) {
+            ticks = 150
+        } else if (sneak > 135) {
+            ticks = 200
+        } else if (sneak > 100) {
+            ticks = 300
+        } else if (sneak > 80) {
+            ticks = 400
+        } else {
+            ticks = 600
+        }
     } else {
         ticks = 600
     }
@@ -469,7 +513,9 @@ export function scheduleSneakEvent(player: any): void {
         ticks,
         userdata: 'sneak',
         fn: () => {
-            if (player.isSneaking) scheduleSneakEvent(player)
+            if (player.isSneaking) {
+                scheduleSneakEvent(player)
+            }
         },
         leaveMap: () => sneakClear(player),
     })
@@ -484,7 +530,9 @@ export function sneakClear(player: any): boolean {
 }
 
 function toggleSneak(user: Critter): void {
-    if (!user.isPlayer) return
+    if (!user.isPlayer) {
+        return
+    }
     const player = user
     if (player.isSneaking) {
         player.isSneaking = false
@@ -529,11 +577,15 @@ export function performSteal(
         // CE ref: skill.cc:1043 — -25 if face to face
         const rotDiff = Math.abs(thief.orientation! - target.orientation!) % 6
         const faceToFace = rotDiff !== 0 && rotDiff !== 1 && rotDiff !== 5
-        if (faceToFace) stealModifier -= 25
+        if (faceToFace) {
+            stealModifier -= 25
+        }
     }
 
     // CE ref: skill.cc:1049 — +20 if target is knocked out or down (DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN)
-    if (((target.injuryFlags ?? 0) & 0x03) !== 0) stealModifier += 20
+    if (((target.injuryFlags ?? 0) & 0x03) !== 0) {
+        stealModifier += 20
+    }
 
     const stealChance = Math.min(95, stealModifier + thief.getSkill('Steal'))
 
@@ -567,7 +619,9 @@ export function performSteal(
 
     // 570 / 572: You're caught stealing / planting the %s. 571 / 573: You steal / plant the %s.
     const msgId = caught ? (isPlanting ? 572 : 570) : isPlanting ? 573 : 571
-    if (thief.isPlayer) uiLog(skillMsg(msgId).replace('%s', item.name ?? ''))
+    if (thief.isPlayer) {
+        uiLog(skillMsg(msgId).replace('%s', item.name ?? ''))
+    }
 
     return { success: !caught, caught }
 }

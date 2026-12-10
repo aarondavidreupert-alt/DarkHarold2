@@ -33,7 +33,9 @@ export function canSee(obj: Obj, target: Obj): boolean {
 // OBJECT_TRANS_GLASS (Stealth Boy); otherwise PER × 2 in combat, PER outside.
 // No line-of-sight test.
 export function isWithinPerception(obj: Critter, target: Obj | null | undefined): boolean {
-    if (!target) return false
+    if (!target) {
+        return false
+    }
     // CE object.cc objectGetDistanceBetween: one hex less for each OBJECT_MULTIHEX object (npm run perccheck)
     let dist = hexDistance(obj.position, target.position)
     if ((((obj.flags ?? 0) >>> 0) & OBJECT_MULTIHEX) !== 0) {
@@ -57,18 +59,24 @@ export function isWithinPerception(obj: Critter, target: Obj | null | undefined)
         reqDist = perception * 5
 
         // CE ref: combat_ai.cc:3510 — OBJECT_TRANS_GLASS (Stealth Boy II) halves visual range.
-        if ((target as any).stealthActive) reqDist = Math.floor(reqDist / 2)
+        if ((target as any).stealthActive) {
+            reqDist = Math.floor(reqDist / 2)
+        }
 
         if (sneakWorking) {
             // CE: dudeIsSneaking() → true → ÷4
             reqDist = Math.floor(reqDist / 4)
-            if (sneakSkill > 120) reqDist--
+            if (sneakSkill > 120) {
+                reqDist--
+            }
         } else if (isSneaking) {
             // CE: dudeHasState(SNEAKING) only → ×2/3 (no Sneak>120 bonus on this path)
             reqDist = Math.floor((reqDist * 2) / 3)
         }
 
-        if (dist <= reqDist) return true
+        if (dist <= reqDist) {
+            return true
+        }
     }
 
     // Hearing range — CE combat_ai.cc:3527: no OBJECT_TRANS_GLASS halving here.
@@ -76,7 +84,9 @@ export function isWithinPerception(obj: Critter, target: Obj | null | undefined)
 
     if (sneakWorking) {
         reqDist = Math.floor(reqDist / 4)
-        if (sneakSkill > 120) reqDist--
+        if (sneakSkill > 120) {
+            reqDist--
+        }
     } else if (isSneaking) {
         reqDist = Math.floor((reqDist * 2) / 3)
     }

@@ -126,7 +126,9 @@ const PURE = new Set([
 
 function hashOf(text: string, seed: number): number {
     let h = (seed * 2654435761) >>> 0
-    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0
+    for (let i = 0; i < text.length; i++) {
+        h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0
+    }
     return h
 }
 
@@ -163,7 +165,9 @@ class World {
     constructor(seed: number) {
         this.seed = seed
         this.rng = mulberry32(seed)
-        for (let i = 0; i < 6; i++) this.pool.push({ id: 'obj' + i })
+        for (let i = 0; i < 6; i++) {
+            this.pool.push({ id: 'obj' + i })
+        }
     }
 
     int(lo: number, hi: number): number {
@@ -176,7 +180,9 @@ class World {
     }
 
     stored(store: Map<number, any>, tag: string, key: any): any {
-        if (!store.has(key)) store.set(key, hashOf(tag + key, this.seed) % 4)
+        if (!store.has(key)) {
+            store.set(key, hashOf(tag + key, this.seed) % 4)
+        }
         return store.get(key)
     }
 
@@ -186,12 +192,16 @@ class World {
         const h = hashOf(call, this.seed)
         // critter_inven_obj(obj, -2) is INVEN_TYPE_INV_COUNT: a number (CE
         // interpreter_extra.cc opCritterGetInventoryObject)
-        if (name === 'critter_inven_obj' && args[1] === -2) return h % 6
+        if (name === 'critter_inven_obj' && args[1] === -2) {
+            return h % 6
+        }
         if (OBJ_RESULTS.has(name)) {
             const i = (h % (this.pool.length + 1)) - 1
             return i < 0 ? 0 : this.pool[i]
         }
-        if (STR_RESULTS.has(name)) return call
+        if (STR_RESULTS.has(name)) {
+            return call
+        }
         return (h % 6) - 1
     }
 
@@ -215,20 +225,36 @@ class World {
             case 'random':
                 return args[1] >= args[0] ? this.int(args[0], args[1]) : args[0]
         }
-        if (PURE.has(name)) return this.pureAnswer(name, args)
-        if (OBJ_RESULTS.has(name)) return this.obj()
-        if (STR_RESULTS.has(name)) return `${name}(${args.map(fmt).join(',')})`
+        if (PURE.has(name)) {
+            return this.pureAnswer(name, args)
+        }
+        if (OBJ_RESULTS.has(name)) {
+            return this.obj()
+        }
+        if (STR_RESULTS.has(name)) {
+            return `${name}(${args.map(fmt).join(',')})`
+        }
         return this.int(-1, 4)
     }
 }
 
 function fmt(v: any): string {
     v = sslValue(v)
-    if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(5)
-    if (typeof v === 'string') return JSON.stringify(v)
-    if (typeof v === 'function') return 'fn'
-    if (v instanceof Number) return v.valueOf().toFixed(5)
-    if (v && typeof v === 'object' && 'id' in v) return '#' + v.id
+    if (typeof v === 'number') {
+        return Number.isInteger(v) ? String(v) : v.toFixed(5)
+    }
+    if (typeof v === 'string') {
+        return JSON.stringify(v)
+    }
+    if (typeof v === 'function') {
+        return 'fn'
+    }
+    if (v instanceof Number) {
+        return v.valueOf().toFixed(5)
+    }
+    if (v && typeof v === 'object' && 'id' in v) {
+        return '#' + v.id
+    }
     return String(v)
 }
 
@@ -248,7 +274,9 @@ function importedNames(data: DataView, name: string): string[] {
             // the name is pushed as a string or, for `x += 1`, an int (CE reads
             // value.integerValue either way)
             const id = intfile.identifiers[operand]
-            if (id !== undefined) (op === 0x8016 ? exported : used).add(id)
+            if (id !== undefined) {
+                ;(op === 0x8016 ? exported : used).add(id)
+            }
         }
         if (op === 0xc001 || op === 0x9001 || op === 0xa001) {
             operand = pc + 6 <= data.byteLength ? data.getInt32(pc + 2) : -1
@@ -276,18 +304,30 @@ function makeMock(world: World, name: string, imports: string[]): any {
         combat_is_initialized: 0,
     }
     t._mapScript = t
-    for (const n of imports) t[n] = hashOf('X' + n, world.seed) % 4
+    for (const n of imports) {
+        t[n] = hashOf('X' + n, world.seed) % 4
+    }
     const recorders: { [k: string]: (...a: any[]) => any } = {}
     const recorder = (k: string) =>
         recorders[k] ??
         (recorders[k] = (...args: any[]) => {
-            if (++world.totalCalls > TOTAL_BUDGET) throw Error(TOTAL_BUDGET_ERROR)
-            if (!PURE.has(k) && ++world.calls > CALL_BUDGET) throw Error(BUDGET_ERROR)
-            for (const a of args) if (typeof a === 'function') world.options.push(a)
+            if (++world.totalCalls > TOTAL_BUDGET) {
+                throw Error(TOTAL_BUDGET_ERROR)
+            }
+            if (!PURE.has(k) && ++world.calls > CALL_BUDGET) {
+                throw Error(BUDGET_ERROR)
+            }
+            for (const a of args) {
+                if (typeof a === 'function') {
+                    world.options.push(a)
+                }
+            }
             // Script.gsay_end answers 1 while a reply is pending and the caller (the VM
             // opcode / the Lua prelude) suspends; the harness always takes that path
             const r = k === 'gsay_end' ? 1 : world.answer(k, args.map(sslValue))
-            if (!PURE.has(k)) world.trace.push(`${k}(${args.map(fmt).join(', ')}) -> ${fmt(r)}`)
+            if (!PURE.has(k)) {
+                world.trace.push(`${k}(${args.map(fmt).join(', ')}) -> ${fmt(r)}`)
+            }
             const vm = t._vm
             if (k === 'gsay_end') {
                 world.suspended = true
@@ -303,8 +343,12 @@ function makeMock(world: World, name: string, imports: string[]): any {
         })
     return new Proxy(t, {
         get(target, k) {
-            if (k in target) return target[k]
-            if (typeof k === 'string' && !k.startsWith('_') && k !== 'then' && k !== 'toJSON') return recorder(k)
+            if (k in target) {
+                return target[k]
+            }
+            if (typeof k === 'string' && !k.startsWith('_') && k !== 'then' && k !== 'toJSON') {
+                return recorder(k)
+            }
             return undefined
         },
     })
@@ -314,7 +358,9 @@ function exported(mock: any): string {
     const out: string[] = []
     for (const k of Object.keys(mock).sort()) {
         const v = mock[k]
-        if (typeof v === 'function' || k.startsWith('_') || k === 'lvars') continue
+        if (typeof v === 'function' || k.startsWith('_') || k === 'lvars') {
+            continue
+        }
         out.push(`${k}=${fmt(v)}`)
     }
     return out.join(' ')
@@ -326,11 +372,15 @@ interface Plan {
 }
 
 function step(world: World, what: string, fn: () => any): void {
-    if (world.errored) return
+    if (world.errored) {
+        return
+    }
     try {
         const r = fn()
         // a Lua error is caught inside the runtime (the error hook marks it)
-        if (what === 'call' && !world.suspended && !world.errored) world.trace.push('ret ' + fmt(r))
+        if (what === 'call' && !world.suspended && !world.errored) {
+            world.trace.push('ret ' + fmt(r))
+        }
     } catch (e) {
         world.errored = true
         world.errorText = String(e)
@@ -353,7 +403,9 @@ function runVM(name: string, data: DataView, seed: number, plan: Plan, imports: 
     const vm = new ScriptVMBridge.GameScriptVM(reader, intfile, new Script())
     vm.scriptObj = mock
     mock._vm = vm
-    for (const procName in intfile.procedures) mock[procName] = (...args: any[]) => vm.engineCall(procName, args)
+    for (const procName in intfile.procedures) {
+        mock[procName] = (...args: any[]) => vm.engineCall(procName, args)
+    }
     // a fatal script error (division by zero) stops the procedure, as a Lua error does
     setVMFatalHook((text) => {
         if (!world.errored) {
@@ -447,7 +499,11 @@ function yieldToPage(): Promise<void> {
 
 function firstDiff(a: string[], b: string[]): number {
     const n = Math.max(a.length, b.length)
-    for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i
+    for (let i = 0; i < n; i++) {
+        if (a[i] !== b[i]) {
+            return i
+        }
+    }
     return -1
 }
 

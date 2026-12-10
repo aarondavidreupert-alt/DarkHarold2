@@ -89,10 +89,14 @@ export function uiSteal(thief: Critter, target: Critter): void {
         // CE inventory.cc _display_inventory: newest first (items[length − (i + offset + 1)])
         for (let i = objects.length - 1; i >= 0; i--) {
             // CE inventory.cc itemMoveAllHidden: natural weapons aren't shown
-            if (itemIsHidden(objects[i])) continue
+            if (itemIsHidden(objects[i])) {
+                continue
+            }
             // CE inventoryOpenLooting:4135-4148 (_gIsSteal): the target's hand items and worn
             // armor are taken out of the window (OBJECT_IN_LEFT/RIGHT_HAND | OBJECT_WORN)
-            if (who === 'r' && ((objects[i].flags ?? 0) & 0x7000000) !== 0) continue
+            if (who === 'r' && ((objects[i].flags ?? 0) & 0x7000000) !== 0) {
+                continue
+            }
             const inventoryImage = objects[i].invArt
             const img = makeEl('img', {
                 src: inventoryImage + '.png',
@@ -116,10 +120,14 @@ export function uiSteal(thief: Critter, target: Critter): void {
                     const bags = ownerIsDude ? thiefBags : targetBags
                     const owner: Obj = bags[bags.length - 1] ?? (ownerIsDude ? thief : target)
                     if (action === 'use' && item.subtype === 'container') {
-                        if (bags.length < MAX_OPEN_BAGS) bags.push(item)
-                    } else if (action === 'look') examineToLog(item)
-                    else if (action === 'unload') unloadWeapon(item, (ammo) => owner.addInventoryItem(ammo, 1))
-                    else if (action === 'drop') {
+                        if (bags.length < MAX_OPEN_BAGS) {
+                            bags.push(item)
+                        }
+                    } else if (action === 'look') {
+                        examineToLog(item)
+                    } else if (action === 'unload') {
+                        unloadWeapon(item, (ammo) => owner.addInventoryItem(ammo, 1))
+                    } else if (action === 'drop') {
                         const list = thiefList()
                         if (list !== thief.inventory) {
                             list.splice(list.indexOf(item), 1)
@@ -141,7 +149,9 @@ export function uiSteal(thief: Critter, target: Critter): void {
     }
 
     function endSteal() {
-        if (ended) return
+        if (ended) {
+            return
+        }
         ended = true
         setReplayControl('stMove', null)
         setReplayControl('stDone', null)
@@ -154,7 +164,9 @@ export function uiSteal(thief: Critter, target: Critter): void {
             p.addExperience?.(xp)
             // inventry.msg 29: You gain %d experience points for successfully using your Steal skill.
             const msg = getMessage('inventry', 29)
-            if (msg) uiLog(msg.replace('%d', String((p.stats?.get?.('Experience') ?? 0) - before)))
+            if (msg) {
+                uiLog(msg.replace('%d', String((p.stats?.get?.('Experience') ?? 0) - before)))
+            }
         }
 
         uiState.uiMode = UIMode.none
@@ -177,7 +189,9 @@ export function uiSteal(thief: Critter, target: Critter): void {
         recordAction({ t: 'stMove', item, plant: isPlanting || undefined }) // a quantity follows as `amount`
         stealCount += 1
         const wantedAmount = item.amount > 1 ? await uiGetAmount(item) : 1
-        if (wantedAmount <= 0) return
+        if (wantedAmount <= 0) {
+            return
+        }
         const result = performSteal(thief, target, item, stealCount, isPlanting)
 
         if (!result.success) {
@@ -214,16 +228,24 @@ export function uiSteal(thief: Critter, target: Critter): void {
     hidev($id('lootBoxTakeAllButton')) // CE inventory.cc _setup_inventory: no 'Take All' button when _gIsSteal
 
     makeDropTarget($id('lootBoxRight'), (data: string) => {
-        if (data[0] !== 'l') return // thief -> target: planting (skillsPerformStealing isPlanting)
+        if (data[0] !== 'l') {
+            return
+        } // thief -> target: planting (skillsPerformStealing isPlanting)
         const item = thiefList()[parseInt(data.slice(1))]
-        if (item === undefined) return
+        if (item === undefined) {
+            return
+        }
         attemptSteal(item, true)
     })
     makeDropTarget($id('lootBoxLeft'), (data: string) => {
-        if (data[0] !== 'r') return // only target -> thief drags are steal attempts
+        if (data[0] !== 'r') {
+            return
+        } // only target -> thief drags are steal attempts
         const idx = parseInt(data.slice(1))
         const item = targetList()[idx]
-        if (item === undefined) return
+        if (item === undefined) {
+            return
+        }
         attemptSteal(item)
     })
 

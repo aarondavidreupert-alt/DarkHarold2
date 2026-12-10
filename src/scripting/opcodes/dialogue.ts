@@ -35,18 +35,27 @@ export const dialogueOpcodes = {
         // CE ref: game_dialog.cc:3163 gameDialogBarter — sets _dialogBarterMod then opens barter
         log('gdialog_mod_barter', [mod])
         dbg('dialogue', '--> barter mode')
-        if (!this.self_obj) throw new Error('need self_obj')
+        if (!this.self_obj) {
+            throw new Error('need self_obj')
+        }
         scriptingState.dialogueBarterMod = mod
         // inside an option's procedure: open it when the procedure has returned
-        if (inDialogueReply) scriptingState.pendingBarter = this.self_obj as Critter
-        else uiPort.uiBarterMode(this.self_obj as Critter)
+        if (inDialogueReply) {
+            scriptingState.pendingBarter = this.self_obj as Critter
+        } else {
+            uiPort.uiBarterMode(this.self_obj as Critter)
+        }
     },
     start_gdialog(this: Script, msgFileID: number, obj: Obj, mood: number, headNum: number, backgroundID: number) {
         log('start_gdialog', [msgFileID, obj, mood, headNum, backgroundID])
         info('DIALOGUE START', 'dialogue')
-        if (!this.self_obj) throw new Error('no self_obj for start_gdialog')
+        if (!this.self_obj) {
+            throw new Error('no self_obj for start_gdialog')
+        }
         // CE opStartGameDialog: nothing in combat
-        if (world.inCombat) return
+        if (world.inCombat) {
+            return
+        }
         // CE ref: game_dialog.cc:1070-1075 _gdialogStart resets the review
         // log once per conversation. start_gdialog() fires on every
         // talk_p_proc run, including Scripting.reenterDialogue()'s
@@ -84,7 +93,9 @@ export const dialogueOpcodes = {
             dbgWarn('script', 'gsay_option: msg is null')
             return
         }
-        if (scriptingState.dialogueOptionProcs.length >= DIALOG_OPTION_ENTRIES_CAPACITY) return // CE: 30 at most
+        if (scriptingState.dialogueOptionProcs.length >= DIALOG_OPTION_ENTRIES_CAPACITY) {
+            return
+        } // CE: 30 at most
         scriptingState.dialogueOptionProcs.push(target.bind(this))
         scriptingState.dialogueOptionTexts.push(msg)
         scriptingState.dialogueOptionReactions.push(reaction)
@@ -106,7 +117,9 @@ export const dialogueOpcodes = {
     gsay_reply(this: Script, msgList: number, msgID: string | number) {
         log('gSay_Reply', [msgList, msgID])
         const msg = getScriptMessage(msgList, msgID)
-        if (msg === null) throw Error('gsay_reply: msg is null')
+        if (msg === null) {
+            throw Error('gsay_reply: msg is null')
+        }
         info('REPLY: ' + msg, 'dialogue')
         // CE gameDialogSetMessageReply: options added before the reply are dropped
         scriptingState.dialogueOptionProcs = []
@@ -142,8 +155,11 @@ export const dialogueOpcodes = {
         scriptingState.dialogueReplyPending = true
         scriptingState.dialogueOptionProcs.push(() => {
             scriptingState.dialogueReplyPending = false
-            if (self._lua) self._lua.resumeOne()
-            else self._vm?.resume(true)
+            if (self._lua) {
+                self._lua.resumeOne()
+            } else {
+                self._vm?.resume(true)
+            }
         })
         const done = getProtoMsg(650) ?? '[Done]'
         scriptingState.dialogueOptionTexts.push(done)
@@ -200,8 +216,12 @@ export const dialogueOpcodes = {
         // CE _op_giq_option: INT + Smooth Talker rank.
         const INT =
             world.player!.getStat('INT') + world.player!.perks.filter((p: string) => p === 'Smooth Talker').length
-        if ((iqTest > 0 && INT < iqTest) || (iqTest < 0 && INT > -iqTest)) return // not enough intelligence for this option
-        if (scriptingState.dialogueOptionProcs.length >= DIALOG_OPTION_ENTRIES_CAPACITY) return // CE: 30 at most
+        if ((iqTest > 0 && INT < iqTest) || (iqTest < 0 && INT > -iqTest)) {
+            return
+        } // not enough intelligence for this option
+        if (scriptingState.dialogueOptionProcs.length >= DIALOG_OPTION_ENTRIES_CAPACITY) {
+            return
+        } // CE: 30 at most
 
         scriptingState.dialogueOptionProcs.push(target.bind(this))
         scriptingState.dialogueOptionTexts.push(msg)
@@ -219,8 +239,12 @@ export const dialogueOpcodes = {
         // state 4), which the main loop opens after this script returns —
         // not a dialogue nested in the running one (processDialogueRequest)
         const self = this.self_obj as any
-        if (self.type === 'critter' && (self.dead || ((self.injuryFlags ?? 0) & 0x01) !== 0)) return
-        if (world.inCombat) return
+        if (self.type === 'critter' && (self.dead || ((self.injuryFlags ?? 0) & 0x01) !== 0)) {
+            return
+        }
+        if (world.inCombat) {
+            return
+        }
         scriptingState.requestedDialogue = this.self_obj as Obj
     },
     // CE opGetScriptAction (0x80C7) — script->action

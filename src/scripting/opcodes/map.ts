@@ -13,7 +13,7 @@ import { fromTileNum, toTileNum } from '../../tile.js'
 import { getCenterTile } from '../../render/camera.js'
 import { world } from '../../state/world.js'
 import { uiState } from '../../state/uiState.js'
-import { hexDistance, hexInDirection, hexNearestNeighbor } from '../../geometry.js'
+import { hexDirectionTo, hexDistance, hexInDirection } from '../../geometry.js'
 import { lookupMapName, setMapMusicOverride } from '../../data.js'
 
 import { uiPort } from '../../uiPort.js'
@@ -40,11 +40,15 @@ export const mapOpcodes = {
             return null
         }
         // CE opTileDistanceBetweenObjects: 9999 across elevations
-        if (!isSpatial(a) && !isSpatial(b) && a.elevation !== b.elevation) return 9999
+        if (!isSpatial(a) && !isSpatial(b) && a.elevation !== b.elevation) {
+            return 9999
+        }
         return hexDistance(a.position, b.position)
     },
     tile_distance(this: Script, a: number, b: number) {
-        if (a === -1 || b === -1) return 9999
+        if (a === -1 || b === -1) {
+            return 9999
+        }
         return hexDistance(fromTileNum(a), fromTileNum(b))
     },
     tile_num(this: Script, obj: Obj) {
@@ -75,16 +79,22 @@ export const mapOpcodes = {
     // (tile, elevation) for block type 0=BLOCK/1=SHOOT/2=AI/3=SIGHT/4=SCROLL
     // (see GameMap.blockingObjectAt); SHOOT drops OBJECT_SHOOT_THRU obstacles.
     obj_blocking_at(this: Script, tile: number, elevation: number, blockingType: number): Obj | null {
-        if (!world.gMap) return null
+        if (!world.gMap) {
+            return null
+        }
         const o = world.gMap.blockingObjectAt(tile, elevation, blockingType, null)
-        if (o && blockingType === 1 && (((o.flags ?? 0) >>> 0) & 0x80000000) !== 0) return null
+        if (o && blockingType === 1 && (((o.flags ?? 0) >>> 0) & 0x80000000) !== 0) {
+            return null
+        }
         return o
     },
     // CE ref: sfall_opcodes.cc:937 op_make_straight_path — screen-space straight line
     // from obj's tile to dest, returning the first obstacle (animation.cc
     // _make_straight_path_func; see GameMap.straightPathBlockingObject).
     make_straight_path(this: Script, obj: Obj, destTile: number, blockingType: number): Obj | null {
-        if (!isGameObject(obj) || !world.gMap) return null
+        if (!isGameObject(obj) || !world.gMap) {
+            return null
+        }
         return world.gMap.straightPathBlockingObject(obj, fromTileNum(destTile), blockingType)
     },
     tile_num_in_direction(this: Script, tile: number, direction: number, distance: number) {
@@ -97,8 +107,9 @@ export const mapOpcodes = {
             let i = 0;
             i < distance - 1;
             i++ // repeat for each further distance
-        )
+        ) {
             newTile = hexInDirection(newTile, direction)
+        }
         return toTileNum(newTile)
     },
     // CE opTileInTileRect: only ul and lr count — lr.x <= x <= ul.x, ul.y <= y <= lr.y, inclusive
@@ -119,12 +130,10 @@ export const mapOpcodes = {
             : 0
     },
     rotation_to_tile(this: Script, srcTile: number, destTile: number) {
-        const src = fromTileNum(srcTile),
-            dest = fromTileNum(destTile)
-        const hex = hexNearestNeighbor(src, dest)
-        if (hex !== null) return hex.direction
-        warn('rotation_to_tile: invalid hex: ' + srcTile + ' / ' + destTile)
-        return -1 // TODO/XXX: what does this return if invalid?
+        // CE interpreter_extra.cc opGetRotationToTile → tile.cc tileGetRotationTo: the screen-space
+        // angle in 60° sectors, never -1 (the same tile gives ROTATION_SE). DH2 took the neighbour
+        // hex nearest to dest, which differs from CE's sector for some far tiles.
+        return hexDirectionTo(fromTileNum(srcTile), fromTileNum(destTile))
     },
     move_to(this: Script, obj: Obj, tileNum: number, elevation: number): number {
         if (!isGameObject(obj)) {
@@ -143,28 +152,41 @@ export const mapOpcodes = {
             if (isPlayer) {
                 obj.position = fromTileNum(tileNum)
             }
-            if (isPlayer) world.gMap!.changeElevationFaded(elevation, true)
-            else {
+            if (isPlayer) {
+                world.gMap!.changeElevationFaded(elevation, true)
+            } else {
                 const levels: Obj[][] = world.gMap!.objects ?? []
-                if (levels[fromElevation]) arrayRemove(levels[fromElevation], obj)
-                if (levels[elevation] && !levels[elevation].includes(obj)) levels[elevation].push(obj)
+                if (levels[fromElevation]) {
+                    arrayRemove(levels[fromElevation], obj)
+                }
+                if (levels[elevation] && !levels[elevation].includes(obj)) {
+                    levels[elevation].push(obj)
+                }
                 obj.elevation = elevation
-                if (obj.type === 'critter' && world.inCombat) world.combat?.removeCombatant(obj as Critter)
+                if (obj.type === 'critter' && world.inCombat) {
+                    world.combat?.removeCombatant(obj as Critter)
+                }
             }
         }
         obj.position = fromTileNum(tileNum)
         // CE objectSetLocation re-inserts the object by its new tile (draw order, CA65)
         zsortObject(obj)
 
-        if (isPlayer) centerCamera(obj.position)
+        if (isPlayer) {
+            centerCamera(obj.position)
+        }
         return tileNum
     },
     // CE interpreter_extra.cc opSetMapStart — map_set_elevation, tile_set_center and
     // mapSetStart(tile, elevation, rotation).
     set_map_start(this: Script, x: number, y: number, elevation: number, rotation: number) {
         const gMap = world.gMap
-        if (!gMap) return
-        if (elevation !== gMap.currentElevation) gMap.changeElevation(elevation, true)
+        if (!gMap) {
+            return
+        }
+        if (elevation !== gMap.currentElevation) {
+            gMap.changeElevation(elevation, true)
+        }
         centerCamera({ x, y })
         gMap.mapObj.startPosition = { x, y }
         gMap.mapObj.startOrientation = rotation
@@ -181,7 +203,9 @@ export const mapOpcodes = {
             return
         }
         const player = world.player
-        if (!player) return
+        if (!player) {
+            return
+        }
         player.orientation = rotation
         this.move_to(player, 200 * y + x, elevation)
     },
@@ -223,7 +247,9 @@ export const mapOpcodes = {
         } else if (areaType === 1) {
             // CE wmMapMarkVisited(mapIdx): saved maps mark their area visited
             const name = lookupMapName(areaID)
-            if (name) Worldmap.markMapVisited(name)
+            if (name) {
+                Worldmap.markMapVisited(name)
+            }
         }
     },
     wm_area_set_pos(this: Script, area: number, x: number, y: number) {
@@ -248,14 +274,18 @@ export const mapOpcodes = {
     // CE opWorldmap (0x8108) — scriptsRequestWorldMap
     world_map(this: Script) {
         // CE scriptsRequestWorldMap: in combat _game_user_wants_to_quit = 1 — the fight ends
-        if (world.inCombat) world.combat?.end()
+        if (world.inCombat) {
+            world.combat?.end()
+        }
         requestScript('worldMap', () => uiPort.uiWorldMap()) // CE scriptsRequestWorldMap
     },
     // CE opSetMapMusic (0x80E2) — worldmap.cc wmSetMapMusic: override maps.txt music.
     set_map_music(this: Script, mapIndex: number, music: string) {
         setMapMusicOverride(mapIndex, String(music))
         // … and the current map's music changes at once (backgroundSoundDelete + wmMapMusicStart)
-        if (mapIndex === currentMapID) (world.gMap as any)?.playMapMusic?.()
+        if (mapIndex === currentMapID) {
+            ;(world.gMap as any)?.playMapMusic?.()
+        }
     },
     play_gmovie(this: Script, movieID: number) {
         // CE: interpreter_extra.cc:3581 opPlayGameMovie — per-movie flags table,

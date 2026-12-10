@@ -347,7 +347,9 @@ function msgRecord(
 ): Record<string, string> {
     return new Proxy(fallback, {
         get(target, key) {
-            if (typeof key !== 'string') return (target as any)[key]
+            if (typeof key !== 'string') {
+                return (target as any)[key]
+            }
             const n = id(key)
             return (n !== undefined ? getMessage(file, n) : null) ?? target[key]
         },

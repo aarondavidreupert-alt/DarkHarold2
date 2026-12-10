@@ -13,7 +13,9 @@ import { assetUrl } from './modAssets.js'
 // color_cycling is off (colorCycleInit returns before tickersAdd) — the palette then
 // keeps its original order, which t = 0 gives.
 export function cycleTime(): number {
-    if (!Config.ui.colorCycling) return 0
+    if (!Config.ui.colorCycling) {
+        return 0
+    }
     return performance.now() / 1000.0 / Math.max(1, Config.ui.cycleSpeedFactor)
 }
 
@@ -48,12 +50,18 @@ async function decompressZlib(data: Uint8Array): Promise<Uint8Array> {
     const chunks: Uint8Array[] = []
     while (true) {
         const { done, value } = await reader.read()
-        if (done) break
-        if (value) chunks.push(value)
+        if (done) {
+            break
+        }
+        if (value) {
+            chunks.push(value)
+        }
     }
 
     let total = 0
-    for (const c of chunks) total += c.length
+    for (const c of chunks) {
+        total += c.length
+    }
     const out = new Uint8Array(total)
     let off = 0
     for (const c of chunks) {
@@ -68,8 +76,12 @@ function paeth(a: number, b: number, c: number): number {
     const pa = Math.abs(p - a)
     const pb = Math.abs(p - b)
     const pc = Math.abs(p - c)
-    if (pa <= pb && pa <= pc) return a
-    if (pb <= pc) return b
+    if (pa <= pb && pa <= pc) {
+        return a
+    }
+    if (pb <= pc) {
+        return b
+    }
     return c
 }
 
@@ -77,7 +89,9 @@ export async function parsePNGCycleMask(url: string): Promise<CycleMask | null> 
     let buf: ArrayBuffer
     try {
         const resp = await fetch(assetUrl(url))
-        if (!resp.ok) return null
+        if (!resp.ok) {
+            return null
+        }
         buf = await resp.arrayBuffer()
     } catch {
         return null
@@ -88,7 +102,11 @@ export async function parsePNGCycleMask(url: string): Promise<CycleMask | null> 
 
     // PNG signature
     const sig = [137, 80, 78, 71, 13, 10, 26, 10]
-    for (let i = 0; i < 8; i++) if (bytes[i] !== sig[i]) return null
+    for (let i = 0; i < 8; i++) {
+        if (bytes[i] !== sig[i]) {
+            return null
+        }
+    }
 
     let pos = 8
     let width = 0,
@@ -107,7 +125,9 @@ export async function parsePNGCycleMask(url: string): Promise<CycleMask | null> 
             width = ((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]) >>> 0
             height = ((data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7]) >>> 0
             colorType = data[9]
-            if (colorType !== 3) return null // only indexed PNGs have palette-indexed pixels
+            if (colorType !== 3) {
+                return null
+            } // only indexed PNGs have palette-indexed pixels
         } else if (type === 'IDAT') {
             idatParts.push(data)
         } else if (type === 'IEND') {
@@ -115,11 +135,15 @@ export async function parsePNGCycleMask(url: string): Promise<CycleMask | null> 
         }
     }
 
-    if (colorType !== 3 || width === 0 || height === 0) return null
+    if (colorType !== 3 || width === 0 || height === 0) {
+        return null
+    }
 
     // Concatenate IDAT chunks
     let totalLen = 0
-    for (const c of idatParts) totalLen += c.length
+    for (const c of idatParts) {
+        totalLen += c.length
+    }
     const idat = new Uint8Array(totalLen)
     let off = 0
     for (const c of idatParts) {
@@ -141,12 +165,16 @@ export async function parsePNGCycleMask(url: string): Promise<CycleMask | null> 
     let rp = 0 // read position in raw
 
     for (let y = 0; y < height; y++) {
-        if (rp >= raw.length) break
+        if (rp >= raw.length) {
+            break
+        }
         const filter = raw[rp++]
         const row = new Uint8Array(width)
 
         for (let x = 0; x < width; x++) {
-            if (rp >= raw.length) break
+            if (rp >= raw.length) {
+                break
+            }
             const r = raw[rp++]
             const a = x > 0 ? row[x - 1] : 0
             const b = prev[x]
@@ -184,6 +212,8 @@ export async function parsePNGCycleMask(url: string): Promise<CycleMask | null> 
         prev.set(row)
     }
 
-    if (!hasCycle) return null
+    if (!hasCycle) {
+        return null
+    }
     return { data: mask, width, height }
 }

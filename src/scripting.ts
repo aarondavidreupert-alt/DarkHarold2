@@ -161,7 +161,9 @@ const PROTO_ID_MONEY = 41
 // CE perk.cc perkGetRankData: whose perk ranks a critter has — the dude's own, a
 // party.txt member's own, else (CE's fallback for any other critter) the dude's.
 export function perkRankOwner(c: Critter): Critter {
-    if (c.isPlayer || isPartyMemberPid(c.pid)) return c
+    if (c.isPlayer || isPartyMemberPid(c.pid)) {
+        return c
+    }
     return world.player as Critter
 }
 
@@ -169,8 +171,11 @@ export function perkRankOwner(c: Critter): Critter {
 export function itemGetTotalCaps(obj: Obj): number {
     let amount = 0
     for (const item of obj.inventory ?? []) {
-        if (item.pid === PROTO_ID_MONEY) amount += item.amount ?? 1
-        else if (item.subtype === 'container') amount += itemGetTotalCaps(item)
+        if (item.pid === PROTO_ID_MONEY) {
+            amount += item.amount ?? 1
+        } else if (item.subtype === 'container') {
+            amount += itemGetTotalCaps(item)
+        }
     }
     return amount
 }
@@ -179,12 +184,16 @@ export function itemGetTotalCaps(obj: Obj): number {
 // containers; with no money at all a positive amount becomes a new stack.
 export function itemCapsAdjust(obj: Obj, amount: number): number {
     const caps = itemGetTotalCaps(obj)
-    if (amount < 0 && caps < -amount) return -1
+    if (amount < 0 && caps < -amount) {
+        return -1
+    }
     if (amount <= 0 || caps !== 0) {
         const inv = obj.inventory
         for (let i = 0; i < inv.length && amount !== 0; i++) {
             const item = inv[i]
-            if (item.pid !== PROTO_ID_MONEY) continue
+            if (item.pid !== PROTO_ID_MONEY) {
+                continue
+            }
             if (amount <= 0 && -amount >= (item.amount ?? 1)) {
                 amount += item.amount ?? 1
                 inv.splice(i, 1)
@@ -196,13 +205,19 @@ export function itemCapsAdjust(obj: Obj, amount: number): number {
         }
         for (let i = 0; i < inv.length && amount !== 0; i++) {
             const item = inv[i]
-            if (item.subtype !== 'container') continue
+            if (item.subtype !== 'container') {
+                continue
+            }
             const inside = itemGetTotalCaps(item)
             if (amount <= 0 || inside <= 0) {
                 if (amount < 0) {
                     if (inside < -amount) {
-                        if (itemCapsAdjust(item, inside) === 0) amount += inside
-                    } else if (itemCapsAdjust(item, amount) === 0) amount = 0
+                        if (itemCapsAdjust(item, inside) === 0) {
+                            amount += inside
+                        }
+                    } else if (itemCapsAdjust(item, amount) === 0) {
+                        amount = 0
+                    }
                 }
             } else if (itemCapsAdjust(item, amount) === 0) {
                 amount = 0
@@ -246,8 +261,11 @@ export function getDialogueBarterMod(): number {
 // a critter plays that animation (its weapon code kept), other objects their single
 // FRM.
 export function playAnimId(obj: Obj, anim: number, reversed: boolean, then: () => void): void {
-    if (obj.type === 'critter') (obj as Critter).staticAnimation('anim:' + anim, then, true, reversed)
-    else obj.singleAnimation(reversed, then)
+    if (obj.type === 'critter') {
+        ;(obj as Critter).staticAnimation('anim:' + anim, then, true, reversed)
+    } else {
+        obj.singleAnimation(reversed, then)
+    }
 }
 
 // Animation batch (reg_anim_begin / reg_anim_end queue)
@@ -308,10 +326,16 @@ export interface TimedEvent {
 // for it is cleared, through its clear proc where it has one.
 export function queueLeavingMap(): void {
     for (const e of timeEventList.slice()) {
-        if (e.leaveMap === 'keep') continue
-        if (e.leaveMap && !e.leaveMap()) continue
+        if (e.leaveMap === 'keep') {
+            continue
+        }
+        if (e.leaveMap && !e.leaveMap()) {
+            continue
+        }
         const i = timeEventList.indexOf(e)
-        if (i !== -1) timeEventList.splice(i, 1)
+        if (i !== -1) {
+            timeEventList.splice(i, 1)
+        }
     }
 }
 
@@ -327,25 +351,36 @@ export function critterAdjustHitPoints(c: Critter, delta: number): void {
     c.stats.modifyBase('HP', delta)
     const max = c.getStat('Max HP')
     const hp = c.getStat('HP')
-    if (hp > max) c.stats.modifyBase('HP', max - hp)
-    else if (hp <= 0 && !c.dead) critterKill(c)
+    if (hp > max) {
+        c.stats.modifyBase('HP', max - hp)
+    } else if (hp <= 0 && !c.dead) {
+        critterKill(c)
+    }
 }
 
 // The dude's trait part of a SPECIAL base (DH2 keeps Gifted, Bruiser and Small Frame in
 // the base; CE traitGetStatModifier)
 export function traitSpecialPart(c: Critter, stat: number): number {
-    if (!c.isPlayer) return 0
+    if (!c.isPlayer) {
+        return 0
+    }
     const t: string[] = (c as any).traits ?? []
     let n = t.includes('Gifted') ? 1 : 0
-    if (stat === 0 && t.includes('Bruiser')) n += 2
-    if (stat === 5 && t.includes('Small Frame')) n += 1
+    if (stat === 0 && t.includes('Bruiser')) {
+        n += 2
+    }
+    if (stat === 5 && t.includes('Small Frame')) {
+        n += 1
+    }
     return n
 }
 
 export function setGameUiDisabled(disabled: boolean): void {
     uiState.gameUIDisabled = disabled
     const $bar = document.getElementById('bar')
-    if ($bar) $bar.style.pointerEvents = disabled ? 'none' : ''
+    if ($bar) {
+        $bar.style.pointerEvents = disabled ? 'none' : ''
+    }
 }
 
 export let statMap: { [stat: number]: string } = {
@@ -370,40 +405,64 @@ export let statMap: { [stat: number]: string } = {
 type DebugLogShowType = keyof typeof Config.scripting.debugLogShowType
 
 function stub(name: string, args: IArguments, type?: DebugLogShowType) {
-    if (Config.scripting.debugLogShowType.stub === false || Config.scripting.debugLogShowType[type!] === false) return
+    if (Config.scripting.debugLogShowType.stub === false || Config.scripting.debugLogShowType[type!] === false) {
+        return
+    }
     let a = ''
-    for (let i = 0; i < args.length; i++)
-        if (i === args.length - 1) a += args[i]
-        else a += args[i] + ', '
+    for (let i = 0; i < args.length; i++) {
+        if (i === args.length - 1) {
+            a += args[i]
+        } else {
+            a += args[i] + ', '
+        }
+    }
     console.log('STUB: ' + name + ': ' + a)
 }
 
 export function log(name: string, args: unknown[], type?: DebugLogShowType) {
-    if (Config.scripting.debugLogShowType.log === false || Config.scripting.debugLogShowType[type!] === false) return
+    if (Config.scripting.debugLogShowType.log === false || Config.scripting.debugLogShowType[type!] === false) {
+        return
+    }
     let a = ''
-    for (let i = 0; i < args.length; i++)
-        if (i === args.length - 1) a += args[i]
-        else a += args[i] + ', '
+    for (let i = 0; i < args.length; i++) {
+        if (i === args.length - 1) {
+            a += args[i]
+        } else {
+            a += args[i] + ', '
+        }
+    }
     console.log('log: ' + name + ': ' + a)
 }
 
 export function warn(msg: string, type?: DebugLogShowType, script?: Script) {
-    if (type !== undefined && Config.scripting.debugLogShowType[type] === false) return
-    if (script) console.log(`WARNING [${script.scriptName}]: ${msg}`)
-    else console.log(`WARNING: ${msg}`)
+    if (type !== undefined && Config.scripting.debugLogShowType[type] === false) {
+        return
+    }
+    if (script) {
+        console.log(`WARNING [${script.scriptName}]: ${msg}`)
+    } else {
+        console.log(`WARNING: ${msg}`)
+    }
 }
 
 export function info(msg: string, type?: DebugLogShowType, script?: Script) {
-    if (type !== undefined && Config.scripting.debugLogShowType[type] === false) return
-    if (script) console.log(`INFO [${script.scriptName}]: ${msg}`)
-    else console.log(`INFO: ${msg}`)
+    if (type !== undefined && Config.scripting.debugLogShowType[type] === false) {
+        return
+    }
+    if (script) {
+        console.log(`INFO [${script.scriptName}]: ${msg}`)
+    } else {
+        console.log(`INFO: ${msg}`)
+    }
 }
 
 // CE ref: critter.cc:327 critterAdjustPoison — player only. Positive amounts are
 // reduced by poison resistance; a positive result (re)schedules the decay event at
 // 10*(505-5*poison) ticks; messages misc.msg 3000/3002/3003.
 export function adjustPoison(critter: Critter, amount: number): void {
-    if (critter !== world.player) return
+    if (critter !== world.player) {
+        return
+    }
     if (amount > 0) {
         amount -= Math.trunc((amount * (critter.getStat('DR Poison') ?? 0)) / 100)
     } else if ((critter.poisonLevel ?? 0) <= 0) {
@@ -436,21 +495,31 @@ export function adjustPoison(critter: Critter, amount: number): void {
         msgId = 3003 // "You feel better."
     }
     const msg = getMessage('misc', msgId)
-    if (msg) uiLog(msg)
+    if (msg) {
+        uiLog(msg)
+    }
     updateIndicatorBar()
 }
 
 // CE ref: critter.cc:378 poisonEventProcess — -2 poison (reschedules), -1 HP, msg 3001.
 export function poisonDecayEvent(critter: Critter): void {
-    if (!critter || critter.dead || critter !== world.player) return
+    if (!critter || critter.dead || critter !== world.player) {
+        return
+    }
     adjustPoison(critter, -2)
     const hp = critter.getStat('HP') - 1
     critter.stats.setBase('HP', Math.min(hp, critter.getStat('Max HP')))
     const msg = getMessage('misc', 3001) // "You take damage from poison."
-    if (msg) uiLog(msg)
-    if (hp <= 0 && !critter.dead) critterKill(critter, undefined, false) // CE critterAdjustHitPoints → critterKill: no destroy_p_proc
+    if (msg) {
+        uiLog(msg)
+    }
+    if (hp <= 0 && !critter.dead) {
+        critterKill(critter, undefined, false)
+    } // CE critterAdjustHitPoints → critterKill: no destroy_p_proc
     // CE returns 1 at 5 HP or less: queueProcessEvents stops (a rest ends)
-    if (hp <= 5) Events.emit('queueBail')
+    if (hp <= 5) {
+        Events.emit('queueBail')
+    }
 }
 
 // CE random.cc — seeding goes to the ported Park-Miller generator (src/random.ts);
@@ -500,8 +569,12 @@ export function loadMapVars(mapName: string): void {
             }
         }
         const data = mapVarsFileCache[scriptName]
-        if (data === null) return
-        if (mapVars[scriptName] === undefined) mapVars[scriptName] = {}
+        if (data === null) {
+            return
+        }
+        if (mapVars[scriptName] === undefined) {
+            mapVars[scriptName] = {}
+        }
         for (const key of Object.keys(data)) {
             const idx = Number(key)
             if (mapVars[scriptName][idx] === undefined) {
@@ -516,8 +589,12 @@ export function loadMapVars(mapName: string): void {
 
 export function isGameObject(obj: any) {
     // TODO: just use isinstance Obj?
-    if (obj === undefined || obj === null) return false
-    if (obj.isPlayer === true) return true
+    if (obj === undefined || obj === null) {
+        return false
+    }
+    if (obj.isPlayer === true) {
+        return true
+    }
     if (
         obj.type === 'item' ||
         obj.type === 'critter' ||
@@ -525,8 +602,9 @@ export function isGameObject(obj: any) {
         obj.type === 'wall' ||
         obj.type === 'tile' ||
         obj.type === 'misc'
-    )
+    ) {
         return true
+    }
 
     //warn("is NOT GO: " + obj.toString())
     dbg('script', 'is NOT GO: %o', obj)
@@ -540,7 +618,9 @@ export const DAMAGE_TYPE_NAMES = ['Normal', 'Laser', 'Fire', 'Plasma', 'Electric
 // 10×10 tiles around the script's object (its type and level win), else the explicit
 // type; -1 refuses. The elevator opens after the script (a request).
 export function requestElevator(self: Obj | null, explicitType: number): void {
-    if (!self?.position) return
+    if (!self?.position) {
+        return
+    }
     let type = explicitType
     const elevation = (self as any).elevation ?? world.gMap!.currentElevation
     let level = world.currentElevation // (CE: gElevation, else the stub's level)
@@ -558,11 +638,16 @@ export function requestElevator(self: Obj | null, explicitType: number): void {
             }
         }
     }
-    if (type === -1 || type === undefined) return
+    if (type === -1 || type === undefined) {
+        return
+    }
     setTimeout(() => {
         const elevator = getElevator(type)
-        if (elevator) uiElevator(elevator, type, level)
-        else warn('metarule(15): no elevator type ' + type)
+        if (elevator) {
+            uiElevator(elevator, type, level)
+        } else {
+            warn('metarule(15): no elevator type ' + type)
+        }
     }, 0)
 }
 
@@ -571,12 +656,16 @@ export function allCarriers(): Obj[] {
     const levels: Obj[][] = world.gMap?.objects ?? []
     const all = levels.flat()
     const dude = world.player
-    if (dude && !all.includes(dude)) all.push(dude)
+    if (dude && !all.includes(dude)) {
+        all.push(dude)
+    }
     return all
 }
 
 export function isSpatial(obj: any): boolean {
-    if (!obj) return false
+    if (!obj) {
+        return false
+    }
     return obj.isSpatial === true
 }
 
@@ -655,8 +744,12 @@ export function setSeed(n: number): void {
 const OBJECT_SHOOT_THRU = 0x80000000
 const OBJECT_LIGHT_THRU = 0x20000000
 export function objCanSeeObj(obj: Critter, target: Obj): boolean {
-    if (obj.elevation !== target.elevation || !obj.position || !target.position) return false
-    if (!isWithinPerception(obj, target as Critter)) return false
+    if (obj.elevation !== target.elevation || !obj.position || !target.position) {
+        return false
+    }
+    if (!isWithinPerception(obj, target as Critter)) {
+        return false
+    }
     const mode = Config.engine.sightThrough
     const seeThrough = mode === 'shoot' ? OBJECT_SHOOT_THRU : mode === 'light' ? OBJECT_LIGHT_THRU : 0
     return world.gMap!.straightPathObstacle(obj, obj.position, target.position, 0, null, seeThrough) === target
@@ -676,17 +769,36 @@ export const SND_SCENERY_ACTION = 'OCLNU'
 // CE art.cc _art_get_code for sound names (weapon code, anim code)
 export function artGetCodeForSfx(animation: number, weaponType: number): [string, string] | null {
     const chr = (b: string, o: number) => String.fromCharCode(b.charCodeAt(0) + o)
-    if (weaponType < 0 || weaponType >= 11) return null
-    if (animation >= 38 && animation <= 47)
+    if (weaponType < 0 || weaponType >= 11) {
+        return null
+    }
+    if (animation >= 38 && animation <= 47) {
         return weaponType === 0 ? null : [chr('d', weaponType - 1), chr('c', animation - 38)]
-    if (animation === 36) return ['c', 'h']
-    if (animation === 37) return ['c', 'j']
-    if (animation === 64) return ['n', 'a']
-    if (animation >= 48) return ['r', chr('a', animation - 48)]
-    if (animation >= 20) return ['b', chr('a', animation - 20)]
-    if (animation === 18) return weaponType === 1 ? ['d', 'm'] : weaponType === 4 ? ['g', 'm'] : ['a', 's']
-    if (animation === 13) return weaponType <= 0 ? ['a', 'n'] : [chr('d', weaponType - 1), 'e']
-    if (animation <= 1 && weaponType > 0) return [chr('d', weaponType - 1), chr('a', animation)]
+    }
+    if (animation === 36) {
+        return ['c', 'h']
+    }
+    if (animation === 37) {
+        return ['c', 'j']
+    }
+    if (animation === 64) {
+        return ['n', 'a']
+    }
+    if (animation >= 48) {
+        return ['r', chr('a', animation - 48)]
+    }
+    if (animation >= 20) {
+        return ['b', chr('a', animation - 20)]
+    }
+    if (animation === 18) {
+        return weaponType === 1 ? ['d', 'm'] : weaponType === 4 ? ['g', 'm'] : ['a', 's']
+    }
+    if (animation === 13) {
+        return weaponType <= 0 ? ['a', 'n'] : [chr('d', weaponType - 1), 'e']
+    }
+    if (animation <= 1 && weaponType > 0) {
+        return [chr('d', weaponType - 1), chr('a', animation)]
+    }
     return ['a', chr('a', animation)]
 }
 
@@ -822,13 +934,17 @@ export function loadMessageFile(name: string) {
     name = name.toLowerCase()
     info('loading message file: ' + name, 'load')
     const msg = getFileText('data/text/english/dialog/' + name + '.msg')
-    if (scriptMessages[name] === undefined) scriptMessages[name] = {}
+    if (scriptMessages[name] === undefined) {
+        scriptMessages[name] = {}
+    }
 
     for (const e of parseMsgFile(msg, name)) {
         scriptMessages[name][e.num] = e.text
         // CE message.cc: the middle field is the speech file for talking heads.
         if (e.audio.trim() !== '') {
-            if (scriptMessageAudio[name] === undefined) scriptMessageAudio[name] = {}
+            if (scriptMessageAudio[name] === undefined) {
+                scriptMessageAudio[name] = {}
+            }
             scriptMessageAudio[name][e.num] = e.audio.trim()
         }
     }
@@ -872,7 +988,9 @@ export function startSfallGlobalScripts(): void {
 
 export function loadScriptBySid(sid: number): Script | null {
     const procs = _stubBySid.get(sid)
-    if (!procs) return null
+    if (!procs) {
+        return null
+    }
     info('loading stub script for sid=' + sid, 'load')
     return _buildStub(`stub:sid${sid}`, procs)
 }
@@ -912,7 +1030,9 @@ function loadIntScript(name: string): Script {
     const reader = new BinaryReader(data)
     const intfile = parseIntFile(reader, name.toLowerCase())
 
-    if (!currentMapObject) dbg('load', 'note: using current script (%s) as map script for this object', intfile.name)
+    if (!currentMapObject) {
+        dbg('load', 'note: using current script (%s) as map script for this object', intfile.name)
+    }
 
     reader.seek(0)
     const vm = new ScriptVMBridge.GameScriptVM(reader, intfile, new Script())
@@ -922,8 +1042,11 @@ function loadIntScript(name: string): Script {
     vm.scriptObj._vm = vm
     // CE scriptExecProc runs the startup code when the program loads, on its first proc —
     // for a map's objects that is scriptsExecStartProc (startMapScripts)
-    if (deferObjectStart) vm.scriptObj._pendingEntry = () => vm.run()
-    else vm.run()
+    if (deferObjectStart) {
+        vm.scriptObj._pendingEntry = () => vm.run()
+    } else {
+        vm.run()
+    }
 
     // return the scriptObj, which is a clone of ScriptProto
     // which will be patched by the GameScriptVM to allow
@@ -938,7 +1061,9 @@ function loadIntScript(name: string): Script {
 // asset overlay (modAssets.ts): a mod whose .int did not decompile has no .lua,
 // and the .lua of a lower layer (the vanilla script) must not run in its place.
 function loadLuaScript(name: string): Script | null {
-    if (!isLuaReady()) return null
+    if (!isLuaReady()) {
+        return null
+    }
     const key = name.toLowerCase()
     // hand-written Lua mods (no manifest) first; a pipeline-built mod folder's scripts
     // come through the asset overlay as data/scripts/<name>.lua, unless that layer has
@@ -948,9 +1073,11 @@ function loadLuaScript(name: string): Script | null {
         .filter((m) => !assetMods.includes(m))
         .reverse()
         .map((m) => `mods/${m}/scripts/${key}.lua`)
-    if (assetLayer(`data/scripts/${key}.int`) <= assetLayer(`data/scripts/${key}.lua`))
+    if (assetLayer(`data/scripts/${key}.int`) <= assetLayer(`data/scripts/${key}.lua`)) {
         paths.push('data/scripts/' + key + '.lua')
-    else dbg('lua', `${key}: the mod's ${key}.int has no .lua`)
+    } else {
+        dbg('lua', `${key}: the mod's ${key}.int has no .lua`)
+    }
     let source: string | null = null
     for (const path of paths) {
         try {
@@ -958,7 +1085,9 @@ function loadLuaScript(name: string): Script | null {
         } catch (e) {
             continue
         }
-        if (path.startsWith('mods/')) dbg('lua', `${key}: using ${path}`)
+        if (path.startsWith('mods/')) {
+            dbg('lua', `${key}: using ${path}`)
+        }
         break
     }
     if (source === null) {
@@ -989,11 +1118,25 @@ export function setDeferObjectStart(on: boolean): void {
 }
 export function startMapScripts(mapScript: Script | null, spatials: Obj[], objects: Obj[]): void {
     deferObjectStart = false
-    if (mapScript) initScript(mapScript, { _script: mapScript } as any)
-    for (const spatial of spatials) if (spatial._script) initScript(spatial._script, spatial)
+    if (mapScript) {
+        initScript(mapScript, { _script: mapScript } as any)
+    }
+    for (const spatial of spatials) {
+        if (spatial._script) {
+            initScript(spatial._script, spatial)
+        }
+    }
     const scripted = objects.filter((o) => o._script)
-    for (const o of scripted) if (o.type !== 'critter' && o._script) initScript(o._script, o)
-    for (const o of scripted) if (o.type === 'critter' && o._script) initScript(o._script, o)
+    for (const o of scripted) {
+        if (o.type !== 'critter' && o._script) {
+            initScript(o._script, o)
+        }
+    }
+    for (const o of scripted) {
+        if (o.type === 'critter' && o._script) {
+            initScript(o._script, o)
+        }
+    }
 }
 
 // CE scripts.cc scriptsSetDudeScript (object.cc objectsInit / new game): the dude runs
@@ -1003,11 +1146,15 @@ export function startMapScripts(mapScript: Script | null, spatials: Obj[], objec
 let pendingDudeLvars: { [lvar: number]: any } | null = null
 export function setPendingDudeLvars(lvars: { [lvar: number]: any } | null): void {
     pendingDudeLvars = lvars
-    if (world.player) world.player._script = undefined
+    if (world.player) {
+        world.player._script = undefined
+    }
 }
 export function ensureDudeScript(): void {
     const player = world.player
-    if (!player || player._script) return
+    if (!player || player._script) {
+        return
+    }
     let script: Script | null = null
     // the startup code waits (_pendingEntry) until the saved LVARs are in: CE restores the dude's
     // script with its local vars before any of its code runs. Run at once, obj_dude's start saw
@@ -1021,8 +1168,12 @@ export function ensureDudeScript(): void {
     } finally {
         deferObjectStart = wasDeferred
     }
-    if (!script) return
-    if (pendingDudeLvars) script.lvars = pendingDudeLvars
+    if (!script) {
+        return
+    }
+    if (pendingDudeLvars) {
+        script.lvars = pendingDudeLvars
+    }
     pendingDudeLvars = null
     player.script = 'obj_dude'
     player._script = script
@@ -1032,13 +1183,17 @@ export function ensureDudeScript(): void {
 export function initScript(script: Script, obj: Obj) {
     script.self_obj = obj as ScriptableObj
     script.cur_map_index = currentMapID!
-    if (deferObjectStart) return // startMapScripts runs it
+    if (deferObjectStart) {
+        return
+    } // startMapScripts runs it
     const entry = script._pendingEntry
     if (entry) {
         script._pendingEntry = undefined
         entry()
     }
-    if (script.start !== undefined) script.start()
+    if (script.start !== undefined) {
+        script.start()
+    }
 }
 
 // CE scripts.cc scriptExecProc: a procedure the script doesn't have (procs[proc] == 0) runs
@@ -1064,12 +1219,18 @@ function procedureOneName(script: Script): Promise<string | null> {
     return procedureOneNames[key]
 }
 export function noteMissingProc(script: Script | undefined, proc: string): void {
-    if (!script?.scriptName) return
+    if (!script?.scriptName) {
+        return
+    }
     const key = script.scriptName + ':' + proc
-    if (missingProcWarned.has(key)) return
+    if (missingProcWarned.has(key)) {
+        return
+    }
     missingProcWarned.add(key)
     void procedureOneName(script).then((one) => {
-        if (!one || one.toLowerCase() === 'checkpartymembersneardoor' || one.toLowerCase() === proc) return
+        if (!one || one.toLowerCase() === 'checkpartymembersneardoor' || one.toLowerCase() === proc) {
+            return
+        }
         console.warn(
             `[script] ${script.scriptName} has no ${proc}: CE (scripts.cc scriptExecProc) would run ` +
                 `its procedure #1, ${one}, here instead; DH2 runs nothing (SCR-11, wiki/ce_audit/script_engine.md)`,
@@ -1136,7 +1297,9 @@ export function use(obj: Obj, source: Obj): boolean | null {
 // true when the script overrode the engine's push.
 export function push(obj: Obj, source: Obj): boolean {
     const script = obj._script
-    if (!script || !script.push_p_proc) return false
+    if (!script || !script.push_p_proc) {
+        return false
+    }
     script.self_obj = obj as ScriptableObj
     script.source_obj = source
     script.target_obj = obj // CE actions.cc actionPush: scriptSetObjects(sid, pusher, obj)
@@ -1163,8 +1326,9 @@ export function startTransitionPrefetch(mapName: string | null): void {
  *  `waitForPrefetch`: also wait until the new map's files are fetched (the game loop does;
  *  the story crawler does not, its traces must not depend on download timing). */
 export function processMapTransition(waitForPrefetch = false): boolean {
-    if (scriptingState.pendingMapTransition === null || uiState.uiMode !== UIMode.none || globalState.isLoading)
+    if (scriptingState.pendingMapTransition === null || uiState.uiMode !== UIMode.none || globalState.isLoading) {
         return false
+    }
     if (waitForPrefetch && transitionPrefetchDone === false) {
         return false
     }
@@ -1194,7 +1358,9 @@ export function requestScript(kind: ScriptRequestKind, run: () => void): void {
 }
 function runScriptRequest(kind: ScriptRequestKind): void {
     const run = scriptRequests.get(kind)
-    if (!run) return
+    if (!run) {
+        return
+    }
     scriptRequests.delete(kind)
     try {
         run()
@@ -1215,14 +1381,21 @@ setChildProgramLoader((name) => {
 })
 
 export function processScriptRequests(): void {
-    if (scriptRequests.size === 0 || uiState.uiMode !== UIMode.none) return
-    if (scriptRequests.has('combat') && !world.inCombat) runScriptRequest('combat')
-    else scriptRequests.delete('combat') // in combat attack_setup / attack_complex only engage
+    if (scriptRequests.size === 0 || uiState.uiMode !== UIMode.none) {
+        return
+    }
+    if (scriptRequests.has('combat') && !world.inCombat) {
+        runScriptRequest('combat')
+    } else {
+        scriptRequests.delete('combat')
+    } // in combat attack_setup / attack_complex only engage
     runScriptRequest('worldMap')
     runScriptRequest('explosion')
 }
 export function processEndgameRequest(): void {
-    if (uiState.uiMode !== UIMode.none) return
+    if (uiState.uiMode !== UIMode.none) {
+        return
+    }
     runScriptRequest('endgame')
 }
 // gameReset / map change: pending requests go
@@ -1231,10 +1404,14 @@ export function clearScriptRequests(): void {
 }
 
 export function processDialogueRequest(): boolean {
-    if (!scriptingState.requestedDialogue || uiState.uiMode !== UIMode.none || world.inCombat) return false
+    if (!scriptingState.requestedDialogue || uiState.uiMode !== UIMode.none || world.inCombat) {
+        return false
+    }
     const obj = scriptingState.requestedDialogue
     scriptingState.requestedDialogue = null
-    if (!obj._script || (obj as any).dead) return false
+    if (!obj._script || (obj as any).dead) {
+        return false
+    }
     talk(obj._script, obj)
     return true
 }
@@ -1259,8 +1436,9 @@ function updateMapScripts(mapScript: Script, objects: Obj[]) {
 
     for (let i = 0; i < gameObjects.length; i++) {
         const script = gameObjects[i]._script
-        if (script !== undefined && script!.map_update_p_proc === undefined)
+        if (script !== undefined && script!.map_update_p_proc === undefined) {
             noteMissingProc(script!, 'map_update_p_proc')
+        }
         if (script !== undefined && script!.map_update_p_proc !== undefined) {
             script!.self_obj = gameObjects[i] as ScriptableObj
             // Fallout 2 style HHMM: "8:24 AM" => 824, "3:00 PM" => 1500
@@ -1342,7 +1520,9 @@ export function objectEnterMap(obj: Obj, elevation: number, mapID: number) {
         script!.game_time_hour = GameTime.getHourMilitary()
         script!.cur_map_index = currentMapID
         script!.map_enter_p_proc()
-    } else noteMissingProc(script!, 'map_enter_p_proc')
+    } else {
+        noteMissingProc(script!, 'map_enter_p_proc')
+    }
 }
 
 export function reset(mapName: string, mapID?: number) {
@@ -1361,7 +1541,9 @@ export function reset(mapName: string, mapID?: number) {
     currentMapID = mapID !== undefined ? mapID : null
     // MVARs belong to their map and persist with it (CE saves them with the map);
     // only a map never seen before gets its defaults (loadMapVars fills missing ones).
-    if (mapVars === null) mapVars = {}
+    if (mapVars === null) {
+        mapVars = {}
+    }
     loadMapVars(mapName)
 }
 
@@ -1374,7 +1556,9 @@ export function init(mapName: string, mapID?: number) {
 }
 
 export function give_exp_points(xp: number) {
-    if (!world.player) return
+    if (!world.player) {
+        return
+    }
     world.player.addExperience(xp)
 }
 
@@ -1389,7 +1573,9 @@ export function give_exp_points(xp: number) {
 registerStubBySid(203, 'actemdor', {
     spatial_p_proc(this: Script) {
         const self = this.self_obj as unknown as Obj
-        if (!self) return
+        if (!self) {
+            return
+        }
         dbg('script', `actemdor stub: destroying ${self.type} pid=${self.pid}`)
         world.gMap?.destroyObject(self)
     },
@@ -1401,7 +1587,9 @@ registerStubBySid(203, 'actemdor', {
 registerStub('aibkdor', {
     spatial_p_proc(this: Script) {
         const self = this.self_obj as unknown as Obj
-        if (!self) return
+        if (!self) {
+            return
+        }
         const pos = { ...self.position }
         dbg('script', `AIBkDor stub: removing acavedr2 pid=${self.pid} @ (${pos.x},${pos.y})`)
         world.gMap?.destroyObject(self)
@@ -1413,7 +1601,9 @@ registerStub('aibkdor', {
         if (rubble && world.gMap) {
             rubble.position = pos
             rubble.flags = 2684387344
-            if (rubble.pro) rubble.pro.flags = 2684387344
+            if (rubble.pro) {
+                rubble.pro.flags = 2684387344
+            }
             world.gMap.addObject(rubble)
             world.gMap.updateMap()
         }

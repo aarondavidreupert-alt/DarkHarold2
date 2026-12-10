@@ -90,9 +90,17 @@ export class Player extends Critter {
     setTraits(traits: string[]): void {
         const SPECIALS = ['STR', 'PER', 'END', 'CHA', 'INT', 'AGI', 'LUK']
         const special = (t: string[], sign: 1 | -1) => {
-            if (t.includes('Gifted')) for (const st of SPECIALS) this.stats.modifyBase(st, sign)
-            if (t.includes('Bruiser')) this.stats.modifyBase('STR', 2 * sign)
-            if (t.includes('Small Frame')) this.stats.modifyBase('AGI', sign)
+            if (t.includes('Gifted')) {
+                for (const st of SPECIALS) {
+                    this.stats.modifyBase(st, sign)
+                }
+            }
+            if (t.includes('Bruiser')) {
+                this.stats.modifyBase('STR', 2 * sign)
+            }
+            if (t.includes('Small Frame')) {
+                this.stats.modifyBase('AGI', sign)
+            }
         }
         special(this.traits ?? [], -1)
         this.traits = traits.slice(0, 2)
@@ -132,41 +140,68 @@ export class Player extends Critter {
         switch (stat) {
             case 'STR':
                 // PERK_ADRENALINE_RUSH: +1 below half HP
-                if (perk(79) && this.getStat('HP') < Math.trunc(this.getStat('Max HP') / 2))
+                if (perk(79) && this.getStat('HP') < Math.trunc(this.getStat('Max HP') / 2)) {
                     value = Math.min(10, value + 1)
+                }
                 break
             case 'CHA': {
                 // PROTO_ID_MIRRORED_SHADES in either hand: +1
                 const shades = this.leftHand?.pid === 433 || this.rightHand?.pid === 433
-                if (shades) value = Math.min(10, value + 1)
+                if (shades) {
+                    value = Math.min(10, value + 1)
+                }
                 break
             }
             case 'Max HP':
-                if (perk(108)) value += 2 // PERK_ALCOHOL_RAISED_HIT_POINTS
-                if (perk(109)) value += 4 // _II
-                if (perk(110)) value -= 2 // PERK_ALCOHOL_LOWERED_HIT_POINTS
-                if (perk(111)) value -= 4 // _II
-                if (perk(112)) value += 2 // PERK_AUTODOC_RAISED_HIT_POINTS
-                if (perk(113)) value += 4 // _II
-                if (perk(114)) value -= 2 // PERK_AUTODOC_LOWERED_HIT_POINTS
-                if (perk(115)) value -= 4 // _II
+                if (perk(108)) {
+                    value += 2
+                } // PERK_ALCOHOL_RAISED_HIT_POINTS
+                if (perk(109)) {
+                    value += 4
+                } // _II
+                if (perk(110)) {
+                    value -= 2
+                } // PERK_ALCOHOL_LOWERED_HIT_POINTS
+                if (perk(111)) {
+                    value -= 4
+                } // _II
+                if (perk(112)) {
+                    value += 2
+                } // PERK_AUTODOC_RAISED_HIT_POINTS
+                if (perk(113)) {
+                    value += 4
+                } // _II
+                if (perk(114)) {
+                    value -= 2
+                } // PERK_AUTODOC_LOWERED_HIT_POINTS
+                if (perk(115)) {
+                    value -= 4
+                } // _II
                 break
             case 'DR Normal':
             case 'DR Explosive':
-                if (perk(74))
-                    value += 5 // PERK_DERMAL_IMPACT_ARMOR
-                else if (perk(75)) value += 10 // PERK_DERMAL_IMPACT_ASSAULT_ENHANCEMENT
+                if (perk(74)) {
+                    value += 5
+                } // PERK_DERMAL_IMPACT_ARMOR
+                else if (perk(75)) {
+                    value += 10
+                } // PERK_DERMAL_IMPACT_ASSAULT_ENHANCEMENT
                 break
             case 'DR Laser':
             case 'DR Fire':
             case 'DR Plasma':
-                if (perk(76))
-                    value += 5 // PERK_PHOENIX_ARMOR_IMPLANTS
-                else if (perk(77)) value += 10 // PERK_PHOENIX_ASSAULT_ENHANCEMENT
+                if (perk(76)) {
+                    value += 5
+                } // PERK_PHOENIX_ARMOR_IMPLANTS
+                else if (perk(77)) {
+                    value += 10
+                } // PERK_PHOENIX_ASSAULT_ENHANCEMENT
                 break
             case 'DR Radiation':
             case 'DR Poison':
-                if (perk(78)) value += 10 // PERK_VAULT_CITY_INOCULATIONS
+                if (perk(78)) {
+                    value += 10
+                } // PERK_VAULT_CITY_INOCULATIONS
                 break
         }
         const withTrait = (mod: number) => this.stats.clampStat(stat, this.stats.getUnclamped(stat) + mod)
@@ -320,7 +355,9 @@ export class Player extends Critter {
 
         while (currentLevel < 99) {
             const xpForNextLevel = Player.xpForLevel(currentLevel + 1)
-            if (totalXP < xpForNextLevel) break
+            if (totalXP < xpForNextLevel) {
+                break
+            }
 
             this.stats.modifyBase('Level', 1)
             currentLevel++
@@ -330,7 +367,9 @@ export class Player extends Critter {
             services.audioEngine.playSfxByName('levelup')
             // CE stat.cc:757 — stat.msg 600 "You have gone up a level."
             const lvlMsg = getMessage('stat', 600)
-            if (lvlMsg) uiLog(lvlMsg)
+            if (lvlMsg) {
+                uiLog(lvlMsg)
+            }
 
             // (the skill points and the free perk come when the character screen opens:
             // editorUpdateLevel)
@@ -360,12 +399,18 @@ export class Player extends Critter {
     // True when the level changed.
     editorUpdateLevel(): boolean {
         const level = this.stats.getBase('Level')
-        if (level === this.editorLastLevel || level > 99) return false
+        if (level === this.editorLastLevel || level > 99) {
+            return false
+        }
         for (let next = this.editorLastLevel + 1; next <= level; next++) {
             let sp = this.skills.skillPoints + 5 + 2 * this.stats.getBase('INT')
             sp += 2 * this.perks.filter((p) => p === 'Educated').length
-            if (this.traits.includes('Skilled')) sp += 5
-            if (this.traits.includes('Gifted')) sp = Math.max(0, sp - 5)
+            if (this.traits.includes('Skilled')) {
+                sp += 5
+            }
+            if (this.traits.includes('Gifted')) {
+                sp = Math.max(0, sp - 5)
+            }
             this.skills.skillPoints = Math.min(99, sp)
             if (new Set(this.perks).size < 37 && next % (this.traits.includes('Skilled') ? 4 : 3) === 0) {
                 this.pendingPerkPick = true
@@ -401,7 +446,9 @@ export class Player extends Critter {
         // Apply trait SPECIAL modifiers (FO2-CE ref: trait.cc)
         this.traits = traits
         if (traits.includes('Gifted')) {
-            for (const s of SPECIALS) this.stats.modifyBase(s, 1)
+            for (const s of SPECIALS) {
+                this.stats.modifyBase(s, 1)
+            }
         }
         if (traits.includes('Bruiser')) {
             this.stats.modifyBase('STR', 2)
@@ -445,9 +492,13 @@ export class Player extends Critter {
     }
 
     move(position: Point, curIdx?: number, signalEvents: boolean = true, spatials = signalEvents): boolean {
-        if (!super.move(position, curIdx, signalEvents, spatials)) return false
+        if (!super.move(position, curIdx, signalEvents, spatials)) {
+            return false
+        }
 
-        if (signalEvents) Events.emit('playerMoved', position)
+        if (signalEvents) {
+            Events.emit('playerMoved', position)
+        }
 
         return !this.checkExitGrid()
     }

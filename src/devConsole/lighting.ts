@@ -284,7 +284,9 @@ export function registerLightingCommands(): void {
         for (let x = Math.max(0, player.position.x - radius); x <= Math.min(199, player.position.x + radius); x++) {
             for (let y = Math.max(0, player.position.y - radius); y <= Math.min(199, player.position.y + radius); y++) {
                 const pos = { x, y }
-                if (hexDistance(player.position, pos) > radius) continue
+                if (hexDistance(player.position, pos) > radius) {
+                    continue
+                }
                 const tileNum = y * 200 + x
                 const a = dh2[tileNum]
                 const b = derived[tileNum]
@@ -337,7 +339,9 @@ export function registerLightingCommands(): void {
         const { dh2, derived, naive } = Lightmap.compareLightingModes()
         const diffStr = (p: { x: number; y: number }): string => {
             const t = toTile(p)
-            if (t < 0 || t >= 40000) return ''
+            if (t < 0 || t >= 40000) {
+                return ''
+            }
             const a = dh2[t],
                 b = derived[t],
                 c = naive[t]
@@ -382,7 +386,9 @@ export function registerLightingCommands(): void {
             }
         }
 
-        if (!showHex) return
+        if (!showHex) {
+            return
+        }
 
         // ── ASCII hex grid ────────────────────────────────────────────────────────────
         // 9 columns × 5 rows. col = screenX/16+4, row = screenY/12+2.
@@ -395,7 +401,9 @@ export function registerLightingCommands(): void {
         const place = (sx: number, sy: number, val: string) => {
             const c = sx / 16 + 4,
                 r = sy / 12 + 2
-            if (r >= 0 && r < GH && c >= 0 && c < GW) g[r][c] = val
+            if (r >= 0 && r < GH && c >= 0 && c < GW) {
+                g[r][c] = val
+            }
         }
 
         // Player
@@ -436,7 +444,9 @@ export function registerLightingCommands(): void {
         const ringLabel = rings >= 2 ? '2 rings' : '1 ring'
         console.log(`\n  Hex grid (${ringLabel}, offsets = CE _off_tile/dword_51D984):`)
         for (let r = 0; r < GH; r++) {
-            if (!g[r].some((x) => x !== null)) continue
+            if (!g[r].some((x) => x !== null)) {
+                continue
+            }
             let line = ''
             for (let c = 0; c < GW; c++) {
                 const cell = g[r][c]

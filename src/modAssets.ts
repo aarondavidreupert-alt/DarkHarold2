@@ -83,16 +83,28 @@ export function activeAssetMods(): string[] {
 /** The paths the active mods have that match `pattern` (lower case, each once). */
 export function assetFiles(pattern: RegExp): string[] {
     const out = new Set<string>()
-    for (const l of layers) for (const key of l.files.keys()) if (pattern.test(key)) out.add(key)
+    for (const l of layers) {
+        for (const key of l.files.keys()) {
+            if (pattern.test(key)) {
+                out.add(key)
+            }
+        }
+    }
     return Array.from(out)
 }
 
 /** Which layer provides `path`: the index of the mod in activeAssetMods(), or -1 for the
  *  vanilla file. */
 export function assetLayer(path: string): number {
-    if (layers.length === 0) return -1
+    if (layers.length === 0) {
+        return -1
+    }
     const key = normalize(path.split('?')[0])
-    for (let i = layers.length - 1; i >= 0; i--) if (layers[i].files.has(key)) return i
+    for (let i = layers.length - 1; i >= 0; i--) {
+        if (layers[i].files.has(key)) {
+            return i
+        }
+    }
     return -1
 }
 
@@ -125,7 +137,9 @@ function modUrl(path: string): string {
     const q = path.indexOf('?')
     const file = q < 0 ? path : path.slice(0, q)
     const i = assetLayer(file)
-    if (i < 0) return path
+    if (i < 0) {
+        return path
+    }
     return `mods/${layers[i].name}/${layers[i].files.get(normalize(file))}${q < 0 ? '' : path.slice(q)}`
 }
 
@@ -147,11 +161,16 @@ export function mergeModJSON(path: string, value: any, load: (url: string) => an
             dbgWarn('load', `${url}: ${e}`)
             continue
         }
-        if (!mod || typeof mod !== 'object') continue
+        if (!mod || typeof mod !== 'object') {
+            continue
+        }
         const twoLevels = normalize(path) === 'proto/pro.json'
         for (const k of Object.keys(mod)) {
-            if (twoLevels && value[k] && typeof value[k] === 'object') Object.assign(value[k], mod[k])
-            else value[k] = mod[k]
+            if (twoLevels && value[k] && typeof value[k] === 'object') {
+                Object.assign(value[k], mod[k])
+            } else {
+                value[k] = mod[k]
+            }
         }
         dbg('load', `${url}: merged ${Object.keys(mod).length} entries`)
     }
@@ -168,13 +187,19 @@ export function overrideStylesheets(): void {
     let changed = 0
     const fix = (rules: CSSRuleList) => {
         for (const rule of Array.from(rules)) {
-            if ((rule as CSSGroupingRule).cssRules) fix((rule as CSSGroupingRule).cssRules)
+            if ((rule as CSSGroupingRule).cssRules) {
+                fix((rule as CSSGroupingRule).cssRules)
+            }
             const style = (rule as CSSStyleRule).style
-            if (!style) continue
+            if (!style) {
+                continue
+            }
             for (let i = 0; i < style.length; i++) {
                 const prop = style[i]
                 const value = style.getPropertyValue(prop)
-                if (!value.includes('url(')) continue
+                if (!value.includes('url(')) {
+                    continue
+                }
                 const next = value.replace(/url\((['"]?)([^'")]+)\1\)/g, (m, quote, url) => {
                     // a sheet's url() is resolved against the sheet; ui.css is at the root
                     const rel = url.replace(/^(\.\/)+/, '').replace(new RegExp('^' + location.origin + '/'), '')
@@ -195,7 +220,9 @@ export function overrideStylesheets(): void {
             // a cross-origin sheet (web fonts): not ours
         }
     }
-    if (changed) dbg('load', `mod assets: ${changed} stylesheet images overridden`)
+    if (changed) {
+        dbg('load', `mod assets: ${changed} stylesheet images overridden`)
+    }
 
     // play.html's own <img src="art/..."> (the dialogue frame and highlights, the AP lights,
     // the world map): the same, or a re-export's new image hides behind the cached old one

@@ -21,7 +21,9 @@ function readIni(file: string): { [section: string]: { [key: string]: string } }
             ini = {} as { [section: string]: { [key: string]: string } }
             for (const sec in parsed) {
                 const s: { [key: string]: string } = {}
-                for (const k in parsed[sec]) s[k.toLowerCase()] = String(parsed[sec][k])
+                for (const k in parsed[sec]) {
+                    s[k.toLowerCase()] = String(parsed[sec][k])
+                }
                 ini[sec.toLowerCase()] = s
             }
         } catch (_) {
@@ -37,9 +39,13 @@ function readIni(file: string): { [section: string]: { [key: string]: string } }
 function parseIniTriplet(triplet: string): [string, string, string] | null {
     const s = String(triplet ?? '')
     const a = s.indexOf('|')
-    if (a < 0) return null
+    if (a < 0) {
+        return null
+    }
     const b = s.indexOf('|', a + 1)
-    if (b < 0) return null
+    if (b < 0) {
+        return null
+    }
     return [s.slice(0, a), s.slice(a + 1, b), s.slice(b + 1)]
 }
 
@@ -47,7 +53,9 @@ function parseIniTriplet(triplet: string): [string, string, string] | null {
  *  null when `triplet` is not "file|section|key". */
 export function sfallIniGetString(triplet: string): string | null {
     const parts = parseIniTriplet(triplet)
-    if (!parts || !parts[0] || !parts[1] || !parts[2]) return null
+    if (!parts || !parts[0] || !parts[1] || !parts[2]) {
+        return null
+    }
     const ini = readIni(parts[0])
     return ini?.[parts[1].toLowerCase()]?.[parts[2].toLowerCase()] ?? ''
 }
@@ -56,7 +64,9 @@ export function sfallIniGetString(triplet: string): string | null {
  *  -1 only when the name cannot be parsed. */
 export function sfallIniGetInt(triplet: string): number {
     const text = sfallIniGetString(triplet)
-    if (text === null) return -1
+    if (text === null) {
+        return -1
+    }
     const n = parseInt(text.trim(), 10)
     return Number.isFinite(n) ? n | 0 : 0
 }
@@ -66,7 +76,9 @@ export function sfallIniGetInt(triplet: string): number {
  *  only (as fallout2.cfg changes live in localStorage, not in the file). */
 export function sfallIniSet(triplet: string, value: any): void {
     const parts = parseIniTriplet(triplet)
-    if (!parts || !parts[0] || !parts[1] || !parts[2]) return
+    if (!parts || !parts[0] || !parts[1] || !parts[2]) {
+        return
+    }
     const path = 'data/' + parts[0].replace(/\\/g, '/').replace(/^\/+/, '')
     readIni(parts[0])
     const ini = cache.get(path) ?? {}

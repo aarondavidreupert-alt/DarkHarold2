@@ -36,9 +36,12 @@ export { PLAYER_CRITICAL_HIT_TABLE }
 function criticalMode(): number {
     const text = sfallIniGetString('ddraw.ini|Misc|OverrideCriticalTable')
     const mode = text ? parseInt(text, 10) : 2
-    if (isNaN(mode) || mode < 0 || mode > 3) return 0
-    if (mode === 1 || mode === 3)
+    if (isNaN(mode) || mode < 0 || mode > 3) {
+        return 0
+    }
+    if (mode === 1 || mode === 3) {
         dbgWarn('combat', 'OverrideCriticalTable ' + mode + ': CriticalOverrides.ini is not read')
+    }
     return mode
 }
 
@@ -48,8 +51,9 @@ function patchedTables(): CriticalHitDescription[][][] {
     )
     const mode = criticalMode()
     if (mode === 2 || mode === 3) {
-        for (const [killType, location, effect, member, value] of SFALL_CRITICAL_PATCHES)
-            (tables[killType][location][effect] as unknown as number[])[member] = value
+        for (const [killType, location, effect, member, value] of SFALL_CRITICAL_PATCHES) {
+            ;(tables[killType][location][effect] as unknown as number[])[member] = value
+        }
     }
     return tables
 }

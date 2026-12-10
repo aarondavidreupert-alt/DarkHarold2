@@ -67,7 +67,9 @@ function isPlayer(obj: Critter): boolean {
 
 // CE critter.cc:412 critterAdjustRadiation
 export function critterAdjustRadiation(obj: Critter, amount: number): void {
-    if (!isPlayer(obj)) return
+    if (!isPlayer(obj)) {
+        return
+    }
 
     if (amount > 0) {
         const resist = obj.getStat('DR Radiation')
@@ -84,13 +86,17 @@ export function critterAdjustRadiation(obj: Critter, amount: number): void {
         if (geiger && geiger.miscOn === true) {
             // 1009 "The geiger counter is clicking wildly." / 1008 "...is clicking."
             const msg = miscMsg(amount > 5 ? 1009 : 1008)
-            if (msg) uiLog(msg)
+            if (msg) {
+                uiLog(msg)
+            }
         }
     }
 
     if (amount >= 10) {
         const msg = miscMsg(1007) // "You have received a large dose of radiation."
-        if (msg) uiLog(msg)
+        if (msg) {
+            uiLog(msg)
+        }
     }
 
     obj.radiationLevel = Math.max(0, (obj.radiationLevel ?? 0) + amount)
@@ -98,16 +104,28 @@ export function critterAdjustRadiation(obj: Critter, amount: number): void {
 }
 
 function radiationLevelFor(radiation: number): number {
-    if (radiation > 999) return 5 // FATAL
-    if (radiation > 599) return 4 // DEADLY
-    if (radiation > 399) return 3 // CRITICAL
-    if (radiation > 199) return 2 // ADVANCED
-    if (radiation > 99) return 1 // MINOR
+    if (radiation > 999) {
+        return 5
+    } // FATAL
+    if (radiation > 599) {
+        return 4
+    } // DEADLY
+    if (radiation > 399) {
+        return 3
+    } // CRITICAL
+    if (radiation > 199) {
+        return 2
+    } // ADVANCED
+    if (radiation > 99) {
+        return 1
+    } // MINOR
     return 0
 }
 
 function parseRadiationEvent(userdata: any): { level: number; isHealing: boolean } | null {
-    if (typeof userdata !== 'string' || !userdata.startsWith(RADIATION_EVENT_TAG)) return null
+    if (typeof userdata !== 'string' || !userdata.startsWith(RADIATION_EVENT_TAG)) {
+        return null
+    }
     const [level, healing] = userdata.slice(RADIATION_EVENT_TAG.length).split(':').map(Number)
     return { level, isHealing: healing === 1 }
 }
@@ -127,7 +145,9 @@ function scheduleRadiationEvent(obj: Critter, ticks: number, level: number, isHe
 // isn't a radiation event.
 export function restoreRadiationEvent(obj: Critter, ticks: number, userdata: any): boolean {
     const ev = parseRadiationEvent(userdata)
-    if (!ev) return false
+    if (!ev) {
+        return false
+    }
     scheduleRadiationEvent(obj, ticks, ev.level, ev.isHealing)
     return true
 }
@@ -141,7 +161,9 @@ function radiationEventsByTime(obj: Critter): typeof Scripting.timeEventList {
 
 // CE critter.cc:495 _critter_check_rads — run once per game midnight (scripts.cc:424).
 export function checkRads(obj: Critter): void {
-    if (!isPlayer(obj) || !obj.radiated) return
+    if (!isPlayer(obj) || !obj.radiated) {
+        return
+    }
 
     // CE: _queue_clear_type(EVENT_TYPE_RADIATION, _get_rad_damage_level) keeps every
     // queued radiation event and leaves _old_rad_level = the last one's level in the queue's
@@ -154,7 +176,9 @@ export function checkRads(obj: Critter): void {
     let level = radiationLevelFor(obj.radiationLevel ?? 0)
     // CE stat.cc:708 statRoll — d10 (PRIMARY_STAT_MIN..MAX) vs END + modifier.
     const roll = getRandomInt(1, 10)
-    if (roll > obj.getStat('END') + RADIATION_ENDURANCE_MODIFIERS[level]) level++
+    if (roll > obj.getStat('END') + RADIATION_ENDURANCE_MODIFIERS[level]) {
+        level++
+    }
 
     if (level > oldRadLevel) {
         scheduleRadiationEvent(obj, TICKS_PER_HOUR * getRandomInt(4, 18), level, false)
@@ -166,7 +190,9 @@ export function checkRads(obj: Critter): void {
 
 // CE critter.cc:639 _process_rads
 function processRads(obj: Critter, level: number, isHealing: boolean): void {
-    if (level === 0) return
+    if (level === 0) {
+        return
+    }
     // CE indexes the penalty table with level - 1 (critter.cc:647), so FATAL (5)
     // uses row 4 and row 5 is only reachable via the END-roll bump (level 6 → row 5).
     const row = RADIATION_EFFECT_PENALTIES[Math.min(level - 1, RADIATION_EFFECT_PENALTIES.length - 1)]
@@ -175,12 +201,16 @@ function processRads(obj: Critter, level: number, isHealing: boolean): void {
     if (isPlayer(obj)) {
         // 1000+n: escalating sickness text; SFALL fix: 3003 "You feel better." on recovery.
         const msg = miscMsg(isHealing ? 3003 : 1000 + level - 1)
-        if (msg) uiLog(msg)
+        if (msg) {
+            uiLog(msg)
+        }
     }
 
     for (let i = 0; i < RADIATION_EFFECT_STATS.length; i++) {
         const delta = modifier * row[i]
-        if (delta === 0) continue
+        if (delta === 0) {
+            continue
+        }
         if (RADIATION_EFFECT_STATS[i] === 'HP') {
             // CE critterSetBonusStat(STAT_CURRENT_HIT_POINTS) → critterAdjustHitPoints: current HP
             // moves by the delta, capped at Max HP (the death check follows below)
@@ -202,14 +232,18 @@ function processRads(obj: Critter, level: number, isHealing: boolean): void {
                 break
             }
         }
-        if (!obj.dead && obj.getStat('HP') <= 0) critterKill(obj, undefined, false) // CE critterKill: no destroy_p_proc
+        if (!obj.dead && obj.getStat('HP') <= 0) {
+            critterKill(obj, undefined, false)
+        } // CE critterKill: no destroy_p_proc
     }
 
     if (obj.dead && isPlayer(obj)) {
         // CE critter.cc:620 → game.cc gameShowDeathDialog: misc.msg 1006 "You have died from
         // radiation sickness." in a dialog box, before the death screen
         const msg = miscMsg(1006)
-        if (msg) void showAlert(msg)
+        if (msg) {
+            void showAlert(msg)
+        }
     }
 }
 
@@ -223,7 +257,9 @@ function radiationEventProcess(obj: Critter, level: number, isHealing: boolean):
         // (in the queue's time order; the event being processed is off the list already)
         for (const e of radiationEventsByTime(obj)) {
             const ev = parseRadiationEvent(e.userdata)!
-            if (ev.isHealing) processRads(obj, ev.level, true)
+            if (ev.isHealing) {
+                processRads(obj, ev.level, true)
+            }
             e.userdata = 'radiation-cancelled'
             e.cancelled = true
             e.fn = () => {}

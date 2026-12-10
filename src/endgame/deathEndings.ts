@@ -39,7 +39,9 @@ let selectedDeathFile = 'narrator/nar_5'
 // ---------- data loading ----------
 
 function loadDeathEndings(): EndgameDeathEnding[] {
-    if (cachedDeathEndings !== null) return cachedDeathEndings
+    if (cachedDeathEndings !== null) {
+        return cachedDeathEndings
+    }
     try {
         cachedDeathEndings = getFileJSON('lut/enddeath.json') as EndgameDeathEnding[]
     } catch (_e) {
@@ -69,11 +71,19 @@ function validateDeathEndings(entries: EndgameDeathEnding[]): number {
     let total = 0
     for (const e of entries) {
         e.enabled = false
-        if (e.gvar !== -1 && getGlobalVar(e.gvar) >= e.value) continue
-        if (e.worldAreaKnown !== -1 && !areaIsKnown(e.worldAreaKnown)) continue
-        if (e.worldAreaNotKnown !== -1 && areaIsKnown(e.worldAreaNotKnown)) continue
+        if (e.gvar !== -1 && getGlobalVar(e.gvar) >= e.value) {
+            continue
+        }
+        if (e.worldAreaKnown !== -1 && !areaIsKnown(e.worldAreaKnown)) {
+            continue
+        }
+        if (e.worldAreaNotKnown !== -1 && areaIsKnown(e.worldAreaNotKnown)) {
+            continue
+        }
         const lvl = world.player?.getStat('Level') ?? 1
-        if (lvl < e.minLevel) continue
+        if (lvl < e.minLevel) {
+            continue
+        }
         e.enabled = true
         total += e.percentage
     }
@@ -107,9 +117,13 @@ export function setupDeathEnding(reason: number): void {
     let selectedIdx = 0
     for (let i = 0; i < entries.length; i++) {
         const e = entries[i]
-        if (!e.enabled) continue
+        if (!e.enabled) {
+            continue
+        }
         accum += e.percentage
-        if (accum >= chance) break
+        if (accum >= chance) {
+            break
+        }
         // CE mirrors this: selectedEnding++ runs before the break check (endgame.cc:1158)
         selectedIdx++
     }

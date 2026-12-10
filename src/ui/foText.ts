@@ -65,9 +65,13 @@ export class FoText {
         return this._text
     }
     set text(v: string) {
-        if (v === this._text) return
+        if (v === this._text) {
+            return
+        }
         this._text = v
-        if (this.renderer.isLoaded()) this.redraw()
+        if (this.renderer.isLoaded()) {
+            this.redraw()
+        }
     }
 
     /** Fluent alias for the text setter. */
@@ -83,7 +87,9 @@ export class FoText {
     }
     set color(v: string | undefined) {
         this._color = v
-        if (this.renderer.isLoaded()) this.redraw()
+        if (this.renderer.isLoaded()) {
+            this.redraw()
+        }
     }
 
     /** Fluent alias for the color setter. */

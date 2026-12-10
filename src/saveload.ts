@@ -46,6 +46,9 @@ import { scheduleSneakEvent, sneakClear, serializeSkillUsage, deserializeSkillUs
 import { restoreDrugEvent } from './drugs.js'
 import { drawHP, drawAC, uiDrawWeapon } from './hudRefresh.js'
 import { getFileJSON } from './util.js'
+import { Config } from './config.js'
+import { uiLog } from './messageLog.js'
+import { scriptSetupDifferences, scriptSetupOf, type ScriptSetup } from './scriptSetup.js'
 import { gameReset } from './gameReset.js'
 import * as Worldmap from './worldmap.js'
 import { beginMapFade, endMapFade } from './mapFade.js'
@@ -71,6 +74,7 @@ export interface SaveGame {
     preferences?: SavedPreferences // CE loadsave.cc handler 17 preferencesSave; older saves: none
     combat?: SavedCombat // CE combatSave: a save made in combat; older saves: none
     errorLog?: SavedErrorLog // DH2 error log of the game (errorLog.ts); older saves: none
+    scriptSetup?: ScriptSetup // DH2: the mods and script fixes the save was made with (scriptSetup.ts); older saves: none
     id?: number
     version: number
     name: string
@@ -200,7 +204,9 @@ export function takeSaveSnapshot(): void {
     pendingSnapshot = undefined
     try {
         const cnv = document.getElementById('cnv') as HTMLCanvasElement | null
-        if (!cnv || !services.renderer) return
+        if (!cnv || !services.renderer) {
+            return
+        }
         services.renderer.render()
         const scale = cnv.width / SCREEN_WIDTH
         const isoH = SCREEN_HEIGHT - INTERFACE_BAR_HEIGHT
@@ -210,7 +216,9 @@ export function takeSaveSnapshot(): void {
         thumb.width = LS_PREVIEW_WIDTH
         thumb.height = LS_PREVIEW_HEIGHT
         const ctx = thumb.getContext('2d')
-        if (!ctx) return
+        if (!ctx) {
+            return
+        }
         ctx.drawImage(cnv, sx, sy, ISO_W * scale, ISO_H * scale, 0, 0, LS_PREVIEW_WIDTH, LS_PREVIEW_HEIGHT)
         pendingSnapshot = thumb.toDataURL('image/jpeg', 0.8)
     } catch {
@@ -224,7 +232,9 @@ export function getSaveSnapshot(): string | undefined {
 }
 
 function captureScreenshot(): string | undefined {
-    if (pendingSnapshot === undefined) takeSaveSnapshot()
+    if (pendingSnapshot === undefined) {
+        takeSaveSnapshot()
+    }
     const shot = pendingSnapshot
     pendingSnapshot = undefined
     return shot
@@ -299,6 +309,7 @@ export function gatherSaveData(name: string): SaveGame {
         encounters: Worldmap.serializeEncounters(),
         preferences: currentPreferences(),
         errorLog: gameErrorLog.toJSON(), // DH2: this game's errors and warnings (errorLog.ts)
+        scriptSetup: scriptSetupOf(Config.scripting), // DH2: mods + script fixes (scriptSetup.ts)
         combat: world.inCombat && world.combat ? world.combat.serializeState() : undefined,
     }
 }
@@ -592,7 +603,9 @@ export function load(id: number): void {
                     p!.rightHand = ps.rightHand ? (deserializeObj(ps.rightHand) as any) : undefined
                     p!.armor = ps.armor ? deserializeObj(ps.armor) : null
                     for (const k of PLAYER_CONDITION_PROPS) {
-                        if (ps.condition?.[k] !== undefined) (p as any)[k] = ps.condition[k]
+                        if (ps.condition?.[k] !== undefined) {
+                            ;(p as any)[k] = ps.condition[k]
+                        }
                     }
                     Scripting.setGlobalVars(ps.gvars)
                     // CE ref: item.cc:353 itemAdd() stealthBoyTurnOn — restore stealthActive
@@ -605,11 +618,15 @@ export function load(id: number): void {
 
                 // Restore MVARs (map variables). Older saves lack this field; those
                 // will reset to the default .mvars.json values on first script run.
-                if (save.mvars !== undefined) Scripting.setMapVars(save.mvars)
+                if (save.mvars !== undefined) {
+                    Scripting.setMapVars(save.mvars)
+                }
                 deserializeSfallGlobals(save.sfallGlobals) // CE sfall_gl_vars_load
 
                 // Restore discovered worldmap areas.
-                if (Array.isArray(save.knownAreas)) world.knownAreas = new Set(save.knownAreas)
+                if (Array.isArray(save.knownAreas)) {
+                    world.knownAreas = new Set(save.knownAreas)
+                }
                 Worldmap.deserializeAreaStates(save.areaStates)
 
                 // Restore car state. CE ref: worldmap.h wmGenData.isInCar / wmGenData.carFuel /
@@ -617,7 +634,9 @@ export function load(id: number): void {
                 Worldmap.setIsInCar(save.isInCar ?? false)
                 Worldmap.setCarFuel(save.carFuel ?? 0)
                 Worldmap.setCarAreaId(save.currentCarAreaId ?? -1)
-                if (save.worldPos) Worldmap.setPlayerWorldPos(save.worldPos.x, save.worldPos.y)
+                if (save.worldPos) {
+                    Worldmap.setPlayerWorldPos(save.worldPos.x, save.worldPos.y)
+                }
                 Worldmap.deserializeSquareStates(save.subtiles)
                 Worldmap.setCurrentAreaId(save.currentAreaId ?? -1)
                 Worldmap.deserializeEncounters(save.encounters)
@@ -629,10 +648,14 @@ export function load(id: number): void {
                 }
 
                 // Restore seen-movie set (CE ref: game_movie.cc gameMoviesLoad).
-                if (Array.isArray(save.seenMovies)) world.seenMovies = new Set(save.seenMovies)
+                if (Array.isArray(save.seenMovies)) {
+                    world.seenMovies = new Set(save.seenMovies)
+                }
                 restoreAutomap(save.automap) // the save's automap (none in older saves)
                 killCounts.clear()
-                for (const [type, n] of save.kills ?? []) killCounts.set(type, n)
+                for (const [type, n] of save.kills ?? []) {
+                    killCounts.set(type, n)
+                }
                 deserializeSkillUsage(save.skillUsage)
                 gameErrorLog.restore(save.errorLog) // DH2 error log (older saves: none)
                 world.player?.updateNativeLook() // CE loadsave.cc:1772
@@ -663,18 +686,30 @@ export function load(id: number): void {
                     const visited = new Set<any>()
                     const carrier = new Map<any, any>() // an item's critter (CE objectGetOwner)
                     const addByUid = (o: any, owner: any = null) => {
-                        if (!o || visited.has(o)) return
+                        if (!o || visited.has(o)) {
+                            return
+                        }
                         visited.add(o)
-                        if (o.uid !== -1) byUid.set(o.uid, o)
-                        if (owner) carrier.set(o, owner)
+                        if (o.uid !== -1) {
+                            byUid.set(o.uid, o)
+                        }
+                        if (owner) {
+                            carrier.set(o, owner)
+                        }
                         const own = o.type === 'critter' ? o : owner
-                        for (const it of o.inventory ?? []) addByUid(it, own)
+                        for (const it of o.inventory ?? []) {
+                            addByUid(it, own)
+                        }
                         addByUid(o.leftHand, own)
                         addByUid(o.rightHand, own)
                     }
-                    for (const o of mapObjects) addByUid(o)
+                    for (const o of mapObjects) {
+                        addByUid(o)
+                    }
                     addByUid(world.player)
-                    if (world.player) byUid.set(world.player.uid, world.player)
+                    if (world.player) {
+                        byUid.set(world.player.uid, world.player)
+                    }
                     for (const ev of save.timedEvents) {
                         const obj =
                             ev.objUid != null
@@ -690,7 +725,9 @@ export function load(id: number): void {
                             // CE ref: item.cc drugEffectEventRead / withdrawalEventRead. Old-format
                             // drug events (pre-2026-10-06 'drug:<name>') don't parse and are dropped.
                             const user = (obj ?? world.player) as Critter | null
-                            if (user && user.type === 'critter') restoreDrugEvent(user, ticks, userdata)
+                            if (user && user.type === 'critter') {
+                                restoreDrugEvent(user, ticks, userdata)
+                            }
                         } else if (userdata === 'sneak') {
                             // CE ref: critter.cc:1194 sneakEventProcess — restore periodic sneak roll timer.
                             const playerForSneak = world.player
@@ -700,7 +737,9 @@ export function load(id: number): void {
                                     ticks,
                                     userdata,
                                     fn: () => {
-                                        if (playerForSneak.isSneaking) scheduleSneakEvent(playerForSneak)
+                                        if (playerForSneak.isSneaking) {
+                                            scheduleSneakEvent(playerForSneak)
+                                        }
                                     },
                                     leaveMap: () => sneakClear(playerForSneak),
                                 })
@@ -708,7 +747,9 @@ export function load(id: number): void {
                         } else if (typeof userdata === 'string' && userdata.startsWith('radiation:')) {
                             // CE ref: critter.cc radiationEventRead — restore sickness / recovery event.
                             const player = world.player as Critter | null
-                            if (player && !player.dead) restoreRadiationEvent(player, ticks, userdata)
+                            if (player && !player.dead) {
+                                restoreRadiationEvent(player, ticks, userdata)
+                            }
                         } else if (userdata === 'poison') {
                             // CE ref: critter.cc poisonEventProcess — restore poison decay timer.
                             const player = world.player as Critter | null
@@ -723,16 +764,24 @@ export function load(id: number): void {
                             }
                         } else if (userdata === 'knockout') {
                             // CE queue.cc knockout event: the critter wakes up when it runs out
-                            if (obj && obj.type === 'critter' && !obj.dead) scheduleKnockoutEvent(obj as Critter, ticks)
+                            if (obj && obj.type === 'critter' && !obj.dead) {
+                                scheduleKnockoutEvent(obj as Critter, ticks)
+                            }
                         } else if (userdata === 'flare') {
                             // CE queue.cc flare event: the lit flare burns out when it runs out
-                            if (obj && obj.pid === PROTO_ID_LIT_FLARE) scheduleFlareBurnOut(obj, ticks)
+                            if (obj && obj.pid === PROTO_ID_LIT_FLARE) {
+                                scheduleFlareBurnOut(obj, ticks)
+                            }
                         } else if (userdata === 'trickle') {
                             // CE queue.cc EVENT_TYPE_ITEM_TRICKLE: a switched-on Stealth Boy / Geiger
-                            if (obj && obj.miscOn) scheduleTrickle(obj, carrier.get(obj) ?? null, ticks)
+                            if (obj && obj.miscOn) {
+                                scheduleTrickle(obj, carrier.get(obj) ?? null, ticks)
+                            }
                         } else if (userdata === 'explosion' || userdata === 'explosionFailure') {
                             // CE queue.cc explosion events: the armed explosive goes off
-                            if (obj) scheduleExplosion(obj, ticks, userdata === 'explosionFailure')
+                            if (obj) {
+                                scheduleExplosion(obj, ticks, userdata === 'explosionFailure')
+                            }
                         } else if (obj?._script) {
                             const script = obj._script
                             Scripting.timeEventList.push({
@@ -771,7 +820,9 @@ export function load(id: number): void {
                         const hasSneakEvent = Scripting.timeEventList.some(
                             (e) => e.obj === playerForSneak2 && e.userdata === 'sneak',
                         )
-                        if (!hasSneakEvent) scheduleSneakEvent(playerForSneak2)
+                        if (!hasSneakEvent) {
+                            scheduleSneakEvent(playerForSneak2)
+                        }
                     }
 
                     dbg('saveload', '[SaveLoad] Restored %d timed events', save.timedEvents.length)
@@ -806,7 +857,9 @@ export function load(id: number): void {
                 // combat resumes it (combatLoad) with the hex cursor — the crosshair left there
                 // made a click on the ground do nothing
                 uiState.cursorMode = 'move'
-                if (save.combat) Combat.restore(save.combat)
+                if (save.combat) {
+                    Combat.restore(save.combat)
+                }
 
                 Scripting.startSfallGlobalScripts() // CE loadsave.cc: sfall_gl_scr_exec_start_proc
                 dbg('saveload', '[SaveLoad] Finished loading map %s', savedMap.name)
@@ -816,6 +869,12 @@ export function load(id: number): void {
                     { name: save.name, timestamp: save.timestamp },
                     save as unknown as Record<string, unknown>,
                 )
+                // DH2: a save made under other mods / script fixes says so (scriptSetup.ts): a mod's
+                // scripts may number their variables differently, a fix changes what a script did
+                for (const msg of scriptSetupDifferences(save.scriptSetup, scriptSetupOf(Config.scripting))) {
+                    dbgWarn('saveload', msg)
+                    uiLog(msg)
+                }
             }
 
             const changingMap = world.gMap?.name !== save.currentMap

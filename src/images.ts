@@ -28,7 +28,9 @@ function mightHaveCyclingPixels(art: string): boolean {
 const failedArt = new Set<string>()
 
 export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => void) {
-    if (failedArt.has(art)) return
+    if (failedArt.has(art)) {
+        return
+    }
     if (assets.images[art] !== undefined) {
         if (callback) {
             callback(assets.images[art])
@@ -77,7 +79,9 @@ export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => v
 const cycleMaskInFlight = new Set<string>()
 
 export function ensureCycleMask(art: string): void {
-    if (!mightHaveCyclingPixels(art) || assets.cycleMasks[art] !== undefined || cycleMaskInFlight.has(art)) return
+    if (!mightHaveCyclingPixels(art) || assets.cycleMasks[art] !== undefined || cycleMaskInFlight.has(art)) {
+        return
+    }
     cycleMaskInFlight.add(art)
     parsePNGCycleMask(art + '.png').then((mask) => {
         cycleMaskInFlight.delete(art)

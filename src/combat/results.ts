@@ -87,20 +87,30 @@ export function doRandomCripple(flags: number): number {
 // hidden item (natural weapons).
 export function attackFindInvalidFlags(critter: Critter | null, item: Obj | null): number {
     let flags = 0
-    if (critter && (protoFlags(critter) & CRITTER_NO_DROP) !== 0) flags |= DAM_DROP
-    if (item && itemIsHidden(item)) flags |= DAM_DROP
+    if (critter && (protoFlags(critter) & CRITTER_NO_DROP) !== 0) {
+        flags |= DAM_DROP
+    }
+    if (item && itemIsHidden(item)) {
+        flags |= DAM_DROP
+    }
     return flags
 }
 
 // CE combat.cc _set_new_results: a knockout queues the wake-up event
 // (10 × (35 − 3 × END) ticks, sfall: one event at a time); the lasting bits are kept.
 export function setNewResults(c: Critter, flags: number): void {
-    if (c.type !== 'critter' || (protoFlags(c) & CRITTER_INVULNERABLE) !== 0) return
+    if (c.type !== 'critter' || (protoFlags(c) & CRITTER_INVULNERABLE) !== 0) {
+        return
+    }
     if ((flags & DAM_DEAD) !== 0) {
         // CE _set_new_results: queueRemoveEvents(critter) — every queued event it owns
         // (knockout, drugs, script timers …)
         const list = Scripting.timeEventList
-        for (let i = list.length - 1; i >= 0; i--) if (list[i].obj === c) list.splice(i, 1)
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i].obj === c) {
+                list.splice(i, 1)
+            }
+        }
     } else if ((flags & DAM_KNOCKED_OUT) !== 0) {
         removeKnockoutEvents(c)
         scheduleKnockoutEvent(c, 10 * (35 - 3 * c.getStat('END')))
@@ -112,13 +122,17 @@ export function setNewResults(c: Critter, flags: number): void {
 export function removeKnockoutEvents(c: Critter): void {
     const list = Scripting.timeEventList
     for (let i = list.length - 1; i >= 0; i--) {
-        if (list[i].obj === c && list[i].userdata === 'knockout') list.splice(i, 1)
+        if (list[i].obj === c && list[i].userdata === 'knockout') {
+            list.splice(i, 1)
+        }
     }
 }
 
 // CE critter.cc _critter_wake_clear — leaving the map: a living critter is up again.
 function critterWakeClear(c: Critter): boolean {
-    if (c.dead || (results(c) & DAM_DEAD) !== 0) return false
+    if (c.dead || (results(c) & DAM_DEAD) !== 0) {
+        return false
+    }
     c.injuryFlags = (results(c) & ~(DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN)) >>> 0
     c.clearAnim?.()
     return true
@@ -138,9 +152,13 @@ export function scheduleKnockoutEvent(c: Critter, ticks: number): void {
 }
 
 export function knockoutEventProcess(c: Critter): void {
-    if ((results(c) & DAM_DEAD) !== 0 || c.dead) return
+    if ((results(c) & DAM_DEAD) !== 0 || c.dead) {
+        return
+    }
     c.injuryFlags = ((results(c) & ~(DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN)) | DAM_KNOCKED_DOWN) >>> 0
-    if (!world.inCombat) dudeStandup(c)
+    if (!world.inCombat) {
+        dudeStandup(c)
+    }
 }
 
 // CE animation.cc _dude_standup: ANIM_BACK_TO_STANDING ('getUpFront', cj) after
@@ -167,8 +185,11 @@ export function combatStandup(c: Critter, then?: () => void): void {
     const cost = c.isPlayer && c.hasPerk('Quick Recovery') ? 1 : 3
     const AP = c.AP
     if (AP) {
-        if (cost > AP.combat) AP.combat = 0
-        else AP.combat -= cost
+        if (cost > AP.combat) {
+            AP.combat = 0
+        } else {
+            AP.combat -= cost
+        }
     }
     dudeStandup(c, then)
 }

@@ -151,7 +151,9 @@ let taken = new Set<string>()
 function resetLabels(): void {
     labels = new Map()
     taken = new Set()
-    for (const o of world.gMap ? world.gMap.getObjects() : []) label(o)
+    for (const o of world.gMap ? world.gMap.getObjects() : []) {
+        label(o)
+    }
 }
 
 function label(o: any): string {
@@ -159,7 +161,9 @@ function label(o: any): string {
     if (l === undefined) {
         const base = `${(o.pid ?? -1).toString(16)}@${o.position ? toTileNum(o.position) : '-'}`
         l = base
-        for (let n = 2; taken.has(l); n++) l = `${base}~${n}`
+        for (let n = 2; taken.has(l); n++) {
+            l = `${base}~${n}`
+        }
         taken.add(l)
         labels.set(o.uid, l)
     }
@@ -193,15 +197,22 @@ function capture(): Snapshot {
     const goals: Snapshot['goals'] = {}
     for (const o of map ? map.getObjects() : []) {
         const path = (o as any).path
-        if (path?.target) goals[label(o)] = `${o.anim}@${toTileNum(path.target)}`
+        if (path?.target) {
+            goals[label(o)] = `${o.anim}@${toTileNum(path.target)}`
+        }
         const s = o._script
-        if (s && s.lvars) lvars[label(o)] = { ...s.lvars }
-        if ((s || (o as any).isPlayer) && o.position) tiles[label(o)] = toTileNum(o.position)
+        if (s && s.lvars) {
+            lvars[label(o)] = { ...s.lvars }
+        }
+        if ((s || (o as any).isPlayer) && o.position) {
+            tiles[label(o)] = toTileNum(o.position)
+        }
     }
     const mapScript = (map?.name ?? '').toLowerCase()
     const inv: Snapshot['inv'] = {}
-    for (const item of player?.inventory ?? [])
+    for (const item of player?.inventory ?? []) {
         inv[String(item.pid)] = (inv[String(item.pid)] ?? 0) + (item.amount ?? 1)
+    }
     return {
         map: map?.name ?? '',
         gvars: { ...Scripting.getGlobalVars() },
@@ -218,33 +229,49 @@ function capture(): Snapshot {
 }
 
 function fmt(v: any): string {
-    if (v === undefined) return '-'
-    if (typeof v === 'object' && v !== null) return v.pid !== undefined ? 'obj' + v.pid : 'obj'
+    if (v === undefined) {
+        return '-'
+    }
+    if (typeof v === 'object' && v !== null) {
+        return v.pid !== undefined ? 'obj' + v.pid : 'obj'
+    }
     return String(v)
 }
 
 function diffTable(tag: string, a: { [k: string]: any }, b: { [k: string]: any }, out: string[]): void {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)])
     for (const k of [...keys].sort((x, y) => Number(x) - Number(y) || (x < y ? -1 : 1))) {
-        if (fmt(a[k]) !== fmt(b[k])) out.push(`${tag}${k}:${fmt(a[k])}>${fmt(b[k])}`)
+        if (fmt(a[k]) !== fmt(b[k])) {
+            out.push(`${tag}${k}:${fmt(a[k])}>${fmt(b[k])}`)
+        }
     }
 }
 
 /** What changed between two snapshots, as one compact string. */
 function diff(a: Snapshot, b: Snapshot): string {
     const out: string[] = []
-    if (a.map !== b.map) out.push(`map:${a.map}>${b.map}`)
+    if (a.map !== b.map) {
+        out.push(`map:${a.map}>${b.map}`)
+    }
     diffTable('G', a.gvars, b.gvars, out)
     diffTable('M', a.mvars, b.mvars, out)
     const uids = new Set([...Object.keys(a.lvars), ...Object.keys(b.lvars)])
-    for (const uid of [...uids].sort()) diffTable(`L${uid}.`, a.lvars[uid] ?? {}, b.lvars[uid] ?? {}, out)
+    for (const uid of [...uids].sort()) {
+        diffTable(`L${uid}.`, a.lvars[uid] ?? {}, b.lvars[uid] ?? {}, out)
+    }
     diffTable('T', a.tiles, b.tiles, out)
     diffTable('W', a.goals, b.goals, out)
-    if (a.xp !== b.xp) out.push(`xp:${a.xp}>${b.xp}`)
-    if (a.caps !== b.caps) out.push(`caps:${a.caps}>${b.caps}`)
+    if (a.xp !== b.xp) {
+        out.push(`xp:${a.xp}>${b.xp}`)
+    }
+    if (a.caps !== b.caps) {
+        out.push(`caps:${a.caps}>${b.caps}`)
+    }
     diffTable('I', a.inv, b.inv, out)
     diffTable('P.', a.stats, b.stats, out)
-    if (a.ui !== b.ui) out.push(`ui:${a.ui}>${b.ui}`)
+    if (a.ui !== b.ui) {
+        out.push(`ui:${a.ui}>${b.ui}`)
+    }
     return out.join(' ')
 }
 
@@ -252,7 +279,9 @@ function diff(a: Snapshot, b: Snapshot): string {
 
 function hashOf(text: string): number {
     let h = 2166136261 >>> 0
-    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0
+    for (let i = 0; i < text.length; i++) {
+        h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0
+    }
     return (h % 0x7ffffffe) + 1
 }
 
@@ -268,7 +297,9 @@ function pin(key: string): void {
 // ─── One step ─────────────────────────────────────────────────────────────────
 
 function dialogueView(): string {
-    if (uiState.uiMode !== UIMode.dialogue) return `ui=${uiState.uiMode}`
+    if (uiState.uiMode !== UIMode.dialogue) {
+        return `ui=${uiState.uiMode}`
+    }
     const opts = getOptionElements().map((el) => (el.textContent ?? '').trim())
     return `reply="${getReplyText().slice(0, 60)}" opts=${opts.length}[${opts.map((o) => o.slice(0, 24)).join('|')}]`
 }
@@ -287,14 +318,19 @@ function callers(): string {
 function logSince(from: number): string {
     const items = document.querySelectorAll<HTMLElement>('#displayLog li')
     const out: string[] = []
-    for (const li of Array.from(items))
-        if (Number(li.dataset.seq) >= from) out.push((li.textContent ?? '').trim().slice(0, 80))
+    for (const li of Array.from(items)) {
+        if (Number(li.dataset.seq) >= from) {
+            out.push((li.textContent ?? '').trim().slice(0, 80))
+        }
+    }
     return out.length ? ` log=[${out.join(' | ')}]` : ''
 }
 
 function inventoryOf(o: any): string {
     const inv: { [pid: string]: number } = {}
-    for (const item of o?.inventory ?? []) inv[String(item.pid)] = (inv[String(item.pid)] ?? 0) + (item.amount ?? 1)
+    for (const item of o?.inventory ?? []) {
+        inv[String(item.pid)] = (inv[String(item.pid)] ?? 0) + (item.amount ?? 1)
+    }
     return Object.keys(inv)
         .sort((a, b) => Number(a) - Number(b))
         .map((p) => `${p}x${inv[p]}`)
@@ -310,22 +346,30 @@ const PID_BOTTLE_CAPS = 41
  *  later dialogues run with them. */
 function barterTrade(): string {
     const b = activeBarter
-    if (!b) return ' buy=no-screen'
+    if (!b) {
+        return ' buy=no-screen'
+    }
     const unit = (o: any) => o.stackCost(1)
     const wares = b
         .merchantInventory()
         .filter((o: any) => o.pid !== PID_BOTTLE_CAPS && unit(o) > 0)
         .sort((x: any, y: any) => unit(x) - unit(y) || x.pid - y.pid)
-    if (wares.length === 0) return ' buy=nothing'
+    if (wares.length === 0) {
+        return ' buy=nothing'
+    }
     const item: any = wares[0]
     b.put('merchant', item, 1)
     const price = b.quote()
     const caps: any = b.playerInventory().find((o: any) => o.pid === PID_BOTTLE_CAPS)
     // an empty offer is never good enough (CE _barter_attempt_transaction): at least one cap
     const pay = Math.max(price, 1)
-    if (!caps || (caps.amount ?? 1) < pay) return ` buy=${item.pid}@${price}:short`
+    if (!caps || (caps.amount ?? 1) < pay) {
+        return ` buy=${item.pid}@${price}:short`
+    }
     b.put('player', caps, pay)
-    if (b.offer()) return ` buy=${item.pid}@${price}:ok`
+    if (b.offer()) {
+        return ` buy=${item.pid}@${price}:ok`
+    }
     // the merchant's answer (CE inventry.msg 28 not good enough / 31 cannot carry)
     return ` buy=${item.pid}@${price}:refused("${getReplyText().slice(0, 40)}")`
 }
@@ -357,7 +401,9 @@ function fatalKind(text: string): string {
 async function step(key: string, label: string, action: () => void, subject?: any): Promise<string> {
     const draws: string[] = []
     const logStart = uiLogCount()
-    if (traceDrawsFor && label.includes(traceDrawsFor)) setRandomDrawHook(() => draws.push(callers()))
+    if (traceDrawsFor && label.includes(traceDrawsFor)) {
+        setRandomDrawHook(() => draws.push(callers()))
+    }
     // errors the action does not throw to us: a Lua script error (caught by the
     // runtime) or an exception in a click handler (reported to window, not to click())
     const hidden: string[] = []
@@ -387,7 +433,9 @@ async function step(key: string, label: string, action: () => void, subject?: an
     // dialogue a script requested
     try {
         if (Scripting.processMapTransition()) {
-            if (!(await finishLoad(`${key}:transition`))) error += ' LOAD-TIMEOUT'
+            if (!(await finishLoad(`${key}:transition`))) {
+                error += ' LOAD-TIMEOUT'
+            }
         } else if (Scripting.processDialogueRequest()) {
             await new Promise<void>((r) => setTimeout(r, 0))
         }
@@ -406,7 +454,9 @@ async function step(key: string, label: string, action: () => void, subject?: an
     setLuaErrorHook(null)
     setVMFatalHook(null)
     window.removeEventListener('error', onError)
-    if (hidden.length) error += ` [${hidden.join(' ; ')}]`
+    if (hidden.length) {
+        error += ` [${hidden.join(' ; ')}]`
+    }
     const line =
         `${label} ${dialogueView()} {${diff(before, capture())}} rng:${scriptDraws}${logSince(logStart)}${error}` +
         (draws.length ? ` draws=[${draws.join(' ; ')}]` : '')
@@ -422,8 +472,12 @@ async function crawlNpc(npc: Critter, mapName: string, trace: string[], opts: Re
     let steps = 0
     while (frontier.length > 0 && runs < opts.maxPathsPerNpc) {
         const path = frontier.shift()!
-        if (npc.dead || !npc._script || typeof npc._script.talk_p_proc !== 'function') break
-        if (world.gMap?.name !== mapName) break
+        if (npc.dead || !npc._script || typeof npc._script.talk_p_proc !== 'function') {
+            break
+        }
+        if (world.gMap?.name !== mapName) {
+            break
+        }
         runs++
         movePlayerAdjacent(npc)
         trace.push(
@@ -439,7 +493,9 @@ async function crawlNpc(npc: Critter, mapName: string, trace: string[], opts: Re
         for (; depth < path.length && uiState.uiMode === UIMode.dialogue; depth++) {
             const els = getOptionElements()
             const k = path[depth]
-            if (k >= els.length) break
+            if (k >= els.length) {
+                break
+            }
             const sub = path.slice(0, depth + 1).join('.')
             trace.push(await step(`${id}:${sub}`, `${id} [${sub}] click ${k}`, () => els[k].click(), npc))
             steps++
@@ -447,7 +503,9 @@ async function crawlNpc(npc: Critter, mapName: string, trace: string[], opts: Re
         if (uiState.uiMode === UIMode.dialogue) {
             if (depth === path.length && path.length < opts.maxDepth) {
                 const n = getOptionElements().length
-                for (let k = 0; k < n; k++) frontier.push([...path, k])
+                for (let k = 0; k < n; k++) {
+                    frontier.push([...path, k])
+                }
             }
             trace.push(
                 await step(
@@ -475,28 +533,43 @@ const OBJECT_SKILLS = [6, 7, 9, 11, 12, 13]
 async function crawlObjects(mapName: string, trace: string[]): Promise<number> {
     const map = world.gMap
     const player = world.player
-    if (!map || !player) return 0
+    if (!map || !player) {
+        return 0
+    }
     let steps = 0
     for (const obj of map.getObjects().slice()) {
         const s: any = obj._script
-        if (!s || (obj as any).isPlayer || !obj.position) continue
+        if (!s || (obj as any).isPlayer || !obj.position) {
+            continue
+        }
         const isCritter = obj instanceof Critter
         const id = `${mapName}/${s.scriptName ?? '?'}#${label(obj)}`
         const actions: [string, () => void][] = []
-        if (typeof s.description_p_proc === 'function')
+        if (typeof s.description_p_proc === 'function') {
             actions.push(['examine', () => Scripting.description(obj, player)])
-        if (typeof s.look_at_p_proc === 'function') actions.push(['look', () => Scripting.lookAt(obj, player)])
-        if (!isCritter && typeof s.use_p_proc === 'function') actions.push(['use', () => Scripting.use(obj, player)])
-        if (obj.type === 'item' && typeof s.pickup_p_proc === 'function')
+        }
+        if (typeof s.look_at_p_proc === 'function') {
+            actions.push(['look', () => Scripting.lookAt(obj, player)])
+        }
+        if (!isCritter && typeof s.use_p_proc === 'function') {
+            actions.push(['use', () => Scripting.use(obj, player)])
+        }
+        if (obj.type === 'item' && typeof s.pickup_p_proc === 'function') {
             actions.push(['pickup', () => Scripting.pickup(obj, player)])
+        }
         if (typeof s.use_skill_on_p_proc === 'function') {
-            for (const skill of OBJECT_SKILLS)
+            for (const skill of OBJECT_SKILLS) {
                 actions.push([`skill${skill}`, () => Scripting.useSkillOn(player, skill, obj)])
+            }
         }
         for (const [what, action] of actions) {
-            if (world.gMap?.name !== mapName) return steps
+            if (world.gMap?.name !== mapName) {
+                return steps
+            }
             // an earlier step may have destroyed it, or killed the critter
-            if (!map.getObjects().includes(obj) || (isCritter && (obj as Critter).dead)) break
+            if (!map.getObjects().includes(obj) || (isCritter && (obj as Critter).dead)) {
+                break
+            }
             movePlayerAdjacent(obj as Critter)
             trace.push(await step(`${id}:${what}`, `${id} ${what}`, action, obj))
             steps++
@@ -526,7 +599,9 @@ async function crawlTime(mapName: string, trace: string[]): Promise<number> {
     setLastMidnightDay(Math.floor(clock / GameTime.TICKS_PER_DAY))
     try {
         for (let k = 0; k < TIME_STEPS.length; k++) {
-            if (world.gMap?.name !== mapName) break
+            if (world.gMap?.name !== mapName) {
+                break
+            }
             const dt = TIME_STEPS[k]
             pinnedClock = clock
             const id = `${mapName}/time${k}`
@@ -547,8 +622,12 @@ async function crawlTime(mapName: string, trace: string[]): Promise<number> {
                 (o): o is Critter => o instanceof Critter && !!o._script && !o.dead && !o.isPlayer,
             )
             for (const c of critters) {
-                if (world.gMap?.name !== mapName) return steps
-                if (c.dead || !c._script || typeof c._script.critter_p_proc !== 'function') continue
+                if (world.gMap?.name !== mapName) {
+                    return steps
+                }
+                if (c.dead || !c._script || typeof c._script.critter_p_proc !== 'function') {
+                    continue
+                }
                 const cid = `${id}/${c._script.scriptName ?? '?'}#${label(c)}`
                 trace.push(
                     await step(`${cid}:heartbeat`, `${cid} heartbeat`, () => Scripting.updateCritter(c._script!, c), c),
@@ -568,7 +647,9 @@ async function crawlTime(mapName: string, trace: string[]): Promise<number> {
 
 async function loadMapQuietly(name: string): Promise<boolean> {
     const map = world.gMap
-    if (!map) return false
+    if (!map) {
+        return false
+    }
     if (map.name === name) {
         resetLabels()
         return true
@@ -584,7 +665,9 @@ async function loadMapQuietly(name: string): Promise<boolean> {
 async function finishLoad(key: string): Promise<boolean> {
     const deadline = performance.now() + MAP_LOAD_TIMEOUT_MS
     while (globalState.isLoading) {
-        if (performance.now() > deadline) return false
+        if (performance.now() > deadline) {
+            return false
+        }
         await new Promise<void>((r) => setTimeout(r, 20))
         if (assets.loadingAssetsLoaded === assets.loadingAssetsTotal) {
             // name the objects where the map file puts them, before map_enter_p_proc
@@ -630,7 +713,9 @@ async function dbPut(key: string, value: string[]): Promise<void> {
 function firstDifference(mine: string[], other: string[]): { line: number; mine: string; other: string } | null {
     const n = Math.max(mine.length, other.length)
     for (let i = 0; i < n; i++) {
-        if (mine[i] !== other[i]) return { line: i, mine: mine[i] ?? '(end)', other: other[i] ?? '(end)' }
+        if (mine[i] !== other[i]) {
+            return { line: i, mine: mine[i] ?? '(end)', other: other[i] ?? '(end)' }
+        }
     }
     return null
 }
@@ -694,7 +779,9 @@ export async function runStoryCrawler(options: StoryOptions = {}): Promise<Story
             // timers the last map's scripts set would fire in this map's time pass
             Scripting.timeEventList.length = 0
             const capsDelta = baseline.caps - Scripting.itemGetTotalCaps(world.player)
-            if (capsDelta !== 0) Scripting.itemCapsAdjust(world.player, capsDelta)
+            if (capsDelta !== 0) {
+                Scripting.itemCapsAdjust(world.player, capsDelta)
+            }
             const loadDraws = randomDraws
             if (!(await loadMapQuietly(mapName))) {
                 console.warn(`[AutoCrawler] story: ${mapName} did not load`)
@@ -721,12 +808,16 @@ export async function runStoryCrawler(options: StoryOptions = {}): Promise<Story
             if (opts.objects && world.gMap?.name === mapName) {
                 console.log(`[AutoCrawler] story ${mapName}: scripted objects`)
                 steps += await crawlObjects(mapName, trace)
-                if (world.gMap?.name !== mapName) trace.push(`left the map for ${world.gMap?.name}`)
+                if (world.gMap?.name !== mapName) {
+                    trace.push(`left the map for ${world.gMap?.name}`)
+                }
             }
             if (opts.time && world.gMap?.name === mapName) {
                 console.log(`[AutoCrawler] story ${mapName}: time passing`)
                 steps += await crawlTime(mapName, trace)
-                if (world.gMap?.name !== mapName) trace.push(`left the map for ${world.gMap?.name}`)
+                if (world.gMap?.name !== mapName) {
+                    trace.push(`left the map for ${world.gMap?.name}`)
+                }
             }
             const result: StoryMapResult = { map: mapName, backend, npcs: npcs.length, steps, loadRng, trace }
             // v2: message log + barter in the lines; v3: a purchase in each barter; v4: removed
@@ -735,25 +826,33 @@ export async function runStoryCrawler(options: StoryOptions = {}): Promise<Story
             const previous = await dbGet(`${backend}:${key}`)
             if (previous) {
                 result.repeatDiff = firstDifference(trace, previous)
-                if (result.repeatDiff) report.summary.unstable++
+                if (result.repeatDiff) {
+                    report.summary.unstable++
+                }
             }
             // where each backend stops agreeing with itself (stored per backend; a
             // backend run once has no known instability yet)
             const myStable = previous ? (result.repeatDiff?.line ?? Infinity) : undefined
-            if (myStable !== undefined) await dbPut(`${backend}:${key}:stable`, [String(myStable)])
+            if (myStable !== undefined) {
+                await dbPut(`${backend}:${key}:stable`, [String(myStable)])
+            }
             const stored = await dbGet(`${other}:${key}`)
             if (stored) {
                 result.comparedWith = other
                 result.firstDiff = firstDifference(trace, stored)
                 report.summary.compared++
                 const otherStable = Number((await dbGet(`${other}:${key}:stable`))?.[0] ?? NaN)
-                if (!result.firstDiff) result.verdict = 'same'
-                else {
+                if (!result.firstDiff) {
+                    result.verdict = 'same'
+                } else {
                     report.summary.differing++
                     const limit = Math.min(myStable ?? -1, Number.isNaN(otherStable) ? -1 : otherStable)
                     result.verdict = result.firstDiff.line < limit ? 'backend-difference' : 'inconclusive'
-                    if (result.verdict === 'backend-difference') report.summary.backendDifferences++
-                    else report.summary.inconclusive++
+                    if (result.verdict === 'backend-difference') {
+                        report.summary.backendDifferences++
+                    } else {
+                        report.summary.inconclusive++
+                    }
                 }
             }
             await dbPut(`${backend}:${key}`, trace)
