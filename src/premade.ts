@@ -57,7 +57,9 @@ export function parseGcd(view: DataView): PremadeCharacter {
 
     i32() // flags
     const baseStats: number[] = []
-    for (let i = 0; i < SAVEABLE_STAT_COUNT; i++) baseStats.push(i32())
+    for (let i = 0; i < SAVEABLE_STAT_COUNT; i++) {
+        baseStats.push(i32())
+    }
     o += SAVEABLE_STAT_COUNT * 4 // bonusStats
     o += SKILL_COUNT * 4 // skills (no invested points in premades)
     o += 4 * 4 // bodyType, experience, killType, damageType
@@ -65,7 +67,9 @@ export function parseGcd(view: DataView): PremadeCharacter {
     let name = ''
     for (let i = 0; i < DUDE_NAME_MAX_LENGTH; i++) {
         const c = view.getUint8(o + i)
-        if (c === 0) break
+        if (c === 0) {
+            break
+        }
         name += String.fromCharCode(c)
     }
     o += DUDE_NAME_MAX_LENGTH
@@ -73,12 +77,16 @@ export function parseGcd(view: DataView): PremadeCharacter {
     const tagged: string[] = []
     for (let i = 0; i < NUM_TAGGED_SKILLS; i++) {
         const id = i32()
-        if (id >= 0 && SKILLS[id]) tagged.push(SKILLS[id])
+        if (id >= 0 && SKILLS[id]) {
+            tagged.push(SKILLS[id])
+        }
     }
     const traits: string[] = []
     for (let i = 0; i < TRAITS_MAX_SELECTED_COUNT; i++) {
         const id = i32()
-        if (id >= 0 && TRAITS_BY_ID[id]) traits.push(TRAITS_BY_ID[id])
+        if (id >= 0 && TRAITS_BY_ID[id]) {
+            traits.push(TRAITS_BY_ID[id])
+        }
     }
     const characterPoints = i32()
 

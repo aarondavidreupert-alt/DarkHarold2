@@ -32,7 +32,7 @@ const errorQueue: { [art: string]: (() => void)[] } = {}
 
 /** `onError` runs instead of `callback` when the PNG cannot be loaded (now, or once it fails): a
  *  caller whose continuation waits on the image (a critter's static animation, the AI turn behind
- *  it) must not wait forever (known_bugs CA197). */
+ *  it) must not wait forever (known_bugs CA199). */
 export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => void, onError?: () => void) {
     if (failedArt.has(art)) {
         if (onError) {
@@ -100,7 +100,9 @@ export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => v
 const cycleMaskInFlight = new Set<string>()
 
 export function ensureCycleMask(art: string): void {
-    if (!mightHaveCyclingPixels(art) || assets.cycleMasks[art] !== undefined || cycleMaskInFlight.has(art)) return
+    if (!mightHaveCyclingPixels(art) || assets.cycleMasks[art] !== undefined || cycleMaskInFlight.has(art)) {
+        return
+    }
     cycleMaskInFlight.add(art)
     parsePNGCycleMask(art + '.png').then((mask) => {
         cycleMaskInFlight.delete(art)

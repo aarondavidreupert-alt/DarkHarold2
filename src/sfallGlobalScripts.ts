@@ -56,7 +56,9 @@ export function globalScriptNames(): string[] {
 
 /** CE sfall_gl_scr_remove_all (game reset) */
 export function removeAllGlobalScripts(): void {
-    for (const g of globalScripts) unregisterHooksOf(g.script)
+    for (const g of globalScripts) {
+        unregisterHooksOf(g.script)
+    }
     globalScripts = []
 }
 
@@ -68,7 +70,9 @@ export function requestGlobalScriptsStart(): void {
 
 /** After a map load: the pending start of a new game (requestGlobalScriptsStart). */
 export function startGlobalScriptsIfRequested(load: (name: string) => ScriptLike | null): void {
-    if (!startRequested) return
+    if (!startRequested) {
+        return
+    }
     startRequested = false
     startGlobalScripts(load)
 }
@@ -83,18 +87,24 @@ export function startGlobalScripts(load: (name: string) => ScriptLike | null): v
         } catch (e) {
             dbgWarn('script', `global script ${name}: ${e}`)
         }
-        if (!script) continue
+        if (!script) {
+            continue
+        }
         script.self_obj = null
         const g: GlobalScript = { name, script, repeat: 0, count: 0, mode: 0, once: true }
         globalScripts.push(g)
         run(g, 'start')
     }
-    if (globalScripts.length) dbg('script', `global scripts: ${globalScripts.map((g) => g.name).join(', ')}`)
+    if (globalScripts.length) {
+        dbg('script', `global scripts: ${globalScripts.map((g) => g.name).join(', ')}`)
+    }
 }
 
 function run(g: GlobalScript, proc: 'start' | 'map_enter_p_proc' | 'map_update_p_proc' | 'map_exit_p_proc'): void {
     const fn = g.script[proc]
-    if (typeof fn !== 'function') return
+    if (typeof fn !== 'function') {
+        return
+    }
     try {
         g.script.self_obj = null
         fn.call(g.script)
@@ -106,7 +116,11 @@ function run(g: GlobalScript, proc: 'start' | 'map_enter_p_proc' | 'map_update_p
 /** CE sfall_gl_scr_exec_map_update_scripts: map_enter / map_update / map_exit for the
  *  type 0 and 3 scripts. */
 export function globalScriptsMapProc(proc: 'map_enter_p_proc' | 'map_update_p_proc' | 'map_exit_p_proc'): void {
-    for (const g of globalScripts) if (g.mode === 0 || g.mode === 3) run(g, proc)
+    for (const g of globalScripts) {
+        if (g.mode === 0 || g.mode === 3) {
+            run(g, proc)
+        }
+    }
 }
 
 function processSimple(mode1: number, mode2: number): void {
@@ -133,21 +147,29 @@ const find = (script: object) => globalScripts.find((g) => g.script === script) 
 /** set_global_script_repeat (CE sfall_gl_scr_set_repeat) */
 export function setGlobalScriptRepeat(script: object, frames: number): void {
     const g = find(script)
-    if (g) g.repeat = frames | 0
+    if (g) {
+        g.repeat = frames | 0
+    }
 }
 
 /** set_global_script_type (CE sfall_gl_scr_set_type): 0-3 */
 export function setGlobalScriptType(script: object, type: number): void {
-    if (type < 0 || type > 3) return
+    if (type < 0 || type > 3) {
+        return
+    }
     const g = find(script)
-    if (g) g.mode = type
+    if (g) {
+        g.mode = type
+    }
 }
 
 /** game_loaded (CE sfall_gl_scr_is_loaded): 1 the first time a global script asks; any
  *  other script: 1 */
 export function globalScriptIsLoaded(script: object): boolean {
     const g = find(script)
-    if (!g) return true
+    if (!g) {
+        return true
+    }
     if (g.once) {
         g.once = false
         return true
@@ -162,8 +184,12 @@ let globalVars = new Map<string, number>()
 /** CE: a string key must be exactly 8 characters (it is read as a 64-bit number); an int
  *  key is that number. Null: not a valid key. */
 function varKey(key: any): string | null {
-    if (typeof key === 'string') return key.length === 8 ? 's:' + key : null
-    if (typeof key === 'number' && Number.isFinite(key)) return 'n:' + (key | 0)
+    if (typeof key === 'string') {
+        return key.length === 8 ? 's:' + key : null
+    }
+    if (typeof key === 'number' && Number.isFinite(key)) {
+        return 'n:' + (key | 0)
+    }
     return null
 }
 
@@ -174,10 +200,15 @@ export function sfallGlobalVarsReset(): void {
 /** set_sfall_global (CE sfall_gl_vars_store: 0 removes the variable) */
 export function setSfallGlobal(key: any, value: number): void {
     const k = varKey(key)
-    if (k === null) return
+    if (k === null) {
+        return
+    }
     const v = Math.trunc(Number(value) || 0) | 0
-    if (v === 0) globalVars.delete(k)
-    else globalVars.set(k, v)
+    if (v === 0) {
+        globalVars.delete(k)
+    } else {
+        globalVars.set(k, v)
+    }
 }
 
 /** get_sfall_global_int (CE sfall_gl_vars_fetch; 0 when unset) */

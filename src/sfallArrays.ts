@@ -23,16 +23,26 @@ const ACTION_SHUFFLE = -5
 type Element = number | string | object
 
 function elementType(v: Element): number {
-    if (typeof v === 'number') return Number.isInteger(v) ? 0 : 1 // INT, FLOAT
-    if (typeof v === 'string') return 2 // STRING
+    if (typeof v === 'number') {
+        return Number.isInteger(v) ? 0 : 1
+    } // INT, FLOAT
+    if (typeof v === 'string') {
+        return 2
+    } // STRING
     return 3 // POINTER
 }
 
 // CE ArrayElement(ProgramValue): strings are copied and cut to ARRAY_MAX_STRING - 1
 function toElement(v: any): Element {
-    if (typeof v === 'string') return v.length >= ARRAY_MAX_STRING ? v.slice(0, ARRAY_MAX_STRING - 1) : v
-    if (typeof v === 'number') return v
-    if (v !== null && typeof v === 'object') return v
+    if (typeof v === 'string') {
+        return v.length >= ARRAY_MAX_STRING ? v.slice(0, ARRAY_MAX_STRING - 1) : v
+    }
+    if (typeof v === 'number') {
+        return v
+    }
+    if (v !== null && typeof v === 'object') {
+        return v
+    }
     return 0
 }
 
@@ -43,8 +53,12 @@ function same(a: Element, b: Element): boolean {
 function less(a: Element, b: Element): boolean {
     const ta = elementType(a)
     const tb = elementType(b)
-    if (ta !== tb) return ta < tb
-    if (ta === 3) return false // pointers: no meaningful order in DH2
+    if (ta !== tb) {
+        return ta < tb
+    }
+    if (ta === 3) {
+        return false
+    } // pointers: no meaningful order in DH2
     return a < b
 }
 
@@ -92,8 +106,12 @@ class ListArray implements SfallArray {
         return this.values.length
     }
     getKey(index: number): Element {
-        if (index < -1 || index > this.size()) return 0
-        if (index === -1) return 0 // -1: "is it associative?" — no
+        if (index < -1 || index > this.size()) {
+            return 0
+        }
+        if (index === -1) {
+            return 0
+        } // -1: "is it associative?" — no
         return index
     }
     get(key: any): Element {
@@ -101,21 +119,36 @@ class ListArray implements SfallArray {
         return i >= 0 && i < this.size() ? this.values[i] : 0
     }
     set(key: any, val: any): void {
-        if (typeof key === 'number' && Number.isInteger(key) && key >= 0 && key < this.size())
+        if (typeof key === 'number' && Number.isInteger(key) && key >= 0 && key < this.size()) {
             this.values[key] = toElement(val)
+        }
     }
     resize(newLen: number): void {
-        if (newLen === -1 || this.size() === newLen) return
-        if (newLen === 0) this.values = []
-        else if (newLen > 0) {
+        if (newLen === -1 || this.size() === newLen) {
+            return
+        }
+        if (newLen === 0) {
+            this.values = []
+        } else if (newLen > 0) {
             const n = Math.min(newLen, ARRAY_MAX_SIZE)
-            if (n < this.values.length) this.values.length = n
-            else while (this.values.length < n) this.values.push(0)
-        } else if (newLen >= ACTION_SHUFFLE) listSort(this.values, newLen, less)
+            if (n < this.values.length) {
+                this.values.length = n
+            } else {
+                while (this.values.length < n) {
+                    this.values.push(0)
+                }
+            }
+        } else if (newLen >= ACTION_SHUFFLE) {
+            listSort(this.values, newLen, less)
+        }
     }
     scan(val: any): Element {
         const el = toElement(val)
-        for (let i = 0; i < this.size(); i++) if (same(el, this.values[i])) return i
+        for (let i = 0; i < this.size(); i++) {
+            if (same(el, this.values[i])) {
+                return i
+            }
+        }
         return -1
     }
 }
@@ -131,8 +164,12 @@ class AssocArray implements SfallArray {
         return this.pairs.findIndex((p) => same(p.key, key))
     }
     getKey(index: number): Element {
-        if (index < -1 || index > this.size()) return 0
-        if (index === -1) return 1 // -1: "is it associative?" — yes
+        if (index < -1 || index > this.size()) {
+            return 0
+        }
+        if (index === -1) {
+            return 1
+        } // -1: "is it associative?" — yes
         return this.pairs[index]?.key ?? 0
     }
     get(key: any): Element {
@@ -143,23 +180,34 @@ class AssocArray implements SfallArray {
         const k = toElement(key)
         const i = this.find(k)
         const readOnly = (this.flags & FLAG_CONSTVAL) !== 0
-        if (i !== -1 && readOnly) return
+        if (i !== -1 && readOnly) {
+            return
+        }
         if (allowUnset && !readOnly && typeof val === 'number' && Number.isInteger(val) && val === 0) {
             // CE: a key set to 0 is removed (get_array answers 0 for a missing key)
-            if (i !== -1) this.pairs.splice(i, 1)
+            if (i !== -1) {
+                this.pairs.splice(i, 1)
+            }
         } else if (i === -1) {
-            if (this.size() >= ARRAY_MAX_SIZE) return
+            if (this.size() >= ARRAY_MAX_SIZE) {
+                return
+            }
             this.pairs.push({ key: k, value: toElement(val) })
         } else {
             this.pairs[i].value = toElement(val)
         }
     }
     resize(newLen: number): void {
-        if (newLen === -1 || this.size() === newLen) return
+        if (newLen === -1 || this.size() === newLen) {
+            return
+        }
         // only shrinking (adding a range of keys means nothing for a map)
-        if (newLen >= 0 && newLen < this.size()) this.pairs.length = newLen
-        else if (newLen < 0) {
-            if (newLen < ACTION_SHUFFLE - 2) return
+        if (newLen >= 0 && newLen < this.size()) {
+            this.pairs.length = newLen
+        } else if (newLen < 0) {
+            if (newLen < ACTION_SHUFFLE - 2) {
+                return
+            }
             let action = newLen
             let byValue = false
             if (action < ACTION_SHUFFLE) {
@@ -191,8 +239,11 @@ export function sfallArraysReset(): void {
 /** CE CreateArray: a negative length makes an associative array. */
 export function createArray(len: number, flags: number): number {
     flags = flags & ~FLAG_ASSOC
-    if (len < 0) flags |= FLAG_ASSOC
-    else if (len > ARRAY_MAX_SIZE) len = ARRAY_MAX_SIZE
+    if (len < 0) {
+        flags |= FLAG_ASSOC
+    } else if (len > ARRAY_MAX_SIZE) {
+        len = ARRAY_MAX_SIZE
+    }
     const id = nextArrayId++
     arrays.set(id, flags & FLAG_ASSOC ? new AssocArray(flags) : new ListArray(len, flags))
     return id
@@ -232,7 +283,9 @@ export function scanArray(id: number, val: any): Element {
 
 /** CE DeleteAllTempArrays — after each game tick (scripts.cc scriptsHandleRequests). */
 export function deleteAllTempArrays(): void {
-    for (const id of temporary) arrays.delete(id)
+    for (const id of temporary) {
+        arrays.delete(id)
+    }
     temporary.clear()
 }
 
@@ -241,10 +294,16 @@ export function deleteAllTempArrays(): void {
 export function stackArray(key: any, val: any): number {
     const id = nextArrayId - 1
     const arr = arrays.get(id)
-    if (!arr) return 0
+    if (!arr) {
+        return 0
+    }
     const size = arr.size()
-    if (size >= ARRAY_MAX_SIZE) return 0
-    if (typeof key === 'number' && key >= size) arr.resize(size + 1)
+    if (size >= ARRAY_MAX_SIZE) {
+        return 0
+    }
+    if (typeof key === 'number' && key >= size) {
+        arr.resize(size + 1)
+    }
     arr.set(key, val, false)
     return 0
 }

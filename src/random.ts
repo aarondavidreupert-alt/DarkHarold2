@@ -34,10 +34,16 @@ export function setRandomDrawHook(hook: (() => void) | null): void {
 // CE random.cc:104 getRandom — returns 0..max-1
 function getRandom(max: number): number {
     randomDraws++
-    if (drawHook) drawHook()
+    if (drawHook) {
+        drawHook()
+    }
     let v1 = 16807 * (_idum % 127773) - 2836 * Math.trunc(_idum / 127773)
-    if (v1 < 0) v1 += 0x7fffffff
-    if (v1 < 0) v1 += 0x7fffffff
+    if (v1 < 0) {
+        v1 += 0x7fffffff
+    }
+    if (v1 < 0) {
+        v1 += 0x7fffffff
+    }
 
     const v2 = _iy & 0x1f
     const v3 = _iv[v2]
@@ -53,8 +59,12 @@ function seedPrerandomInternal(seed: number): void {
     let num = seed < 1 ? 1 : seed
     for (let index = 40; index > 0; index--) {
         num = 16807 * (num % 127773) - 2836 * Math.trunc(num / 127773)
-        if (num < 0) num &= 0x7fffffff
-        if (index < 32) _iv[index] = num
+        if (num < 0) {
+            num &= 0x7fffffff
+        }
+        if (index < 32) {
+            _iv[index] = num
+        }
     }
     _iy = _iv[0]
     _idum = num
@@ -63,8 +73,11 @@ function seedPrerandomInternal(seed: number): void {
 /** CE random.cc:87 randomBetween — inclusive on both ends. */
 export function randomBetween(min: number, max: number): number {
     let result: number
-    if (min <= max) result = min + getRandom(max - min + 1)
-    else result = max + getRandom(min - max + 1)
+    if (min <= max) {
+        result = min + getRandom(max - min + 1)
+    } else {
+        result = max + getRandom(min - max + 1)
+    }
     if (result < min || result > max) {
         dbgWarn('script', `Random number ${result} is not in range ${min} to ${max}`)
         result = min
@@ -74,7 +87,9 @@ export function randomBetween(min: number, max: number): number {
 
 /** CE random.cc:122 randomSeedPrerandom — `-1` reseeds from the CRT generator. */
 export function randomSeedPrerandom(seed: number): void {
-    if (seed === -1) seed = crtRand()
+    if (seed === -1) {
+        seed = crtRand()
+    }
     seedPrerandomInternal(seed)
 }
 
@@ -90,7 +105,7 @@ export function randomSeedExact(seed: number): void {
  *  CE seeds once at start-up, where its unwritten _iv[0] costs one zero draw; a fresh exact
  *  seed per action made the first draw of *every* action 0 — the first encounter roll of
  *  each world-map leg always hit, the first to-hit roll of an action always succeeded
- *  (known_bugs CA196). Here _iv[0] gets the next Park-Miller step, so the sequence stays
+ *  (known_bugs CA198). Here _iv[0] gets the next Park-Miller step, so the sequence stays
  *  determined by `seed` alone but starts at a real number. */
 export function randomSeedAction(seed: number): void {
     randomSeedExact(seed)
@@ -105,12 +120,18 @@ export function randomSeedAction(seed: number): void {
 // CE random.cc:225 randomValidatePrerandom — chi-squared over 25 buckets.
 function validatePrerandom(): void {
     const results = new Array<number>(25).fill(0)
-    for (let i = 0; i < 100000; i++) results[randomBetween(1, 25) - 1]++
+    for (let i = 0; i < 100000; i++) {
+        results[randomBetween(1, 25) - 1]++
+    }
     let chi = 0
-    for (const r of results) chi += ((r - 4000) * (r - 4000)) / 4000
-    if (chi < 36.42) dbg('script', `[Random] Chi squared is ${chi.toFixed(3)}: sequence is random, 95% confidence.`)
-    else
+    for (const r of results) {
+        chi += ((r - 4000) * (r - 4000)) / 4000
+    }
+    if (chi < 36.42) {
+        dbg('script', `[Random] Chi squared is ${chi.toFixed(3)}: sequence is random, 95% confidence.`)
+    } else {
         dbgWarn('script', `[Random] Chi squared is ${chi.toFixed(3)}: warning! sequence is not random, 95% confidence.`)
+    }
 }
 
 /** CE random.cc:31 randomInit — `timeMs` stands in for compat_timeGetTime(). */

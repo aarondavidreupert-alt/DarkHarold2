@@ -84,8 +84,9 @@ export function getDialogueSpeaker(): Critter | undefined {
     return dialogueSpeaker
 }
 Events.on('partyChanged', () => {
-    if (dialogueSpeaker && $id('dialogueBox').style.visibility === 'visible')
+    if (dialogueSpeaker && $id('dialogueBox').style.visibility === 'visible') {
         setupDialogueActionButtons(dialogueSpeaker)
+    }
 })
 
 function setupDialogueActionButtons(target: Critter | undefined): void {
@@ -112,8 +113,11 @@ function setupDialogueActionButtons(target: Critter | undefined): void {
     $barterBtn.style.display = ''
     $barterBtn.onclick = () => {
         if (canBarter) {
-            if (isPartyMember) uiCompanionTrade(target)
-            else uiBarterMode(target)
+            if (isPartyMember) {
+                uiCompanionTrade(target)
+            } else {
+                uiBarterMode(target)
+            }
         } else {
             // CE ref: game_dialog.cc:4297-4304 gameDialogBarterButtonUpMouseUp —
             // message 903 ("This person will not barter with you") for
@@ -256,12 +260,16 @@ export function uiSetSupplementaryMessage(reply: string) {
     // as text: .msg lines such as "<cough> <cough>" or "<zzzt>" are not markup (CE draws them as is)
     $dialogueBoxReply.textContent = reply
     $dialogueBoxReply.scrollTop = 0
-    if (replyPageTimer !== null) clearInterval(replyPageTimer)
+    if (replyPageTimer !== null) {
+        clearInterval(replyPageTimer)
+    }
     replyPageTimer = window.setInterval(() => {
         const $r = $id('dialogueBoxReply')
         const atEnd = $r.scrollTop + $r.clientHeight >= $r.scrollHeight - 1
         if (atEnd || uiState.uiMode !== UIMode.dialogue) {
-            if (replyPageTimer !== null) clearInterval(replyPageTimer)
+            if (replyPageTimer !== null) {
+                clearInterval(replyPageTimer)
+            }
             replyPageTimer = null
             return
         }
@@ -305,7 +313,9 @@ const DIALOGUE_PANEL_IDS = ['dialogueBox', 'barterBox', 'companionControlBox', '
 export function getVisibleDialoguePanel(): HTMLElement | null {
     for (const id of DIALOGUE_PANEL_IDS) {
         const el = $id(id)
-        if (el.style.visibility === 'visible') return el
+        if (el.style.visibility === 'visible') {
+            return el
+        }
     }
     return null
 }
@@ -327,11 +337,17 @@ const OPTION_COLOR = {
 // Barter button
 let dialogueKeysInstalled = false
 function installDialogueKeys(): void {
-    if (dialogueKeysInstalled) return
+    if (dialogueKeysInstalled) {
+        return
+    }
     dialogueKeysInstalled = true
     window.addEventListener('keydown', (e: KeyboardEvent) => {
-        if (uiState.uiMode !== UIMode.dialogue || e.ctrlKey || e.altKey || e.metaKey) return
-        if ($id('dialogueBox').style.visibility === 'hidden') return
+        if (uiState.uiMode !== UIMode.dialogue || e.ctrlKey || e.altKey || e.metaKey) {
+            return
+        }
+        if ($id('dialogueBox').style.visibility === 'hidden') {
+            return
+        }
         const k = e.key.toLowerCase()
         if (k >= '1' && k <= '9') {
             const options = $id('dialogueBoxTextArea').children
@@ -339,13 +355,17 @@ function installDialogueKeys(): void {
             option?.click()
         } else if (k === 'b') {
             const $barter = $id('dialogueBarterButton')
-            if ($barter.style.display !== 'none') $barter.click()
+            if ($barter.style.display !== 'none') {
+                $barter.click()
+            }
         } else if (k === 'arrowup' || k === 'arrowdown' || k === ' ') {
             // CE _gdProcess: a reply too long for its window pages with Up / Down and Space
             const $reply = $id('dialogueBoxReply')
             const page = Math.max(1, $reply.clientHeight)
             $reply.scrollTop += k === 'arrowup' ? -page : page
-        } else return
+        } else {
+            return
+        }
         e.preventDefault()
     })
 }

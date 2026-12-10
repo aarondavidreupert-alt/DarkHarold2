@@ -84,14 +84,6 @@ export { uiContextMenu, uiHideContextMenu } from './uiContextMenu.js'
 
 // UI system
 
-// TODO: reduce code duplication, circular references,
-//       and general badness/unmaintainability.
-// TODO: combat UI on main bar
-// TODO: stats/info view in inventory screen
-// TODO: fix inventory image size
-// TODO: fix style for inventory image amount
-// TODO: option for scaling the UI
-
 function uiInit() {
     // WindowFrame.show() appends to $uiContainer; point it at #uiStage so
     // all skilldex/character/save-load/worldmap windows inherit the 800×600
@@ -135,12 +127,18 @@ function uiInit() {
     // inventory button is wired in uiInventory/panel.ts
     const barSounds = (id: string, press: string, release: string) => {
         const el = document.getElementById(id)
-        if (!el) return
+        if (!el) {
+            return
+        }
         el.addEventListener('mousedown', (e) => {
-            if (e.button === 0) services.audioEngine?.playSfxByName?.(press)
+            if (e.button === 0) {
+                services.audioEngine?.playSfxByName?.(press)
+            }
         })
         el.addEventListener('mouseup', (e) => {
-            if (e.button === 0) services.audioEngine?.playSfxByName?.(release)
+            if (e.button === 0) {
+                services.audioEngine?.playSfxByName?.(release)
+            }
         })
     }
     for (const id of ['optionsButton', 'skilldexButton', 'mapButton', 'pipBoyButton', 'chrButton', 'handSwapButton']) {
@@ -193,8 +191,12 @@ export function swapHands(): void {
         uiDrawWeapon()
     })
     // CE: the crosshair and the use-item crosshair go back to the move cursor
-    if (uiState.cursorMode === 'useItem') cancelUseItemOn()
-    if (uiState.cursorMode === 'attack' || uiState.cursorMode === 'useItem') uiState.cursorMode = 'move'
+    if (uiState.cursorMode === 'useItem') {
+        cancelUseItemOn()
+    }
+    if (uiState.cursorMode === 'attack' || uiState.cursorMode === 'useItem') {
+        uiState.cursorMode = 'move'
+    }
 }
 
 // CE interface.cc interfaceCycleItemAction — the N key and a right-click on the item
@@ -206,7 +208,9 @@ export function cycleActiveItemAction(): void {
         const player = world.player!
         const activeHand: 'leftHand' | 'rightHand' = player.activeHand ?? 'leftHand'
         const activeItem = player[activeHand] as Obj | undefined
-        if (activeItem && !objectIsWeapon(activeItem)) return // non-weapon: one action
+        if (activeItem && !objectIsWeapon(activeItem)) {
+            return
+        } // non-weapon: one action
         cycleUnarmedAction(player)
         uiDrawWeapon()
         return
@@ -252,15 +256,21 @@ export function initUI() {
      *  weapon is full or nothing fits; no message. Returns true if anything was loaded. */
     function reloadWeapon(weaponObj: Obj): boolean {
         const maxAmmo = ammoGetCapacity(weaponObj)
-        if (maxAmmo <= 0 || ammoGetQuantity(weaponObj) >= maxAmmo) return false
+        if (maxAmmo <= 0 || ammoGetQuantity(weaponObj) >= maxAmmo) {
+            return false
+        }
         const inv = world.player!.inventory
         let loaded = false
-        while (weaponAttemptReload(weaponObj, inv) !== -1) loaded = true
+        while (weaponAttemptReload(weaponObj, inv) !== -1) {
+            loaded = true
+        }
         return loaded
     }
 
     $id('attackButtonContainer').onclick = () => {
-        if (attackButtonDisabled()) return // CE buttonDisable(gSingleAttackButton)
+        if (attackButtonDisabled()) {
+            return
+        } // CE buttonDisable(gSingleAttackButton)
         // Reload mode: immediately reload from inventory (AP cost in combat)
         const wep = world.player!.equippedWeapon
         if (wep?.weapon?.mode === 'reload') {
@@ -269,11 +279,14 @@ export function initUI() {
             // ready sound.
             const ap = world.inCombat ? world.player!.AP : null
             const reloadAP = wep.weapon.getReloadAPCost() // CE ref: item.cc:1640
-            if (ap && ap.getAvailableCombatAP() < reloadAP) return
+            if (ap && ap.getAvailableCombatAP() < reloadAP) {
+                return
+            }
             if (reloadWeapon(wep)) {
                 const soundID = wep.pro?.extra?.soundID
-                if (typeof soundID === 'number')
+                if (typeof soundID === 'number') {
                     services.audioEngine?.playWeaponSfx(String.fromCharCode(soundID), 'reload')
+                }
                 if (ap) {
                     ap.subtractCombatAP(reloadAP)
                     drawAP(ap.getAvailableCombatAP(), ap.getTotalMaxAP(), ap.move)

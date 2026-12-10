@@ -42,6 +42,7 @@ import { services } from './state/services.js'
 import { UIMode } from './uiMode.js'
 import { Config } from './config.js'
 import { assetUrl } from './modAssets.js'
+import { describeScriptSetup, scriptSetupOf } from './scriptSetup.js'
 
 // Enum mirrors fallout2-ce MainMenuButton order exactly.
 const enum MainMenuButton {
@@ -164,15 +165,20 @@ export function initMainMenu(newGameCb: () => void): void {
 
     // CE mainmenu.cc: font 100, colour 21091 — the copyright (misc.msg 20) at (15, 460), the
     // version ("FALLOUT II 1.02", versionGetVersion) ending at x 615. DH2 names itself and its
-    // version where CE has the copyright.
+    // version where CE has the copyright, and above it the active mods and whether the decompiled
+    // scripts' DH2 fixes are on (scriptSetup.ts; wiki/upu_support.md, wiki/lua_scripts.md).
+    const setupLine = document.createElement('div')
+    Object.assign(setupLine.style, { position: 'absolute', left: '15px', top: '446px', pointerEvents: 'none' })
     const footerLeft = document.createElement('div')
     Object.assign(footerLeft.style, { position: 'absolute', left: '15px', top: '460px', pointerEvents: 'none' })
     const footerRight = document.createElement('div')
     Object.assign(footerRight.style, { position: 'absolute', right: '25px', top: '460px', pointerEvents: 'none' })
     font0.onLoad(() => {
         footerLeft.appendChild(font0.renderText(`DarkHarold2 - ${DH2_VERSION}`, MENU_TEXT))
+        setupLine.appendChild(font0.renderText(describeScriptSetup(scriptSetupOf(Config.scripting)), MENU_TEXT))
         footerRight.appendChild(font0.renderText('FALLOUT II 1.02', MENU_TEXT))
     })
+    frameElem.appendChild(setupLine)
     frameElem.appendChild(footerLeft)
     frameElem.appendChild(footerRight)
 
@@ -184,14 +190,20 @@ export function initMainMenu(newGameCb: () => void): void {
 
 let shiftHeld = false
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Shift') shiftHeld = true
+    if (e.key === 'Shift') {
+        shiftHeld = true
+    }
 })
 document.addEventListener('keyup', (e) => {
-    if (e.key === 'Shift') shiftHeld = false
+    if (e.key === 'Shift') {
+        shiftHeld = false
+    }
 })
 
 function handleKey(e: KeyboardEvent): void {
-    if (!overlayElem || overlayElem.style.display === 'none') return
+    if (!overlayElem || overlayElem.style.display === 'none') {
+        return
+    }
 
     // CE mainmenu.cc: + / - change the brightness; a button key sounds nmselec1
     if (e.key === '+' || e.key === '=') {
@@ -204,7 +216,9 @@ function handleKey(e: KeyboardEvent): void {
         e.preventDefault()
         return
     }
-    if (['i', 'n', 'l', 'o', 'c', 'e', 'escape'].includes(e.key.toLowerCase())) menuSound('nmselec1')
+    if (['i', 'n', 'l', 'o', 'c', 'e', 'escape'].includes(e.key.toLowerCase())) {
+        menuSound('nmselec1')
+    }
 
     switch (e.key.toLowerCase()) {
         case 'i':
@@ -266,8 +280,11 @@ function handleButton(btn: MainMenuButton): void {
             hideMainMenu()
             void (async () => {
                 const overlay = createOverlay()
-                if (shiftHeld) await showCredits(overlay, 'quotes.txt', true)
-                else await showCredits(overlay)
+                if (shiftHeld) {
+                    await showCredits(overlay, 'quotes.txt', true)
+                } else {
+                    await showCredits(overlay)
+                }
                 removeOverlay()
                 showMainMenu()
             })()
@@ -280,7 +297,9 @@ function handleButton(btn: MainMenuButton): void {
 }
 
 export function showMainMenu(): void {
-    if (!overlayElem) return
+    if (!overlayElem) {
+        return
+    }
     gameMovieFadeOut() // the menu fades in its own palette (after IPLOGO's FADE_IN)
     overlayElem.style.display = 'block'
     uiState.uiMode = UIMode.mainMenu
@@ -290,7 +309,9 @@ export function showMainMenu(): void {
 }
 
 export function hideMainMenu(): void {
-    if (!overlayElem) return
+    if (!overlayElem) {
+        return
+    }
     overlayElem.style.display = 'none'
     uiState.uiMode = UIMode.none
 }

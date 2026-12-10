@@ -64,15 +64,25 @@ export const objUseMethods = {
         if (MISC_USE_CONSUMED.has(this.pid)) {
             const owner = itemOwner(this)
             if (owner) {
-                if (useScript !== false && this._script?.use_p_proc !== undefined) Scripting.use(this, owner)
-                if ((this.amount ?? 1) > 1) this.amount -= 1
-                else {
+                if (useScript !== false && this._script?.use_p_proc !== undefined) {
+                    Scripting.use(this, owner)
+                }
+                if ((this.amount ?? 1) > 1) {
+                    this.amount -= 1
+                } else {
                     const i = owner.inventory.indexOf(this)
-                    if (i !== -1) owner.inventory.splice(i, 1)
+                    if (i !== -1) {
+                        owner.inventory.splice(i, 1)
+                    }
                     const a = owner
-                    for (const hand of ['leftHand', 'rightHand'] as const)
-                        if (a[hand] === this) refillHand(owner, hand, this)
-                    if (owner.isPlayer) uiDrawWeapon()
+                    for (const hand of ['leftHand', 'rightHand'] as const) {
+                        if (a[hand] === this) {
+                            refillHand(owner, hand, this)
+                        }
+                    }
+                    if (owner.isPlayer) {
+                        uiDrawWeapon()
+                    }
                 }
                 return true
             }
@@ -82,7 +92,9 @@ export const objUseMethods = {
         // (_obj_action_can_use, which only weapons and misc items consult) and without use_p_proc. Healing
         // Powder has no such flag: behind the canUse check below it was never taken.
         if (this.subtype === 'drug') {
-            if (source === undefined) source = world.player as Critter
+            if (source === undefined) {
+                source = world.player as Critter
+            }
             if (globalState.drugHandler) {
                 const handled = globalState.drugHandler(this, source)
                 if (handled) {
@@ -91,8 +103,11 @@ export const objUseMethods = {
                     if (owner) {
                         const idx = owner.inventory.indexOf(this)
                         if (idx !== -1) {
-                            if (this.amount > 1) this.amount--
-                            else owner.inventory.splice(idx, 1)
+                            if (this.amount > 1) {
+                                this.amount--
+                            } else {
+                                owner.inventory.splice(idx, 1)
+                            }
                         } else {
                             // in a hand: one off the stack, the last one replaced (itemReplace)
                             const ownerAny = owner
@@ -102,11 +117,16 @@ export const objUseMethods = {
                                     : ownerAny.rightHand === this
                                       ? 'rightHand'
                                       : null
-                            if (hand && (this.amount ?? 1) > 1) this.amount--
-                            else if (hand) refillHand(owner as Critter, hand, this)
+                            if (hand && (this.amount ?? 1) > 1) {
+                                this.amount--
+                            } else if (hand) {
+                                refillHand(owner as Critter, hand, this)
+                            }
                         }
                     }
-                    if (source?.isPlayer) drawHP(source.getStat('HP'))
+                    if (source?.isPlayer) {
+                        drawHP(source.getStat('HP'))
+                    }
                 }
                 return handled
             }
@@ -143,13 +163,19 @@ export const objUseMethods = {
 
         // CE ref: proto_instance.cc:1245 — First Aid Kit / Doctor's Bag trigger skills.
         if (this.subtype === 'misc' && globalState.miscItemUseHandler) {
-            if (source === undefined) source = world.player as Critter
-            if (globalState.miscItemUseHandler(this, source)) return true
+            if (source === undefined) {
+                source = world.player as Critter
+            }
+            if (globalState.miscItemUseHandler(this, source)) {
+                return true
+            }
         }
 
         // CE ref: item.cc:2246-2280 _item_m_use_charged_item() — Stealth Boy / Geiger Counter toggle.
         if (isChargedMiscItem(this)) {
-            if (source === undefined) source = world.player as Critter
+            if (source === undefined) {
+                source = world.player as Critter
+            }
             useChargedMiscItem(this, source ?? null)
             return true
         }
@@ -191,19 +217,22 @@ export const objUseMethods = {
             setObjectOpen(this, !this.open, true, true, true)
         } else if (this.isContainer) {
             // CE _obj_use_container: proto.msg 485 "You search the %s." / 486 "You close the %s."
-            if (source?.isPlayer ?? true)
+            if (source?.isPlayer ?? true) {
                 uiLog(
                     (
                         getProtoMsg(this.open ? 486 : 485) ?? (this.open ? 'You close the %s.' : 'You search the %s.')
                     ).replace('%s', this.getName()),
                 )
+            }
             toggleObjectOpen(this, true, true)
         } else if (this.isStairs) {
             // CE proto_instance.cc useStairs (src/mapTransition.ts portalUse): builtTile -1 fails;
             // destinationMap > 0 is a map transition with the builtTile's rotation, anything else a
             // move on this map
             const use = portalUse(true, this.extra.destination, this.extra.destinationMap)
-            if (use.kind === 'fail') return false
+            if (use.kind === 'fail') {
+                return false
+            }
             dbg('object', `[Object] stairs: %o`, use)
             if (use.kind === 'transition') {
                 world.player!.runTransition(use)
@@ -219,7 +248,9 @@ export const objUseMethods = {
             // destinationMap != 0 is a map transition (the town map for -1), with the builtTile's
             // rotation; 0 a move on this map
             const use = portalUse(false, this.extra.destination, this.extra.destinationMap)
-            if (use.kind === 'fail') return false
+            if (use.kind === 'fail') {
+                return false
+            }
             dbg('object', `[Object] ladder (${isTop ? 'top' : 'bottom'}): %o`, use)
             const transition = () => {
                 // the climb down once the dude stands on the ladder's tile
@@ -250,13 +281,13 @@ export const objUseMethods = {
                 }
                 const climb = () => {
                     playCharSfx(actor!, sfxBuildCharName(actor!, 4 /* ANIM_CLIMB_LADDER */))
-                    if (actor!.hasAnimation('climb'))
+                    if (actor!.hasAnimation('climb')) {
                         actor!.staticAnimation('climb', () => {
                             actor!.clearAnim()
                             transition()
                             takeOut()
                         })
-                    else {
+                    } else {
                         transition()
                         takeOut()
                     }
@@ -281,14 +312,17 @@ export const objUseMethods = {
         } else if (this.type === 'item') {
             // CE _protinst_use_item: an item with no use of its own — "That does nothing."
             // (proto.msg 582)
-            if (source?.isPlayer ?? true) uiLog(getProtoMsg(582) ?? 'That does nothing.')
+            if (source?.isPlayer ?? true) {
+                uiLog(getProtoMsg(582) ?? 'That does nothing.')
+            }
             return false
         } else {
             this.singleAnimation()
             // CE _obj_use: a scenery use no script overrode — "You see: %s." (proto.msg 480) with
             // objectGetName: the proto's pro_scen.msg name (obj.name is set for items only)
-            if (this.type === 'scenery' && (source?.isPlayer ?? true))
+            if (this.type === 'scenery' && (source?.isPlayer ?? true)) {
                 uiLog((getProtoMsg(480) ?? 'You see: %s.').replace('%s', this.getName()))
+            }
         }
 
         world.gMap!.updateMap()
@@ -309,7 +343,9 @@ export const objUseMethods = {
         _radius: number = 3,
         animate = true,
     ): boolean {
-        if (animate && explosionRunning()) return false
+        if (animate && explosionRunning()) {
+            return false
+        }
         const killer = (source ?? this) as Critter // explosive itself as killer when source is null
         const center = { x: this.position.x, y: this.position.y }
         const elevation = this.elevation ?? world.gMap?.currentElevation ?? 0
@@ -348,7 +384,9 @@ export const objUseMethods = {
                 // updateAnim keeps calling a finished animation's callback until the anim
                 // is cleared; the blast happens once.
                 explosion.anim = null
-                if (fired) return
+                if (fired) {
+                    return
+                }
                 fired = true
                 objState.explosionStarted = -1
                 world.gMap?.destroyObject(explosion)
@@ -367,7 +405,9 @@ export const objUseMethods = {
         maxDmg: number,
     ): void {
         const gMap = world.gMap
-        if (!gMap) return
+        if (!gMap) {
+            return
+        }
 
         const atTile = gMap.blockingObjectAt(toTileNum(center), elevation, 0, null)
         const main = atTile && atTile.type === 'critter' && !(atTile as Critter).dead ? (atTile as Critter) : null
@@ -375,7 +415,9 @@ export const objUseMethods = {
         dbg('object', `[Object] explosion: ${minDmg}-${maxDmg}, ${victims.length} critter(s)`)
         const wasDead = new Set(victims.filter((v) => v.dead))
         for (const v of victims) {
-            if (v.dead) continue
+            if (v.dead) {
+                continue
+            }
             const { damage, knockback } = computeExplosionDamage(minDmg, maxDmg, v, getRandomInt)
             critterDamage(v, damage, killer, true, true, 'Explosive', undefined, {
                 attackerAnim: ANIM_STAND,
@@ -386,7 +428,9 @@ export const objUseMethods = {
                 // max-blood path critter_dmg uses too)
                 scriptDamage: true,
             })
-            if (v.isPlayer) drawHP(v.getStat('HP'))
+            if (v.isPlayer) {
+                drawHP(v.getStat('HP'))
+            }
             // CE actionExplode → _apply_damage → _damage_object: a death counts by who-hit-me (the
             // explosion is no critter, so it is not set to it); the XP joins the fight's (AG41)
             if (v.dead) {
@@ -401,27 +445,35 @@ export const objUseMethods = {
         // first survivor starts a fight with it (scriptsRequestCombat, after this). All of it
         // only `if (sourceObj != nullptr)`: a scripted explosion (opExplosion, no source) blames
         // nobody — the explosive item stood in as who-hit-me and the AI then attacked an item
-        // (getStat is not a function, CA183, Frog Morton's trap in the Wanamingo Mine).
+        // (getStat is not a function, CA185, Frog Morton's trap in the Wanamingo Mine).
         let xp = 0
         let anyDefender: Critter | null = null
         for (const v of source ? victims : []) {
-            if (v === source) continue
+            if (v === source) {
+                continue
+            }
             if (v.dead) {
-                if (source!.isPlayer && !wasDead.has(v)) xp += v.pro?.extra?.XPValue ?? 0
+                if (source!.isPlayer && !wasDead.has(v)) {
+                    xp += v.pro?.extra?.XPValue ?? 0
+                }
             } else {
                 ;(v as any).whoHitMe = source
                 anyDefender ??= v
             }
         }
-        if (source?.isPlayer) Combat.giveExps(xp)
+        if (source?.isPlayer) {
+            Combat.giveExps(xp)
+        }
         if (anyDefender && source && !world.inCombat) {
             const attacker = anyDefender
             const defender = source
             // CE: CombatStartData { attacker: the survivor, defender: the source, no bonuses }
             setTimeout(() => {
                 // CE main.cc mainLoop: a dead dude ends the game loop (death ending) before any
-                // further combat; DH2's deferred start found no player and threw (CA187)
-                if (world.inCombat || attacker.dead || world.player?.dead) return
+                // further combat; DH2's deferred start found no player and threw (CA189)
+                if (world.inCombat || attacker.dead || world.player?.dead) {
+                    return
+                }
                 Combat.start(undefined, {
                     attacker,
                     defender,
@@ -445,7 +497,9 @@ export const objUseMethods = {
         explosionObj.position = { ...center }
         explosionObj.elevation = elevation
         scriptsExplodeScenery(explosionObj, center, elevation, (obj, target) => {
-            if (!obj._script) return
+            if (!obj._script) {
+                return
+            }
             try {
                 Scripting.damage(obj, target, null as any, 20) // fixed param 20
             } catch (e) {
@@ -505,14 +559,18 @@ export const objUseMethods = {
     pickup(this: Obj, source: Critter) {
         let done = false
         const objPickup = () => {
-            if (done) return
+            if (done) {
+                return
+            }
             done = true
             // (no sound: CE registers animationRegisterPlaySoundEffect(item, <the item's art file
             // name, artCopyFileName>) — "<NAME>.FRM", so soundEffectLoad looks for <NAME>.FRM.ACM,
             // which no sound list holds; ipickup1 is the inventory window's, inventory.cc)
             if (this._script) {
                 dbg('object', '[Object] picking up %o', this)
-                if (Scripting.pickup(this, source)) return // script handled it
+                if (Scripting.pickup(this, source)) {
+                    return
+                } // script handled it
             }
             if (!source.canCarry(this, this.amount ?? 1)) {
                 uiLog(getProtoMsg(905) ?? 'You cannot pick that up. You are at your maximum weight capacity.')
@@ -545,18 +603,31 @@ export const objUseMethods = {
     // either can override and keep the item. Otherwise it leaves the owner (inventory or
     // hand / armor slot) and lands on the owner's tile. True when it was dropped.
     drop(this: Obj, source: Obj): boolean {
-        if (source._script && Scripting.isDropping(source, this)) return false
-        if (this._script && Scripting.drop(this, source)) return false
+        if (source._script && Scripting.isDropping(source, this)) {
+            return false
+        }
+        if (this._script && Scripting.drop(this, source)) {
+            return false
+        }
 
         const owner = source as any
         const i = source.inventory.indexOf(this)
-        if (i !== -1) source.inventory.splice(i, 1)
-        else for (const slot of ['leftHand', 'rightHand', 'armor']) if (owner[slot] === this) owner[slot] = null
+        if (i !== -1) {
+            source.inventory.splice(i, 1)
+        } else {
+            for (const slot of ['leftHand', 'rightHand', 'armor']) {
+                if (owner[slot] === this) {
+                    owner[slot] = null
+                }
+            }
+        }
         this.flags = (this.flags ?? 0) & ~0x7000000 // no longer in a hand / worn
 
         services.audioEngine.playSfxByName('iputdown')
         world.gMap!.addObject(this) // add to objects
-        if (this.pid === PROTO_ID_LIT_FLARE && Config.engine.doFloorLighting) Lightmap.rebuildLight() // its light now on the floor
+        if (this.pid === PROTO_ID_LIT_FLARE && Config.engine.doFloorLighting) {
+            Lightmap.rebuildLight()
+        } // its light now on the floor
         const idx = world.gMap!.getObjects().length - 1 // our new index
         this.move({ x: source.position.x, y: source.position.y }, idx)
         return true

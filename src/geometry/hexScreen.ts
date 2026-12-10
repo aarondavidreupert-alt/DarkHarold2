@@ -87,7 +87,9 @@ export function worldToHexBarycentric(wx: number, wy: number): { x: number; y: n
               ]
     const out: { x: number; y: number; w: number }[] = []
     for (const [i, j, w] of corners) {
-        if (w <= 1e-4) continue
+        if (w <= 1e-4) {
+            continue
+        }
         const o = axialToOffset(i, j)
         out.push({ x: o.x, y: o.y, w })
     }
@@ -168,9 +170,13 @@ export function cubeRound(cube: Point3): Point3 {
         z: Math.abs(round.z - cube.z),
     }
 
-    if (diff.x > diff.y && diff.x > diff.z) round.x = -round.y - round.z
-    else if (diff.y > diff.z) round.y = -round.x - round.z
-    else round.z = -round.x - round.y
+    if (diff.x > diff.y && diff.x > diff.z) {
+        round.x = -round.y - round.z
+    } else if (diff.y > diff.z) {
+        round.y = -round.x - round.z
+    } else {
+        round.z = -round.x - round.y
+    }
 
     return round
 }
@@ -215,13 +221,23 @@ const TILE_MASK: Uint8Array = (() => {
     const mask = new Uint8Array(512)
     let i = 0
     for (let v11 = 0; v11 !== 64; v11 += 16) {
-        for (let v13 = 64; v13 !== 0; v13 -= 4) mask[i++] = v13 > v11 ? 1 : 0
-        for (let v13 = 0; v13 !== 64; v13 += 4) mask[i++] = v13 > v11 ? 2 : 0
+        for (let v13 = 64; v13 !== 0; v13 -= 4) {
+            mask[i++] = v13 > v11 ? 1 : 0
+        }
+        for (let v13 = 0; v13 !== 64; v13 += 4) {
+            mask[i++] = v13 > v11 ? 2 : 0
+        }
     }
-    for (let k = 0; k < 8 * 32; k++) mask[i++] = 0
+    for (let k = 0; k < 8 * 32; k++) {
+        mask[i++] = 0
+    }
     for (let v11 = 0; v11 !== 64; v11 += 16) {
-        for (let v13 = 0; v13 !== 64; v13 += 4) mask[i++] = v13 > v11 ? 0 : 3
-        for (let v13 = 64; v13 !== 0; v13 -= 4) mask[i++] = v13 > v11 ? 0 : 4
+        for (let v13 = 0; v13 !== 64; v13 += 4) {
+            mask[i++] = v13 > v11 ? 0 : 3
+        }
+        for (let v13 = 64; v13 !== 0; v13 -= 4) {
+            mask[i++] = v13 > v11 ? 0 : 4
+        }
     }
     return mask
 })()
@@ -248,14 +264,18 @@ function tileFromScreenXY(screenX: number, screenY: number): Point {
     switch (TILE_MASK[32 * v5 + v8]) {
         case 2:
             v11++
-            if (v11 & 1) v10--
+            if (v11 & 1) {
+                v10--
+            }
             break
         case 1:
             v10--
             break
         case 3:
             v11--
-            if (!(v11 & 1)) v10++
+            if (!(v11 & 1)) {
+                v10++
+            }
             break
         case 4:
             v10++

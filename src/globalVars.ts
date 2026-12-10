@@ -62,7 +62,9 @@ export function resetGlobalVars(): void {
 }
 
 export function loadGlobalVars(): void {
-    if (globalVarsLoaded) return
+    if (globalVarsLoaded) {
+        return
+    }
     try {
         const data = getFileJSON('data/gvars.json')
         for (const key of Object.keys(data)) {

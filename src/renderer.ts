@@ -104,11 +104,19 @@ function roofFloodFill(
     while (stack.length > 0) {
         const [x, y] = stack.pop()!
         const key = `${x},${y}`
-        if (visited.has(key)) continue
+        if (visited.has(key)) {
+            continue
+        }
         visited.add(key)
-        if (x < 0 || x >= W || y < 0 || y >= H) continue
-        if (roof[y][x] === 'grid000') continue
-        if (flags && ((flags[key] ?? 0) & 0x02) !== 0) continue
+        if (x < 0 || x >= W || y < 0 || y >= H) {
+            continue
+        }
+        if (roof[y][x] === 'grid000') {
+            continue
+        }
+        if (flags && ((flags[key] ?? 0) & 0x02) !== 0) {
+            continue
+        }
         hidden.add(key)
         stack.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1])
     }
@@ -277,15 +285,20 @@ export class Renderer {
                 // reveal the character. DH2 extension (setRoofPeek() to disable).
                 if (Config.ui.roofPeek !== false) {
                     const cover = tileFromScreen(scr.x, scr.y + 96)
-                    for (const k of roofFloodFill(this.roofTiles, cover.x, cover.y, this.roofFlags)) hideSet.add(k)
+                    for (const k of roofFloodFill(this.roofTiles, cover.x, cover.y, this.roofFlags)) {
+                        hideSet.add(k)
+                    }
                 }
             }
             if (this.roofPresetHidden.size > 0) {
                 hideSet ??= new Set<string>()
                 for (const k of [...this.roofPresetHidden]) {
                     // the fill around the dude touches it: from now on it follows the fill
-                    if (this.roofFlagFillReaches(k, hideSet)) this.roofPresetHidden.delete(k)
-                    else hideSet.add(k)
+                    if (this.roofFlagFillReaches(k, hideSet)) {
+                        this.roofPresetHidden.delete(k)
+                    } else {
+                        hideSet.add(k)
+                    }
                 }
             }
             this.lastRoofHideSet = hideSet
@@ -491,14 +504,23 @@ export class Renderer {
                 const goW = rawX <= PAD
 
                 let scrollCursor = 'art/intrface/stdarrow'
-                if (goN && goE) scrollCursor = 'art/intrface/scrneast'
-                else if (goN && goW) scrollCursor = 'art/intrface/scrnwest'
-                else if (goS && goE) scrollCursor = 'art/intrface/scrseast'
-                else if (goS && goW) scrollCursor = 'art/intrface/scrswest'
-                else if (goN) scrollCursor = 'art/intrface/scrnorth'
-                else if (goS) scrollCursor = 'art/intrface/scrsouth'
-                else if (goE) scrollCursor = 'art/intrface/screast'
-                else if (goW) scrollCursor = 'art/intrface/scrwest'
+                if (goN && goE) {
+                    scrollCursor = 'art/intrface/scrneast'
+                } else if (goN && goW) {
+                    scrollCursor = 'art/intrface/scrnwest'
+                } else if (goS && goE) {
+                    scrollCursor = 'art/intrface/scrseast'
+                } else if (goS && goW) {
+                    scrollCursor = 'art/intrface/scrswest'
+                } else if (goN) {
+                    scrollCursor = 'art/intrface/scrnorth'
+                } else if (goS) {
+                    scrollCursor = 'art/intrface/scrsouth'
+                } else if (goE) {
+                    scrollCursor = 'art/intrface/screast'
+                } else if (goW) {
+                    scrollCursor = 'art/intrface/scrwest'
+                }
 
                 const scrollImg = assets.images[scrollCursor]
                 this.renderImage(
@@ -626,7 +648,9 @@ export class Renderer {
         const highlightItems = uiState.highlightItemsKeyHeld === true
 
         const renderOne = (obj: Obj): void => {
-            if (!Config.ui.showWalls && obj.type === 'wall') return
+            if (!Config.ui.showWalls && obj.type === 'wall') {
+                return
+            }
             const wantTempOutline = highlightItems && obj.type === 'item' && !obj.outline
             if (wantTempOutline) {
                 const prev = obj.outline
@@ -644,10 +668,14 @@ export class Renderer {
         // (floor decals, blood pools) are drawn in a dedicated first pass so they
         // always appear beneath critters and items regardless of tile sort order.
         for (const obj of objs) {
-            if (obj.flags & 0x8) renderOne(obj)
+            if (obj.flags & 0x8) {
+                renderOne(obj)
+            }
         }
         for (const obj of objs) {
-            if (!(obj.flags & 0x8)) renderOne(obj)
+            if (!(obj.flags & 0x8)) {
+                renderOne(obj)
+            }
         }
     }
 
@@ -810,26 +838,40 @@ export function getObjectUnderCursor(p: (obj: Obj) => boolean) {
     ) {
         const sq = tileFromScreen(mousePosition.x, mousePosition.y + 96) // roofs draw 96 px up
         const roofTile = renderer.roofTiles[sq.x]?.[sq.y]
-        if (roofTile && roofTile !== 'grid000' && !renderer.lastRoofHideSet?.has(`${sq.x},${sq.y}`)) return null
+        if (roofTile && roofTile !== 'grid000' && !renderer.lastRoofHideSet?.has(`${sq.x},${sq.y}`)) {
+            return null
+        }
     }
     let candidate: Obj | null = null
     for (let i = objects.length - 1; i >= 0; i--) {
         const obj = objects[i]
-        if (obj.visible === false || (((obj as any).flags ?? 0) & 0x01) !== 0) continue // GameMap.isHiddenObj (OBJECT_HIDDEN)
+        if (obj.visible === false || (((obj as any).flags ?? 0) & 0x01) !== 0) {
+            continue
+        } // GameMap.isHiddenObj (OBJECT_HIDDEN)
         const bbox = objectBoundingBox(obj)
-        if (bbox === null || !pointInBoundingBox(mousePosition, bbox)) continue
-        if (p !== undefined && p(obj) !== true) continue
+        if (bbox === null || !pointInBoundingBox(mousePosition, bbox)) {
+            continue
+        }
+        if (p !== undefined && p(obj) !== true) {
+            continue
+        }
         const mouseRel = { x: mousePosition.x - bbox.x, y: mousePosition.y - bbox.y }
-        if (objectTransparentAt(obj, mouseRel)) continue // DH2 lists only pixel hits
+        if (objectTransparentAt(obj, mouseRel)) {
+            continue
+        } // DH2 lists only pixel hits
         candidate = obj
         const inEgg =
             Config.ui.showEgg !== false &&
             player &&
             hexDistance(player.position, mouseHex) <= eggRadius &&
             services.renderer?.isEggTransparent(obj)
-        if (inEgg) continue
+        if (inEgg) {
+            continue
+        }
         const c = obj as any
-        if (obj.type === 'critter' && (c.dead || ((c.injuryFlags ?? 0) & 0x01) !== 0)) continue // DAM_KNOCKED_OUT | DAM_DEAD
+        if (obj.type === 'critter' && (c.dead || ((c.injuryFlags ?? 0) & 0x01) !== 0)) {
+            continue
+        } // DAM_KNOCKED_OUT | DAM_DEAD
         return obj
     }
 

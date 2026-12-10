@@ -145,7 +145,9 @@ let deathSceneShown = false
 // CE main.cc mainLoop: the dude dead (or knocked out outside combat) →
 // endgameSetupDeathEnding(REASON_DEATH), showDeath, and back to the main menu.
 export function dudeDeathScene(): void {
-    if (deathSceneShown) return
+    if (deathSceneShown) {
+        return
+    }
     deathSceneShown = true
     setupDeathEnding(DEATH_REASON_DEATH)
     playDeathEnding()

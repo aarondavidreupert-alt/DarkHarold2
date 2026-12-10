@@ -136,17 +136,25 @@ const ATTACK_MODE_ANIM: { [mode: string]: number } = {
     flame: ANIM_FIRE_CONTINUOUS,
 }
 export function attackerAnimation(attacker: Critter | undefined): number {
-    if (!attacker) return ANIM_STAND
+    if (!attacker) {
+        return ANIM_STAND
+    }
     const w = attacker.equippedWeapon?.weapon
-    if (!w) return unarmedAttackAnim(attacker)
+    if (!w) {
+        return unarmedAttackAnim(attacker)
+    }
     const mode = w.usesSecondary?.() ? w.attackTwo?.mode : w.attackOne?.mode
     return ATTACK_MODE_ANIM[String(mode)] ?? ANIM_FIRE_SINGLE
 }
 
 // actions.cc _check_death
 export function checkDeath(obj: Critter, anim: number, minViolenceLevel: number, hitFromFront: boolean): number {
-    if (violenceLevel() >= minViolenceLevel && critterHasAnim(obj, anim)) return anim
-    if (hitFromFront) return ANIM_FALL_BACK
+    if (violenceLevel() >= minViolenceLevel && critterHasAnim(obj, anim)) {
+        return anim
+    }
+    if (hitFromFront) {
+        return ANIM_FALL_BACK
+    }
     return critterHasAnim(obj, ANIM_FALL_FRONT) ? ANIM_FALL_BACK : ANIM_FALL_FRONT
 }
 
@@ -199,7 +207,9 @@ export function pickDeath(defender: Critter, ctx: DeathContext): number {
         attackerAnim === ANIM_SWING_ANIM ||
         (attackerAnim === ANIM_THROW_ANIM && damageType !== DAMAGE_TYPE_INDEX.Explosive)
     ) {
-        if (violence === VIOLENCE_LEVEL_MAXIMUM_BLOOD && bloodyMess) deathAnim = ANIM_BIG_HOLE
+        if (violence === VIOLENCE_LEVEL_MAXIMUM_BLOOD && bloodyMess) {
+            deathAnim = ANIM_BIG_HOLE
+        }
     } else if (attackerAnim === ANIM_FIRE_SINGLE && damageType === DAMAGE_TYPE_INDEX.Normal) {
         if (violence === VIOLENCE_LEVEL_MAXIMUM_BLOOD && (bloodyMess || maximumBloodThreshold <= damage)) {
             deathAnim = ANIM_BIG_HOLE
@@ -215,13 +225,17 @@ export function pickDeath(defender: Critter, ctx: DeathContext): number {
         }
     }
 
-    if (!ctx.hitFromFront && deathAnim === ANIM_FALL_BACK) deathAnim = ANIM_FALL_FRONT
+    if (!ctx.hitFromFront && deathAnim === ANIM_FALL_BACK) {
+        deathAnim = ANIM_FALL_FRONT
+    }
     return checkDeath(defender, deathAnim, VIOLENCE_LEVEL_NONE, ctx.hitFromFront)
 }
 
 function blockedAt(obj: Critter, dir: number, distance: number): boolean {
     let pos = obj.position
-    for (let i = 0; i < distance; i++) pos = hexInDirection(pos, dir)
+    for (let i = 0; i < distance; i++) {
+        pos = hexInDirection(pos, dir)
+    }
     return (world.gMap?.objectsAtPosition(pos) ?? []).some((o: Obj) => o !== obj && o.blocks?.())
 }
 
@@ -230,26 +244,32 @@ function blockedAt(obj: Critter, dir: number, distance: number): boolean {
 export function pickFall(obj: Critter, anim: number): number {
     const rotation = obj.orientation ?? 0
     if (anim === ANIM_FALL_FRONT) {
-        for (let i = 1; i < 3; i++)
+        for (let i = 1; i < 3; i++) {
             if (blockedAt(obj, rotation, i)) {
                 anim = ANIM_FALL_BACK
                 break
             }
+        }
     } else if (anim === ANIM_FALL_BACK) {
-        for (let i = 1; i < 3; i++)
+        for (let i = 1; i < 3; i++) {
             if (blockedAt(obj, (rotation + 3) % 6, i)) {
                 anim = ANIM_FALL_FRONT
                 break
             }
+        }
     }
-    if (anim === ANIM_FALL_FRONT && !critterHasAnim(obj, ANIM_FALL_FRONT)) anim = ANIM_FALL_BACK
+    if (anim === ANIM_FALL_FRONT && !critterHasAnim(obj, ANIM_FALL_FRONT)) {
+        anim = ANIM_FALL_BACK
+    }
     return anim
 }
 
 // actions.cc _action_blood — the blood-pool variant that follows a plain fall, or
 // null when there is none (violence NONE, no art, not a fall).
 export function bloodAnim(obj: Critter, anim: number): number | null {
-    if (violenceLevel() === VIOLENCE_LEVEL_NONE) return null
+    if (violenceLevel() === VIOLENCE_LEVEL_NONE) {
+        return null
+    }
     const bloody =
         anim === ANIM_FALL_BACK ? ANIM_FALL_BACK_BLOOD : anim === ANIM_FALL_FRONT ? ANIM_FALL_FRONT_BLOOD : null
     return bloody !== null && critterHasAnim(obj, bloody) ? bloody : null
@@ -275,7 +295,9 @@ export function fixViolenceSettings(anim: number): number {
         default:
             return anim
     }
-    if (anim >= start && anim <= end) return anim === ANIM_FALL_BACK_BLOOD_SF ? ANIM_FALL_BACK_SF : ANIM_FALL_FRONT_SF
+    if (anim >= start && anim <= end) {
+        return anim === ANIM_FALL_BACK_BLOOD_SF ? ANIM_FALL_BACK_SF : ANIM_FALL_FRONT_SF
+    }
     return anim
 }
 
@@ -287,9 +309,13 @@ export function fixCorpseArt(art: string): string {
     const suffix = art.slice(-2)
     for (let id = ANIM_BIG_HOLE_SF; id <= ANIM_FALL_FRONT_BLOOD_SF; id++) {
         const code = artGetCode(id, 0)
-        if (!code || code[0] + code[1] !== suffix) continue
+        if (!code || code[0] + code[1] !== suffix) {
+            continue
+        }
         const fixed = fixViolenceSettings(id)
-        if (fixed === id) return art
+        if (fixed === id) {
+            return art
+        }
         const to = artGetCode(fixed, 0)
         return to ? base + to[0] + to[1] : art
     }
@@ -300,7 +326,9 @@ export function fixCorpseArt(art: string): string {
 // a fallen critter keeps its fall (as SF), otherwise `deathFrame` (CE default
 // LAST_SF_DEATH_ANIM), with ANIM_FALL_BACK_BLOOD_SF when the art is missing.
 export function corpseFrame(obj: Critter, deathFrame: number | undefined, fallAnim: number | null): number {
-    if (fallAnim === ANIM_FALL_BACK) return ANIM_FALL_BACK_SF
+    if (fallAnim === ANIM_FALL_BACK) {
+        return ANIM_FALL_BACK_SF
+    }
     if (fallAnim === ANIM_FALL_FRONT) {
         return critterHasAnim(obj, ANIM_FALL_FRONT_SF) ? ANIM_FALL_FRONT_SF : ANIM_FALL_BACK_SF
     }
@@ -309,7 +337,9 @@ export function corpseFrame(obj: Critter, deathFrame: number | undefined, fallAn
             ? ANIM_FALL_FRONT_BLOOD_SF
             : Math.min(deathFrame, ANIM_FALL_FRONT_BLOOD_SF)
     anim = fixViolenceSettings(anim)
-    if (!critterHasAnim(obj, anim)) anim = fixViolenceSettings(ANIM_FALL_BACK_BLOOD_SF)
+    if (!critterHasAnim(obj, anim)) {
+        anim = fixViolenceSettings(ANIM_FALL_BACK_BLOOD_SF)
+    }
     return anim
 }
 
@@ -317,7 +347,9 @@ export function corpseFrame(obj: Critter, deathFrame: number | undefined, fallAn
 // gory SF frames need maximum blood and the art, otherwise a plain fall (as SF).
 export function correctDeath(obj: Critter, anim: number): number {
     if (anim >= ANIM_BIG_HOLE_SF && anim <= ANIM_FALL_FRONT_BLOOD_SF) {
-        if (violenceLevel() < VIOLENCE_LEVEL_MAXIMUM_BLOOD || !critterHasAnim(obj, anim)) anim = ANIM_FALL_BACK_SF
+        if (violenceLevel() < VIOLENCE_LEVEL_MAXIMUM_BLOOD || !critterHasAnim(obj, anim)) {
+            anim = ANIM_FALL_BACK_SF
+        }
     }
     return anim
 }

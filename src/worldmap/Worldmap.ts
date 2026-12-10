@@ -31,6 +31,7 @@ import { showConfirm } from '../uiDialog.js'
 import { clamp, getFileBinarySync, getFileText, getMessage } from '../util.js'
 import { Config } from '../config.js'
 import { dbg } from '../logger.js'
+import { prefetchMap } from '../map/prefetch.js'
 import { Worldmap as WorldmapData, WorldmapPlayer } from './types.js'
 import { parseWorldmap } from './parser.js'
 import {
@@ -72,7 +73,9 @@ const WM_WALK_MASK_ROW_BYTES = 44 // CE: 13200-byte mask = 300 rows x 44 bytes/r
 const _walkMaskCache = new Map<string, Uint8Array | null>()
 
 function loadWalkMask(name: string): Uint8Array | null {
-    if (_walkMaskCache.has(name)) return _walkMaskCache.get(name)!
+    if (_walkMaskCache.has(name)) {
+        return _walkMaskCache.get(name)!
+    }
     let mask: Uint8Array | null = null
     try {
         // CE literal path is "data\%s.msk" (worldmap.cc:4225) — same "data\" prefix as
@@ -91,14 +94,20 @@ function loadWalkMask(name: string): Uint8Array | null {
 // including CE's own "TODO: Check math." quirk, since the shipped .msk data was
 // authored against this exact layout. (Restored 2026-10-06; lost in b282cca.)
 export function worldPosInvalid(x: number, y: number): boolean {
-    if (!worldmap) return false
+    if (!worldmap) {
+        return false
+    }
     const tileIdx =
         Math.floor(y / WM_TILE_HEIGHT) * WM_NUM_HORIZONTAL_TILES +
         (Math.floor(x / WM_TILE_WIDTH) % WM_NUM_HORIZONTAL_TILES)
     const name = worldmap.walkMaskNames[tileIdx]
-    if (!name) return false
+    if (!name) {
+        return false
+    }
     const mask = loadWalkMask(name)
-    if (!mask) return false
+    if (!mask) {
+        return false
+    }
 
     const lx = ((x % WM_TILE_WIDTH) + WM_TILE_WIDTH) % WM_TILE_WIDTH
     const ly = ((y % WM_TILE_HEIGHT) + WM_TILE_HEIGHT) % WM_TILE_HEIGHT
@@ -171,7 +180,9 @@ const EDGE_THRESHOLD = 20 // px from edge that triggers mouse-edge scroll
 // (CE wmCarSetCurrentArea), or puts the party in it when outside any area.
 export function giveCar(fuel: number = CAR_FUEL_MAX): void {
     _carFuel = Math.min(CAR_FUEL_MAX, Math.max(0, fuel))
-    if (worldmapPlayer) worldmapPlayer.carFuel = _carFuel
+    if (worldmapPlayer) {
+        worldmapPlayer.carFuel = _carFuel
+    }
     setGlobalVarHook?.(GVAR_PLAYER_GOT_CAR, 1)
     const mapName = world.gMap?.name as string | undefined
     if (!world.mapAreas) {
@@ -183,10 +194,10 @@ export function giveCar(fuel: number = CAR_FUEL_MAX): void {
     if (area) {
         setIsInCar(false)
         _currentCarAreaId = area.id
-        console.log(`Car parked in "${area.name}" — its map script places it on the next map load.`)
+        dbg('worldmap', `Car parked in "${area.name}" — its map script places it on the next map load.`)
     } else {
         setIsInCar(true)
-        console.log(`Car enabled (travel mode). Fuel: ${_carFuel} / ${CAR_FUEL_MAX}`)
+        dbg('worldmap', `Car enabled (travel mode). Fuel: ${_carFuel} / ${CAR_FUEL_MAX}`)
     }
     updateCarUI()
 }
@@ -214,18 +225,30 @@ const gvar = (n: number): number => getGlobalVarHook?.(n) ?? 0
 // the blower, +1 with the New Reno upgrade, +3 with the super car.
 function carStepsPerTick(): number {
     let steps = 4
-    if (gvar(GVAR_CAR_BLOWER)) steps += 1
-    if (gvar(GVAR_NEW_RENO_CAR_UPGRADE)) steps += 1
-    if (gvar(GVAR_NEW_RENO_SUPER_CAR)) steps += 3
+    if (gvar(GVAR_CAR_BLOWER)) {
+        steps += 1
+    }
+    if (gvar(GVAR_NEW_RENO_CAR_UPGRADE)) {
+        steps += 1
+    }
+    if (gvar(GVAR_NEW_RENO_SUPER_CAR)) {
+        steps += 3
+    }
     return steps
 }
 
 // CE worldmap.cc wmCarUseGas — once per loop regardless of the step count; the
 // upgrades cut the cost (super car -90%, New Reno upgrade -10%, fuel cell regulator /2).
 function carUseGas(amount: number): void {
-    if (gvar(GVAR_NEW_RENO_SUPER_CAR) !== 0) amount -= Math.trunc((amount * 90) / 100)
-    if (gvar(GVAR_NEW_RENO_CAR_UPGRADE) !== 0) amount -= Math.trunc((amount * 10) / 100)
-    if (gvar(GVAR_CAR_UPGRADE_FUEL_CELL_REGULATOR) !== 0) amount = Math.trunc(amount / 2)
+    if (gvar(GVAR_NEW_RENO_SUPER_CAR) !== 0) {
+        amount -= Math.trunc((amount * 90) / 100)
+    }
+    if (gvar(GVAR_NEW_RENO_CAR_UPGRADE) !== 0) {
+        amount -= Math.trunc((amount * 10) / 100)
+    }
+    if (gvar(GVAR_CAR_UPGRADE_FUEL_CELL_REGULATOR) !== 0) {
+        amount = Math.trunc(amount / 2)
+    }
     _carFuel = Math.max(0, _carFuel - amount)
     worldmapPlayer!.carFuel = _carFuel
 }
@@ -244,13 +267,17 @@ const DIAL_FRAMES = 24 // CE artGetFrameCount
 const DIAL_FRAME_W = 58 // each frame is 58px wide in the PNG (frmpixels maxW)
 
 function updateDial(): void {
-    if (!$worldMapDial) return
+    if (!$worldMapDial) {
+        return
+    }
     // CE ref: worldmap.cc wmInterfaceDialSyncTime — frame = (gameHour/100 + 12) % artGetFrameCount
     // gameTimeGetHour() = 100*hour + minute (military time). Dividing by 100 gives fractional hours.
     // +12 shifts so noon=frame 0; % 24 wraps the full 24-hour cycle.
     const gameHour = GameTime.getHourMilitary()
     const frame = Math.floor((gameHour / 100 + 12) % DIAL_FRAMES)
-    if (frame === _lastDialFrame) return
+    if (frame === _lastDialFrame) {
+        return
+    }
     _lastDialFrame = frame
     $worldMapDial.style.backgroundPositionX = -(frame * DIAL_FRAME_W) + 'px'
 }
@@ -264,7 +291,9 @@ const MON_FRAME_H = 15 // row stride in months.png
 
 function setDigit(id: string, digit: number): void {
     const el = document.getElementById(id)
-    if (el) el.style.backgroundPositionX = -(digit * NUM_FRAME_W) + 'px'
+    if (el) {
+        el.style.backgroundPositionX = -(digit * NUM_FRAME_W) + 'px'
+    }
 }
 
 let _lastDateKey = ''
@@ -272,14 +301,18 @@ let _lastDateKey = ''
 function updateDate(): void {
     const d = GameTime.getDate()
     const key = `${d.day}/${d.month}/${d.year}/${d.hours}/${d.minutes}`
-    if (key === _lastDateKey) return
+    if (key === _lastDateKey) {
+        return
+    }
     _lastDateKey = key
 
     setDigit('wmDay1', Math.floor(d.day / 10))
     setDigit('wmDay2', d.day % 10)
 
     const monthEl = document.getElementById('wmMonth')
-    if (monthEl) monthEl.style.backgroundPositionY = -(d.month * MON_FRAME_H) + 'px'
+    if (monthEl) {
+        monthEl.style.backgroundPositionY = -(d.month * MON_FRAME_H) + 'px'
+    }
 
     const y = d.year
     setDigit('wmYear1', Math.floor(y / 1000) % 10)
@@ -311,30 +344,39 @@ export function getIsInCar(): boolean {
 }
 export function setIsInCar(val: boolean): void {
     _isInCar = val
-    if (worldmapPlayer) worldmapPlayer.isInCar = val
+    if (worldmapPlayer) {
+        worldmapPlayer.isInCar = val
+    }
 }
 export function getCarFuel(): number {
     return _carFuel
 }
 export function setCarFuel(amount: number): void {
     _carFuel = Math.min(CAR_FUEL_MAX, Math.max(0, amount))
-    if (worldmapPlayer) worldmapPlayer.carFuel = _carFuel
+    if (worldmapPlayer) {
+        worldmapPlayer.carFuel = _carFuel
+    }
 }
 // CE worldmap.cc wmCarFillGas: the fuel goes up by `amount` (a negative one takes some away);
 // past CAR_FUEL_MAX the tank is full and the result is the room there was, else 0.
 export function addCarFuel(amount: number): number {
     let result = 0
-    if (amount + _carFuel <= CAR_FUEL_MAX) _carFuel += amount
-    else {
+    if (amount + _carFuel <= CAR_FUEL_MAX) {
+        _carFuel += amount
+    } else {
         result = CAR_FUEL_MAX - _carFuel
         _carFuel = CAR_FUEL_MAX
     }
-    if (worldmapPlayer) worldmapPlayer.carFuel = _carFuel
+    if (worldmapPlayer) {
+        worldmapPlayer.carFuel = _carFuel
+    }
     return result
 }
 export function fillCarFuel(): void {
     _carFuel = CAR_FUEL_MAX
-    if (worldmapPlayer) worldmapPlayer.carFuel = CAR_FUEL_MAX
+    if (worldmapPlayer) {
+        worldmapPlayer.carFuel = CAR_FUEL_MAX
+    }
 }
 // CE ref: worldmap.cc wmGenData.currentCarAreaId / wmCarCurrentArea().
 export function getCarAreaId(): number {
@@ -354,7 +396,9 @@ let _carAnimFrame = 0
 
 function updateCarAnimation(): void {
     const $car = document.getElementById('wmCarImage')
-    if (!$car) return
+    if (!$car) {
+        return
+    }
     _carAnimFrame = (_carAnimFrame + 1) % CAR_ANIM_FRAMES
     $car.style.backgroundPositionX = -(_carAnimFrame * CAR_ANIM_FRAME_W) + 'px'
 }
@@ -370,39 +414,53 @@ export function updateCarUI(): void {
     const $frame = document.getElementById('wmScreenFrame')
     const $track = document.getElementById('wmCarFuelBarTrack')
     const $bar = document.getElementById('wmCarFuelBar')
-    if (!$car || !$globe) return
+    if (!$car || !$globe) {
+        return
+    }
     $car.hidden = !_isInCar
     $globe.hidden = _isInCar
-    if ($frame) $frame.hidden = !_isInCar
+    if ($frame) {
+        $frame.hidden = !_isInCar
+    }
     if (!_isInCar) {
         _carAnimFrame = 0
         $car.style.backgroundPositionX = '0px'
     }
-    if ($track) $track.hidden = !_isInCar
+    if ($track) {
+        $track.hidden = !_isInCar
+    }
     if (_isInCar && $bar) {
         // CE ref: worldmap.cc:6221 ratio = (70 * carFuel) / CAR_FUEL_MAX, rounded down to even.
         let ratio = Math.floor((70 * _carFuel) / CAR_FUEL_MAX)
-        if (ratio & 1) ratio -= 1
+        if (ratio & 1) {
+            ratio -= 1
+        }
         $bar.style.height = ratio + 'px'
     }
 }
 
 // CE ref: worldmap.cc wmGetPartyWorldPos — returns player pixel position on worldmap
 export function getPlayerWorldPos(): { x: number; y: number } | null {
-    if (!worldmapPlayer) return null
+    if (!worldmapPlayer) {
+        return null
+    }
     return { x: Math.round(worldmapPlayer.x), y: Math.round(worldmapPlayer.y) }
 }
 
 // CE ref: worldmap.cc wmWorldMapLoad — wmGenData.worldPosX/Y come back from the save.
 export function setPlayerWorldPos(x: number, y: number): void {
-    if (!worldmapPlayer) return
+    if (!worldmapPlayer) {
+        return
+    }
     worldmapPlayer.x = x
     worldmapPlayer.y = y
     worldmapPlayer.target = null
     walk.isWalking = false
     walk.distance = 0
     centerWorldmapTarget(x, y)
-    if ($worldmapPlayer) hidev($worldmapPlayer)
+    if ($worldmapPlayer) {
+        hidev($worldmapPlayer)
+    }
     setTargetImage('art/intrface/hotspot1.png', true)
 }
 
@@ -419,10 +477,16 @@ const SQUARE_STATE_CLASS: { [state: number]: string } = {
 // CE wmMarkSubTileOffsetVisitedFunc: a subtile becomes known (SEEN) only while still
 // unknown; visited (DISCOVERED) always.
 function markSquare(x: number, y: number, state: number, force = false): void {
-    if (x < 0 || x >= NUM_SQUARES_X || y < 0 || y >= NUM_SQUARES_Y) return
+    if (x < 0 || x >= NUM_SQUARES_X || y < 0 || y >= NUM_SQUARES_Y) {
+        return
+    }
     const square = worldmap!.squares[x][y]
-    if (!force && state === WORLDMAP_SEEN && square.state !== WORLDMAP_UNDISCOVERED) return
-    if (square.state === state) return
+    if (!force && state === WORLDMAP_SEEN && square.state !== WORLDMAP_UNDISCOVERED) {
+        return
+    }
+    if (square.state === state) {
+        return
+    }
     const old = square.state
     square.state = state
     const $square = $worldmap?.querySelector(`div.worldmapSquare[square-x='${x}'][square-y='${y}']`)
@@ -437,24 +501,38 @@ function markSquare(x: number, y: number, state: number, force = false): void {
 // above it in its tile, "fill_w" those to its left and the whole row of the tile to the
 // left. (DH2 keeps one global grid of the 4×5 tiles' 7×6 subtiles.)
 export function markSubTileRadiusVisited(px: number, py: number, radiusOverride?: number): void {
-    if (!worldmap) return
+    if (!worldmap) {
+        return
+    }
     // metarule3 101 (CE wmSubTileMarkRadiusVisited) passes the radius; travel uses Scout's
     const radius = radiusOverride ?? (world.player?.perks.includes('Scout') ? 2 : 1)
     const sx = Math.floor(px / SQUARE_SIZE)
     const sy = Math.floor(py / SQUARE_SIZE)
     for (let dy = -radius; dy <= radius; dy++) {
-        for (let dx = -radius; dx <= radius; dx++) markSquare(sx + dx, sy + dy, WORLDMAP_SEEN)
+        for (let dx = -radius; dx <= radius; dx++) {
+            markSquare(sx + dx, sy + dy, WORLDMAP_SEEN)
+        }
     }
-    if (sx < 0 || sx >= NUM_SQUARES_X || sy < 0 || sy >= NUM_SQUARES_Y) return
+    if (sx < 0 || sx >= NUM_SQUARES_X || sy < 0 || sy >= NUM_SQUARES_Y) {
+        return
+    }
     markSquare(sx, sy, WORLDMAP_DISCOVERED)
     const tileLeft = sx - (sx % 7)
     const tileTop = sy - (sy % 6)
     const fill = worldmap.squares[sx][sy].fillType
     if (fill === 'fill_s') {
-        for (let y = sy - 1; y >= tileTop; y--) markSquare(sx, y, WORLDMAP_DISCOVERED)
+        for (let y = sy - 1; y >= tileTop; y--) {
+            markSquare(sx, y, WORLDMAP_DISCOVERED)
+        }
     } else if (fill === 'fill_w') {
-        for (let x = sx - 1; x >= tileLeft - 1 && x >= 0; x--) markSquare(x, sy, WORLDMAP_DISCOVERED)
-        if (tileLeft > 0) for (let x = tileLeft - 7; x < tileLeft; x++) markSquare(x, sy, WORLDMAP_DISCOVERED)
+        for (let x = sx - 1; x >= tileLeft - 1 && x >= 0; x--) {
+            markSquare(x, sy, WORLDMAP_DISCOVERED)
+        }
+        if (tileLeft > 0) {
+            for (let x = tileLeft - 7; x < tileLeft; x++) {
+                markSquare(x, sy, WORLDMAP_DISCOVERED)
+            }
+        }
     }
 }
 
@@ -462,31 +540,46 @@ export function markSubTileRadiusVisited(px: number, py: number, radiusOverride?
 // numbers it — 0 unknown, 1 known, 2 visited (DH2's SEEN is CE's known, DISCOVERED its
 // visited).
 export function subTileVisitedState(px: number, py: number): number {
-    if (!worldmap) return 0
+    if (!worldmap) {
+        return 0
+    }
     const sx = Math.floor(px / SQUARE_SIZE),
         sy = Math.floor(py / SQUARE_SIZE)
-    if (sx < 0 || sx >= NUM_SQUARES_X || sy < 0 || sy >= NUM_SQUARES_Y) return 0
+    if (sx < 0 || sx >= NUM_SQUARES_X || sy < 0 || sy >= NUM_SQUARES_Y) {
+        return 0
+    }
     const state = worldmap.squares[sx][sy].state
     return state === WORLDMAP_DISCOVERED ? 2 : state === WORLDMAP_SEEN ? 1 : 0
 }
 
 // Save / load of the subtile states (CE wmWorldMap_save writes every subtile)
 export function serializeSquareStates(): number[] | null {
-    if (!worldmap) return null
+    if (!worldmap) {
+        return null
+    }
     const out: number[] = []
-    for (let y = 0; y < NUM_SQUARES_Y; y++)
-        for (let x = 0; x < NUM_SQUARES_X; x++) out.push(worldmap.squares[x][y].state!)
+    for (let y = 0; y < NUM_SQUARES_Y; y++) {
+        for (let x = 0; x < NUM_SQUARES_X; x++) {
+            out.push(worldmap.squares[x][y].state!)
+        }
+    }
     return out
 }
 export function deserializeSquareStates(states: number[] | null | undefined): void {
-    if (!worldmap || !Array.isArray(states)) return
+    if (!worldmap || !Array.isArray(states)) {
+        return
+    }
     for (let y = 0; y < NUM_SQUARES_Y; y++) {
         for (let x = 0; x < NUM_SQUARES_X; x++) {
             const state = states[y * NUM_SQUARES_X + x]
-            if (state === undefined) continue
+            if (state === undefined) {
+                continue
+            }
             worldmap.squares[x][y].state = state
             const $sq = $worldmap?.querySelector<HTMLElement>(`div.worldmapSquare[square-x='${x}'][square-y='${y}']`)
-            if ($sq) $sq.className = 'worldmapSquare worldmapSquare-' + SQUARE_STATE_CLASS[state]
+            if ($sq) {
+                $sq.className = 'worldmapSquare worldmapSquare-' + SQUARE_STATE_CLASS[state]
+            }
         }
     }
 }
@@ -540,7 +633,9 @@ function areaLabelText(area: any): string {
 // One marker per area whose state isn't CITY_STATE_UNKNOWN (CE worldmap.cc:5225
 // wmInterfaceRefresh draws exactly those). Re-run whenever an area's state changes.
 export function refreshAreaMarkers(): void {
-    if (!$worldmap || !world.mapAreas) return
+    if (!$worldmap || !world.mapAreas) {
+        return
+    }
     for (const key in world.mapAreas) {
         const area = world.mapAreas[key]
         const $existing = $worldmap.querySelector<HTMLElement>(`[data-area-key="${key}"]`)
@@ -550,7 +645,9 @@ export function refreshAreaMarkers(): void {
         }
         if ($existing) {
             const $label = $existing.querySelector('.areaLabel')
-            if ($label) $label.textContent = areaLabelText(area)
+            if ($label) {
+                $label.textContent = areaLabelText(area)
+            }
             continue
         }
 
@@ -581,25 +678,36 @@ export function refreshAreaMarkers(): void {
 // globalState.knownAreas mirrors it for the scripting/endgame checks that read it.
 export function setAreaVisible(areaId: number, visible: boolean): void {
     const area = world.mapAreas?.[areaId]
-    if (area) area.state = visible
-    if (visible) world.knownAreas.add(areaId)
-    else world.knownAreas.delete(areaId)
+    if (area) {
+        area.state = visible
+    }
+    if (visible) {
+        world.knownAreas.add(areaId)
+    } else {
+        world.knownAreas.delete(areaId)
+    }
     refreshAreaMarkers()
 }
 
 // CE worldmap.cc wmAreaMarkVisitedState — 1 known, 2 visited (a first visit lands on 1).
 export function setAreaVisitedState(areaId: number, state: number): void {
     const area: any = world.mapAreas?.[areaId]
-    if (!area) return
+    if (!area) {
+        return
+    }
     const old = area.visitedState ?? 0
     // CE worldmap.cc wmAreaMarkVisitedState: a known area clears the fog around itself;
     // state 1 makes its own subtile known
     const pos = area.worldPosition
-    if (area.state === true && state !== 0 && pos) markSubTileRadiusVisited(pos.x, pos.y)
+    if (area.state === true && state !== 0 && pos) {
+        markSubTileRadiusVisited(pos.x, pos.y)
+    }
     area.visitedState = state
     if (state === 1 && pos && worldmap) {
         markSquare(Math.floor(pos.x / SQUARE_SIZE), Math.floor(pos.y / SQUARE_SIZE), WORLDMAP_SEEN, true)
-    } else if (state === 2 && old === 0) area.visitedState = 1
+    } else if (state === 2 && old === 0) {
+        area.visitedState = 1
+    }
     refreshAreaMarkers()
 }
 
@@ -614,7 +722,9 @@ export function setCurrentAreaId(areaId: number): void {
 // CE wmAreaVisitedState: the visited state of a known area, else 0 (METARULE_AREA_KNOWN)
 export function areaVisitedState(areaId: number): number {
     const area: any = world.mapAreas?.[areaId]
-    if (!area || area.state !== true) return 0
+    if (!area || area.state !== true) {
+        return 0
+    }
     return area.visitedState ?? 0
 }
 
@@ -622,16 +732,22 @@ export function areaVisitedState(areaId: number): number {
 // put on the area, the walk dropped.
 export function teleportToArea(areaId: number): void {
     const area = world.mapAreas?.[areaId]
-    if (!area) return
+    if (!area) {
+        return
+    }
     currentAreaId = areaId
-    if (!worldmapPlayer) return
+    if (!worldmapPlayer) {
+        return
+    }
     walk.isWalking = false
     walk.distance = 0
     worldmapPlayer.target = null
     const c = areaCenter(area)
     worldmapPlayer.x = c.x
     worldmapPlayer.y = c.y
-    if ($worldmapPlayer) hidev($worldmapPlayer)
+    if ($worldmapPlayer) {
+        hidev($worldmapPlayer)
+    }
     if ($worldmapTarget) {
         setTargetImage('art/intrface/hotspot1.png', true)
         centerWorldmapTarget(worldmapPlayer.x, worldmapPlayer.y)
@@ -646,18 +762,26 @@ export function areaIsKnown(areaId: number): boolean {
 
 // CE worldmap.cc map.cc:1028 wmMapMarkVisited — entering a saved map marks its area visited.
 export function markMapVisited(mapName: string): void {
-    if (!mapIsSaved(mapName)) return
+    if (!mapIsSaved(mapName)) {
+        return
+    }
     const area = world.mapAreas ? areaContainingMap(mapName) : null
-    if (area) setAreaVisitedState(area.id, 2)
+    if (area) {
+        setAreaVisitedState(area.id, 2)
+    }
 }
 
 // CE worldmap.cc quick destinations (the town tabs, Ctrl+F1..F7): the party walks to
 // the area — wmPartyInitWalking to the centre of its circle.
 export function travelToArea(areaId: number): void {
     const area = world.mapAreas?.[areaId]
-    if (!area || !areaIsKnown(areaId) || !worldmapPlayer || !$worldmapPlayer) return
+    if (!area || !areaIsKnown(areaId) || !worldmapPlayer || !$worldmapPlayer) {
+        return
+    }
     const here = withinArea(worldmapPlayer)
-    if (here && here.id === areaId) return
+    if (here && here.id === areaId) {
+        return
+    }
     const c = areaCenter(area)
     partyInitWalking(c.x, c.y)
 }
@@ -680,17 +804,24 @@ export function serializeAreaStates(): { [id: string]: SavedArea } {
     return out
 }
 export function deserializeAreaStates(data: { [id: string]: SavedArea } | undefined): void {
-    if (!data || !world.mapAreas) return
+    if (!data || !world.mapAreas) {
+        return
+    }
     for (const key in data) {
         const area: any = world.mapAreas[key]
-        if (!area) continue
+        if (!area) {
+            continue
+        }
         area.state = data[key].state
         area.visitedState = data[key].visitedState
         const ent = data[key].entrances
-        if (Array.isArray(ent))
+        if (Array.isArray(ent)) {
             area.entrances.forEach((e: any, i: number) => {
-                if (i < ent.length) e.state = ent[i]
+                if (i < ent.length) {
+                    e.state = ent[i]
+                }
             })
+        }
         area.worldPosition = { x: data[key].x, y: data[key].y }
         updateAreaMarkerPos(key, area.worldPosition.x, area.worldPosition.y)
     }
@@ -712,7 +843,9 @@ export function resetWorldmap(): void {
     } catch (_) {
         world.mapAreas = null
     }
-    if (!$worldmap || !worldmap || !world.mapAreas) return
+    if (!$worldmap || !worldmap || !world.mapAreas) {
+        return
+    }
 
     $worldmap.querySelectorAll('[data-area-key]').forEach((el) => el.remove())
     refreshAreaMarkers()
@@ -736,15 +869,21 @@ export function resetWorldmap(): void {
     }
     centerWorldmapTarget(worldmapPlayer.x, worldmapPlayer.y)
     markSubTileRadiusVisited(worldmapPlayer.x, worldmapPlayer.y)
-    if ($worldmapPlayer) hidev($worldmapPlayer)
+    if ($worldmapPlayer) {
+        hidev($worldmapPlayer)
+    }
     setTargetImage('art/intrface/hotspot1.png', true)
     updateCarUI()
 }
 
 export function updateAreaMarkerPos(areaKey: string, x: number, y: number): void {
-    if (!$worldmap) return
+    if (!$worldmap) {
+        return
+    }
     const $area = $worldmap.querySelector<HTMLElement>(`[data-area-key="${areaKey}"]`)
-    if (!$area) return
+    if (!$area) {
+        return
+    }
     $area.style.left = x - WM_VIEW_X + 'px'
     $area.style.top = y - WM_VIEW_Y + 'px'
 }
@@ -796,7 +935,9 @@ export function enterArea(area: Area): void {
         uiPort.uiWorldMapShowArea(area)
         return
     }
-    if (area.entrances.length === 0) return
+    if (area.entrances.length === 0) {
+        return
+    }
     let entrance = area.entrances.find((e) => e.state)
     if (!entrance) {
         entrance = area.entrances[0]
@@ -818,16 +959,22 @@ export function enterArea(area: Area): void {
 // it the first entrance to the map whose elevation matches, -1 on either side matching
 // any (wmMatchEntranceElevFromMap). False when nothing matched (CE -1).
 export function markMapEntranceState(mapName: string, elevation: number, state: boolean): boolean {
-    if (!world.mapAreas || !mapIsSaved(mapName)) return false
+    if (!world.mapAreas || !mapIsSaved(mapName)) {
+        return false
+    }
     const name = mapName.toLowerCase()
     const sameMap = (e: any) => (e.mapName ?? '').toLowerCase() === name
     for (const key of Object.keys(world.mapAreas)) {
         const area = world.mapAreas[key]
-        if (!area.entrances.some(sameMap)) continue
+        if (!area.entrances.some(sameMap)) {
+            continue
+        }
         const entrance = area.entrances.find(
             (e) => sameMap(e) && (elevation === -1 || e.elevation === -1 || e.elevation === elevation),
         )
-        if (!entrance) return false
+        if (!entrance) {
+            return false
+        }
         entrance.state = state
         return true
     }
@@ -839,7 +986,9 @@ export function init(): void {
     // wmMapMarkMapEntranceState(gMapHeader.index, gElevation, 1): the town-map entrance
     // of the map the party reaches opens (exit grids and ladders land here too)
     Events.on('loadMapPost', () => {
-        if (!world.gMap?.name) return
+        if (!world.gMap?.name) {
+            return
+        }
         markMapVisited(world.gMap.name)
         markMapEntranceState(world.gMap.name, world.gMap.currentElevation, true)
         // CE wmCheckGameAreaEvents: at CITY_FAKE_VAULT_13_A (45) the real Vault 13 entry swaps
@@ -852,13 +1001,17 @@ export function init(): void {
     })
     // map.cc mapSetElevation → wmMapMarkMapEntranceState(gMapHeader.index, elevation, 1)
     Events.on('elevationChanged', (e: { elevation: number; isMapLoading?: boolean }) => {
-        if (world.gMap?.name && !e.isMapLoading) markMapEntranceState(world.gMap.name, e.elevation, true)
+        if (world.gMap?.name && !e.isMapLoading) {
+            markMapEntranceState(world.gMap.name, e.elevation, true)
+        }
     })
     // map.cc mapHandleTransition: a map change by exit grid / load_map puts the party on
     // the new map's area (wmMatchAreaContainingMapIdx → wmTeleportToArea)
     Events.on('mapTransition', (mapID: number) => {
         const name = mapID >= 0 ? lookupMapName(mapID) : null
-        if (name) teleportToArea(areaIdContainingMap(name))
+        if (name) {
+            teleportToArea(areaIdContainingMap(name))
+        }
     })
 
     $worldmapPlayer = document.getElementById('worldmapPlayer')
@@ -872,7 +1025,9 @@ export function init(): void {
 
     worldmap = parseWorldmap(getFileText('data/data/worldmap.txt'))
 
-    if (!world.mapAreas) world.mapAreas = loadAreas()
+    if (!world.mapAreas) {
+        world.mapAreas = loadAreas()
+    }
 
     const worldmapEl = $worldmap!
     worldmapEl.onclick = function (e: MouseEvent) {
@@ -925,7 +1080,9 @@ export function init(): void {
     // the worldmap's walk-to-click handler doesn't set a new destination.
     let markerClickHandled = false
     $worldmapTarget!.onclick = function (e: MouseEvent) {
-        if (markerClickHandled) e.stopPropagation()
+        if (markerClickHandled) {
+            e.stopPropagation()
+        }
         markerClickHandled = false
     }
 
@@ -934,9 +1091,13 @@ export function init(): void {
     for (let x = 0; x < NUM_SQUARES_X; x++) {
         for (let y = 0; y < NUM_SQUARES_Y; y++) {
             let state: string | number | null = worldmap.squares[x][y].state
-            if (state === WORLDMAP_UNDISCOVERED) state = 'undiscovered'
-            else if (state === WORLDMAP_DISCOVERED) state = 'discovered'
-            else if (state === WORLDMAP_SEEN) state = 'seen'
+            if (state === WORLDMAP_UNDISCOVERED) {
+                state = 'undiscovered'
+            } else if (state === WORLDMAP_DISCOVERED) {
+                state = 'discovered'
+            } else if (state === WORLDMAP_SEEN) {
+                state = 'seen'
+            }
 
             const $el = makeEl('div', {
                 classes: ['worldmapSquare', 'worldmapSquare-' + state],
@@ -1076,15 +1237,18 @@ export function withinArea(position: Point) {
     const vy = position.y + WM_VIEW_Y
     for (const areaNum in world.mapAreas) {
         const area = world.mapAreas[areaNum]
-        if (area.state !== true) continue
+        if (area.state !== true) {
+            continue
+        }
         const s = AREA_CIRCLE_SIZE[area.size] ?? 0
         if (
             vx >= area.worldPosition.x &&
             vy >= area.worldPosition.y &&
             vx <= area.worldPosition.x + s &&
             vy <= area.worldPosition.y + s
-        )
+        ) {
             return area
+        }
     }
 
     return null
@@ -1110,7 +1274,9 @@ export function areaIdContainingMap(mapName: string): number {
 export function enterWilderness(): void {
     recordAction({ t: 'wmWild' })
     const mapName = lookupMapName(0)
-    if (!mapName) return
+    if (!mapName) {
+        return
+    }
     dbg('worldmap', `[Worldmap] party marker outside any area → map 0 (${mapName})`)
     if (_isInCar) {
         setIsInCar(false)
@@ -1189,14 +1355,19 @@ export function setInstantTravel(on: boolean): void {
 // known and visited with all its entrances.
 export function revealAll(): void {
     if (worldmap) {
-        for (let x = 0; x < NUM_SQUARES_X; x++)
-            for (let y = 0; y < NUM_SQUARES_Y; y++) markSquare(x, y, WORLDMAP_DISCOVERED)
+        for (let x = 0; x < NUM_SQUARES_X; x++) {
+            for (let y = 0; y < NUM_SQUARES_Y; y++) {
+                markSquare(x, y, WORLDMAP_DISCOVERED)
+            }
+        }
     }
     for (const key in world.mapAreas ?? {}) {
         const area: any = world.mapAreas![key]
         area.state = true
         area.visitedState = 2
-        for (const e of area.entrances ?? []) e.state = true
+        for (const e of area.entrances ?? []) {
+            e.state = true
+        }
         world.knownAreas.add(area.id)
     }
     refreshAreaMarkers()
@@ -1272,13 +1443,21 @@ function squareAt(x: number, y: number) {
 // counter / difficulty >= 1 (difficulty 1 every frame, 2 three frames of four, …).
 // A step into walk-masked terrain ends the walk where the party stands.
 function partyWalkingStep(): void {
-    if (walk.distance <= 0) return
+    if (walk.distance <= 0) {
+        return
+    }
     terrainCounter++
-    if (terrainCounter > 4) terrainCounter = 1
+    if (terrainCounter > 4) {
+        terrainCounter = 1
+    }
     const square = squareAt(worldmapPlayer!.x, worldmapPlayer!.y)
     let difficulty = Number(worldmap!.terrainSpeed[square?.terrainType ?? '']) || 1
-    if (difficulty < 1) difficulty = 1
-    if (Math.trunc(terrainCounter / difficulty) < 1) return
+    if (difficulty < 1) {
+        difficulty = 1
+    }
+    if (Math.trunc(terrainCounter / difficulty) < 1) {
+        return
+    }
 
     const cross = walk.lineDelta >= 0
     const nx = worldmapPlayer!.x + (cross ? walk.crossX : walk.mainX)
@@ -1310,11 +1489,15 @@ function gameTimeIncrement(ticks: number): void {
 // member (the dude too) heals its Healing Rate.
 function partyRestingHeal(): void {
     for (const c of world.gParty?.getPartyMembersAndPlayer() ?? [world.player]) {
-        if (!c || c.type !== 'critter' || c.dead) continue
+        if (!c || c.type !== 'critter' || c.dead) {
+            continue
+        }
         const max = c.getStat('Max HP')
         c.stats.setBase('HP', Math.min(max, c.getStat('HP') + c.getStat('Healing Rate')))
     }
-    if (world.player) drawHP(world.player.getStat('HP'))
+    if (world.player) {
+        drawHP(world.player.getStat('HP'))
+    }
 }
 
 // CE wmBlinkRndEncounterIcon: 7 frames of 200 ms, dark and bright in turn
@@ -1333,7 +1516,9 @@ async function blinkEncounterIcon(special: boolean): Promise<void> {
 // first; in the car the car stays in the encounter map's area; the map is loaded and
 // the encounter set up there (wmSetupRandomEncounter).
 async function runEncounter(roll: EncounterRoll): Promise<void> {
-    if (roll.blink) await blinkEncounterIcon(roll.blink === 'special')
+    if (roll.blink) {
+        await blinkEncounterIcon(roll.blink === 'special')
+    }
     if (roll.ask) {
         // on the world map's own stage: #worldMapContainer paints over #uiStage, where the
         // question was hidden — the map stood still until a town tab restarted it
@@ -1354,10 +1539,15 @@ async function runEncounter(roll: EncounterRoll): Promise<void> {
         }
         return
     }
-    if (_isInCar) _currentCarAreaId = areaIdContainingMap(mapName)
+    if (_isInCar) {
+        _currentCarAreaId = areaIdContainingMap(mapName)
+    }
     walk.isWalking = false
     walk.distance = 0
     worldmapPlayer!.target = null
+    // DH2 (code_quality Q13): the encounter map's files first, so loadMap reads them prefetched
+    // (travel is already stopped; the timer is not rescheduled while this waits)
+    await prefetchMap(mapName)
     world.gMap!.loadMap(mapName, undefined, undefined, roll.forced ? undefined : () => setupRandomEncounter())
     uiPort.uiCloseWorldMap()
 }
@@ -1499,11 +1689,21 @@ export function updateWorldmapPlayer() {
     if (!walk.isWalking) {
         let dx = 0
         let dy = 0
-        if (_heldKeys.has('ArrowLeft') || _heldKeys.has('a') || _heldKeys.has('A') || _mouseEdge.left) dx -= PAN_SPEED
-        if (_heldKeys.has('ArrowRight') || _heldKeys.has('d') || _heldKeys.has('D') || _mouseEdge.right) dx += PAN_SPEED
-        if (_heldKeys.has('ArrowUp') || _heldKeys.has('w') || _heldKeys.has('W') || _mouseEdge.top) dy -= PAN_SPEED
-        if (_heldKeys.has('ArrowDown') || _heldKeys.has('s') || _heldKeys.has('S') || _mouseEdge.bottom) dy += PAN_SPEED
-        if (dx !== 0 || dy !== 0) applyPan(_panX + dx, _panY + dy)
+        if (_heldKeys.has('ArrowLeft') || _heldKeys.has('a') || _heldKeys.has('A') || _mouseEdge.left) {
+            dx -= PAN_SPEED
+        }
+        if (_heldKeys.has('ArrowRight') || _heldKeys.has('d') || _heldKeys.has('D') || _mouseEdge.right) {
+            dx += PAN_SPEED
+        }
+        if (_heldKeys.has('ArrowUp') || _heldKeys.has('w') || _heldKeys.has('W') || _mouseEdge.top) {
+            dy -= PAN_SPEED
+        }
+        if (_heldKeys.has('ArrowDown') || _heldKeys.has('s') || _heldKeys.has('S') || _mouseEdge.bottom) {
+            dy += PAN_SPEED
+        }
+        if (dx !== 0 || dy !== 0) {
+            applyPan(_panX + dx, _panY + dy)
+        }
     }
 
     worldmapTimer = window.setTimeout(updateWorldmapPlayer, FRAME_MS)

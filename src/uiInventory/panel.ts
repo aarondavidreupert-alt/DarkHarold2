@@ -66,7 +66,9 @@ import { itemCountLabel, itemMenuActions, unloadInventoryWeapon } from './itemMe
 // statsChanged refresh can be skipped while a native drag is in progress
 // (see dragInProgress in dragdrop.ts).
 function onStatsChangedRefresh(): void {
-    if (dragInProgress) return
+    if (dragInProgress) {
+        return
+    }
     showInventory()
 }
 
@@ -93,13 +95,19 @@ let droppedExplosive = false
 export function closeInventory(): void {
     useOnTarget = null
     exitAllContainers()
-    if (!isInventoryOpen()) return
+    if (!isInventoryOpen()) {
+        return
+    }
     // CE _exit_inventory: the dropped explosive's would-be victims may notice
-    if (droppedExplosive && world.player) testDroppedExplosive(world.player)
+    if (droppedExplosive && world.player) {
+        testDroppedExplosive(world.player)
+    }
     droppedExplosive = false
     uiState.uiMode = UIMode.none
     $id('inventoryBox').style.visibility = 'hidden'
-    if (world.player) world.player.clearAnim?.()
+    if (world.player) {
+        world.player.clearAnim?.()
+    }
     uiDrawWeapon()
     Events.off('statsChanged', onStatsChangedRefresh)
 }
@@ -107,10 +115,14 @@ export function closeInventory(): void {
 // a button's press / release sounds (CE button.cc buttonSetCallbacks)
 function buttonSounds($el: HTMLElement, press: string, release: string): void {
     $el.addEventListener('mousedown', (e) => {
-        if (e.button === 0) services.audioEngine?.playSfxByName?.(press)
+        if (e.button === 0) {
+            services.audioEngine?.playSfxByName?.(press)
+        }
     })
     $el.addEventListener('mouseup', (e) => {
-        if (e.button === 0) services.audioEngine?.playSfxByName?.(release)
+        if (e.button === 0) {
+            services.audioEngine?.playSfxByName?.(release)
+        }
     })
 }
 
@@ -187,7 +199,9 @@ export function initInventory(): void {
 }
 
 export function showInventory(useOn = false) {
-    if (!useOn && !isInventoryOpen()) useOnTarget = null
+    if (!useOn && !isInventoryOpen()) {
+        useOnTarget = null
+    }
     const wasOpen = isInventoryOpen()
     // CE inventory.cc inventoryOpen: in combat, too few AP → inventry.msg 19 and no window
     if (!wasOpen && !useOn && !useOnTarget && world.inCombat && world.player?.AP) {
@@ -199,7 +213,9 @@ export function showInventory(useOn = false) {
         }
     }
     uiState.uiMode = UIMode.inventory
-    if (!wasOpen) exitAllContainers()
+    if (!wasOpen) {
+        exitAllContainers()
+    }
     if (!wasOpen) {
         Events.off('statsChanged', onStatsChangedRefresh)
         Events.on('statsChanged', onStatsChangedRefresh)
@@ -293,17 +309,24 @@ export function showInventory(useOn = false) {
             // <ammo>" when it takes ammo
             addRow(weapon.name ?? label, '')
             if (weapon.subtype !== 'weapon') {
-                if (weapon.subtype === 'armor') addRow(getMessage('inventry', 18) ?? '(Not worn)', '')
+                if (weapon.subtype === 'armor') {
+                    addRow(getMessage('inventry', 18) ?? '(Not worn)', '')
+                }
                 return
             }
             const pro = weapon.pro?.extra
-            if (!pro) return
+            if (!pro) {
+                return
+            }
             const attackType = weaponAttackType(weapon)
             const melee = attackType === 'melee' || attackType === 'unarmed' ? p!.getStat('Melee') : 0
             const range = Combat.weaponRange(p as any, weapon)
             const dmg = `${getMessage('inventry', 15) ?? 'Dmg:'} ${pro.minDmg ?? 0}-${(pro.maxDmg ?? 0) + melee}`
-            if (attackType !== 'throw' && range <= 1) addRow(dmg, '')
-            else addRow(`${dmg}   ${getMessage('inventry', 16) ?? 'Rng:'} ${range}`, '')
+            if (attackType !== 'throw' && range <= 1) {
+                addRow(dmg, '')
+            } else {
+                addRow(`${dmg}   ${getMessage('inventry', 16) ?? 'Rng:'} ${range}`, '')
+            }
             const cap = ammoGetCapacity(weapon)
             if (cap > 0) {
                 const q = ammoGetQuantity(weapon)
@@ -402,8 +425,9 @@ export function showInventory(useOn = false) {
         const max = p!.getStat('Carry')
         addRow(getMessage('inventry', 20) ?? 'Total Wt:', `${current}/${max}`)
         // CE: red while encumbered
-        if (current > max)
-            (($info.lastElementChild as HTMLElement).lastElementChild as HTMLElement).style.color = '#fc0000'
+        if (current > max) {
+            ;(($info.lastElementChild as HTMLElement).lastElementChild as HTMLElement).style.color = '#fc0000'
+        }
     }
 
     let _portraitInterval: ReturnType<typeof setInterval> | null = null
@@ -443,12 +467,18 @@ export function showInventory(useOn = false) {
 
         const renderOrientation = (img: HTMLImageElement, orientation: number) => {
             const info = assets.imageInfo?.[art]
-            if (!info) return
+            if (!info) {
+                return
+            }
             const numOrientations = Object.keys(info.frameOffsets).length
-            if (numOrientations === 0) return
+            if (numOrientations === 0) {
+                return
+            }
             const ori = orientation % numOrientations
             const frameInfo = info.frameOffsets[ori]?.[0]
-            if (!frameInfo) return
+            if (!frameInfo) {
+                return
+            }
             canvas.width = frameInfo.w
             canvas.height = frameInfo.h
             const ctx = canvas.getContext('2d')!
@@ -486,7 +516,9 @@ export function showInventory(useOn = false) {
 
     function updateWeightDisplay() {
         const $weight = document.getElementById('inventoryBoxWeight')
-        if (!$weight) return
+        if (!$weight) {
+            return
+        }
         // CE item.cc objectGetInventoryWeight / STAT_CARRY_WEIGHT
         const current = world.player!.getInventoryWeight()
         const max = world.player!.getStat('Carry')
@@ -528,7 +560,9 @@ export function showInventory(useOn = false) {
             dropWhenDraggedOut(img, invObj, 'inventory')
             img.addEventListener('click', () => {
                 const target = useOnTarget
-                if (!target) return
+                if (!target) {
+                    return
+                }
                 closeInventory()
                 // _action_use_an_item_on_object (useItemOn.ts: walk there, 2 AP in combat)
                 beginUseItemOn(invObj)
@@ -539,10 +573,14 @@ export function showInventory(useOn = false) {
             if (invObj.subtype === 'weapon') {
                 const capturedWeapon = invObj
                 makeDropTarget(img, (data: string) => {
-                    if (data[0] !== 'i') return // only inventory items
+                    if (data[0] !== 'i') {
+                        return
+                    } // only inventory items
                     const srcIdx = parseInt(data.slice(1))
                     const srcObj = inventoryList()[srcIdx]
-                    if (!srcObj || srcObj === capturedWeapon) return
+                    if (!srcObj || srcObj === capturedWeapon) {
+                        return
+                    }
                     // async: it may ask how many boxes first; redraw once the reload is done
                     void tryLoadAmmoIntoWeapon(srcObj, capturedWeapon).then((reloaded) => {
                         if (reloaded) {
@@ -560,15 +598,22 @@ export function showInventory(useOn = false) {
                     const playerAny = world.player as any
                     const list = inventoryList()
                     const src: Obj | undefined = data[0] === 'i' ? list[parseInt(data.slice(1))] : playerAny[data]
-                    if (!src || src === bag || src.pid === undefined) return
-                    if (!bag.canCarry(src, src.amount ?? 1)) return
-                    if (data[0] === 'i') list.splice(list.indexOf(src), 1)
-                    else {
+                    if (!src || src === bag || src.pid === undefined) {
+                        return
+                    }
+                    if (!bag.canCarry(src, src.amount ?? 1)) {
+                        return
+                    }
+                    if (data[0] === 'i') {
+                        list.splice(list.indexOf(src), 1)
+                    } else {
                         playerAny[data] = null
                         if (data === 'armor') {
                             armorPerkSwap(world.player!, src, null)
                             applyArmorArt(null)
-                        } else refreshStealthState(world.player!)
+                        } else {
+                            refreshStealthState(world.player!)
+                        }
                         uiDrawWeapon()
                     }
                     src.flags = (src.flags ?? 0) & ~0x7000000
@@ -615,16 +660,22 @@ export function showInventory(useOn = false) {
                     dbg('inventory', '[UI] moving into inventory first')
                     world.player!.inventory.push(obj)
                     playerAny[slot] = null
-                    if (slot === 'leftHand' || slot === 'rightHand') refreshStealthState(world.player!)
+                    if (slot === 'leftHand' || slot === 'rightHand') {
+                        refreshStealthState(world.player!)
+                    }
                 }
                 if (slot === 'inventory' && currentContainer()) {
                     // CE _obj_drop(owner, item): out of the open bag, onto the dude's tile
                     const list = inventoryList()
                     const i = list.indexOf(obj)
-                    if (i !== -1) list.splice(i, 1)
+                    if (i !== -1) {
+                        list.splice(i, 1)
+                    }
                     world.player!.inventory.push(obj)
                 }
-                if (obj.pid === 206 || obj.pid === 209) droppedExplosive = true // explosiveIsActiveExplosive
+                if (obj.pid === 206 || obj.pid === 209) {
+                    droppedExplosive = true
+                } // explosiveIsActiveExplosive
                 obj.drop(world.player!)
                 world.player!.clearAnim()
                 uiDrawWeapon()
@@ -758,7 +809,9 @@ export function showInventory(useOn = false) {
             btn.textContent = label
         }
         btn.onclick = async () => {
-            if (closeOnClick) hidev($id('itemContextMenu'))
+            if (closeOnClick) {
+                hidev($id('itemContextMenu'))
+            }
             if (action === 'drop') {
                 await dropItem(obj, slot)
             } else {
@@ -816,7 +869,9 @@ export function showInventory(useOn = false) {
 
     function drawSlot(slot: string, slotID: string) {
         const item = (world.player as any)[slot] as Obj | null
-        if (!item || !item.invArt) return
+        if (!item || !item.invArt) {
+            return
+        }
         const img = makeEl('img', {
             src: item.invArt + '.png',
             attrs: { title: item.name },

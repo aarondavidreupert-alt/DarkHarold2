@@ -115,7 +115,7 @@ test('reseeding keeps _iv[0] from before, as CE randomSeedPrerandom does', () =>
     for (let i = 0; i < 500; i++) assert.equal(randomBetween(1, 1000), ce.between(1, 1000), `draw ${i}`)
 })
 
-test('the recorder reseed does not start every action at 0 (DH2 randomSeedAction, known_bugs CA196)', () => {
+test('the recorder reseed does not start every action at 0 (DH2 randomSeedAction, known_bugs CA198)', () => {
     // CE seeds once (random.cc randomSeedPrerandomInternal leaves _iv[0] unwritten: one zero draw at
     // start-up). The action recorder reseeds before every action; with randomSeedExact each action's
     // first draw was 0. randomSeedAction fills _iv[0] from the seed: deterministic, not 0 every time.

@@ -118,19 +118,27 @@ function showPause(): void {
     // (grayscalePaletteApply) while paused
     const cnv = document.getElementById('cnv')
     const oldFilter = cnv?.style.filter ?? ''
-    if (cnv) cnv.style.filter = (oldFilter ? oldFilter + ' ' : '') + 'grayscale(1)'
+    if (cnv) {
+        cnv.style.filter = (oldFilter ? oldFilter + ' ' : '') + 'grayscale(1)'
+    }
     const close = () => {
         overlay.remove()
-        if (cnv) cnv.style.filter = oldFilter
+        if (cnv) {
+            cnv.style.filter = oldFilter
+        }
         uiState.uiMode = prev
         window.removeEventListener('keydown', onKey, true)
     }
     const onKey = (e: KeyboardEvent) => {
         e.preventDefault()
         e.stopPropagation()
-        if (e.key === '+' || e.key === '=') changeBrightness(1)
-        else if (e.key === '-' || e.key === '_') changeBrightness(-1)
-        else close()
+        if (e.key === '+' || e.key === '=') {
+            changeBrightness(1)
+        } else if (e.key === '-' || e.key === '_') {
+            changeBrightness(-1)
+        } else {
+            close()
+        }
     }
     btn.onmousedown = () => {
         btn.style.backgroundImage = "url('" + assetUrl('art/intrface/lilreddn.png') + "')"
@@ -150,14 +158,18 @@ function showDate(): void {
 // CE KEY_COMMA / KEY_DOT: animationRegisterRotate(Counter)Clockwise(gDude)
 function rotateDude(dir: 1 | -1): void {
     const p = world.player
-    if (!p || (p.anim && p.anim !== 'idle')) return
+    if (!p || (p.anim && p.anim !== 'idle')) {
+        return
+    }
     p.orientation = (p.orientation + (dir === 1 ? 1 : 5)) % 6
 }
 
 // CE KEY_F2 / KEY_F3: master volume ∓ 2047 of 32767
 function changeMasterVolume(dir: 1 | -1): void {
     const eng = services.audioEngine
-    if (!eng) return
+    if (!eng) {
+        return
+    }
     const v = Math.max(0, Math.min(100, getVolumeValue('master') + dir * (2047 / 32767) * 100))
     eng.setVolume('master', Math.round(v))
     savePreferences()
@@ -168,8 +180,12 @@ function changeMasterVolume(dir: 1 | -1): void {
 function centerOnDude(): void {
     const p = world.player
     const map = world.gMap
-    if (!p || !map) return
-    if ((p.elevation ?? map.currentElevation) !== map.currentElevation) map.changeElevation(p.elevation ?? 0, true)
+    if (!p || !map) {
+        return
+    }
+    if ((p.elevation ?? map.currentElevation) !== map.currentElevation) {
+        map.changeElevation(p.elevation ?? 0, true)
+    }
     tileScrollTo(p.position)
 }
 
@@ -223,7 +239,9 @@ export function gameHandleKey(e: KeyboardEvent, cycleMouseMode: MouseModeCycler)
             return true
         }
     }
-    if (inCombat && !world.combat?.inPlayerTurn) return false // no input during AI turns
+    if (inCombat && !world.combat?.inPlayerTurn) {
+        return false
+    } // no input during AI turns
 
     if (ctrl) {
         switch (lower) {
@@ -252,11 +270,15 @@ export function gameHandleKey(e: KeyboardEvent, cycleMouseMode: MouseModeCycler)
         }
         return false
     }
-    if (e.altKey) return false
+    if (e.altKey) {
+        return false
+    }
 
     const digit = DIGIT_CODES[e.code]
     if (digit && SKILL_KEYS[digit] !== undefined) {
-        if (!bar) return true
+        if (!bar) {
+            return true
+        }
         click()
         beginSkillTargeting(SKILL_KEYS[digit])
         return true
@@ -335,7 +357,9 @@ export function gameHandleKey(e: KeyboardEvent, cycleMouseMode: MouseModeCycler)
 
     switch (key) {
         case 'a':
-            if (bar && !inCombat && Config.engine.doCombat) Combat.start()
+            if (bar && !inCombat && Config.engine.doCombat) {
+                Combat.start()
+            }
             return true
         case 'n':
             if (bar) {
@@ -374,7 +398,9 @@ export function gameHandleKey(e: KeyboardEvent, cycleMouseMode: MouseModeCycler)
             }
             return true
         case 'p':
-            if (!bar) return true
+            if (!bar) {
+                return true
+            }
             if (inCombat) {
                 noPipboyInCombat()
                 return true
@@ -391,7 +417,9 @@ export function gameHandleKey(e: KeyboardEvent, cycleMouseMode: MouseModeCycler)
             }
             return true
         case 'z':
-            if (!bar) return true
+            if (!bar) {
+                return true
+            }
             if (inCombat) {
                 noPipboyInCombat()
                 return true

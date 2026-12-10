@@ -104,7 +104,9 @@ export function showCreatorOptions(parent: HTMLElement, ctx: CreatorOptionsConte
         blocker.remove()
     }
     const guard = (fn: () => Promise<void>) => async () => {
-        if (busy) return
+        if (busy) {
+            return
+        }
         busy = true
         try {
             await fn()
@@ -115,7 +117,9 @@ export function showCreatorOptions(parent: HTMLElement, ctx: CreatorOptionsConte
 
     const save = guard(async () => {
         const raw = await showInput(msg(600, 'SAVE'), msg(617, 'PLAYER'))
-        if (raw === null) return
+        if (raw === null) {
+            return
+        }
         const name =
             raw
                 .trim()
@@ -127,11 +131,15 @@ export function showCreatorOptions(parent: HTMLElement, ctx: CreatorOptionsConte
             !(await showConfirm(
                 `"${name}.GCD" ${msg(609, 'already exists.')}\n${msg(610, 'Do you wish to overwrite?')}`,
             ))
-        )
+        ) {
             return
+        }
         store[name] = ctx.snapshot()
-        if (writeStore(store)) await showAlert(`${name}.GCD${msg(607, ' was successfully saved.')}`)
-        else await showAlert(`${msg(611, 'Error saving ')}${name}.GCD`)
+        if (writeStore(store)) {
+            await showAlert(`${name}.GCD${msg(607, ' was successfully saved.')}`)
+        } else {
+            await showAlert(`${msg(611, 'Error saving ')}${name}.GCD`)
+        }
     })
     const load = guard(async () => {
         const store = readStore()
@@ -141,7 +149,9 @@ export function showCreatorOptions(parent: HTMLElement, ctx: CreatorOptionsConte
             return
         }
         const picked = await pickName(parent, msg(601, 'LOAD'), names)
-        if (!picked) return
+        if (!picked) {
+            return
+        }
         close()
         ctx.reopen(store[picked])
     })
@@ -151,8 +161,9 @@ export function showCreatorOptions(parent: HTMLElement, ctx: CreatorOptionsConte
     const erase = guard(async () => {
         if (
             !(await showConfirm(`${msg(605, 'Are you sure you want to erase')}\n${msg(606, 'the current character?')}`))
-        )
+        ) {
             return
+        }
         close()
         ctx.reopen(BLANK_CHARACTER)
     })
@@ -191,10 +202,14 @@ export function showCreatorOptions(parent: HTMLElement, ctx: CreatorOptionsConte
 
     // CE keys: S save, L load, P print, E erase, Return / D / Esc done
     const onKey = (e: KeyboardEvent) => {
-        if (busy) return
+        if (busy) {
+            return
+        }
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
         const i = ({ s: 0, l: 1, p: 2, e: 3, d: 4, Enter: 4, Escape: 4 } as { [k: string]: number })[k]
-        if (i === undefined) return
+        if (i === undefined) {
+            return
+        }
         e.preventDefault()
         e.stopPropagation()
         void handlers[i]()

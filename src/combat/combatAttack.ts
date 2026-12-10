@@ -99,7 +99,9 @@ export const combatAttackMethods = {
     // CE attackCompute (SFALL form): explosive damage — or a thrown Plasma/EMP grenade —
     // explodes.
     isExplosiveAttack(this: Combat, weaponObj: Obj, dmgType: string): boolean {
-        if (dmgType === 'Explosive') return true
+        if (dmgType === 'Explosive') {
+            return true
+        }
         return weaponAttackType(weaponObj) === 'throw' && (dmgType === 'Plasma' || dmgType === 'EMP')
     },
     // ── CE attack pipeline ────────────────────────────────────────────────────────
@@ -118,7 +120,9 @@ export const combatAttackMethods = {
         const isGrenade =
             attackType === 'throw' && (dmgType === 'Explosive' || dmgType === 'Plasma' || dmgType === 'EMP')
         const range = weapon?.getMaximumRange?.() ?? 1
-        if (a.hitLocation === 'uncalled') a.hitLocation = 'torso'
+        if (a.hitLocation === 'uncalled') {
+            a.hitLocation = 'torso'
+        }
 
         let ammoQuantity = 1 // rounds on the main target
         let roundsSpent = 1
@@ -128,7 +132,9 @@ export const combatAttackMethods = {
         if (isBurst) {
             let q = ammoGetQuantity(weaponObj)
             const burst = weaponGetBurstRounds(weaponObj)
-            if (burst < q) q = burst
+            if (burst < q) {
+                q = burst
+            }
             roundsSpent = q
             const spray = this.computeSpray(attacker, a.defender, q, range, !!weapon?.isContinuous?.())
             roll = spray.roll
@@ -152,11 +158,17 @@ export const combatAttackMethods = {
         const meleeType = attackType === 'melee' || attackType === 'unarmed'
         const silentDeath = meleeType && attacker.isPlayer && this.silentDeathApplies(attacker, a.defender)
         if (roll === RollResult.Success && meleeType && attacker.isPlayer) {
-            if (attacker.hasPerk('Slayer')) roll = RollResult.CriticalSuccess
-            if (silentDeath) damageMultiplier = 4
+            if (attacker.hasPerk('Slayer')) {
+                roll = RollResult.CriticalSuccess
+            }
+            if (silentDeath) {
+                damageMultiplier = 4
+            }
             // SFALL: the unarmed move's bonus critical chance (unarmedGetBonusCriticalChance)
             const bonus = weaponObj === null ? currentUnarmed(attacker).mode.critBonus : 0
-            if (bonus !== 0 && randomBetween(1, 100) <= bonus) roll = RollResult.CriticalSuccess
+            if (bonus !== 0 && randomBetween(1, 100) <= bonus) {
+                roll = RollResult.CriticalSuccess
+            }
         }
         if (attackType === 'ranged') {
             if (
@@ -171,13 +183,17 @@ export const combatAttackMethods = {
         a.ammoQuantity = weaponObj && ammoGetCapacity(weaponObj) > 0 ? (attackType === 'ranged' ? roundsSpent : 1) : 0
         // CE item.cc _item_w_compute_ammo_cost: the Super Cattle Prod and the Mega Power Fist use
         // two charges a hit
-        if (a.ammoQuantity > 0 && (weaponObj?.pid === 399 || weaponObj?.pid === 407)) a.ammoQuantity *= 2
+        if (a.ammoQuantity > 0 && (weaponObj?.pid === 399 || weaponObj?.pid === 407)) {
+            a.ammoQuantity *= 2
+        }
 
         switch (roll) {
             case RollResult.CriticalSuccess:
                 damageMultiplier = this.computeCriticalHit(a)
                 // SFALL: Silent Death also doubles a critical
-                if (silentDeath) damageMultiplier *= 2
+                if (silentDeath) {
+                    damageMultiplier *= 2
+                }
             // falls through
             case RollResult.Success:
                 a.attackerFlags |= DAM_HIT
@@ -225,7 +241,9 @@ export const combatAttackMethods = {
         // CE combat.cc attackComputeDeathFlags / _check_for_death
         a.attackerFlags = checkForDeath(attacker, a.attackerDamage, a.attackerFlags)
         a.defenderFlags = checkForDeath(a.defender, a.defenderDamage, a.defenderFlags)
-        for (const x of a.extras) x.flags = checkForDeath(x.critter, x.damage, x.flags)
+        for (const x of a.extras) {
+            x.flags = checkForDeath(x.critter, x.damage, x.flags)
+        }
     },
     // CE combat.cc attackCompute: PERK_SILENT_DEATH — the player sneaking up from behind
     // on someone who hasn't hit them.
@@ -240,10 +258,16 @@ export const combatAttackMethods = {
     // CE combat.cc attackComputeEnhancedKnockout: PERK_WEAPON_ENHANCED_KNOCKOUT knocks out
     // with d100 <= ST − 8.
     computeEnhancedKnockout(this: Combat, a: Attack): void {
-        if ((a.weapon?.pro?.extra?.perk ?? -1) !== PERK_WEAPON_ENHANCED_KNOCKOUT) return
-        if (randomBetween(1, 100) > a.attacker.getStat('STR') - 8) return
+        if ((a.weapon?.pro?.extra?.perk ?? -1) !== PERK_WEAPON_ENHANCED_KNOCKOUT) {
+            return
+        }
+        if (randomBetween(1, 100) > a.attacker.getStat('STR') - 8) {
+            return
+        }
         const defWeapon = a.defender.isPlayer ? null : this.rightHandWeapon(a.defender)
-        if ((attackFindInvalidFlags(a.defender, defWeapon) & 1) === 0) a.defenderFlags |= DAM_KNOCKED_OUT
+        if ((attackFindInvalidFlags(a.defender, defWeapon) & 1) === 0) {
+            a.defenderFlags |= DAM_KNOCKED_OUT
+        }
     },
     rightHandWeapon(this: Combat, c: Critter): Obj | null {
         const w = c.rightHand
@@ -254,7 +278,9 @@ export const combatAttackMethods = {
     // player) gives the multiplier and flags; a failed stat roll adds the massive flags.
     computeCriticalHit(this: Combat, a: Attack): number {
         const defender = a.defender
-        if ((defender.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) return 2
+        if ((defender.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+            return 2
+        }
         a.attackerFlags |= DAM_CRITICAL
         const chance = randomBetween(1, 100) + a.attacker.getStat('Better Criticals')
         const effect = chance <= 20 ? 0 : chance <= 45 ? 1 : chance <= 70 ? 2 : chance <= 90 ? 3 : chance <= 100 ? 4 : 5
@@ -266,8 +292,12 @@ export const combatAttackMethods = {
             a.defenderFlags |= desc[4]
             a.criticalMessageId = desc[6]
         }
-        if ((a.defenderFlags & DAM_CRIP_RANDOM) !== 0) a.defenderFlags = doRandomCripple(a.defenderFlags)
-        if ((a.weapon?.pro?.extra?.perk ?? -1) === PERK_WEAPON_ENHANCED_KNOCKOUT) a.defenderFlags |= DAM_KNOCKED_OUT
+        if ((a.defenderFlags & DAM_CRIP_RANDOM) !== 0) {
+            a.defenderFlags = doRandomCripple(a.defenderFlags)
+        }
+        if ((a.weapon?.pro?.extra?.perk ?? -1) === PERK_WEAPON_ENHANCED_KNOCKOUT) {
+            a.defenderFlags |= DAM_KNOCKED_OUT
+        }
         const defWeapon = defender.isPlayer ? null : this.rightHandWeapon(defender)
         a.defenderFlags &= ~attackFindInvalidFlags(defender, defWeapon)
         combatDebug(`crit hit: roll=${chance} effect=${effect} flags=0x${a.defenderFlags.toString(16)} DM=${desc[0]}`)
@@ -279,15 +309,21 @@ export const combatAttackMethods = {
     computeCriticalFailure(this: Combat, a: Attack): void {
         const attacker = a.attacker
         a.attackerFlags &= ~DAM_HIT
-        if ((attacker.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) return
-        if (attacker.isPlayer && Math.floor((world.gameTickTime ?? 0) / GameTime.TICKS_PER_DAY) < 6) return
+        if ((attacker.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+            return
+        }
+        if (attacker.isPlayer && Math.floor((world.gameTickTime ?? 0) / GameTime.TICKS_PER_DAY) < 6) {
+            return
+        }
         const attackType = attackTypeOf(a.weapon)
         const typeIndex = weaponCriticalFailureType(a.weapon)
         const chance = randomBetween(1, 100) - 5 * (attacker.getStat('LUK') - 5)
         const effect = chance <= 20 ? 0 : chance <= 50 ? 1 : chance <= 75 ? 2 : chance <= 95 ? 3 : 4
         const flags = CF_TABLE[typeIndex][effect]
         combatDebug(`crit fail: type=${typeIndex} roll=${chance} effect=${effect} flags=0x${flags.toString(16)}`)
-        if (flags === 0) return
+        if (flags === 0) {
+            return
+        }
 
         a.attackerFlags |= DAM_CRITICAL | flags
         a.attackerFlags &= ~attackFindInvalidFlags(attacker, a.weapon)
@@ -297,12 +333,19 @@ export const combatAttackMethods = {
         } else if ((a.attackerFlags & DAM_EXPLODE) !== 0) {
             this.attackComputeDamage(a, 1, 2)
         }
-        if ((a.attackerFlags & DAM_LOSE_TURN) !== 0 && attacker.AP) attacker.AP.combat = 0
-        if ((a.attackerFlags & DAM_LOSE_AMMO) !== 0) {
-            if (attackType === 'ranged') a.ammoQuantity = ammoGetQuantity(a.weapon)
-            else a.attackerFlags &= ~DAM_LOSE_AMMO
+        if ((a.attackerFlags & DAM_LOSE_TURN) !== 0 && attacker.AP) {
+            attacker.AP.combat = 0
         }
-        if ((a.attackerFlags & DAM_CRIP_RANDOM) !== 0) a.attackerFlags = doRandomCripple(a.attackerFlags)
+        if ((a.attackerFlags & DAM_LOSE_AMMO) !== 0) {
+            if (attackType === 'ranged') {
+                a.ammoQuantity = ammoGetQuantity(a.weapon)
+            } else {
+                a.attackerFlags &= ~DAM_LOSE_AMMO
+            }
+        }
+        if ((a.attackerFlags & DAM_CRIP_RANDOM) !== 0) {
+            a.attackerFlags = doRandomCripple(a.attackerFlags)
+        }
         if ((a.attackerFlags & DAM_RANDOM_HIT) !== 0) {
             const victim = this.aiRandomTarget(a)
             if (victim) {
@@ -345,7 +388,9 @@ export const combatAttackMethods = {
         withKnockback: boolean,
         hitMode?: UnarmedMode,
     ): { damage: number; knockback: number } {
-        if (target.type !== 'critter') return { damage: 0, knockback: 0 }
+        if (target.type !== 'critter') {
+            return { damage: 0, knockback: 0 }
+        }
         const unarmed = weaponObj === null
         const mode = hitMode ?? (unarmed ? currentUnarmed(attacker).mode : null)
         const wep = (weaponObj as any)?.weapon
@@ -357,8 +402,12 @@ export const combatAttackMethods = {
             DR = Math.trunc((20 * DR) / 100)
         } else {
             const penetrate = unarmed ? !!mode?.penetrate : weaponObj?.pro?.extra?.perk === PERK_WEAPON_PENETRATE
-            if (penetrate) DT = Math.trunc((20 * DT) / 100)
-            if (attacker.isPlayer && (attacker.traits ?? []).includes('Finesse')) DR += 30
+            if (penetrate) {
+                DT = Math.trunc((20 * DT) / 100)
+            }
+            if (attacker.isPlayer && (attacker.traits ?? []).includes('Finesse')) {
+                DR += 30
+            }
         }
         const attackType = attackTypeOf(weaponObj)
         const damageBonus =
@@ -390,9 +439,13 @@ export const combatAttackMethods = {
         if (attacker.isPlayer) {
             if (attacker.hasPerk('Living Anatomy')) {
                 const kt = target.killType ?? 0
-                if (kt !== 10 && kt !== 16) damage += 5 // not KILL_TYPE_ROBOT / KILL_TYPE_ALIEN
+                if (kt !== 10 && kt !== 16) {
+                    damage += 5
+                } // not KILL_TYPE_ROBOT / KILL_TYPE_ALIEN
             }
-            if (attacker.hasPerk('Pyromaniac') && damageType === 'Fire') damage += 5
+            if (attacker.hasPerk('Pyromaniac') && damageType === 'Fire') {
+                damage += 5
+            }
         }
 
         let knockback = 0
@@ -410,12 +463,16 @@ export const combatAttackMethods = {
             let stonewall = false
             if (target.isPlayer && target.hasPerk('Stonewall')) {
                 stonewall = true
-                if (randomBetween(0, 100) < 50) should = false
+                if (randomBetween(0, 100) < 50) {
+                    should = false
+                }
             }
             if (should) {
                 const divisor = (weaponObj?.pro?.extra?.perk ?? -1) === PERK_WEAPON_KNOCKBACK ? 5 : 10
                 knockback = Math.trunc(damage / divisor)
-                if (stonewall) knockback = Math.trunc(knockback / 2)
+                if (stonewall) {
+                    knockback = Math.trunc(knockback / 2)
+                }
             }
         }
         combatDebug(
@@ -444,7 +501,9 @@ export const combatAttackMethods = {
     // in it takes the round too (DAM_BACKWASH).
     computeExplosionOnExtras(this: Combat, a: Attack, fromAttacker: boolean, isGrenade: boolean): void {
         const gMap = world.gMap
-        if (!gMap) return
+        if (!gMap) {
+            return
+        }
         const attacker = a.attacker
         let center: Point
         let centerObj: Obj | null
@@ -483,11 +542,15 @@ export const combatAttackMethods = {
     },
     // Visual only: one explosion sprite at the impact (misc proto 14, as Obj.explode uses).
     spawnExplosionSprite(this: Combat, pos: Point): void {
-        if (window.__test?.fastMode) return
+        if (window.__test?.fastMode) {
+            return
+        }
         const sprite = createObjectWithPID(makePID(5 /* misc */, 14 /* Explosion */), -1)
         sprite.position = { x: pos.x, y: pos.y }
         lazyLoadImage(sprite.art, () => {
-            if (!world.gMap) return
+            if (!world.gMap) {
+                return
+            }
             world.gMap.addObject(sprite)
             sprite.singleAnimation(false, () => {
                 sprite.anim = null
@@ -501,15 +564,21 @@ export const combatAttackMethods = {
         // other as who-hit-me when the fight starts with this attack.
         if (!target.isPlayer && !target.hostile && target.teamNum !== this.player.teamNum) {
             target.hostile = true
-            if (!target.whoHitMe) critterSetWhoHitMe(target, obj)
+            if (!target.whoHitMe) {
+                critterSetWhoHitMe(target, obj)
+            }
         }
         // turn to face the target
         const hex = hexNearestNeighbor(obj.position, target.position)
-        if (hex !== null) obj.orientation = hex.direction
+        if (hex !== null) {
+            obj.orientation = hex.direction
+        }
         // CE actions.cc _action_attack: reg_anim_clear on the defender, so a defender still
         // busy with an animation (a dodge, a hit from the last burst) shows this attack's
         // reaction. Not a dead or knocked-down one (their lying art would be reset).
-        if (target !== obj && !target.dead && !target.isKnockedDown && target.inAnim()) target.clearAnim()
+        if (target !== obj && !target.dead && !target.isKnockedDown && target.inAnim()) {
+            target.clearAnim()
+        }
 
         // CE actions.cc _action_attack: a weapon whose code the attacker's FID lacks is taken out
         // first (animationRegisterTakeOutWeapon) — an NPC that walked about unarmed with it
@@ -529,14 +598,20 @@ export const combatAttackMethods = {
         let weaponObj = obj.equippedWeapon
         // CE combat_ai.cc _ai_pick_hit_mode: an item that isn't ITEM_TYPE_WEAPON — the Shiv
         // (itemGetType MISC) — makes the AI punch (HIT_MODE_PUNCH); the Shiv stays in hand
-        if (!obj.isPlayer && weaponObj && weaponObj.pid === 383) weaponObj = Critter.makeFist()
+        if (!obj.isPlayer && weaponObj && weaponObj.pid === 383) {
+            weaponObj = Critter.makeFist()
+        }
         const who = obj.isPlayer ? 'You' : obj.name
 
         // Early ammo guard — no animation, no AP loss for any attacker
         if (!aiHaveAmmo(weaponObj)) {
             // CE _combat_attack → combat.msg 101 "Out of ammo." (the AI checks before it attacks)
-            if (obj.isPlayer) uiLog(getMessage('combat', 101) ?? 'Out of ammo.')
-            if (callback) callback()
+            if (obj.isPlayer) {
+                uiLog(getMessage('combat', 101) ?? 'Out of ammo.')
+            }
+            if (callback) {
+                callback()
+            }
             return
         }
 
@@ -547,20 +622,32 @@ export const combatAttackMethods = {
         const a = attackInit(obj, target, weaponObj, region)
         combatState.mainAttack = a // CE _main_ctd (sfall combat_data)
         const gcsd = this.gcsd
-        if (gcsd) a.accuracyBonus = gcsd.accuracyBonus // (sfall combat data; getHitChance adds it)
+        if (gcsd) {
+            a.accuracyBonus = gcsd.accuracyBonus
+        } // (sfall combat data; getHitChance adds it)
         this.attackCompute(a)
         // CE combat.cc _combat_attack: the dude remembers whom he attacks (_ai_danger_source,
         // the party's attack_who), and every attacker its last target
-        if (obj.isPlayer) critterSetWhoHitMe(obj, a.defender)
+        if (obj.isPlayer) {
+            critterSetWhoHitMe(obj, a.defender)
+        }
         // (aiInfoSetLastTarget: a dead target is stored as none, oneself not at all)
-        if (a.defender !== obj) obj.aiLastTarget = a.defender?.dead ? null : a.defender
+        if (a.defender !== obj) {
+            obj.aiLastTarget = a.defender?.dead ? null : a.defender
+        }
         if (gcsd) {
             // CE _combat_attack: the attack_complex bonuses and clamps, on every attack of the
             // first combatant's turn (_gcsd is cleared when that turn ends, beginTurn)
             a.defenderDamage += gcsd.damageBonus
-            if (a.defenderDamage < gcsd.minDamage) a.defenderDamage = gcsd.minDamage
-            if (a.defenderDamage > gcsd.maxDamage) a.defenderDamage = gcsd.maxDamage
-            if (gcsd.overrideAttackResults) a.defenderFlags = gcsd.targetResults
+            if (a.defenderDamage < gcsd.minDamage) {
+                a.defenderDamage = gcsd.minDamage
+            }
+            if (a.defenderDamage > gcsd.maxDamage) {
+                a.defenderDamage = gcsd.maxDamage
+            }
+            if (gcsd.overrideAttackResults) {
+                a.defenderFlags = gcsd.targetResults
+            }
         }
 
         // CE ref: actions.cc:629 _action_melee / _action_ranged — the weapon's ATTACK
@@ -591,7 +678,9 @@ export const combatAttackMethods = {
         a.unarmedAnim = unarmedAnim
         // CE ref: actions.cc:625 — punches and kicks use sfxBuildCharName(attacker,
         // anim, UNUSED) instead of a weapon sound.
-        if (fist && !window.__test?.fastMode) playCharAnimSfx(obj, unarmedAnim)
+        if (fist && !window.__test?.fastMode) {
+            playCharAnimSfx(obj, unarmedAnim)
+        }
 
         // FA3 — CE ref: animation.cc / combat.cc _action_melee/_action_ranged: the hit,
         // impact sound and target reaction happen on the attacker's FRM action frame,
@@ -603,7 +692,9 @@ export const combatAttackMethods = {
         let finished = false
         let animDone = false
         const proceed = (): void => {
-            if (!animDone || !finished) return
+            if (!animDone || !finished) {
+                return
+            }
             // CE combat.cc _combat_attack tail: an attacker its own critical failure
             // knocked down stands up at once (unless out cold or its turn is lost).
             const r = obj.injuryFlags
@@ -613,11 +704,16 @@ export const combatAttackMethods = {
                 (r & (DAM_KNOCKED_OUT | DAM_DEAD | DAM_LOSE_TURN)) === 0
             ) {
                 return combatStandup(obj, () => {
-                    if (callback) callback()
+                    if (callback) {
+                        callback()
+                    }
                 })
             }
-            if (callback) callback()
-            else if (!obj.isKnockedDown) obj.clearAnim()
+            if (callback) {
+                callback()
+            } else if (!obj.isKnockedDown) {
+                obj.clearAnim()
+            }
         }
         // CE actions.cc _action_ranged: a ranged (non-throw) attack aims first (ANIM_POINT)
         // and lowers the weapon at the end (ANIM_UNPOINT) unless knocked down or dead
@@ -627,7 +723,9 @@ export const combatAttackMethods = {
         let fireDone = false
         let unpointed = false
         const afterAttack = (): void => {
-            if (!fireDone || !finished || unpointed) return
+            if (!fireDone || !finished || unpointed) {
+                return
+            }
             // CE actions.cc _show_damage → _show_damage_to_object(attacker, …, delay −1): the
             // attacker's own damage (a critical failure) shows after its attack animation, before
             // ANIM_UNPOINT (AG66)
@@ -654,13 +752,17 @@ export const combatAttackMethods = {
             }
         }
         const resolveAttack = (): void => {
-            if (resolved) return
+            if (resolved) {
+                return
+            }
             resolved = true
             const deferred = this.resolveAttack(a, who, () => {
                 finished = true
                 afterAttack()
             })
-            if (!deferred) finished = true
+            if (!deferred) {
+                finished = true
+            }
         }
         type FrameCallback = { frame: number; fn: () => void } // (critterAnimation.ts)
         const fire = (atFrame?: FrameCallback): void => {
@@ -741,7 +843,9 @@ export const combatAttackMethods = {
         // Rounds leave the magazine (CE _combat_attack: ammo − attack->ammoQuantity).
         if (weaponObj && a.ammoQuantity > 0 && ammoGetCapacity(weaponObj) > 0) {
             ammoSetQuantity(weaponObj, Math.max(0, ammoGetQuantity(weaponObj) - a.ammoQuantity))
-            if (obj.isPlayer) uiDrawWeapon()
+            if (obj.isPlayer) {
+                uiDrawWeapon()
+            }
         }
 
         const flies = isRangedType && (hit || !critical)
@@ -790,23 +894,30 @@ export const combatAttackMethods = {
                     intended.staticAnimation('dodge', () => intended.clearAnim())
                 }
             }
-            if (thrownItem)
+            if (thrownItem) {
                 this.placeThrownItem(
                     thrownItem,
                     hit ? { ...a.defender.position } : (a.landing ?? targetTile),
                     weaponObj!,
                     a.damageType,
                 )
-            if (a.explosionTile) this.spawnExplosionSprite(a.explosionTile)
+            }
+            if (a.explosionTile) {
+                this.spawnExplosionSprite(a.explosionTile)
+            }
             this.combatDisplay(a)
             this.applyDamage(a)
-            if (!world.combat) return
+            if (!world.combat) {
+                return
+            }
             // CE actions.cc _action_melee:676 / _action_ranged:918 — after a melee attack
             // the attacker says its hit / miss line, after a ranged one the defender
             // (vanilla); no hit line for a killing blow.
             const speaker = isRangedType ? a.defender : obj
             if (hit) {
-                if ((a.defenderFlags & DAM_DEAD) === 0) this.maybeTaunt(speaker, 'hit', a.hitLocation)
+                if ((a.defenderFlags & DAM_DEAD) === 0) {
+                    this.maybeTaunt(speaker, 'hit', a.hitLocation)
+                }
             } else {
                 this.maybeTaunt(isRangedType ? intended : obj, 'miss')
             }
@@ -867,7 +978,7 @@ export const combatAttackMethods = {
                 // attack in one sequence, so the turn goes on once both are done: chain the two.
                 // The continuation goes to critterDamage as the damage animation's callback too: a
                 // fall whose art is not loaded yet starts later (staticAnimation → lazyLoadImage)
-                // and replaced the continuation all the same (CA181). It runs once.
+                // and replaced the continuation all the same (CA183). It runs once.
                 const attackDone = deferred ? null : attacker.animCallback
                 let continued = false
                 const continueAttack = (): void => {
@@ -897,9 +1008,15 @@ export const combatAttackMethods = {
                         noDamageProc: a.defender === a.oops,
                     },
                 ) // CE _apply_damage: a4 = defender == oops
-                if (attacker.isPlayer) drawHP(attacker.getStat('HP'))
-                if (!world.combat) return
-                if (attacker.dead) this.perish(attacker, attacker, dmgType)
+                if (attacker.isPlayer) {
+                    drawHP(attacker.getStat('HP'))
+                }
+                if (!world.combat) {
+                    return
+                }
+                if (attacker.dead) {
+                    this.perish(attacker, attacker, dmgType)
+                }
             }
         }
 
@@ -915,15 +1032,23 @@ export const combatAttackMethods = {
                 noDamageProc: accidental, // CE _apply_damage: a4 = defender != oops
             })
             noteHit(defender, attacker, accidental) // CE combat.cc:4706
-            if (defender.isPlayer) drawHP(defender.getStat('HP'))
+            if (defender.isPlayer) {
+                drawHP(defender.getStat('HP'))
+            }
             this.notifyOnlookers(defender)
             // CE _apply_damage: the attacker's combat_p_proc, fixed param 2 (hit), target
             // the defender.
             if (a.defenderDamage >= 0 && attacker._script?.combat_p_proc && !attacker.dead) {
-                if (Scripting.combatEvent(attacker, 'hit', defender)) return
+                if (Scripting.combatEvent(attacker, 'hit', defender)) {
+                    return
+                }
             }
-            if (!world.combat) return
-            if (defender.dead) this.perish(defender, attacker, dmgType)
+            if (!world.combat) {
+                return
+            }
+            if (defender.dead) {
+                this.perish(defender, attacker, dmgType)
+            }
         } else if (defender.type === 'critter' && !defender.dead) {
             // CE _apply_damage: the defender block runs on a miss too (no damage, no flags) —
             // the intended target considers retaliating, the onlookers notice
@@ -933,7 +1058,9 @@ export const combatAttackMethods = {
 
         for (const x of a.extras) {
             const c = x.critter
-            if (c.dead) continue
+            if (c.dead) {
+                continue
+            }
             critterDamage(c, x.damage, attacker, true, true, dmgType, undefined, {
                 flags: x.flags,
                 weapon: a.weapon,
@@ -945,36 +1072,59 @@ export const combatAttackMethods = {
                 noDamageProc: a.defender === a.oops, // CE _apply_damage: a4 = defender == oops for extras
             })
             noteHit(c, attacker, true)
-            if (c.isPlayer) drawHP(c.getStat('HP'))
+            if (c.isPlayer) {
+                drawHP(c.getStat('HP'))
+            }
             this.notifyOnlookers(c)
             if (x.damage >= 0 && attacker._script?.combat_p_proc && !attacker.dead) {
-                if (Scripting.combatEvent(attacker, 'hit', c)) return
+                if (Scripting.combatEvent(attacker, 'hit', c)) {
+                    return
+                }
             }
-            if (!world.combat) return
-            if (c.dead) this.perish(c, attacker, dmgType)
+            if (!world.combat) {
+                return
+            }
+            if (c.dead) {
+                this.perish(c, attacker, dmgType)
+            }
         }
     },
     // CE actions.cc _show_damage_to_object for the attacker of a critical failure: its
     // weapon explodes (gone, with an explosion), is destroyed, or is dropped at its feet.
     attackerWeaponEffects(this: Combat, a: Attack): void {
         const weaponObj = a.weapon
-        if (!weaponObj || weaponObj.pid === undefined) return
+        if (!weaponObj || weaponObj.pid === undefined) {
+            return
+        }
         const attacker = a.attacker
         const flags = a.attackerFlags
-        if ((flags & (DAM_EXPLODE | DAM_DESTROY | DAM_DROP)) === 0) return
+        if ((flags & (DAM_EXPLODE | DAM_DESTROY | DAM_DROP)) === 0) {
+            return
+        }
         removeFromHands(attacker, weaponObj)
         if ((flags & (DAM_EXPLODE | DAM_DESTROY)) === 0) {
             // DAM_DROP: CE _obj_drop — is_dropping_p_proc / drop_p_proc may keep it
             // (then it stays in the inventory, out of the hand)
-            if (!attacker.inventory.includes(weaponObj)) attacker.inventory.push(weaponObj)
-            if (world.gMap) weaponObj.drop(attacker)
+            if (!attacker.inventory.includes(weaponObj)) {
+                attacker.inventory.push(weaponObj)
+            }
+            if (world.gMap) {
+                weaponObj.drop(attacker)
+            }
         } else {
             const idx = attacker.inventory.indexOf(weaponObj)
-            if (idx !== -1) attacker.inventory.splice(idx, 1)
-            if ((flags & DAM_EXPLODE) !== 0) this.spawnExplosionSprite(attacker.position)
+            if (idx !== -1) {
+                attacker.inventory.splice(idx, 1)
+            }
+            if ((flags & DAM_EXPLODE) !== 0) {
+                this.spawnExplosionSprite(attacker.position)
+            }
         }
-        if (attacker.isPlayer) uiDrawWeapon()
-        else attacker.setIdleArt()
+        if (attacker.isPlayer) {
+            uiDrawWeapon()
+        } else {
+            attacker.setIdleArt()
+        }
     },
     // CE combat.cc _compute_spray — the roll and the rounds per victim, no damage. Also
     // used by the AI safety check (_combat_safety_invalidate_weapon), as in CE.
@@ -997,7 +1147,9 @@ export const combatAttackMethods = {
         let mainHits = 0
 
         if (roll !== RollResult.CriticalFailure) {
-            if (roll === RollResult.CriticalSuccess) accuracy += 20
+            if (roll === RollResult.CriticalSuccess) {
+                accuracy += 20
+            }
 
             let centerRounds = 1,
                 leftRounds = 1,
@@ -1010,13 +1162,17 @@ export const combatAttackMethods = {
                 // sides split the rest, the main target ceil(centre × TargetMult / TargetDiv)
                 const total = ammoQuantity
                 centerRounds = Math.ceil((total * burstMod.centerMult) / burstMod.centerDiv)
-                if (centerRounds === 0) centerRounds = 1
+                if (centerRounds === 0) {
+                    centerRounds = 1
+                }
                 leftRounds = Math.trunc((total - centerRounds) / 2)
                 rightRounds = total - centerRounds - leftRounds
                 mainTargetRounds = Math.ceil((centerRounds * burstMod.targetMult) / burstMod.targetDiv)
             } else if (!continuous) {
                 centerRounds = Math.trunc(ammoQuantity / 3)
-                if (centerRounds === 0) centerRounds = 1
+                if (centerRounds === 0) {
+                    centerRounds = 1
+                }
                 leftRounds = Math.trunc(ammoQuantity / 3)
                 rightRounds = ammoQuantity - centerRounds - leftRounds
                 mainTargetRounds = Math.trunc(centerRounds / 2)
@@ -1027,9 +1183,13 @@ export const combatAttackMethods = {
             }
 
             for (let i = 0; i < mainTargetRounds; i++) {
-                if (rollIsSuccess(randomRoll(accuracy, 0).roll)) mainHits += 1
+                if (rollIsSuccess(randomRoll(accuracy, 0).roll)) {
+                    mainHits += 1
+                }
             }
-            if (mainHits === 0 && this.checkRangedMiss(obj, target, range, 'torso')) mainHits = 1
+            if (mainHits === 0 && this.checkRangedMiss(obj, target, range, 'torso')) {
+                mainHits = 1
+            }
 
             const mainEnd = hexLineBeyond(obj.position, target.position, range)
             mainHits += this.shootAlongPath(obj, target, mainEnd, centerRounds - mainHits, extras, continuous)
@@ -1045,7 +1205,9 @@ export const combatAttackMethods = {
             mainHits += this.shootAlongPath(obj, target, rightEnd, rightRounds, extras, continuous)
 
             if (roll !== RollResult.Failure || (mainHits <= 0 && extras.size <= 0)) {
-                if (rollIsSuccess(roll) && mainHits === 0 && extras.size === 0) roll = RollResult.Failure
+                if (rollIsSuccess(roll) && mainHits === 0 && extras.size === 0) {
+                    roll = RollResult.Failure
+                }
             } else {
                 roll = RollResult.Success
             }

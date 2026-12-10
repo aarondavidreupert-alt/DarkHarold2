@@ -271,7 +271,9 @@ export const CE_PERK_REQS: number[][] = [
 
 // CE perk.cc perkGetName — perk.msg 101 + id.
 export function perkNameById(id: number): string | null {
-    if (!(id >= 0 && id < PERK_COUNT)) return null
+    if (!(id >= 0 && id < PERK_COUNT)) {
+        return null
+    }
     return getMessage('perk', 101 + id)
 }
 
@@ -281,37 +283,59 @@ export function perkIdByName(name: string): number {
         nameToId = new Map()
         for (let i = 0; i < PERK_COUNT; i++) {
             const n = perkNameById(i)
-            if (n && !nameToId.has(n.toLowerCase())) nameToId.set(n.toLowerCase(), i)
+            if (n && !nameToId.has(n.toLowerCase())) {
+                nameToId.set(n.toLowerCase(), i)
+            }
         }
     }
     return nameToId.get(name.toLowerCase()) ?? -1
 }
 
 function adjust(critter: Critter, stat: number, delta: number): void {
-    if (delta === 0) return
+    if (delta === 0) {
+        return
+    }
     const name = STAT_NAME_BY_ID[stat]
-    if (name) critter.stats.modifyBonus(name, delta) // CE critterSetBonusStat
+    if (name) {
+        critter.stats.modifyBonus(name, delta)
+    } // CE critterSetBonusStat
 }
 
 // CE perk.cc:554 perkAddEffect / :594 perkRemoveEffect (stat + SPECIAL parts;
 // HERE_AND_NOW's XP is handled by the caller).
 export function perkApplyEffect(critter: Critter, id: number, sign: 1 | -1): void {
     const p = CE_PERKS[id]
-    if (!p) return
+    if (!p) {
+        return
+    }
     // PERK_GAIN_STRENGTH … PERK_GAIN_LUCK (84-90): CE adds 1 to the SPECIAL live in
     // critterGetStat; DH2 puts it on the bonus layer, so Max HP (base only) ignores it.
-    if (critter.isPlayer && id >= 84 && id <= 90) adjust(critter, id - 84, sign)
-    if (p.stat !== -1) adjust(critter, p.stat, sign * p.statMod)
-    if (p.maxRank === -1) for (let s = 0; s < 7; s++) adjust(critter, s, sign * p.stats[s])
+    if (critter.isPlayer && id >= 84 && id <= 90) {
+        adjust(critter, id - 84, sign)
+    }
+    if (p.stat !== -1) {
+        adjust(critter, p.stat, sign * p.statMod)
+    }
+    if (p.maxRank === -1) {
+        for (let s = 0; s < 7; s++) {
+            adjust(critter, s, sign * p.stats[s])
+        }
+    }
 }
 
 // CE inventory.cc _adjust_ac (perk part): for party members (the player included),
 // the old armor's proto perk is removed and the new one's added (Powered Armor ST +3,
 // etc.). The effect lands in the bonus stats, which are saved — so never reapply on load.
 export function armorPerkSwap(critter: Critter, oldArmor: any, newArmor: any): void {
-    if (oldArmor === newArmor) return
+    if (oldArmor === newArmor) {
+        return
+    }
     const oldPerk = oldArmor?.pro?.extra?.perk
     const newPerk = newArmor?.pro?.extra?.perk
-    if (typeof oldPerk === 'number') perkApplyEffect(critter, oldPerk, -1)
-    if (typeof newPerk === 'number') perkApplyEffect(critter, newPerk, 1)
+    if (typeof oldPerk === 'number') {
+        perkApplyEffect(critter, oldPerk, -1)
+    }
+    if (typeof newPerk === 'number') {
+        perkApplyEffect(critter, newPerk, 1)
+    }
 }

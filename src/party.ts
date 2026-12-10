@@ -62,13 +62,17 @@ const PARTY_MEMBER_MAX_LEVEL = 6 // CE party_member.cc:45 (SFALL fix: was 5)
 let partyDescs: PartyMemberLevelDesc[] | null = null
 
 function loadPartyDescs(): PartyMemberLevelDesc[] {
-    if (partyDescs) return partyDescs
+    if (partyDescs) {
+        return partyDescs
+    }
     partyDescs = []
     try {
         const ini = parseIni(getFileText('data/data/party.txt'))
         for (const section of Object.keys(ini)) {
             const m = section.match(/^Party Member (\d+)$/)
-            if (!m) continue
+            if (!m) {
+                continue
+            }
             const sec = ini[section]
             const levelPids = String(sec.level_pids ?? '-1')
                 .split(',')
@@ -105,7 +109,9 @@ function loadPartyDescs(): PartyMemberLevelDesc[] {
 // this companion (a critter party.txt doesn't know allows everything).
 export function partyMemberSupports(critter: Critter, iniKey: string, value: string): boolean {
     const desc = loadPartyDescs().find((d) => d.pid === critter.pid)
-    if (!desc) return true
+    if (!desc) {
+        return true
+    }
     return desc.options[iniKey]?.has(value) ?? true
 }
 
@@ -127,17 +133,27 @@ export class Party {
     // here could veto a recruit the script had approved. CE only rejects duplicates
     // (same object or same pid) and a hard table limit.
     addPartyMember(obj: Critter) {
-        if (this.party.some((m) => m === obj || m.pid === obj.pid)) return
-        if (this.party.length >= loadPartyDescs().length + 20) return
+        if (this.party.some((m) => m === obj || m.pid === obj.pid)) {
+            return
+        }
+        if (this.party.length >= loadPartyDescs().length + 20) {
+            return
+        }
         dbg('party', `party member ${obj.name ?? obj.pid} added`)
         this.party.push(obj)
         // CE: critterSetTeam(object, 0) — party members join the player's team.
         const player = world.player as Critter | null
-        if (player) obj.teamNum = player.teamNum
+        if (player) {
+            obj.teamNum = player.teamNum
+        }
         // CE partyMemberAdd: queueRemoveEventsByType(object, EVENT_TYPE_SCRIPT) — the recruit's
         // pending script timers are dropped
         const list = Scripting.timeEventList
-        for (let i = list.length - 1; i >= 0; i--) if (list[i].obj === obj && list[i].script) list.splice(i, 1)
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i].obj === obj && list[i].script) {
+                list.splice(i, 1)
+            }
+        }
         Events.emit('partyChanged', { obj }) // CE partyMemberAdd → _gdialogUpdatePartyStatus
     }
 
@@ -147,34 +163,54 @@ export class Party {
     // until the cycle completes).
     incLevels(): void {
         const player = world.player as Critter | null
-        if (!player) return
+        if (!player) {
+            return
+        }
         const pcLevel = player.getStat('Level')
         for (const obj of this.party) {
-            if (obj.type !== 'critter') continue
+            if (obj.type !== 'critter') {
+                continue
+            }
             const desc = loadPartyDescs().find((d) => d.pid === obj.pid)
-            if (!desc || desc.levelUpEvery === 0) continue
-            if (pcLevel < desc.levelMinimum) continue
+            if (!desc || desc.levelUpEvery === 0) {
+                continue
+            }
+            if (pcLevel < desc.levelMinimum) {
+                continue
+            }
             const info = (this.levelUpInfo[desc.index] ??= { level: 0, numLevelUps: 0, isEarly: 0 })
-            if (info.level >= desc.levelPids.length) continue
+            if (info.level >= desc.levelPids.length) {
+                continue
+            }
 
             info.numLevelUps++
             const levelMod = info.numLevelUps % desc.levelUpEvery
             if (info.isEarly !== 0) {
-                if (levelMod === 0) info.isEarly = 0
+                if (levelMod === 0) {
+                    info.isEarly = 0
+                }
                 continue
             }
-            if (levelMod !== 0 && getRandomInt(0, 100) > Math.trunc((100 * levelMod) / desc.levelUpEvery)) continue
+            if (levelMod !== 0 && getRandomInt(0, 100) > Math.trunc((100 * levelMod) / desc.levelUpEvery)) {
+                continue
+            }
 
             info.level++
-            if (levelMod !== 0) info.isEarly = 1
+            if (levelMod !== 0) {
+                info.isEarly = 1
+            }
             // CE indexes level_pids by the new level (level_pids[0] is the base form).
             // A stage that does not load (level_pids[level_pids_num], the last step) ends the whole
             // call, as CE's `return -1`: the members after this one miss this PC level (AG25).
-            if (!copyLevelInfo(obj, desc.levelPids[info.level])) return
+            if (!copyLevelInfo(obj, desc.levelPids[info.level])) {
+                return
+            }
 
             const name = obj.name ?? ''
             const fmt = getMessage('misc', 9000) // "%s has gained in some abilities."
-            if (fmt) uiLog(fmt.replace('%s', name))
+            if (fmt) {
+                uiLog(fmt.replace('%s', name))
+            }
             const individual = getMessage('misc', 9000 + 10 * desc.index + info.level - 1)
             if (individual) {
                 addFloatMessage({
@@ -192,14 +228,18 @@ export class Party {
     // a normal NPC. CE ref: party.cc partyMemberRemove. Use this for dialogue
     // "leave my party" hooks.
     dismissPartyMember(obj: Critter): boolean {
-        if (!arrayIncludes(this.party, obj)) return false
+        if (!arrayIncludes(this.party, obj)) {
+            return false
+        }
         arrayRemove(this.party, obj)
         return true
     }
 
     removePartyMember(obj: Critter) {
         dbg('party', `party member ${obj.name ?? obj.pid} removed`)
-        if (!arrayRemove(this.party, obj)) throw Error('Could not remove party member')
+        if (!arrayRemove(this.party, obj)) {
+            throw Error('Could not remove party member')
+        }
         Events.emit('partyChanged', { obj }) // CE partyMemberRemove → _gdialogUpdatePartyStatus
     }
 
@@ -235,7 +275,9 @@ export class Party {
         this.party.length = 0
         for (const obj of objs) {
             const member = <Critter>deserializeObj(obj)
-            if (!member.dead) this.party.push(member) // saves from before critterKill removed the dead
+            if (!member.dead) {
+                this.party.push(member)
+            } // saves from before critterKill removed the dead
         }
     }
 }
@@ -244,9 +286,13 @@ export class Party {
 // SPECIAL (base + bonus) and skills of the next-stage proto and is healed to the
 // new max HP; equipped armor/weapon stay equipped.
 function copyLevelInfo(critter: Critter, stagePid: number | undefined): boolean {
-    if (stagePid === undefined || stagePid === -1) return false
+    if (stagePid === undefined || stagePid === -1) {
+        return false
+    }
     const stage = loadPRO(stagePid, stagePid & 0xffff)
-    if (!stage?.extra?.baseStats) return false
+    if (!stage?.extra?.baseStats) {
+        return false
+    }
     const special = ['STR', 'PER', 'END', 'CHA', 'INT', 'AGI', 'LUK']
     for (const s of special) {
         const key = s === 'CHA' ? 'CHR' : s // proto/pro.json's name (AG24)
@@ -285,18 +331,21 @@ function copyLevelInfo(critter: Critter, stagePid: number | undefined): boolean 
 export function setCompanionDisposition(critter: Critter, disposition: Disposition): boolean {
     const currentPacket = critter.ai?.packet ?? getAiPacket(critter.aiNum)
     const newPacket = findCompanionPacketForDisposition(currentPacket, disposition)
-    if (!newPacket) return false
+    if (!newPacket) {
+        return false
+    }
 
     critter.aiNum = newPacket.packetNum
 
     // A named preset uses its authored values as-is; the Custom settings stay for a later switch
     // back (CE aiSet* writes them into the CUSTOM packet itself, which aiSave keeps). The AI
     // applies them only while the custom packet is in use (customOverridesFor).
-    if (critter.ai)
+    if (critter.ai) {
         critter.ai.packet =
             disposition === 'custom' && critter.customAiOverrides
                 ? { ...newPacket, ...critter.customAiOverrides }
                 : newPacket
+    }
 
     return true
 }
@@ -319,13 +368,17 @@ export function setCompanionCustomSetting<K extends CustomAiCategory>(
     let packet = critter.ai?.packet ?? getAiPacket(critter.aiNum)
     if (packet.disposition !== 'custom') {
         const customPacket = findCompanionPacketForDisposition(packet, 'custom')
-        if (!customPacket) return false
+        if (!customPacket) {
+            return false
+        }
         critter.aiNum = customPacket.packetNum
         packet = customPacket
     }
 
     critter.customAiOverrides = { ...critter.customAiOverrides, [category]: value }
-    if (critter.ai) critter.ai.packet = { ...packet, ...critter.customAiOverrides }
+    if (critter.ai) {
+        critter.ai.packet = { ...packet, ...critter.customAiOverrides }
+    }
 
     return true
 }

@@ -64,7 +64,9 @@ export const metaruleOpcodes = {
             case 18: {
                 // CE METARULE_WHO_ON_DRUGS → queueHasEvent(param, EVENT_TYPE_DRUG): any drug
                 // event of the critter passed in (delayed effects are drug events too)
-                if (!isGameObject(target)) return 0
+                if (!isGameObject(target)) {
+                    return 0
+                }
                 const hasDrug = timeEventList.some(
                     (e: any) =>
                         e.obj === target &&
@@ -77,12 +79,16 @@ export const metaruleOpcodes = {
                 // CE ref: interpreter_extra.cc:3228 METARULE_MAP_KNOWN → worldmap.cc wmMapIsKnown:
                 // the first entrance to that map (maps.txt index) decides — its state == 1
                 const mapName = typeof target === 'number' && target >= 0 ? lookupMapName(target) : null
-                if (!mapName || !world.mapAreas) return 0
+                if (!mapName || !world.mapAreas) {
+                    return 0
+                }
                 for (const key of Object.keys(world.mapAreas)) {
                     const e = world.mapAreas[key].entrances.find(
                         (x: any) => (x.mapName ?? '').toLowerCase() === mapName.toLowerCase(),
                     )
-                    if (e) return e.state ? 1 : 0
+                    if (e) {
+                        return e.state ? 1 : 0
+                    }
                 }
                 return 0
             }
@@ -93,7 +99,9 @@ export const metaruleOpcodes = {
                 // itemDropAll: everything (hands and armor too) onto the critter's
                 // tile, no scripts run; the dude's interface items refresh.
                 const dropTarget = target as any
-                if (!isGameObject(dropTarget) || dropTarget.type !== 'critter' || !world.gMap) return 0
+                if (!isGameObject(dropTarget) || dropTarget.type !== 'critter' || !world.gMap) {
+                    return 0
+                }
                 itemDropAll(dropTarget as Critter)
                 if ((dropTarget as Critter).isPlayer) {
                     uiDrawWeapon()
@@ -105,7 +113,9 @@ export const metaruleOpcodes = {
                 // CE ref: interpreter_extra.cc:3256 METARULE_INVEN_UNWIELD_WHO —
                 // moves the active-hand weapon back to inventory (unwield)
                 const unObj = target as any
-                if (!isGameObject(unObj)) return 0
+                if (!isGameObject(unObj)) {
+                    return 0
+                }
                 const isPlayer = unObj === world.player
                 const handKey: 'leftHand' | 'rightHand' = isPlayer
                     ? ((unObj.activeHand as 'leftHand' | 'rightHand') ?? 'rightHand')
@@ -120,7 +130,9 @@ export const metaruleOpcodes = {
             case 40: {
                 // CE ref: interpreter_extra.cc:3243 METARULE_SKILL_CHECK_TAG
                 const skillName = SKILL_NAMES[target as number]
-                if (!skillName || !world.player) return 0
+                if (!skillName || !world.player) {
+                    return 0
+                }
                 return world.player.skills.isTagged(skillName) ? 1 : 0
             }
             case 44: {
@@ -180,13 +192,17 @@ export const metaruleOpcodes = {
             case 50: {
                 // CE ref: interpreter_extra.cc:3316 METARULE_CRITTER_BARTERS
                 // CRITTER_BARTER = 0x02 (obj_types.h:93)
-                if (!isGameObject(target)) return 0
+                if (!isGameObject(target)) {
+                    return 0
+                }
                 const pro = (target as any).pro
                 return ((pro?.extra?.flags ?? 0) & 0x02) !== 0 ? 1 : 0
             }
             case 51: {
                 // CE ref: interpreter_extra.cc:3328 METARULE_CRITTER_KILL_TYPE
-                if (!isGameObject(target)) return 0
+                if (!isGameObject(target)) {
+                    return 0
+                }
                 return (target as any).killType ?? 0
             }
             case 30:
@@ -223,7 +239,9 @@ export const metaruleOpcodes = {
                 // CE ref: interpreter_extra.cc:3331 METARULE_SET_CAR_CARRY_AMOUNT — writes
                 // maxSize on the shared PROTO_ID_CAR_TRUNK (455) proto.
                 const trunkPro = loadPRO(455, 455)
-                if (!trunkPro) return 0
+                if (!trunkPro) {
+                    return 0
+                }
                 trunkPro.extra.maxSize = typeof target === 'number' ? target : 0
                 return 1
             }
@@ -272,8 +290,9 @@ export const metaruleOpcodes = {
                 if (
                     entrMapName &&
                     Worldmap.markMapEntranceState(entrMapName, userdata as number, (radius as number) !== 0)
-                )
+                ) {
                     return 0
+                }
                 return -1
             }
             case 105:
@@ -288,9 +307,15 @@ export const metaruleOpcodes = {
                 log('metarule3 106 (tile_get_next_critter)', [id, obj, userdata, radius])
                 let found = !previous
                 for (const o of world.gMap!.getObjects(userdata as number)) {
-                    if (o.position?.x !== p.x || o.position?.y !== p.y) continue
-                    if (o.type === 'critter' && found) return o
-                    if (o === previous) found = true
+                    if (o.position?.x !== p.x || o.position?.y !== p.y) {
+                        continue
+                    }
+                    if (o.type === 'critter' && found) {
+                        return o
+                    }
+                    if (o === previous) {
+                        found = true
+                    }
                 }
                 return 0
             }
@@ -303,7 +328,9 @@ export const metaruleOpcodes = {
                     return 0
                 }
                 const newArt = lookupArt(makePID(obj.pro.frmType, userdata as number))
-                if (newArt) obj.art = newArt
+                if (newArt) {
+                    obj.art = newArt
+                }
                 return 0
             }
             case 108: {
@@ -314,7 +341,9 @@ export const metaruleOpcodes = {
             case 109: {
                 // METARULE3_109 (chem use preference) — CE ref: combat_ai.cc:804
                 // aiGetChemUse() → ai->chem_use. Reads live AI packet and returns CE's numeric index.
-                if (!isGameObject(obj)) return 0
+                if (!isGameObject(obj)) {
+                    return 0
+                }
                 const critter = obj as Critter
                 const packet = critter.ai?.packet ?? getAiPacket(critter.aiNum)
                 const idx = CHEM_USE_MAP.indexOf(packet.chemUse)

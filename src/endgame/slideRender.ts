@@ -21,13 +21,17 @@ const SLIDE_H = 480
 // Only with the subtitles preference (CE endgame.cc:595 gEndgameEndingSubtitlesEnabled =
 // settings.preferences.subtitles; the death screen too, main.cc showDeath).
 function loadSubtitleLines(baseName: string): string[] {
-    if (!Config.ui.subtitles) return []
+    if (!Config.ui.subtitles) {
+        return []
+    }
     try {
         const raw = getFileText(`data/text/english/cuts/${baseName}.txt`)
         const lines: string[] = []
         for (const line of raw.split('\n')) {
             const sep = line.indexOf(':')
-            if (sep !== -1) lines.push(line.slice(sep + 1).trimEnd())
+            if (sep !== -1) {
+                lines.push(line.slice(sep + 1).trimEnd())
+            }
         }
         return lines
     } catch (_e) {
@@ -71,7 +75,9 @@ function narratorFailed(audio: HTMLAudioElement): void {
 }
 
 function playNarratorAudio(baseName: string): HTMLAudioElement | null {
-    if (!baseName) return null
+    if (!baseName) {
+        return null
+    }
     const ae = services.audioEngine as { speechVolume?: number; masterVolume?: number } | undefined
     const audio = new Audio(assetUrl(`audio/speech/narrator/${baseName.toLowerCase()}.mp3${AUDIO_ASSET_QUERY}`))
     audio.volume = Math.max(0, Math.min(1, (ae?.speechVolume ?? 1) * (ae?.masterVolume ?? 1)))
@@ -131,7 +137,9 @@ function createSlideCanvas(overlay: HTMLDivElement): [HTMLCanvasElement, CanvasR
     canvas.style.cssText = 'display:block;max-width:100vw;max-height:100vh;object-fit:contain;'
     overlay.appendChild(canvas)
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('endgame: could not get 2d canvas context')
+    if (!ctx) {
+        throw new Error('endgame: could not get 2d canvas context')
+    }
     return [canvas, ctx]
 }
 
@@ -239,7 +247,9 @@ export async function showCredits(overlay: HTMLDivElement, file = 'credits.txt',
     const screenW = container.clientWidth || overlay.clientWidth || window.innerWidth
     for (const rawLine of raw.split('\n')) {
         const line = rawLine.replace(/\r$/, '')
-        if (line.startsWith(';')) continue
+        if (line.startsWith(';')) {
+            continue
+        }
         let font = nameFont,
             color = NAME_COLOR,
             text = line
@@ -255,7 +265,9 @@ export async function showCredits(overlay: HTMLDivElement, file = 'credits.txt',
         row.style.cssText = `height:${lineHeight}px;display:flex;justify-content:center;align-items:flex-start;`
         if (text) {
             const cv = font.renderCanvas(text, color)
-            if (cv.width >= screenW) continue // fontGetStringWidth(str) >= windowWidth
+            if (cv.width >= screenW) {
+                continue
+            } // fontGetStringWidth(str) >= windowWidth
             row.appendChild(cv)
         }
         scroller.appendChild(row)
@@ -277,7 +289,9 @@ export async function showCredits(overlay: HTMLDivElement, file = 'credits.txt',
         const timer = setInterval(() => {
             y -= 1
             scroller.style.transform = `translateY(${y}px)`
-            if (screenH - y >= totalPx) finish()
+            if (screenH - y >= totalPx) {
+                finish()
+            }
         }, 38)
         document.addEventListener('keydown', finish, true)
         overlay.addEventListener('mousedown', finish)
@@ -407,7 +421,9 @@ export async function showStaticSlide(
         }
     })
 
-    for (const h of subHandles) clearTimeout(h)
+    for (const h of subHandles) {
+        clearTimeout(h)
+    }
     subDiv.remove()
 
     if (audio) {
@@ -438,7 +454,9 @@ export async function showPanningSlide(
     // CE endgameEndingVoiceOverInit loads the speech now; endgameEndingVoiceOverReset starts
     // it (and the subtitles) a quarter of the way in.
     const audio = playNarratorAudio(voiceBaseName)
-    if (audio) audio.pause()
+    if (audio) {
+        audio.pause()
+    }
     const speechMs = audio ? await waitAudioDurationMs(audio) : 0
 
     // Load image (may be wider than SLIDE_W for panning)
@@ -464,20 +482,28 @@ export async function showPanningSlide(
     const v32 = Math.trunc(v8 / 4)
     const v12 = SLIDE_W - v32
     let v9 = 16
-    if (v8 > 0 && speechMs > (16 * v8) / 2) v9 = Math.trunc((speechMs + 16 * Math.trunc(v8 / 2)) / v8)
+    if (v8 > 0 && speechMs > (16 * v8) / 2) {
+        v9 = Math.trunc((speechMs + 16 * Math.trunc(v8 / 2)) / v8)
+    }
     const startX = direction === -1 ? v8 : 0
     const endX = direction === -1 ? 0 : v8
     const voiceAt = direction === -1 ? v12 : v32
     const brightness = (x: number): number => {
-        if (v32 === 0) return 1
-        if (x > v32) return v12 > x ? 1 : Math.max(0, Math.min(1, (v32 - (x - v12)) / v32))
+        if (v32 === 0) {
+            return 1
+        }
+        if (x > v32) {
+            return v12 > x ? 1 : Math.max(0, Math.min(1, (v32 - (x - v12)) / v32))
+        }
         return x / v32
     }
 
     const subtitleLines = loadSubtitleLines(voiceBaseName)
     let subHandles: number[] = []
     const startVoice = () => {
-        if (audio) void audio.play().catch(() => {})
+        if (audio) {
+            void audio.play().catch(() => {})
+        }
         subHandles = scheduleSubtitles(subtitleLines, buildSubtitleTimings(subtitleLines, speechMs || 3000), subDiv)
     }
 
@@ -496,7 +522,9 @@ export async function showPanningSlide(
 
     let x = startX
     let voiceStarted = false
-    if (v8 === 0) startVoice()
+    if (v8 === 0) {
+        startVoice()
+    }
     await new Promise<void>((resolve) => {
         let since = performance.now()
         function draw() {
@@ -526,7 +554,9 @@ export async function showPanningSlide(
     })
 
     document.removeEventListener('keydown', onKey)
-    for (const h of subHandles) clearTimeout(h)
+    for (const h of subHandles) {
+        clearTimeout(h)
+    }
     subDiv.remove()
 
     if (audio) {

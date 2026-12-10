@@ -157,6 +157,7 @@ Three-file split — understand this before touching any opcode:
 | `src/sfallGlobalScripts.ts` | sfall global scripts (the active mods' `gl*.int`: start, repeat, type, map procedures, `game_loaded`) and sfall global variables (saved) | `sfall_global_scripts.cc`, `sfall_global_vars.cc` |
 | `src/sfallHooks.ts` | sfall hook scripts (`register_hook_proc`, `get_sfall_arg`, `set_sfall_return`; `HOOK_INVENTORYMOVE`, `HOOK_GAMEMODECHANGE`) and `get_game_mode` flags | — (DH2 addition after sfall `HookScripts.cpp`) |
 | `src/sfallFs.ts` | sfall's virtual files (`fs_copy`, `fs_seek`, `fs_read_*`, `fs_write_*`); an art FRM header edits the image's fps | — (DH2 addition after sfall `FileSystem.cpp`) |
+| `src/scriptSetup.ts` | The active mods and whether the Lua script fixes are in effect: shown in the main menu, kept in saves, compared on load | — (DH2 addition) |
 | `src/modAssets.ts` | Mod asset overlay: `assetUrl(path)` picks the highest-priority active mod folder (`mods/<name>/manifest.json`) that has a file; merges `art/imageMap.json` / `proto/pro.json`; rewrites overridden `ui.css` images | — (DH2 addition after sfall's `mods_order.txt`) |
 | `src/transpiler.ts` | INT file disassembler / transpiler (produces debug output) | — |
 | `src/intfile.ts` | `.INT` binary parser: procedure table, code section, string pool | — |
@@ -210,7 +211,7 @@ All UI files render to DOM elements over the WebGL canvas.
 
 | File | Purpose |
 |------|---------|
-| `src/saveload.ts` | Save/load: IndexedDB-backed, serialises player state, GVARs, map dirty cache (308 lines) |
+| `src/saveload.ts` | Save/load: IndexedDB-backed, serialises player state, GVARs, map dirty cache; records the mods / script fixes a save was made with and warns on a mismatch (`scriptSetup.ts`) |
 | `src/gameReset.ts` | `gameReset()`: clears all per-game state (seen movies, GVARs/MVARs, timers, worldmap/car, party, kill counts, dude progression) before NEW GAME and before a load (`game.cc gameReset`) |
 | `src/automapData.ts` | Barrel — automap tile tracking; split into `automap/tracking.ts` (state + public API), `automap/storage.ts` (IDB + legacy localStorage migration), `automap/render.ts` (canvas renderer) |
 | `src/idbcache.ts` | Generic IndexedDB key-value cache helper (61 lines) |

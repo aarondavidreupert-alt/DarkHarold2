@@ -60,25 +60,35 @@ export const combatProjectileMethods = {
                 (remaining <= 0 && !continuous) ||
                 (current.x === endTile.x && current.y === endTile.y) ||
                 extras.size >= 6
-            )
+            ) {
                 break
+            }
             critter = nextShootObstacle(attacker, current, endTile, critter)
-            if (critter === null) break
-            if (critter.type !== 'critter') break
+            if (critter === null) {
+                break
+            }
+            if (critter.type !== 'critter') {
+                break
+            }
 
             const accuracy = this.getHitChance(attacker, critter as Critter, 'torso').hit
-            if (continuous) remaining = 1
+            if (continuous) {
+                remaining = 1
+            }
             let roundsHit = 0
             while (randomBetween(1, 100) <= accuracy && remaining > 0) {
                 remaining -= 1
                 roundsHit += 1
             }
             if (roundsHit !== 0) {
-                if (critter === defender) mainHits += roundsHit
+                if (critter === defender) {
+                    mainHits += roundsHit
+                }
                 // CE: a burst adds up a critter's hits over the lines; continuous fire
                 // keeps the first.
-                else if (!continuous || !extras.has(critter as Critter))
+                else if (!continuous || !extras.has(critter as Critter)) {
                     extras.set(critter as Critter, (extras.get(critter as Critter) ?? 0) + roundsHit)
+                }
             }
             current = critter.position
         }
@@ -95,7 +105,9 @@ export const combatProjectileMethods = {
         let curr = attacker.position
         while (curr.x !== to.x || curr.y !== to.y) {
             critter = nextShootObstacle(attacker, curr, to, critter)
-            if (critter === null) break
+            if (critter === null) {
+                break
+            }
             if (critter.type !== 'critter') {
                 success = true
                 break
@@ -111,7 +123,9 @@ export const combatProjectileMethods = {
             curr = critter.position
         }
         const SHOOT_THRU = 0x80000000
-        if (!success || critter === null || (((critter.flags ?? 0) >>> 0) & SHOOT_THRU) === 0) return false
+        if (!success || critter === null || (((critter.flags ?? 0) >>> 0) & SHOOT_THRU) === 0) {
+            return false
+        }
         return false // unreachable in practice (see above)
     },
     // CE combat.cc attackCompute, ranged/throw tail: a shot that hit nothing flies on to
@@ -131,7 +145,9 @@ export const combatProjectileMethods = {
     ): RangedMiss | null {
         const gMap = world.gMap
         const weapon = (weaponObj as any).weapon
-        if (!gMap || !weapon) return null
+        if (!gMap || !weapon) {
+            return null
+        }
         const range = weapon.getMaximumRange()
 
         const isGrenade =
@@ -163,16 +179,22 @@ export const combatProjectileMethods = {
         // Only critters take damage in DH2 (CE's damage to scenery has no effect either).
         const victim = accidental as Critter
         const pos = { ...victim.position }
-        if (victim.dead || victim === attacker) return { tile: pos, victim: null, landing: pos }
+        if (victim.dead || victim === attacker) {
+            return { tile: pos, victim: null, landing: pos }
+        }
         return { tile: pos, victim, landing: pos }
     },
     // The proto pid of the weapon's projectile when it has a visible one (CE
     // _action_ranged: weaponGetProjectilePid, projectileProto->fid != -1).
     projectilePid(this: Combat, weaponObj: Obj): number | null {
         const pid = weaponObj.pro?.extra?.projPID
-        if (pid === undefined || pid === null || pid < 0) return null
+        if (pid === undefined || pid === null || pid < 0) {
+            return null
+        }
         const pro = loadPRO(pid, pid & 0xffff)
-        if (!pro || pro.frmPID === undefined || pro.frmPID === -1) return null
+        if (!pro || pro.frmPID === undefined || pro.frmPID === -1) {
+            return null
+        }
         return pid
     },
     // CE animation.cc _make_straight_path_func (a6 = 32 for non-critters): a Bresenham
@@ -193,7 +215,9 @@ export const combatProjectileMethods = {
             count = 0
         const nodes: { tile: Point; x: number; y: number }[] = []
         const record = () => {
-            if (++count !== 32) return
+            if (++count !== 32) {
+                return
+            }
             count = 0
             const tile = hexFromScreen(x, y)
             const c = center(tile)
@@ -203,7 +227,9 @@ export const combatProjectileMethods = {
             let middle = ddx - ddy / 2
             for (;;) {
                 record()
-                if (y === b.y || nodes.length >= 200) break
+                if (y === b.y || nodes.length >= 200) {
+                    break
+                }
                 if (middle >= 0) {
                     x += stepX
                     middle -= ddy
@@ -215,7 +241,9 @@ export const combatProjectileMethods = {
             let middle = ddy - ddx / 2
             for (;;) {
                 record()
-                if (x === b.x || nodes.length >= 200) break
+                if (x === b.x || nodes.length >= 200) {
+                    break
+                }
                 if (middle >= 0) {
                     y += stepY
                     middle -= ddx
@@ -240,11 +268,15 @@ export const combatProjectileMethods = {
         onArrive: () => void,
     ): void {
         const gMap = world.gMap
-        if (!gMap || window.__test?.fastMode) return onArrive()
+        if (!gMap || window.__test?.fastMode) {
+            return onArrive()
+        }
         const rotation = hexDirectionTo(attacker.position, target.position)
         const start = hexInDirection(attacker.position, rotation)
         const nodes = start ? this.straightPathNodes(start, dest) : []
-        if (!start || nodes.length === 0) return onArrive()
+        if (!start || nodes.length === 0) {
+            return onArrive()
+        }
 
         const proj = createObjectWithPID(pid, -1)
         proj.position = { ...start }
@@ -253,7 +285,9 @@ export const combatProjectileMethods = {
         lazyLoadImage(
             proj.art,
             () => {
-                if (world.gMap !== gMap) return onArrive()
+                if (world.gMap !== gMap) {
+                    return onArrive()
+                }
                 gMap.addObject(proj)
                 proj.shift = { x: 0, y: 0 }
                 const info = assets.imageInfo![proj.art]
@@ -265,7 +299,9 @@ export const combatProjectileMethods = {
                 let last = gameNow()
                 proj.updateAnim = function (this: Obj): void {
                     const now = gameNow()
-                    if (!frameDue(now, last, 1000 / fps)) return
+                    if (!frameDue(now, last, 1000 / fps)) {
+                        return
+                    }
                     last = now
                     if (index >= nodes.length) {
                         this.updateAnim = () => {}
@@ -273,7 +309,9 @@ export const combatProjectileMethods = {
                         onArrive()
                         return
                     }
-                    if (info && info.numFrames > 1) this.frame = (this.frame + 1) % info.numFrames
+                    if (info && info.numFrames > 1) {
+                        this.frame = (this.frame + 1) % info.numFrames
+                    }
                     const node = nodes[index++]
                     this.position = { x: node.tile.x, y: node.tile.y }
                     this.shift = { x: node.x, y: node.y }
@@ -284,7 +322,7 @@ export const combatProjectileMethods = {
         // ↑ art that cannot be loaded: CE actions.cc _action_ranged registers the flight with
         // animationRegisterMoveToTileStraight, whose _anim_preload failure ends it at once; the
         // impact (damage) and the turn go on without a projectile instead of waiting forever
-        // (known_bugs CA197).
+        // (known_bugs CA199).
     },
     // CE actions.cc _action_ranged (ANIM_THROW_ANIM): itemRemove(attacker, weapon, 1)
     // makes one item of the stack the projectile while the rest stays in the hand
@@ -292,7 +330,9 @@ export const combatProjectileMethods = {
     // stopped otherwise — and stays there. Grenades (explosive / plasma / EMP) explode
     // and are gone.
     takeThrownItem(this: Combat, attacker: Critter, weaponObj: Obj): Obj | null {
-        if (weaponObj.pid === undefined) return null
+        if (weaponObj.pid === undefined) {
+            return null
+        }
         const a = attacker
         let item: Obj
         if ((weaponObj.amount ?? 1) > 1) {
@@ -301,24 +341,35 @@ export const combatProjectileMethods = {
             item.amount = 1
         } else {
             const idx = attacker.inventory.indexOf(weaponObj)
-            if (idx !== -1) attacker.inventory.splice(idx, 1)
+            if (idx !== -1) {
+                attacker.inventory.splice(idx, 1)
+            }
             for (const hand of ['leftHand', 'rightHand'] as const) {
-                if (a[hand] === weaponObj) refillHand(attacker, hand, weaponObj) // CE actions.cc:763 itemReplace
+                if (a[hand] === weaponObj) {
+                    refillHand(attacker, hand, weaponObj)
+                } // CE actions.cc:763 itemReplace
             }
             item = weaponObj
         }
-        if (attacker.isPlayer) uiDrawWeapon()
+        if (attacker.isPlayer) {
+            uiDrawWeapon()
+        }
         // CE actions.cc _action_ranged → combat_ai.cc _cAIPrepWeaponItem: a thrown flare is
         // lit first when it is dark (ambient < 85 %) and the thrower has INT 3+.
-        if (item.pid === PROTO_ID_FLARE && attacker.getStat('INT') >= 3 && GameTime.getAmbientLight() < 65536 * 0.85)
+        if (item.pid === PROTO_ID_FLARE && attacker.getStat('INT') >= 3 && GameTime.getAmbientLight() < 65536 * 0.85) {
             useFlare(item, attacker)
+        }
         return item
     },
     placeThrownItem(this: Combat, item: Obj, landing: Point, weaponObj: Obj, dmgType: string): void {
         const gMap = world.gMap
-        if (!gMap || this.isExplosiveAttack(weaponObj, dmgType)) return
+        if (!gMap || this.isExplosiveAttack(weaponObj, dmgType)) {
+            return
+        }
         gMap.addObject(item)
         item.move({ x: landing.x, y: landing.y }, gMap.getObjects().length - 1, false)
-        if (item.pid === PROTO_ID_LIT_FLARE && Config.engine.doFloorLighting) Lightmap.rebuildLight() // the flare lights where it lands
+        if (item.pid === PROTO_ID_LIT_FLARE && Config.engine.doFloorLighting) {
+            Lightmap.rebuildLight()
+        } // the flare lights where it lands
     },
 }

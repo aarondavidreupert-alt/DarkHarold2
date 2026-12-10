@@ -40,11 +40,15 @@ export function tileFromScreen(x: number, y: number): Point {
     const xx = off_x - (off_y * 4) / 3
     let tx = xx / 64
 
-    if (xx >= 0) tx++
+    if (xx >= 0) {
+        tx++
+    }
     tx = -tx
     const yy = off_y + off_x / 4
     let ty = yy / 32
-    if (yy < 0) ty--
+    if (yy < 0) {
+        ty--
+    }
 
     return { x: 99 - Math.round(tx), y: Math.round(ty) }
 }

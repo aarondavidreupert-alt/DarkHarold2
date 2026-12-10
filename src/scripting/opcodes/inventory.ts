@@ -24,7 +24,9 @@ import { allCarriers, info, isGameObject, itemCapsAdjust, itemGetTotalCaps, log,
 export const inventoryOpcodes = {
     // CE interpreter_extra.cc opItemCapsTotal → item.cc itemGetTotalCaps (containers included)
     item_caps_total(this: Script, obj: Obj) {
-        if (!isGameObject(obj)) throw new Error('item_caps_total: not game object')
+        if (!isGameObject(obj)) {
+            throw new Error('item_caps_total: not game object')
+        }
         return itemGetTotalCaps(obj)
     },
     // CE opItemCapsAdjust → item.cc itemCapsAdjust: 0, or −1 when there isn't enough money
@@ -88,7 +90,9 @@ export const inventoryOpcodes = {
             return
         }
         const quantity = count < 0 ? 1 : Math.min(count, 99999)
-        if (quantity < 1) return
+        if (quantity < 1) {
+            return
+        }
         // CE checks item->owner only in the single form; DH2 has no owner pointer, and
         // a carried object listed twice would be two references to one object.
         if (findItemHolder(item, allCarriers())) {
@@ -108,7 +112,9 @@ export const inventoryOpcodes = {
             item.amount = stack.amount + quantity
             obj.inventory[i] = item
         }
-        if (world.gMap?.objects?.some((level: Obj[]) => level.includes(item))) world.gMap.removeObject(item)
+        if (world.gMap?.objects?.some((level: Obj[]) => level.includes(item))) {
+            world.gMap.removeObject(item)
+        }
     },
     // CE opRemoveMultipleObjectsFromInventory: itemRemove(owner, item, min(quantity
     // held, count)) — that object, equipped or not — and returns the quantity removed.
@@ -118,16 +124,24 @@ export const inventoryOpcodes = {
             return 0
         }
         dbg('inventory', 'rm_mult_objs_from_inven: %d counts of %o from %o', count, item, obj)
-        if (obj.type === 'critter') unequipForRemoval(obj as Critter, item)
+        if (obj.type === 'critter') {
+            unequipForRemoval(obj as Critter, item)
+        }
         // CE item.cc itemRemove: the owner's list, then — recursively — every bag in it
         const findIn = (list: Obj[]): { list: Obj[]; i: number } | null => {
             let i = list.indexOf(item)
-            if (i === -1) i = list.findIndex((it) => it.approxEq(item))
-            if (i !== -1) return { list, i }
+            if (i === -1) {
+                i = list.findIndex((it) => it.approxEq(item))
+            }
+            if (i !== -1) {
+                return { list, i }
+            }
             for (const it of list) {
                 if (it.subtype === 'container' && it.inventory?.length) {
                     const found = findIn(it.inventory)
-                    if (found) return found
+                    if (found) {
+                        return found
+                    }
                 }
             }
             return null
@@ -140,7 +154,9 @@ export const inventoryOpcodes = {
         const i = found.i
         const stack = found.list[i]
         const quantity = Math.min(stack.amount, count)
-        if (quantity <= 0) return 0
+        if (quantity <= 0) {
+            return 0
+        }
         stack.amount -= quantity
         if (stack.amount <= 0) {
             found.list.splice(i, 1)
@@ -174,12 +190,15 @@ export const inventoryOpcodes = {
         }
         const real = (h: any) => (h && h.pid !== undefined ? h : null)
         const active = obj.isPlayer ? (obj.activeHand ?? 'leftHand') : null
-        if (where === 0)
-            return (obj as Critter).getEquippedArmor() ?? null // INVEN_TYPE_WORN
-        else if (where === 1)
-            return active && active === 'leftHand' ? null : real(obj.rightHand) // INVEN_TYPE_RIGHT_HAND
-        else if (where === 2)
-            return active && active !== 'leftHand' ? null : real(obj.leftHand) // INVEN_TYPE_LEFT_HAND
+        if (where === 0) {
+            return (obj as Critter).getEquippedArmor() ?? null
+        } // INVEN_TYPE_WORN
+        else if (where === 1) {
+            return active && active === 'leftHand' ? null : real(obj.rightHand)
+        } // INVEN_TYPE_RIGHT_HAND
+        else if (where === 2) {
+            return active && active !== 'leftHand' ? null : real(obj.leftHand)
+        } // INVEN_TYPE_LEFT_HAND
         else if (where === -2) {
             // INVEN_TYPE_INV_COUNT — CE ref: inventory.cc critter_inven_obj() returns inventory.length
             return (obj as Critter).inventory.length
@@ -194,8 +213,12 @@ export const inventoryOpcodes = {
             dbgWarn('script', `inven_cmds: unhandled cmd ${invenCmd}`)
             return null
         }
-        if (!isGameObject(obj) || !obj.inventory) return null
-        if (itemIndex < 0 || itemIndex >= obj.inventory.length) return null
+        if (!isGameObject(obj) || !obj.inventory) {
+            return null
+        }
+        if (itemIndex < 0 || itemIndex >= obj.inventory.length) {
+            return null
+        }
         return obj.inventory[itemIndex]
     },
     wield_obj_critter(this: Script, obj: Obj, item: Obj) {
@@ -216,23 +239,33 @@ export const inventoryOpcodes = {
     // CE _op_inven_unwield → _invenUnwieldFunc(self, the dude's active hand / an NPC's right)
     inven_unwield(this: Script) {
         const self = this.self_obj as Critter
-        if (!self || self.type !== 'critter') return
+        if (!self || self.type !== 'critter') {
+            return
+        }
         invenUnwield(self, scriptHand(self), true)
     },
     // CE opPickup (0x80D6) — actionPickUp(script->target, obj)
     pickup_obj(this: Script, obj: Obj) {
-        if (!isGameObject(obj)) return
+        if (!isGameObject(obj)) {
+            return
+        }
         // sfall set_self: this one call runs as that object (CE opPickup)
         const who = (this.overriddenSelf ?? this.target_obj ?? this.self_obj) as Critter
         this.overriddenSelf = null
-        if (!who || who.type !== 'critter') return
+        if (!who || who.type !== 'critter') {
+            return
+        }
         obj.pickup?.(who)
     },
     // CE opDrop (0x80D7) — _obj_drop(script->target, obj)
     drop_obj(this: Script, obj: Obj) {
-        if (!isGameObject(obj)) return
+        if (!isGameObject(obj)) {
+            return
+        }
         const who = (this.target_obj ?? this.self_obj) as Critter
-        if (!who) return
+        if (!who) {
+            return
+        }
         // CE _obj_drop → _obj_remove_from_inven → itemRemove(owner, item, 1): one item of
         // a stack goes; the handle is the dropped one and a copy keeps the rest (an ammo
         // stack's rest is full boxes)
@@ -255,18 +288,25 @@ export const inventoryOpcodes = {
     // CE opDestroyMultipleObjects (0x8144) — remove `quantity` of an item from its
     // owner (returns how many), or destroy the object outright when it has no owner.
     destroy_mult_objs(this: Script, obj: Obj, quantity: number) {
-        if (!isGameObject(obj)) return 0
+        if (!isGameObject(obj)) {
+            return 0
+        }
         const owner = findItemHolder(obj, allCarriers())
         if (owner) {
-            if (owner.type === 'critter') unequipForRemoval(owner as Critter, obj)
+            if (owner.type === 'critter') {
+                unequipForRemoval(owner as Critter, obj)
+            }
             const have = obj.amount ?? 1
             const n = Math.min(have, quantity)
-            if (n >= have) arrayRemove(owner.inventory, obj)
-            else {
+            if (n >= have) {
+                arrayRemove(owner.inventory, obj)
+            } else {
                 obj.amount = have - n
                 ammoSplitOff(obj, obj.clone())
             } // the boxes left are full
-            if (owner === world.player) uiDrawWeapon()
+            if (owner === world.player) {
+                uiDrawWeapon()
+            }
             return n
         }
         world.gMap!.destroyObject(obj)

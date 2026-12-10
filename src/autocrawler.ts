@@ -87,10 +87,13 @@ if (typeof window !== 'undefined' && Config.engine.debug) {
                 console.error('[AutoCrawler] Timed out waiting for game to initialise')
                 return
             }
-            if (_crawlParam === 'maps') runMapCrawler()
-            else if (_crawlParam === 'dialogue') runDialogueCrawler()
-            else if (_crawlParam === 'combat') runCombatCrawler()
-            else if (_crawlParam === 'story') {
+            if (_crawlParam === 'maps') {
+                runMapCrawler()
+            } else if (_crawlParam === 'dialogue') {
+                runDialogueCrawler()
+            } else if (_crawlParam === 'combat') {
+                runCombatCrawler()
+            } else if (_crawlParam === 'story') {
                 const q = new URLSearchParams(location.search)
                 const maps = q.get('maps')
                 runStoryCrawler({

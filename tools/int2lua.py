@@ -905,6 +905,8 @@ class DecompileError(Exception):
     pass
 
 
+
+
 class LeftoverConst(DecompileError):
     """A constant nobody consumed: an unused procedure-local variable."""
 
@@ -1565,7 +1567,10 @@ class ProcDecompiler:
                     args[1] = self.proc_target(args[1], pc)  # 0 unregisters
                 fix = self.s.script_fixes.get((self.s.name, self.proc.name.lower()), {}).get(name)
                 if fix is not None:
+                    before = self.s.script_fixes_applied
                     args = [self.script_fix(a, fix) for a in args]
+                    if self.s.script_fixes_applied > before:
+                        self.s.fixes_hit.add((self.proc.name.lower(), name))
                 for k, kind in NAMED_ARGS.get(name, []) + ENUM_ARGS.get(name, []):
                     raw = args[k]
                     args[k] = self.s.name_const(kind, raw)
@@ -1746,6 +1751,8 @@ class ScriptDecompiler:
                 self.names[kind] = {**self.names[kind], num: cname}
                 (self.inferred if status == "inferred" else self.guessed)[cname] = why
         self.script_fixes_applied = 0  # SCRIPT_FIXES operands replaced
+        self.fixes_hit = set()  # (procedure, intrinsic) of the SCRIPT_FIXES entries that matched
+        self.added_hit = False  # the ADDED_PROCS procedure was written
         # the per-script repairs of the vanilla .int; decompile_file clears them for a
         # script taken from a mod (recompiled from fixed sources, wiki/upu_support.md)
         self.script_fixes = SCRIPT_FIXES
@@ -1981,6 +1988,25 @@ class ScriptDecompiler:
         return out_procs
 
     # ------------------------------------------------------------------
+    def unapplied_fixes(self):
+        """The repairs listed for this script (SCRIPT_FIXES, ADDED_PROCS,
+        MISSING_OPERANDS) that emit() did not apply: each must match exactly where
+        its entry says, or the generated Lua would lack it without a word."""
+        out = []
+        for (script, proc), by_intrinsic in self.script_fixes.items():
+            if script != self.name:
+                continue
+            for intrinsic, (_local, _intended, note) in by_intrinsic.items():
+                if (proc, intrinsic) not in self.fixes_hit:
+                    out.append("%s %s: %s" % (proc, intrinsic, note))
+        added = self.added_procs.get(self.name)
+        if added and not self.added_hit:
+            out.append("%s not added (the .int has one): %s" % (added[0], added[1]))
+        for (script, proc), (_v, var, _why) in self.missing_operands.items():
+            if script == self.name and not self.fixed_operands:
+                out.append("%s: the missing %s operand was not restored" % (proc, var))
+        return out
+
     def emit(self):
         procs = self.decompile()
         lines = []
@@ -2033,6 +2059,7 @@ class ScriptDecompiler:
         if added and added[0] not in (p.name.lower() for p, _pd, _b in procs):
             proc, note, body = added
             self.script_fixes_applied += 1
+            self.added_hit = True
             w("function %s()" % proc)
             w("    -- %s" % note)
             w("    if dh2_script_fixes() ~= 0 then")
@@ -2108,7 +2135,7 @@ class ScriptDecompiler:
             self.block(s.orelse, depth + 1, w)
 
 
-def decompile_file(path, report=None, base=None, mod=False):
+def decompile_file(path, report=None, base=None, mod=False, warnings=None):
     """data/scripts/<name>.int -> Lua text. Variable names come from the
     install's data/data/vault13.gam, for a map's own script data/maps/<name>.gam,
     and SSL sources in data/scripts_src/ when present (SslNames); without them
@@ -2118,7 +2145,8 @@ def decompile_file(path, report=None, base=None, mod=False):
     `base` lists the data dirs under the mod's own, best first (earlier mods, then the
     vanilla data/), for the files the mod does not have; `mod` reads the UPU sources
     first (UPU_SSL) and switches the vanilla .int's repairs off (SCRIPT_FIXES,
-    MISSING_OPERANDS): a mod's .int is recompiled from fixed sources."""
+    MISSING_OPERANDS): a mod's .int is recompiled from fixed sources.
+    `warnings` collects the vanilla repairs that did not match (unapplied_fixes)."""
     name = os.path.splitext(os.path.basename(path))[0].lower()
     with open(path, "rb") as fh:
         data = fh.read()
@@ -2135,6 +2163,18 @@ def decompile_file(path, report=None, base=None, mod=False):
     if mod:
         sd.script_fixes, sd.missing_operands = {}, {}
     text = sd.emit()
+    missing = [] if mod else sd.unapplied_fixes()
+    if missing:
+        # a repair listed for this script that did not match: either the install's .int
+        # is already fixed (a patch000.dat / patched install: nothing to repair), or the
+        # decompiler's output changed under the entry. Said in the Lua's header and to
+        # the caller, never silently (wiki/lua_scripts.md "Script fixes").
+        note = "".join("-- script fix not applied (this .int lacks the bug, or the decompiler changed): %s\n" % m
+                       for m in missing)
+        head, sep, rest = text.partition("\n\n")
+        text = head + "\n" + note.rstrip("\n") + sep + rest
+        if warnings is not None:
+            warnings.extend("%s: script fix not applied: %s" % (name, m) for m in missing)
     if report is not None:
         report.extend((name,) + row for row in sd.report())
     return text
@@ -2189,18 +2229,21 @@ def main(argv=None):
     failed = 0
     rows = [] if args.report else None
     for path in paths:
+        warns = []
         try:
-            text = decompile_file(path, rows)
+            text = decompile_file(path, rows, warnings=warns)
         except (DecompileError, struct.error, KeyError, IndexError) as e:
             failed += 1
             print("FAILED %s: %s" % (path, e), file=sys.stderr)
             continue
+        for wmsg in warns:
+            print("WARNING %s" % wmsg, file=sys.stderr)
         if args.out:
             name = os.path.splitext(os.path.basename(path))[0].lower()
             with open(os.path.join(args.out, name + ".lua"), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
         else:
-            sys.stdout.write(text)
+            sys.stdout.buffer.write(text.encode("utf-8"))
     if args.report:
         write_report(args.report, rows)
     if len(paths) > 1:

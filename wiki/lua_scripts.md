@@ -172,7 +172,16 @@ from the shipped `.int` and from CE**, so every one is:
   (`--[[ DH2 fix (L7): … ]]`);
 - switchable at run time: the Lua asks `dh2_script_fixes()` (a `Script` method, not an opcode) and
   takes the original path when `fallout2.cfg [dh2] script_fixes=0`, drawing no extra random number;
-- tracked in `known_bugs.md`.
+- tracked in `known_bugs.md`;
+- checked when it is generated (2026-12-08, L21): an entry that does not match its script — the install's
+  `.int` is already fixed (a `patch000.dat` or patched install), or the decompiler's output changed under the
+  entry — is never dropped silently: the `.lua` gets a `-- script fix not applied (…)` line in its header, and
+  `int2lua.py` / the `decompile_scripts` stage print a WARNING. The script still decompiles (its own code is
+  right). Not checked for a mod's scripts, which have the fixes off.
+
+Which setup a game runs is shown and kept (`src/scriptSetup.ts`): the main menu's footer names the active mods
+and whether the script fixes are on (`Mods: upu | Script fixes: on`; off with `script_backend=vm`), and a save
+records both and says so in the message log when it is loaded under another setup.
 
 The VM runs the original bytecode either way. `tools/luadiff.html` shows a fix as a difference at that call —
 and only there.

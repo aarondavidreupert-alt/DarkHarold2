@@ -127,7 +127,9 @@ export function uiCompanionTrade(companion: Critter): void {
 
     function totalWeight(objects: Obj[]): number {
         let total = 0
-        for (const o of objects) total += o.stackWeight() // item.cc itemGetWeight
+        for (const o of objects) {
+            total += o.stackWeight()
+        } // item.cc itemGetWeight
         return total
     }
 
@@ -161,8 +163,12 @@ export function uiCompanionTrade(companion: Critter): void {
         companion.inventory = [...heldAside, ...workingCompanionInventory]
         world.player!.inventory = workingPlayerInventory
 
-        for (const item of companionBarterTable) world.player!.addInventoryItem(item, item.amount)
-        for (const item of playerBarterTable) companion.addInventoryItem(item, item.amount)
+        for (const item of companionBarterTable) {
+            world.player!.addInventoryItem(item, item.amount)
+        }
+        for (const item of playerBarterTable) {
+            companion.addInventoryItem(item, item.amount)
+        }
 
         workingPlayerInventory = world.player!.inventory.map(cloneItem)
         relinkTradedHands(companion, world.player!)
@@ -211,9 +217,14 @@ export function uiCompanionTrade(companion: Critter): void {
                 showItemMenu(e, actions, (action) => {
                     const bags = who === 'p' ? playerBags : companionBags
                     if (action === 'use') {
-                        if (bags.length < MAX_OPEN_BAGS) bags.push(obj)
-                    } else if (action === 'look') examineToLog(obj)
-                    else if (action === 'unload') unloadWeapon(obj, (ammo) => objects.push(ammo))
+                        if (bags.length < MAX_OPEN_BAGS) {
+                            bags.push(obj)
+                        }
+                    } else if (action === 'look') {
+                        examineToLog(obj)
+                    } else if (action === 'unload') {
+                        unloadWeapon(obj, (ammo) => objects.push(ammo))
+                    }
                     redraw()
                 })
                 return false
@@ -228,14 +239,22 @@ export function uiCompanionTrade(companion: Critter): void {
             l: playerBarterTable,
             r: companionBarterTable,
         }[data[0]]
-        if (from === undefined) throw new Error('uiCompanionTrade.uiMove: wrong data: ' + data)
+        if (from === undefined) {
+            throw new Error('uiCompanionTrade.uiMove: wrong data: ' + data)
+        }
 
         const idx = parseInt(data.slice(1))
         const obj = from[idx]
-        if (obj === undefined) throw new Error('uiCompanionTrade.uiMove: obj not found in list (' + idx + ')')
+        if (obj === undefined) {
+            throw new Error('uiCompanionTrade.uiMove: obj not found in list (' + idx + ')')
+        }
 
-        if (data[0] === 'p' && where !== 'left' && where !== 'leftInv') return
-        if (data[0] === 'm' && where !== 'right' && where !== 'rightInv') return
+        if (data[0] === 'p' && where !== 'left' && where !== 'leftInv') {
+            return
+        }
+        if (data[0] === 'm' && where !== 'right' && where !== 'rightInv') {
+            return
+        }
 
         const to = {
             left: playerBarterTable,
@@ -243,7 +262,9 @@ export function uiCompanionTrade(companion: Critter): void {
             leftInv: playerList(),
             rightInv: companionList(),
         }[where]
-        if (to === from) return
+        if (to === from) {
+            return
+        }
 
         recordAction({ t: 'ctMove', item: obj, fl: data[0], w: where }) // a quantity follows as `amount`
         const amount = obj.amount > 1 ? await uiGetAmount(obj) : 1

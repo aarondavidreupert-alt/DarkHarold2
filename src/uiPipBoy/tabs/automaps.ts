@@ -72,12 +72,16 @@ const AUTOMAP_HIDDEN_MAPS: ReadonlySet<number> = new Set([
 // CE worldmap.cc wmMatchAreaContainingMapIdx: the first area with an entrance to the map, or -1
 function areaOfMap(mapName: string): number {
     const areas = world.mapAreas
-    if (!areas) return -1
+    if (!areas) {
+        return -1
+    }
     const name = mapName.toLowerCase()
     for (const id of Object.keys(areas)
         .map(Number)
         .sort((x, y) => x - y)) {
-        if (areas[id].entrances.some((e: any) => (e.mapName ?? '').toLowerCase() === name)) return id
+        if (areas[id].entrances.some((e: any) => (e.mapName ?? '').toLowerCase() === name)) {
+            return id
+        }
     }
     return -1
 }
@@ -109,7 +113,9 @@ function collectAutomapEntries(): AutomapMapEntry[] {
     }
     for (const e of getArchivedMaps()) {
         const k = `${e.mapName}:${e.elevation}`
-        if (seen.has(k)) continue
+        if (seen.has(k)) {
+            continue
+        }
         seen.add(k)
         out.push({ mapName: e.mapName, elevation: e.elevation, isCurrent: false })
     }
@@ -295,8 +301,12 @@ export function renderAutomapsTab(screen: HTMLDivElement): void {
     list.style.maxHeight = `${CONTENT_H - 50}px`
     const cities: { name: string; area: number; mapName: string }[] = []
     for (const e of [...entries].sort((x, y) => x.mapIndex - y.mapIndex)) {
-        if (AUTOMAP_HIDDEN_MAPS.has(e.mapIndex)) continue
-        if (cities.some((c) => c.mapName === e.mapName || (e.area >= 0 && c.area === e.area))) continue
+        if (AUTOMAP_HIDDEN_MAPS.has(e.mapIndex)) {
+            continue
+        }
+        if (cities.some((c) => c.mapName === e.mapName || (e.area >= 0 && c.area === e.area))) {
+            continue
+        }
         cities.push({ name: cityName(e.area), area: e.area, mapName: e.mapName })
     }
     cities.sort((x, y) => x.name.localeCompare(y.name))

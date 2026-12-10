@@ -50,7 +50,7 @@ import {
 } from './recording.js'
 
 /** Reseed as the recorder did: version 1 recordings with CE's exact seeding (first draw 0),
- *  later ones with randomSeedAction (known_bugs CA196). */
+ *  later ones with randomSeedAction (known_bugs CA198). */
 function reseedAs(rec: { version?: number }, seed: number): void {
     if ((rec.version ?? 1) >= 2) {
         randomSeedAction(seed)

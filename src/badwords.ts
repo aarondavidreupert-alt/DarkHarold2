@@ -28,7 +28,9 @@ const REPLACEMENTS = '!@#$%&*@#*!&$%#&%#*%!$&%@*$@&'
 let badwords: string[] | null = null
 
 function loadBadwords(): string[] {
-    if (badwords) return badwords
+    if (badwords) {
+        return badwords
+    }
     badwords = []
     try {
         badwords = getFileText('data/data/badwords.txt')
@@ -47,9 +49,13 @@ const isAlpha = (c: string | undefined) => c !== undefined && /[A-Za-z]/.test(c)
 /** Filter a message list in place (CE messageListFilterBadwords); no-op while the
  *  preference is off. */
 export function filterBadwords(entries: { [num: number]: string }): void {
-    if (!Config.ui.languageFilter) return
+    if (!Config.ui.languageFilter) {
+        return
+    }
     const words = loadBadwords()
-    if (words.length === 0) return
+    if (words.length === 0) {
+        return
+    }
     let r = Math.floor(Math.random() * REPLACEMENTS.length) // randomBetween(1, count) - 1
     for (const key of Object.keys(entries)) {
         const num = Number(key)
@@ -59,11 +65,15 @@ export function filterBadwords(entries: { [num: number]: string }): void {
         for (const word of words) {
             for (let from = 0; ; from++) {
                 const at = upper.indexOf(word, from)
-                if (at === -1) break
+                if (at === -1) {
+                    break
+                }
                 if (at === 0 || (!isAlpha(upper[at - 1]) && !isAlpha(upper[at + word.length]))) {
                     for (let j = 0; j < word.length; j++) {
                         out[at + j] = REPLACEMENTS[r++]
-                        if (r === REPLACEMENTS.length) r = 0
+                        if (r === REPLACEMENTS.length) {
+                            r = 0
+                        }
                     }
                 }
                 from = at

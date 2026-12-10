@@ -55,7 +55,9 @@ export function drawDigits(
     const CHAR_W = 9,
         CHAR_NEG = 12
     const sign = amount < 0 ? CHAR_NEG : 0
-    if (amount < 0) amount = -amount
+    if (amount < 0) {
+        amount = -amount
+    }
     const digits = amount.toString()
     const firstDigitIdx = hasSign ? 2 : 1
 
@@ -63,17 +65,23 @@ export function drawDigits(
 
     if (hasSign) {
         const el = $q(idPrefix + '1')
-        if (el) el.style.backgroundPosition = xOf(sign)
+        if (el) {
+            el.style.backgroundPosition = xOf(sign)
+        }
     }
     for (let i = firstDigitIdx; i <= maxDigits - digits.length; i++) {
         const el = $q(idPrefix + i)
-        if (el) el.style.backgroundPosition = xOf(0)
+        if (el) {
+            el.style.backgroundPosition = xOf(0)
+        }
     }
     for (let i = 0; i < digits.length; i++) {
         const idx = digits.length - 1 - i
         const char = digits[idx] === '-' ? 12 : parseInt(digits[idx])
         const el = $q(idPrefix + (maxDigits - i))
-        if (el) el.style.backgroundPosition = xOf(char)
+        if (el) {
+            el.style.backgroundPosition = xOf(char)
+        }
     }
 }
 
@@ -95,9 +103,15 @@ let _acTimer: ReturnType<typeof setInterval> | null = null
 function _hpColorOffset(hp: number): number {
     // CE ref: interfaceRenderHitPoints — red = maxHp*0.25, yellow = maxHp*0.50
     const maxHp = world.player?.getStat('Max HP') ?? 0
-    if (maxHp <= 0) return NUM_COLOR_WHITE
-    if (hp < Math.floor(maxHp * 0.25)) return NUM_COLOR_RED
-    if (hp < Math.floor(maxHp * 0.5)) return NUM_COLOR_YELLOW
+    if (maxHp <= 0) {
+        return NUM_COLOR_WHITE
+    }
+    if (hp < Math.floor(maxHp * 0.25)) {
+        return NUM_COLOR_RED
+    }
+    if (hp < Math.floor(maxHp * 0.5)) {
+        return NUM_COLOR_YELLOW
+    }
     return NUM_COLOR_WHITE
 }
 
@@ -124,7 +138,9 @@ export function drawHP(hp: number): void {
         drawDigits('#hpDigit', hp, 4, true, _hpColorOffset(hp))
         return
     }
-    if (_targetHp === hp) return // already animating to this target
+    if (_targetHp === hp) {
+        return
+    } // already animating to this target
 
     _targetHp = hp
 
@@ -133,7 +149,9 @@ export function drawHP(hp: number): void {
         clearInterval(_hpTimer)
         _hpTimer = null
     }
-    if (_dispHp === hp) return
+    if (_dispHp === hp) {
+        return
+    }
 
     const step = hp > _dispHp ? 1 : -1
     const delay = Math.trunc(250 / (Math.abs(hp - _dispHp) + 1)) // CE interfaceRenderHitPoints
@@ -160,14 +178,18 @@ export function drawAC(ac: number): void {
         drawDigits('#acDigit', ac, 4, true)
         return
     }
-    if (_targetAc === ac) return
+    if (_targetAc === ac) {
+        return
+    }
 
     _targetAc = ac
     if (_acTimer !== null) {
         clearInterval(_acTimer)
         _acTimer = null
     }
-    if (_dispAc === ac) return
+    if (_dispAc === ac) {
+        return
+    }
 
     const step = ac > _dispAc ? 1 : -1
     const delay = Math.trunc(250 / (Math.abs(ac - _dispAc) + 1)) // CE interfaceRenderArmorClass
@@ -192,7 +214,9 @@ export function drawAP(current: number, max: number, freeMove: number = 0, isPla
     // (green for AP left, yellow for free move, all ten red off-turn); no animation.
     const apply = (i: number, src: string | null) => {
         const el = document.getElementById('apLight' + (i + 1)) as HTMLImageElement | null
-        if (!el) return
+        if (!el) {
+            return
+        }
         if (src) {
             el.src = assetUrl(src)
             el.style.visibility = 'visible'
@@ -251,7 +275,9 @@ let badgeBuildPending = false
 //   x = (BADGE_W - fontGetStringWidth(text)) / 2
 //   y = (BADGE_H  - fontGetHeight()          + BADGE_CW) / 2
 function buildBadgeSrcCanvases(cb: () => void): void {
-    if (badgeBuildPending) return
+    if (badgeBuildPending) {
+        return
+    }
     badgeBuildPending = true
     const img = new Image()
     img.src = assetUrl('art/intrface/warnbox.png')
@@ -282,16 +308,22 @@ let indicatorBarEl: HTMLElement | null = null
 // CE indicatorBarHide / indicatorBarShow: the warning boxes go away while the dialogue,
 // the character editor or the Pip-Boy is open
 export function setIndicatorBarHidden(hidden: boolean): void {
-    if (indicatorBarEl) indicatorBarEl.style.display = hidden ? 'none' : ''
+    if (indicatorBarEl) {
+        indicatorBarEl.style.display = hidden ? 'none' : ''
+    }
 }
 
 export function updateIndicatorBar(): void {
     const player = world.player
-    if (!player) return
+    if (!player) {
+        return
+    }
 
     if (!indicatorBarEl) {
         const bar = document.getElementById('bar')
-        if (!bar) return
+        if (!bar) {
+            return
+        }
         indicatorBarEl = document.createElement('div')
         indicatorBarEl.id = 'indicatorBar'
         // Anchored above #bar via bottom:100%; overflow:hidden clips the first
@@ -315,12 +347,22 @@ export function updateIndicatorBar(): void {
     // Determine active badges in CE enum order.
     const active = new Set<string>()
     // CE interface.cc:2323 — dudeHasState(DUDE_STATE_ADDICTED)
-    if (player.addictedState === true) active.add('ADDICT')
-    if (player.isSneaking) active.add('SNEAK')
-    if (player.levelUpAvailable === true) active.add('LEVEL') // CE DUDE_STATE_LEVEL_UP_AVAILABLE
-    if ((player.poisonLevel ?? 0) > 0) active.add('POISONED')
+    if (player.addictedState === true) {
+        active.add('ADDICT')
+    }
+    if (player.isSneaking) {
+        active.add('SNEAK')
+    }
+    if (player.levelUpAvailable === true) {
+        active.add('LEVEL')
+    } // CE DUDE_STATE_LEVEL_UP_AVAILABLE
+    if ((player.poisonLevel ?? 0) > 0) {
+        active.add('POISONED')
+    }
     // CE: critterGetRadiation(gDude) > RADATION_INDICATOR_THRESHOLD (65) — strictly greater
-    if (((player as any).radiationLevel ?? 0) > 65) active.add('RADIATED')
+    if (((player as any).radiationLevel ?? 0) > 65) {
+        active.add('RADIATED')
+    }
 
     if (!badgeSrcCanvases) {
         buildBadgeSrcCanvases(() => renderIndicatorBadges(active))
@@ -336,9 +378,13 @@ export function updateIndicatorBar(): void {
 // Container width = (BADGE_W - BADGE_CW) * count; overflow:hidden clips first connector.
 function renderIndicatorBadges(active: Set<string>): void {
     const el = indicatorBarEl
-    if (!el || !badgeSrcCanvases) return
+    if (!el || !badgeSrcCanvases) {
+        return
+    }
 
-    while (el.firstChild) el.removeChild(el.firstChild)
+    while (el.firstChild) {
+        el.removeChild(el.firstChild)
+    }
 
     const activeDefs = INDICATOR_DEFS.filter((d) => active.has(d.label))
     if (activeDefs.length === 0) {
@@ -372,9 +418,13 @@ function renderIndicatorBadges(active: Set<string>): void {
 // CE item.cc dudeIsWeaponDisabled: a weapon is unusable with both arms crippled, or a
 // two-handed one with either arm crippled.
 function dudeIsWeaponDisabled(item: Obj | undefined | null): boolean {
-    if (!item || !objectIsWeapon(item) || (item as any).pid === undefined) return false
+    if (!item || !objectIsWeapon(item) || (item as any).pid === undefined) {
+        return false
+    }
     const p = world.player as any
-    if (p.crippledLeftArm && p.crippledRightArm) return true
+    if (p.crippledLeftArm && p.crippledRightArm) {
+        return true
+    }
     const twoHanded = (((item as any).pro?.extra?.weaponFlags ?? 0) & 0x02) !== 0 // WEAPON_TWO_HAND
     return twoHanded && (p.crippledLeftArm || p.crippledRightArm)
 }
@@ -390,8 +440,11 @@ function setAttackButtonDisabled(disabled: boolean): void {
     c.classList.toggle('weaponDisabled', disabled)
     for (const id of ['attackButtonType', 'attackButtonAP', 'attackButtonCalled']) {
         const el = document.getElementById(id)
-        if (el && disabled) el.style.visibility = 'hidden'
-        else if (el) el.style.visibility = ''
+        if (el && disabled) {
+            el.style.visibility = 'hidden'
+        } else if (el) {
+            el.style.visibility = ''
+        }
     }
 }
 
@@ -409,12 +462,16 @@ export { uiLog, uiLogReset, uiLogCount, initLogScrollZones } from './messageLog.
 const lastHandItems: { leftHand: unknown; rightHand: unknown } = { leftHand: undefined, rightHand: undefined }
 function resetChangedHandActions(): void {
     const p = world.player as any
-    if (!p) return
+    if (!p) {
+        return
+    }
     for (const hand of ['leftHand', 'rightHand'] as const) {
         const item = p[hand]
         if (item !== lastHandItems[hand]) {
             const w = item?.weapon
-            if (w && Array.isArray(w.modes) && w.modes.length) w.mode = w.modes[0]
+            if (w && Array.isArray(w.modes) && w.modes.length) {
+                w.mode = w.modes[0]
+            }
             lastHandItems[hand] = item
         }
     }
@@ -478,8 +535,11 @@ export function uiDrawWeapon(): void {
         if (ap <= 9) {
             $id('attackButtonAPDigit').style.backgroundPosition = 0 - CHAR_W * ap + 'px'
         }
-        if (aiming) show($id('attackButtonCalled'))
-        else hide($id('attackButtonCalled'))
+        if (aiming) {
+            show($id('attackButtonCalled'))
+        } else {
+            hide($id('attackButtonCalled'))
+        }
         return
     }
     $wepImg.style.display = ''
@@ -532,7 +592,9 @@ export function uiDrawWeapon(): void {
 
 export function uiUpdateAmmoBar(weapon: WeaponObj | null): void {
     const fill = document.getElementById('ammoBarFill')
-    if (!fill) return
+    if (!fill) {
+        return
+    }
     // CE ref: interface.cc:1355 interfaceBarRefreshMainAction — ratio = current/max * 70
     // (weapon ammo, or a misc item's charges); interfaceUpdateAmmoBar rounds it down to even.
     let ratio = 0
@@ -544,7 +606,9 @@ export function uiUpdateAmmoBar(weapon: WeaponObj | null): void {
         ratio = Math.trunc(((weapon?.miscCharges ?? 0) / extra.charges) * 70)
     }
     ratio = Math.max(0, Math.min(70, ratio))
-    if ((ratio & 1) !== 0) ratio -= 1
+    if ((ratio & 1) !== 0) {
+        ratio -= 1
+    }
     fill.style.height = ratio + 'px'
 }
 
@@ -562,7 +626,9 @@ let _endAnimFrame = 0
 
 function setEndAnimFrame(frame: number): void {
     const el = document.getElementById('endContainer')
-    if (el) el.style.backgroundPositionX = -(frame * END_ANIM_FRAME_W) + 'px'
+    if (el) {
+        el.style.backgroundPositionX = -(frame * END_ANIM_FRAME_W) + 'px'
+    }
     _endAnimFrame = frame
 }
 
@@ -596,26 +662,34 @@ function stepEndAnim(dir: 1 | -1, onDone: () => void): void {
 function setEndButtonsEnabled(enabled: boolean): void {
     for (const id of ['endTurnButton', 'endCombatButton']) {
         const b = document.getElementById(id)
-        if (b) b.style.pointerEvents = enabled ? '' : 'none'
+        if (b) {
+            b.style.pointerEvents = enabled ? '' : 'none'
+        }
     }
 }
 export function uiEndButtonsRedLights(): void {
     setEndButtonsEnabled(false)
     const el = document.getElementById('endLights')
-    if (!el) return
+    if (!el) {
+        return
+    }
     el.style.backgroundImage = "url('" + assetUrl('art/intrface/endltred.png') + "')"
     el.style.display = 'block'
 }
 export function uiEndButtonsGreenLights(): void {
     setEndButtonsEnabled(true)
     const el = document.getElementById('endLights')
-    if (!el) return
+    if (!el) {
+        return
+    }
     el.style.backgroundImage = "url('" + assetUrl('art/intrface/endltgrn.png') + "')"
     el.style.display = 'block'
 }
 export function uiEndButtonsClearLights(): void {
     const el = document.getElementById('endLights')
-    if (el) el.style.display = 'none'
+    if (el) {
+        el.style.display = 'none'
+    }
 }
 
 // [dh2] combat_start=ce: the turns wait for the panel (CE interfaceBarEndButtonsShow blocks)
@@ -642,8 +716,9 @@ export function uiStartCombat(): void {
     // CE ref: interface.cc interfaceBarEndButtonsShow / RenderRedLights:
     // animate end-turn panel open (frames 0→4), then show buttons with red lights.
     // The panel opening sounds iciboxx1.
-    if (_endAnimFrame !== END_ANIM_FRAMES - 1 && !window.__test?.fastMode)
+    if (_endAnimFrame !== END_ANIM_FRAMES - 1 && !window.__test?.fastMode) {
         services.audioEngine?.playSfxByName?.('iciboxx1')
+    }
     stepEndAnim(1, () => {
         showv($id('endTurnButton'))
         showv($id('endCombatButton'))
@@ -651,8 +726,11 @@ export function uiStartCombat(): void {
         // already be the player's (Combat.start → nextTurn), so light the buttons for
         // whoever's turn it is now instead of always red (which left End Turn / End
         // Combat disabled for the player's whole first turn).
-        if (world.combat?.inPlayerTurn) uiEndButtonsGreenLights()
-        else uiEndButtonsRedLights()
+        if (world.combat?.inPlayerTurn) {
+            uiEndButtonsGreenLights()
+        } else {
+            uiEndButtonsRedLights()
+        }
         runEndAnimOpenWaiters()
     })
     const player = world.player!
@@ -675,11 +753,15 @@ export function uiEndCombat(): void {
 
     for (let i = 1; i <= 10; i++) {
         const el = document.getElementById('apLight' + i)
-        if (el) (el as HTMLElement).style.visibility = 'hidden'
+        if (el) {
+            ;(el as HTMLElement).style.visibility = 'hidden'
+        }
     }
 
     const $hover = document.getElementById('combatHoverInfo')
-    if ($hover) $hover.style.display = 'none'
+    if ($hover) {
+        $hover.style.display = 'none'
+    }
 }
 
 // CE _colorTable[rgb555] → CSS hex (#rrggbb: the bitmap-font tint needs hex, floatText.ts).
@@ -698,14 +780,20 @@ let _lastHoverObj: Obj | null = null
 // is examined (_obj_examine) when the pointed object changes.
 export function uiShowCombatHover(target: Obj, screenX: number, screenY: number): void {
     const $hover = document.getElementById('combatHoverInfo')
-    if (!$hover) return
+    if (!$hover) {
+        return
+    }
     const player = world.player
-    if (!player) return
+    if (!player) {
+        return
+    }
 
     if (Config.ui.combatLooks && target !== _lastHoverObj) {
         // CE: _obj_examine, falling back to _obj_look_at.
         const lines = objExamine(player, target)
-        for (const line of lines.length ? lines : objLookAt(player, target)) uiLog(line)
+        for (const line of lines.length ? lines : objLookAt(player, target)) {
+            uiLog(line)
+        }
     }
     _lastHoverObj = target
 
@@ -749,7 +837,9 @@ export function uiShowCombatHover(target: Obj, screenX: number, screenY: number)
 export function uiHideCombatHover(): void {
     _lastHoverObj = null
     const $hover = document.getElementById('combatHoverInfo')
-    if ($hover) $hover.style.display = 'none'
+    if ($hover) {
+        $hover.style.display = 'none'
+    }
 }
 
 /** @deprecated — was the CSS animationend handler; panel animation now driven by JS stepEndAnim */

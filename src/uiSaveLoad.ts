@@ -101,9 +101,13 @@ function wrap(text: string, width: number): string[] {
         if (line && font1.measureText(t) > width) {
             lines.push(line)
             line = word
-        } else line = t
+        } else {
+            line = t
+        }
     }
-    if (line) lines.push(line)
+    if (line) {
+        lines.push(line)
+    }
     return lines
 }
 
@@ -156,7 +160,9 @@ function lsgPlate(x: number, y: number): Widget {
 export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void) | null = null): void {
     quickDone = false
     // CE loadsave.cc lsgSaveGame: _QuickSnapShot before the save window opens.
-    if (isSave) takeSaveSnapshot()
+    if (isSave) {
+        takeSaveSnapshot()
+    }
     uiState.uiMode = UIMode.saveLoad
     services.audioEngine?.pauseMusic?.() // CE loadsave.cc backgroundSoundPause
 
@@ -284,16 +290,23 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
 
     function rebuildSlots(): void {
         slots = [...saves]
-        if (Config.ui.saveSlots === 'ce')
-            slots = slots.slice(0, MIN_SLOTS) // [dh2] save_slots=ce
-        else if (isSave || slots.length === 0) slots.push(null)
+        if (Config.ui.saveSlots === 'ce') {
+            slots = slots.slice(0, MIN_SLOTS)
+        } // [dh2] save_slots=ce
+        else if (isSave || slots.length === 0) {
+            slots.push(null)
+        }
         const min = Config.ui.saveSlots === 'ce' ? MIN_SLOTS : DH2_MIN_SLOTS
-        while (slots.length < min) slots.push(null)
+        while (slots.length < min) {
+            slots.push(null)
+        }
         cursor = Math.min(cursor, slots.length - 1)
     }
 
     function drawList(): void {
-        while (list.firstChild) list.removeChild(list.firstChild)
+        while (list.firstChild) {
+            list.removeChild(list.firstChild)
+        }
         const header = lsg(isSave ? 109 : 110, isSave ? 'SAVE GAME' : 'LOAD GAME')
         for (let i = top; i < Math.min(slots.length, top + VISIBLE_SLOTS); i++) {
             const y = (i - top) * SLOT_H
@@ -310,7 +323,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
     }
 
     function drawInfo(): void {
-        while (info.firstChild) info.removeChild(info.firstChild)
+        while (info.firstChild) {
+            info.removeChild(info.firstChild)
+        }
         const s = slots[cursor]
         cover.elem.style.display = !isSave && !s ? 'block' : 'none'
         if (!s) {
@@ -319,7 +334,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
             if (snap) {
                 preview.src = snap
                 preview.style.display = 'block'
-            } else preview.style.display = 'none'
+            } else {
+                preview.style.display = 'none'
+            }
             return
         }
         const lh = font1.lineHeight
@@ -340,7 +357,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
         if (s.screenshot) {
             preview.src = s.screenshot
             preview.style.display = 'block'
-        } else preview.style.display = 'none'
+        } else {
+            preview.style.display = 'none'
+        }
     }
 
     function redraw(): void {
@@ -354,8 +373,12 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
 
     function select(i: number): void {
         cursor = Math.max(0, Math.min(slots.length - 1, i))
-        if (cursor < top) top = cursor
-        if (cursor >= top + VISIBLE_SLOTS) top = cursor - VISIBLE_SLOTS + 1
+        if (cursor < top) {
+            top = cursor
+        }
+        if (cursor >= top + VISIBLE_SLOTS) {
+            top = cursor - VISIBLE_SLOTS + 1
+        }
         redraw()
     }
 
@@ -366,7 +389,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
     list.addEventListener('click', (e) => {
         const y = e.clientY - list.getBoundingClientRect().top
         const i = top + Math.floor(y / SLOT_H)
-        if (i >= slots.length) return
+        if (i >= slots.length) {
+            return
+        }
         select(i)
     })
     list.addEventListener('dblclick', () => {
@@ -376,8 +401,12 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
         e.preventDefault()
         const maxTop = Math.max(0, slots.length - VISIBLE_SLOTS)
         top = Math.max(0, Math.min(maxTop, top + (e.deltaY > 0 ? 1 : -1)))
-        if (cursor < top) cursor = top
-        if (cursor >= top + VISIBLE_SLOTS) cursor = top + VISIBLE_SLOTS - 1
+        if (cursor < top) {
+            cursor = top
+        }
+        if (cursor >= top + VISIBLE_SLOTS) {
+            cursor = top + VISIBLE_SLOTS - 1
+        }
         redraw()
     }
     list.addEventListener('wheel', onWheel, { passive: false })
@@ -411,7 +440,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
             rebuildSlots()
             // Saving starts on the first free slot, which previews the current
             // snapshot (CE: an empty slot shows _snapshotBuf).
-            if (firstList && isSave) cursor = Math.max(0, slots.indexOf(null))
+            if (firstList && isSave) {
+                cursor = Math.max(0, slots.indexOf(null))
+            }
             firstList = false
             select(cursor)
         })
@@ -430,7 +461,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
     }
 
     async function confirm(): Promise<void> {
-        if (busy) return
+        if (busy) {
+            return
+        }
         busy = true
         try {
             await confirmSlot()
@@ -443,10 +476,14 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
         const s = slots[cursor]
         if (isSave) {
             // CE ref: lsgame.msg 131 "Save game already exists, overwrite?"
-            if (s && !(await showConfirm(lsg(131, 'Save game already exists, overwrite?')))) return
+            if (s && !(await showConfirm(lsg(131, 'Save game already exists, overwrite?')))) {
+                return
+            }
             // CE loadsave.cc _GetComment: the slot's old description to edit, at most 29 characters
             const name = await showInput(lsg(130, 'DESCRIPTION'), s?.name ?? '', 29)
-            if (name === null) return
+            if (name === null) {
+                return
+            }
             dbg('saveload', `[UI] Saving slot ${cursor + 1} (save #${s?.id ?? 'new'}).`)
             save(name, s?.id ?? undefined, (id) => {
                 if (quick) {
@@ -457,7 +494,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
                 close()
             })
         } else {
-            if (!s || s.id === undefined) return
+            if (!s || s.id === undefined) {
+                return
+            }
             dbg('saveload', `[UI] Loading save #${s.id}.`)
             if (quick) {
                 quickDone = true
@@ -486,10 +525,14 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
 
     async function remove(): Promise<void> {
         const s = slots[cursor]
-        if (busy || !s || s.id === undefined || Config.ui.saveSlots === 'ce') return
+        if (busy || !s || s.id === undefined || Config.ui.saveSlots === 'ce') {
+            return
+        }
         busy = true
         try {
-            if (await showConfirm(`Delete "${s.name}"?`)) deleteSave(s.id, refresh)
+            if (await showConfirm(`Delete "${s.name}"?`)) {
+                deleteSave(s.id, refresh)
+            }
         } finally {
             busy = false
         }
@@ -498,7 +541,9 @@ export function uiSaveLoad(isSave: boolean, quick = false, onCancel: (() => void
     // CE keys: Up/Down (and the arrow buttons) move the cursor, Return confirms,
     // Esc cancels; DH2: Page Up/Down, Home/End, Del deletes.
     function onKey(e: KeyboardEvent): void {
-        if (!win.showing || busy || uiState.uiMode !== UIMode.saveLoad) return
+        if (!win.showing || busy || uiState.uiMode !== UIMode.saveLoad) {
+            return
+        }
         const handled = (() => {
             switch (e.key) {
                 case 'ArrowUp':

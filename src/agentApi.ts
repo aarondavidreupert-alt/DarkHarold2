@@ -509,7 +509,7 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     let still = 0
     let polls = 0
     let why = 'timeout'
-    // An NPC turn that neither acts nor ends (known_bugs CA197): the same combatant with the same
+    // An NPC turn that neither acts nor ends (known_bugs CA199): the same combatant with the same
     // AP, standing, for STALL_MS — reported as `stalled` instead of a silent timeout
     let turnKey = ''
     let turnSince = performance.now()

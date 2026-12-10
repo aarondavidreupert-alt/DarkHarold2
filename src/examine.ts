@@ -31,9 +31,13 @@ import * as Worldmap from './worldmap.js'
 // CE item.cc ammoGetCaliber: an ammo item's caliber; for a weapon, the caliber of the
 // ammo type loaded in it (0 when none is set)
 function ammoGetCaliber(obj: Obj): number {
-    if (obj.subtype === 'ammo') return obj.pro?.extra?.caliber ?? 0
+    if (obj.subtype === 'ammo') {
+        return obj.pro?.extra?.caliber ?? 0
+    }
     const pid = weaponGetAmmoTypePid(obj)
-    if (pid === -1) return 0
+    if (pid === -1) {
+        return 0
+    }
     return loadPRO(pid, pid & 0xffff)?.extra?.caliber ?? 0
 }
 
@@ -55,33 +59,48 @@ const isCrippled = (c: Critter): boolean =>
     !!(c.crippledLeftLeg || c.crippledRightLeg || c.crippledLeftArm || c.crippledRightArm || c.isBlinded)
 
 function protoName(pid: number): string {
-    if (pid < 0) return ''
+    if (pid < 0) {
+        return ''
+    }
     const pro: any = loadPRO(pid, pid & 0xffff)
     return pro ? (getMessage('pro_item', pro.textID) ?? '') : ''
 }
 
 // CE _obj_look_at_func: "You see: %s." (dead critters: 491/492 at random).
 export function objLookAt(viewer: Critter, target: Obj): string[] {
-    if (viewer.dead) return []
-    if (Scripting.lookAt(target, viewer)) return []
+    if (viewer.dead) {
+        return []
+    }
+    if (Scripting.lookAt(target, viewer)) {
+        return []
+    }
     const msg = isDead(target) ? protoMsg(491 + randomBetween(0, 1)) : protoMsg(490)
     return msg ? [format(msg, target.getName())] : []
 }
 
 // CE _obj_examine_func.
 export function objExamine(viewer: Critter, target: Obj): string[] {
-    if (viewer.dead) return []
+    if (viewer.dead) {
+        return []
+    }
     const out: string[] = []
 
     if (!Scripting.description(target, viewer)) {
         let description: string | null = target.getDescription()
-        if (description === '<None>') description = null
-        if (!description) out.push(protoMsg(493))
-        else if (!isDead(target)) out.push(description)
+        if (description === '<None>') {
+            description = null
+        }
+        if (!description) {
+            out.push(protoMsg(493))
+        } else if (!isDead(target)) {
+            out.push(description)
+        }
     }
 
     const player = world.player
-    if (!player || viewer !== player) return out
+    if (!player || viewer !== player) {
+        return out
+    }
 
     if (isCritter(target)) {
         const maxHp = target.getStat('Max HP')
@@ -112,10 +131,16 @@ export function objExamine(viewer: Critter, target: Obj): string[] {
         } else {
             const crippled = isCrippled(target) ? -2 : 0
             let level: number
-            if (hp <= 0 || target.dead) level = 0
-            else if (hp === maxHp) level = 4
-            else level = Math.trunc((hp * 3) / maxHp) + 1
-            if (level > 4) return out // CE: "lookup_val out of range" (debug only)
+            if (hp <= 0 || target.dead) {
+                level = 0
+            } else if (hp === maxHp) {
+                level = 4
+            } else {
+                level = Math.trunc((hp * 3) / maxHp) + 1
+            }
+            if (level > 4) {
+                return out
+            } // CE: "lookup_val out of range" (debug only)
             const hpText = protoMsg(500 + level)
             text =
                 target === player
@@ -124,7 +149,9 @@ export function objExamine(viewer: Critter, target: Obj): string[] {
         }
         if (isCrippled(target)) {
             let n = maxHp >= hp ? 531 : 530
-            if (target === player) n += 2
+            if (target === player) {
+                n += 2
+            }
             text += protoMsg(n)
         }
         out.push(text)

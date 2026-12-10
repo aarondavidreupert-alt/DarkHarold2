@@ -97,9 +97,13 @@ export class NullAudioEngine implements AudioEngine {
 // CE worldmap.cc wmSfxIdxName: at night (game hour ≤ 600 or ≥ 1800) the birds are crickets —
 // brdchir1 → cricket, brdchirp → cricket1 (wmRemapSfxList)
 function nightRemap(name: string): string {
-    if (name !== 'brdchir1' && name !== 'brdchirp') return name
+    if (name !== 'brdchir1' && name !== 'brdchirp') {
+        return name
+    }
     const hour = getHourMilitary()
-    if (hour > 600 && hour < 1800) return name
+    if (hour > 600 && hour < 1800) {
+        return name
+    }
     return name === 'brdchir1' ? 'cricket' : 'cricket1'
 }
 
@@ -156,12 +160,20 @@ export class HTMLAudioEngine implements AudioEngine {
     private async loadSfx(name: string): Promise<AudioBuffer | null> {
         // Before the first click/key the browser refuses to start an AudioContext
         // (and warns on every attempt); such sounds can't be heard anyway.
-        if (!audioUnlocked()) return null
+        if (!audioUnlocked()) {
+            return null
+        }
         const cached = this.sfxCache.get(name)
-        if (cached) return cached
-        if (this.sfxMissing.has(name)) return null
+        if (cached) {
+            return cached
+        }
+        if (this.sfxMissing.has(name)) {
+            return null
+        }
         const pending = this.sfxPending.get(name)
-        if (pending) return pending
+        if (pending) {
+            return pending
+        }
 
         const ctx = this.getCtx()
         const promise = (async () => {
@@ -220,11 +232,15 @@ export class HTMLAudioEngine implements AudioEngine {
     }
 
     playSfx(sfx: string, source: Obj | null = null): void {
-        if (!Config.engine.soundsEnabled) return // [sound] sounds=0
+        if (!Config.engine.soundsEnabled) {
+            return
+        } // [sound] sounds=0
         // Fire-and-forget; errors are logged inside loadSfx / playBuffer.
         this.loadSfx(sfx)
             .then((buf) => {
-                if (buf) return this.playBuffer(sfx, buf, source)
+                if (buf) {
+                    return this.playBuffer(sfx, buf, source)
+                }
                 return undefined
             })
             .catch((e) => dbgWarn('audio', '[Audio] playSfx failed:', sfx, e))
@@ -233,7 +249,9 @@ export class HTMLAudioEngine implements AudioEngine {
     playMusic(music: string): void {
         this.stopMusic()
         this.lastMusic = music
-        if (!Config.engine.soundsEnabled || !Config.engine.musicEnabled) return // [sound] sounds=0 / music=0
+        if (!Config.engine.soundsEnabled || !Config.engine.musicEnabled) {
+            return
+        } // [sound] sounds=0 / music=0
         // CE backgroundSoundSetVolume: a zero music or master volume disables the music
         if (this.musicVolume === 0 || this.masterVolume === 0) {
             this.musicOffByVolume = true
@@ -262,7 +280,9 @@ export class HTMLAudioEngine implements AudioEngine {
     resumeMusic(): void {
         const el = this.pausedMusic
         this.pausedMusic = null
-        if (el && el === this.musicAudio) el.play().catch((e) => dbg('audio', '[Audio] play() blocked:', e))
+        if (el && el === this.musicAudio) {
+            el.play().catch((e) => dbg('audio', '[Audio] play() blocked:', e))
+        }
     }
 
     playSound(soundName: string): HTMLAudioElement | null {
@@ -276,11 +296,15 @@ export class HTMLAudioEngine implements AudioEngine {
                     return
                 }
                 // Music before the first user gesture: start it on that gesture.
-                if (!sound.loop) return
+                if (!sound.loop) {
+                    return
+                }
                 const start = () => {
                     window.removeEventListener('pointerdown', start, true)
                     window.removeEventListener('keydown', start, true)
-                    if (this.musicAudio === sound) sound.play().catch((e) => dbg('audio', '[Audio] play() blocked:', e))
+                    if (this.musicAudio === sound) {
+                        sound.play().catch((e) => dbg('audio', '[Audio] play() blocked:', e))
+                    }
                 }
                 window.addEventListener('pointerdown', start, true)
                 window.addEventListener('keydown', start, true)
@@ -324,10 +348,14 @@ export class HTMLAudioEngine implements AudioEngine {
         material: ImpactMaterial = 'flesh',
         source: Obj | null = null,
     ): void {
-        if (!soundId) return
+        if (!soundId) {
+            return
+        }
         const sounds = getWeaponSounds(soundId, material)
         const file = sounds[type]
-        if (!file) return
+        if (!file) {
+            return
+        }
 
         // Many vanilla burst-capable weapons (e.g. Minigun, wa<id>=f) ship
         // without a dedicated wa<id>2xxx1 burst sample.  Rather than log a
@@ -335,9 +363,13 @@ export class HTMLAudioEngine implements AudioEngine {
         if (type === 'attack_burst') {
             this.loadSfx(file)
                 .then((buf) => {
-                    if (buf) return this.playBuffer(file, buf, source)
+                    if (buf) {
+                        return this.playBuffer(file, buf, source)
+                    }
                     return this.loadSfx(sounds.attack).then((fb) => {
-                        if (fb) return this.playBuffer(sounds.attack, fb, source)
+                        if (fb) {
+                            return this.playBuffer(sounds.attack, fb, source)
+                        }
                         return undefined
                     })
                 })
@@ -370,12 +402,16 @@ export class HTMLAudioEngine implements AudioEngine {
         if (channel === 'master' || channel === 'music') {
             if (channel === 'master') {
                 this.masterVolume = v
-                if (this.masterGainNode) this.masterGainNode.gain.value = v
+                if (this.masterGainNode) {
+                    this.masterGainNode.gain.value = v
+                }
             } else {
                 this.musicVolume = v
             }
             // Music uses HTMLAudioElement so update its volume directly.
-            if (this.musicAudio) this.musicAudio.volume = this.musicElementVolume()
+            if (this.musicAudio) {
+                this.musicAudio.volume = this.musicElementVolume()
+            }
             // CE gameSoundSetMasterVolume / backgroundSoundSetVolume: at 0 the music stops
             // (backgroundSoundDisable); raised again, the track starts over
             if (this.musicVolume === 0 || this.masterVolume === 0) {
@@ -385,14 +421,18 @@ export class HTMLAudioEngine implements AudioEngine {
                 }
             } else if (this.musicOffByVolume) {
                 this.musicOffByVolume = false
-                if (this.lastMusic) this.playMusic(this.lastMusic)
+                if (this.lastMusic) {
+                    this.playMusic(this.lastMusic)
+                }
             }
         } else if (channel === 'speech') {
             // FO2-CE ref: settings.cc:93 speech_volume — stored for future speech playback.
             this.speechVolume = v
         } else {
             this.sfxVolume = v
-            if (this.sfxGainNode) this.sfxGainNode.gain.value = v
+            if (this.sfxGainNode) {
+                this.sfxGainNode.gain.value = v
+            }
         }
     }
 
@@ -402,7 +442,9 @@ export class HTMLAudioEngine implements AudioEngine {
     stopMusic(): void {
         const el = this.musicAudio
         this.musicOffByVolume = false
-        if (!el) return
+        if (!el) {
+            return
+        }
         this.musicAudio = null
         el.pause()
         el.removeAttribute('src')
@@ -419,9 +461,13 @@ export class HTMLAudioEngine implements AudioEngine {
     // past the last chance gives none ('').
     rollNextSfx(): string {
         const curMapInfo = getCurrentMapInfo()
-        if (!curMapInfo) return ''
+        if (!curMapInfo) {
+            return ''
+        }
         const sfx = curMapInfo.ambientSfx
-        if (!sfx || sfx.length === 0) return ''
+        if (!sfx || sfx.length === 0) {
+            return ''
+        }
         const total = sfx.reduce((sum: number, x: [string, number]) => sum + x[1], 0)
         let chance = getRandomInt(0, total)
         for (const [name, freq] of sfx) {
@@ -439,20 +485,26 @@ export class HTMLAudioEngine implements AudioEngine {
     // one; the next one is rolled when this one fires.
     tick(): void {
         const curMapInfo = getCurrentMapInfo()
-        if (!curMapInfo?.ambientSfx || curMapInfo.ambientSfx.length === 0) return
+        if (!curMapInfo?.ambientSfx || curMapInfo.ambientSfx.length === 0) {
+            return
+        }
         const now = world.gameTickTime
         if (this.nextSfxTime === 0) {
             this.nextSfx = this.rollNextSfx()
             this.nextSfxTime = now + 10 * getRandomInt(15, 20)
             return
         }
-        if (now < this.nextSfxTime) return
+        if (now < this.nextSfxTime) {
+            return
+        }
         const sfx = world.inCombat ? '' : this.nextSfx
         this.nextSfx = this.rollNextSfx()
         this.nextSfxTime = now + 10 * getRandomInt(15, 20)
         if (sfx) {
             const real = window.performance.now()
-            if (real - this.lastAmbientTime >= 5000) this.playSfx(nightRemap(sfx))
+            if (real - this.lastAmbientTime >= 5000) {
+                this.playSfx(nightRemap(sfx))
+            }
             this.lastAmbientTime = real
         }
     }

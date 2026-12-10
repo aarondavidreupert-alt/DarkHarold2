@@ -66,7 +66,9 @@ export function miscItemIsOn(item: Obj): boolean {
 
 function clearTrickleEvent(item: Obj): void {
     const idx = Scripting.timeEventList.findIndex((e) => e.obj === item)
-    if (idx !== -1) Scripting.timeEventList.splice(idx, 1)
+    if (idx !== -1) {
+        Scripting.timeEventList.splice(idx, 1)
+    }
 }
 
 // item.msg 5 "%s has no charges left." / 6 "%s is on." / 7 "%s is off."
@@ -76,13 +78,19 @@ function logItemMsg(num: number, fallback: string, item: Obj): void {
 
 // CE ref: item.cc:2412-2448 miscItemTurnOff() — the pid back to the "I" proto
 export function miscItemTurnOff(item: Obj, owner: Critter | null): void {
-    if (!miscItemIsOn(item)) return
+    if (!miscItemIsOn(item)) {
+        return
+    }
     item.miscOn = false
     clearTrickleEvent(item)
     switchItemProto(item, isStealthBoy(item) ? PROTO_ID_STEALTH_BOY_I : PROTO_ID_GEIGER_COUNTER_I)
 
-    if (owner) refreshStealthState(owner)
-    if (owner?.isPlayer) logItemMsg(7, '%s is off.', item)
+    if (owner) {
+        refreshStealthState(owner)
+    }
+    if (owner?.isPlayer) {
+        logItemMsg(7, '%s is off.', item)
+    }
     dbg('object', 'miscItem: %s turned off', item.name || item.pid)
 }
 
@@ -98,7 +106,9 @@ export function scheduleTrickle(item: Obj, owner: Critter | null, ticks = isStea
             if (miscItemConsumeCharge(item) === 0) {
                 scheduleTrickle(item, owner)
             } else {
-                if (owner?.isPlayer) logItemMsg(5, '%s has no charges left.', item)
+                if (owner?.isPlayer) {
+                    logItemMsg(5, '%s has no charges left.', item)
+                }
                 miscItemTurnOff(item, owner)
             }
         },
@@ -114,13 +124,17 @@ export function scheduleTrickle(item: Obj, owner: Critter | null, ticks = isStea
 // once (item.msg 5 without one), the pid to the "II" proto; item.msg 6, and for the Geiger
 // counter item.msg 8 with the dude's radiation.
 export function miscItemTurnOn(item: Obj, owner: Critter | null): void {
-    if (miscItemIsOn(item)) return
+    if (miscItemIsOn(item)) {
+        return
+    }
     if (!owner) {
         uiLog(getMessage('item', 9) ?? 'This item can only be used from the interface bar.')
         return
     }
     if (miscItemConsumeCharge(item) !== 0) {
-        if (owner.isPlayer) logItemMsg(5, '%s has no charges left.', item)
+        if (owner.isPlayer) {
+            logItemMsg(5, '%s has no charges left.', item)
+        }
         return
     }
 
@@ -142,14 +156,18 @@ export function miscItemTurnOn(item: Obj, owner: Critter | null): void {
 
 // CE item.cc miscItemGetCharges (a missing count is the proto's)
 export function miscItemGetCharges(item: Obj): number {
-    if (item.miscCharges === undefined) item.miscCharges = item.pro?.extra?.charges ?? 0
+    if (item.miscCharges === undefined) {
+        item.miscCharges = item.pro?.extra?.charges ?? 0
+    }
     return item.miscCharges ?? 0
 }
 
 // CE item.cc miscItemConsumeCharge: 0 when a charge was used, -1 when none was left
 export function miscItemConsumeCharge(item: Obj): number {
     const charges = miscItemGetCharges(item)
-    if (charges <= 0) return -1
+    if (charges <= 0) {
+        return -1
+    }
     item.miscCharges = charges - 1
     return 0
 }

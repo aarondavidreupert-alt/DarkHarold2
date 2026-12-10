@@ -114,7 +114,9 @@ function perksFolder(player: any): { lines: Line[]; fallback: Card } {
     for (let id = 0; id < PERK_COUNT; id++) {
         const name = perkNameById(id)
         const rank = name ? getPerkRank(player, name) : 0
-        if (rank !== 0) ranks.push([id, rank])
+        if (rank !== 0) {
+            ranks.push([id, rank])
+        }
     }
     if (ranks.length > 0) {
         lines.push({ kind: 'heading', text: editorMsg(109), card: null })
@@ -158,7 +160,9 @@ export function karmaFolder(): { lines: Line[]; fallback: Card } {
 
     let townHeading = false
     for (const [g, city] of TOWN_REPUTATION) {
-        if (!Worldmap.areaIsKnown(city)) continue
+        if (!Worldmap.areaIsKnown(city)) {
+            continue
+        }
         if (!townHeading) {
             lines.push({
                 kind: 'heading',
@@ -191,7 +195,9 @@ export function karmaFolder(): { lines: Line[]; fallback: Card } {
 
     let addictionHeading = false
     ADDICTION_KARMA_GVARS.forEach((g, index) => {
-        if (gvar(g) === 0) return
+        if (gvar(g) === 0) {
+            return
+        }
         if (!addictionHeading) {
             lines.push({
                 kind: 'heading',
@@ -218,7 +224,9 @@ export function karmaFolder(): { lines: Line[]; fallback: Card } {
 function killsFolder(): { lines: Line[]; fallback: Card } {
     const kills: { name: string; type: number; count: number }[] = []
     for (const [type, count] of killCounts) {
-        if (count !== 0) kills.push({ name: getMessage('proto', 1450 + type) ?? `#${type}`, type, count })
+        if (count !== 0) {
+            kills.push({ name: getMessage('proto', 1450 + type) ?? `#${type}`, type, count })
+        }
     }
     kills.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
     const lines: Line[] = kills.map((k) => ({
@@ -277,14 +285,18 @@ export function createFolderView(
     }
 
     const draw = () => {
-        while (box.firstChild) box.removeChild(box.firstChild)
+        while (box.firstChild) {
+            box.removeChild(box.firstChild)
+        }
         const { lines, fallback } = build()
         lineCount = lines.length
         const top = topLine[folder]
         let card: Card | null = null
         lines.slice(top, top + MAX_LINES).forEach((line, i) => {
             const isSel = i === selected
-            if (isSel && line.card) card = line.card
+            if (isSel && line.card) {
+                card = line.card
+            }
             const row = document.createElement('div')
             Object.assign(row.style, {
                 display: 'flex',
@@ -321,7 +333,9 @@ export function createFolderView(
             }
             box.appendChild(row)
         })
-        if (!active) return
+        if (!active) {
+            return
+        }
         const shown: Card = card ?? fallback
         showCard(shown.title, shown.description, skilldexArt(shown.frmId))
     }
@@ -341,11 +355,15 @@ export function createFolderView(
             if (dir >= 0) {
                 if (MAX_LINES + topLine[folder] <= lineCount) {
                     topLine[folder]++
-                    if (selected > 0) selected--
+                    if (selected > 0) {
+                        selected--
+                    }
                 }
             } else if (topLine[folder] > 0) {
                 topLine[folder]--
-                if (selected >= 0 && selected < MAX_LINES - 1) selected++
+                if (selected >= 0 && selected < MAX_LINES - 1) {
+                    selected++
+                }
             }
             draw()
         }

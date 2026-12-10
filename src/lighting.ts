@@ -48,7 +48,9 @@ export let vertices = [
 export let intensity_map = new Array(1024 * 12)
 
 // zero array
-for (let i = 0; i < intensity_map.length; i++) intensity_map[i] = 0
+for (let i = 0; i < intensity_map.length; i++) {
+    intensity_map[i] = 0
+}
 
 // Ambient light level. Defers to the time-of-day curve in gametime.ts
 // (honors any script `set_light_level` override). Kept as a getter so
@@ -88,11 +90,15 @@ function init(tilenum: number): boolean {
     // do a uniformly-lit check
     // true means it's triangle lit
 
-    if (vertices[7] !== vertices[3]) return true
+    if (vertices[7] !== vertices[3]) {
+        return true
+    }
 
     let uni = 1
     for (let i = 4; i < 36; i += 4) {
-        if (vertices[7 + i] === vertices[3 + i]) uni++ //return true
+        if (vertices[7 + i] === vertices[3 + i]) {
+            uni++
+        } //return true
     }
 
     return uni !== 9
@@ -133,7 +139,9 @@ function renderTris(isRightsideUp: boolean): void {
 
             let light = baseLight
             for (let k = 0; k < edx; k++) {
-                if (intensityIdx < 0 || intensityIdx >= intensity_map.length) throw new Error('guard')
+                if (intensityIdx < 0 || intensityIdx >= intensity_map.length) {
+                    throw new Error('guard')
+                }
                 intensity_map[intensityIdx++] = light
                 light += lightInc
             }

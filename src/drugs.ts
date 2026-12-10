@@ -86,14 +86,18 @@ function gvarForPid(pid: number): number {
 // Reproduced as-is (it decides when the ADDICT indicator clears).
 function dudeIsAddicted(pid: number): boolean {
     for (const d of DRUG_DESCRIPTIONS) {
-        if (pid === -1 || pid === d.pid) return Scripting.getGlobalVar(d.gvar) !== 0
+        if (pid === -1 || pid === d.pid) {
+            return Scripting.getGlobalVar(d.gvar) !== 0
+        }
     }
     return false
 }
 
 function setAddictedState(on: boolean): void {
     const p = world.player as Critter | null
-    if (!p) return
+    if (!p) {
+        return
+    }
     p.addictedState = on
     updateIndicatorBar()
 }
@@ -101,21 +105,29 @@ function setAddictedState(on: boolean): void {
 // CE item.cc:3106 dudeSetAddiction
 function dudeSetAddiction(pid: number): void {
     const gvar = gvarForPid(pid)
-    if (gvar !== -1) Scripting.setGlobalVar(gvar, 1)
+    if (gvar !== -1) {
+        Scripting.setGlobalVar(gvar, 1)
+    }
     setAddictedState(true)
 }
 
 // CE item.cc:3119 dudeClearAddiction
 function dudeClearAddiction(pid: number): void {
     const gvar = gvarForPid(pid)
-    if (gvar !== -1) Scripting.setGlobalVar(gvar, 0)
-    if (!dudeIsAddicted(-1)) setAddictedState(false)
+    if (gvar !== -1) {
+        Scripting.setGlobalVar(gvar, 0)
+    }
+    if (!dudeIsAddicted(-1)) {
+        setAddictedState(false)
+    }
 }
 
 // critterSetBonusStat() for the stats a drug can touch: the delta goes on the bonus
 // layer (reversed by the later events).
 function adjustStat(critter: Critter, stat: number, delta: number): void {
-    if (delta === 0) return
+    if (delta === 0) {
+        return
+    }
     if (stat === STAT_CURRENT_HIT_POINTS) {
         const max = critter.getStat('Max HP')
         const hp = critter.getStat('HP')
@@ -126,14 +138,22 @@ function adjustStat(critter: Critter, stat: number, delta: number): void {
         critterAdjustRadiation(critter, delta)
     } else {
         const name = STAT_NAME_BY_ID[stat]
-        if (name) critter.stats.modifyBonus(name, delta)
+        if (name) {
+            critter.stats.modifyBonus(name, delta)
+        }
     }
 }
 
 function statValue(critter: Critter, stat: number): number {
-    if (stat === STAT_CURRENT_HIT_POINTS) return critter.getStat('HP')
-    if (stat === STAT_CURRENT_POISON_LEVEL) return critter.poisonLevel ?? 0
-    if (stat === STAT_CURRENT_RADIATION_LEVEL) return critter.radiationLevel ?? 0
+    if (stat === STAT_CURRENT_HIT_POINTS) {
+        return critter.getStat('HP')
+    }
+    if (stat === STAT_CURRENT_POISON_LEVEL) {
+        return critter.poisonLevel ?? 0
+    }
+    if (stat === STAT_CURRENT_RADIATION_LEVEL) {
+        return critter.radiationLevel ?? 0
+    }
     const name = STAT_NAME_BY_ID[stat]
     return name ? critter.getStat(name) : 0
 }
@@ -151,7 +171,9 @@ function performDrugEffect(critter: Critter, stats: number[], mods: number[], is
 
     for (let i = start; i < 3; i++) {
         const stat = stats[i]
-        if (stat === -1) continue
+        if (stat === -1) {
+            continue
+        }
 
         const before = isDude(critter) ? statValue(critter, stat) : 0
         let delta: number
@@ -163,7 +185,9 @@ function performDrugEffect(critter: Critter, stats: number[], mods: number[], is
         }
 
         // CE: an HP change ends the critter's fleeing (CRITTER_MANUEVER_FLEEING)
-        if (stat === STAT_CURRENT_HIT_POINTS) critter.fleeing = false
+        if (stat === STAT_CURRENT_HIT_POINTS) {
+            critter.fleeing = false
+        }
         if (stat === STAT_CURRENT_HIT_POINTS && !isDude(critter) && critter.getStat('HP') + delta <= 0) {
             const fmt = itemMsg(600) ?? '%s succumbs to the adverse effects of chems.'
             uiLog(fmt.replace('%s', critter.name ?? ''))
@@ -177,7 +201,9 @@ function performDrugEffect(critter: Critter, stats: number[], mods: number[], is
                 // 1 "You gained %d %s." / 2 "You lost %d %s."
                 const fmt = itemMsg(after < before ? 2 : 1)
                 const statName = getMessage('stat', 100 + stat) ?? STAT_NAME_BY_ID[stat] ?? ''
-                if (fmt) uiLog(fmt.replace('%d', String(Math.abs(after - before))).replace('%s', statName))
+                if (fmt) {
+                    uiLog(fmt.replace('%d', String(Math.abs(after - before))).replace('%s', statName))
+                }
                 statsChanged = true
             }
         }
@@ -186,21 +212,29 @@ function performDrugEffect(critter: Critter, stats: number[], mods: number[], is
     if (critter.getStat('HP') > 0) {
         if (isDude(critter) && !statsChanged && isImmediate) {
             const msg = itemMsg(10) // "Nothing happens."
-            if (msg) uiLog(msg)
+            if (msg) {
+                uiLog(msg)
+            }
         }
     } else if (!critter.dead) {
         // CE kills via the HP adjustment; item.msg 4 (dude) is fetched but never shown.
         // (An NPC's item.msg 600 line was printed above, as _combatKillCritterOutsideCombat.)
         critterKill(critter, undefined, !isDude(critter)) // CE _combatKillCritterOutsideCombat runs destroy_p_proc for NPCs
     }
-    if (isDude(critter)) Events.emit('statsChanged')
+    if (isDude(critter)) {
+        Events.emit('statsChanged')
+    }
 }
 
 function queuedDrugDoses(critter: Critter, pid: number): number {
     let n = 0
     for (const e of Scripting.timeEventList) {
-        if (e.obj !== critter || typeof e.userdata !== 'string' || !e.userdata.startsWith(DRUG_TAG)) continue
-        if (Number(e.userdata.split(':')[1]) === pid) n++
+        if (e.obj !== critter || typeof e.userdata !== 'string' || !e.userdata.startsWith(DRUG_TAG)) {
+            continue
+        }
+        if (Number(e.userdata.split(':')[1]) === pid) {
+            n++
+        }
     }
     return n
 }
@@ -208,7 +242,9 @@ function queuedDrugDoses(critter: Critter, pid: number): number {
 // CE item.cc:2721 _drug_effect_allowed
 function drugEffectAllowed(critter: Critter, pid: number): boolean {
     const d = DRUG_DESCRIPTIONS.find((x) => x.pid === pid)
-    if (!d || d.maxDoses === 0) return true
+    if (!d || d.maxDoses === 0) {
+        return true
+    }
     return queuedDrugDoses(critter, pid) < d.maxDoses
 }
 
@@ -221,7 +257,9 @@ function scheduleDrugEvent(critter: Critter, ticks: number, pid: number, stats: 
         userdata,
         fn: () => drugEffectEventProcess(critter, stats, mods),
         leaveMap: () => {
-            if (isPartyMember(critter)) return false
+            if (isPartyMember(critter)) {
+                return false
+            }
             drugEffectEventProcess(critter, stats, mods)
             return true
         },
@@ -230,15 +268,21 @@ function scheduleDrugEvent(critter: Critter, ticks: number, pid: number, stats: 
 
 // CE item.cc:2598 _insert_drug_effect — duration in game minutes.
 function insertDrugEffect(critter: Critter, pid: number, duration: number, stats: number[], mods: number[]): void {
-    if (mods.every((m) => m === 0)) return
+    if (mods.every((m) => m === 0)) {
+        return
+    }
     let delay = 600 * duration
-    if (hasTrait(critter, 'Chem Resistant')) delay = Math.trunc(delay / 2)
+    if (hasTrait(critter, 'Chem Resistant')) {
+        delay = Math.trunc(delay / 2)
+    }
     scheduleDrugEvent(critter, delay, pid, stats, mods)
 }
 
 // CE item.cc:2864 drugEffectEventProcess
 function drugEffectEventProcess(critter: Critter, stats: number[], mods: number[]): void {
-    if (!critter || critter.type !== 'critter') return
+    if (!critter || critter.type !== 'critter') {
+        return
+    }
     performDrugEffect(critter, stats, mods, false)
 }
 
@@ -251,8 +295,12 @@ function scheduleWithdrawal(critter: Critter, ticks: number, isStart: boolean, p
         userdata,
         fn: () => withdrawalEventProcess(critter, isStart, pid, perk),
         leaveMap: () => {
-            if (isPartyMember(critter)) return false
-            if (!isStart) performWithdrawalEnd(critter, perk)
+            if (isPartyMember(critter)) {
+                return false
+            }
+            if (!isStart) {
+                performWithdrawalEnd(critter, perk)
+            }
             return true
         },
     })
@@ -273,9 +321,15 @@ export function addictForCheck(critter: Critter, pid: number, perk: number, minu
 // CE perk.cc:554 perkAddEffect / :594 perkRemoveEffect for the withdrawal perks.
 function applyWithdrawalPerk(critter: Critter, perk: number, sign: 1 | -1): void {
     const def = WITHDRAWAL_PERKS[perk]
-    if (!def) return
-    if (def.stat !== -1) adjustStat(critter, def.stat, sign * def.mod)
-    for (let s = 0; s < 7; s++) adjustStat(critter, s, sign * def.special[s])
+    if (!def) {
+        return
+    }
+    if (def.stat !== -1) {
+        adjustStat(critter, def.stat, sign * def.mod)
+    }
+    for (let s = 0; s < 7; s++) {
+        adjustStat(critter, s, sign * def.special[s])
+    }
 }
 
 // CE party_member.cc objectIsPartyMember (the dude included)
@@ -288,12 +342,18 @@ function performWithdrawalStart(critter: Critter, perk: number, pid: number): vo
     applyWithdrawalPerk(critter, perk, 1)
     if (isDude(critter)) {
         const desc = getMessage('perk', 1101 + perk)
-        if (desc) uiLog(desc)
+        if (desc) {
+            uiLog(desc)
+        }
     }
     let duration = 10080 // one week, in minutes
     if (isDude(critter)) {
-        if (hasTrait(critter, 'Chem Reliant')) duration = Math.trunc(duration / 2)
-        if (critter.hasPerk?.(PERK_FLOWER_CHILD_NAME)) duration = Math.trunc(duration / 2)
+        if (hasTrait(critter, 'Chem Reliant')) {
+            duration = Math.trunc(duration / 2)
+        }
+        if (critter.hasPerk?.(PERK_FLOWER_CHILD_NAME)) {
+            duration = Math.trunc(duration / 2)
+        }
     }
     insertWithdrawal(critter, false, duration, perk, pid)
 }
@@ -303,7 +363,9 @@ function performWithdrawalEnd(critter: Critter, perk: number): void {
     applyWithdrawalPerk(critter, perk, -1)
     if (isDude(critter)) {
         const msg = itemMsg(3) // "You feel better."
-        if (msg) uiLog(msg)
+        if (msg) {
+            uiLog(msg)
+        }
     }
 }
 
@@ -311,14 +373,22 @@ function performWithdrawalEnd(critter: Critter, perk: number): void {
 function withdrawalEventProcess(critter: Critter, isStart: boolean, pid: number, perk: number): void {
     if (isStart) {
         performWithdrawalStart(critter, perk, pid)
-        if (isDude(critter)) Events.emit('queueBail')
+        if (isDude(critter)) {
+            Events.emit('queueBail')
+        }
         return
     }
-    if (perk === PERK_JET_ADDICTION) return // Jet withdrawal only ends with the antidote
+    if (perk === PERK_JET_ADDICTION) {
+        return
+    } // Jet withdrawal only ends with the antidote
     performWithdrawalEnd(critter, perk)
-    if (isDude(critter)) dudeClearAddiction(pid)
+    if (isDude(critter)) {
+        dudeClearAddiction(pid)
+    }
     // CE returns 1 for the dude: queueProcessEvents stops (a rest ends)
-    if (isDude(critter)) Events.emit('queueBail')
+    if (isDude(critter)) {
+        Events.emit('queueBail')
+    }
 }
 
 // CE item.cc:2953 _item_wd_clear_all — taking the drug again ends an active
@@ -327,10 +397,16 @@ function withdrawalEventProcess(critter: Critter, isStart: boolean, pid: number,
 // timed-event loop, which splices by index).
 function resetWithdrawal(critter: Critter, gvar: number, onset: number): void {
     for (const e of Scripting.timeEventList) {
-        if (e.obj !== critter) continue
+        if (e.obj !== critter) {
+            continue
+        }
         const ev = parseWithdrawal(e.userdata)
-        if (!ev || gvarForPid(ev.pid) !== gvar) continue
-        if (!ev.isStart) performWithdrawalEnd(critter, ev.perk)
+        if (!ev || gvarForPid(ev.pid) !== gvar) {
+            continue
+        }
+        if (!ev.isStart) {
+            performWithdrawalEnd(critter, ev.perk)
+        }
         e.userdata = 'withdrawal-cancelled'
         e.cancelled = true
         e.fn = () => {}
@@ -341,7 +417,9 @@ function resetWithdrawal(critter: Critter, gvar: number, onset: number): void {
 }
 
 function parseWithdrawal(userdata: any): { isStart: boolean; pid: number; perk: number } | null {
-    if (typeof userdata !== 'string' || !userdata.startsWith(WITHDRAWAL_TAG)) return null
+    if (typeof userdata !== 'string' || !userdata.startsWith(WITHDRAWAL_TAG)) {
+        return null
+    }
     const [start, pid, perk] = userdata.slice(WITHDRAWAL_TAG.length).split(':').map(Number)
     return { isStart: start === 1, pid, perk }
 }
@@ -350,18 +428,26 @@ function parseWithdrawal(userdata: any): { isStart: boolean; pid: number; perk: 
  * CE item.cc:2776 _item_d_take_drug. Returns true when the item is consumed.
  */
 export function useDrug(item: Obj, user: Critter): boolean {
-    if (!user || user.dead) return false
-    if ((user.pro?.extra?.bodyType ?? 0) === BODY_TYPE_ROBOTIC) return false
+    if (!user || user.dead) {
+        return false
+    }
+    if ((user.pro?.extra?.bodyType ?? 0) === BODY_TYPE_ROBOTIC) {
+        return false
+    }
 
     const drug = item.pro?.extra
-    if (!drug || drug.stat0 === undefined) return false
+    if (!drug || drug.stat0 === undefined) {
+        return false
+    }
     const stats = [drug.stat0, drug.stat1, drug.stat2]
 
     if (item.pid === PROTO_ID_JET_ANTIDOTE && dudeIsAddicted(PROTO_ID_JET)) {
         performWithdrawalEnd(user, PERK_JET_ADDICTION)
         // CE leaves the withdrawal events queued (known_bugs AG74): a running one never ends
         // (withdrawalEventProcess returns early for Jet), one not started yet still starts.
-        if (isDude(user)) dudeClearAddiction(PROTO_ID_JET)
+        if (isDude(user)) {
+            dudeClearAddiction(PROTO_ID_JET)
+        }
         return true // SFALL fix kept by CE: the antidote is consumed
     }
 
@@ -377,19 +463,29 @@ export function useDrug(item: Obj, user: Critter): boolean {
         insertDrugEffect(user, item.pid, d2.duration, stats, [d2.amount0, d2.amount1, d2.amount2])
     } else if (isDude(user)) {
         const msg = itemMsg(50) // "That didn't seem to do that much."
-        if (msg) uiLog(msg)
+        if (msg) {
+            uiLog(msg)
+        }
     }
 
     if (!dudeIsAddicted(item.pid)) {
         let chance = drug.addictionRate ?? 0
         if (isDude(user)) {
-            if (hasTrait(user, 'Chem Reliant')) chance *= 2
-            if (hasTrait(user, 'Chem Resistant')) chance = Math.trunc(chance / 2)
-            if (user.hasPerk?.(PERK_FLOWER_CHILD_NAME)) chance = Math.trunc(chance / 2)
+            if (hasTrait(user, 'Chem Reliant')) {
+                chance *= 2
+            }
+            if (hasTrait(user, 'Chem Resistant')) {
+                chance = Math.trunc(chance / 2)
+            }
+            if (user.hasPerk?.(PERK_FLOWER_CHILD_NAME)) {
+                chance = Math.trunc(chance / 2)
+            }
         }
         if (getRandomInt(1, 100) <= chance) {
             insertWithdrawal(user, true, drug.addictionOnset ?? 0, drug.addictionEffect ?? -1, item.pid)
-            if (isDude(user)) dudeSetAddiction(item.pid)
+            if (isDude(user)) {
+                dudeSetAddiction(item.pid)
+            }
         }
     }
 
@@ -399,17 +495,23 @@ export function useDrug(item: Obj, user: Critter): boolean {
 // Re-arm a drug / withdrawal event read from a save (saveload.ts). Returns
 // false if `userdata` isn't one of ours.
 export function restoreDrugEvent(critter: Critter, ticks: number, userdata: any): boolean {
-    if (typeof userdata !== 'string') return false
+    if (typeof userdata !== 'string') {
+        return false
+    }
     if (userdata.startsWith(DRUG_TAG)) {
         const [, pid, s, m] = userdata.split(':')
         const stats = s.split(',').map(Number)
         const mods = m.split(',').map(Number)
-        if (stats.length !== 3 || mods.length !== 3) return false
+        if (stats.length !== 3 || mods.length !== 3) {
+            return false
+        }
         scheduleDrugEvent(critter, ticks, Number(pid), stats, mods)
         return true
     }
     const ev = parseWithdrawal(userdata)
-    if (!ev) return false
+    if (!ev) {
+        return false
+    }
     scheduleWithdrawal(critter, ticks, ev.isStart, ev.pid, ev.perk)
     return true
 }

@@ -3,3 +3,9 @@
 
 # Prettier over src/ (code_quality Q8)
 130cbf9e3b8079bf9b379cc946b299c617dd9df3
+
+# ESLint curly autofix over src/ (2026-12-08 audit), squash-merged with #94 (which also holds
+# profile=ce, npm run checks and the rotation_to_tile fix: blame those few lines with --no-ignore-revs)
+33cc09aba9fb4235ad1cfd559e64d8ff133be86d
+# the same autofix re-run on main's lines in the merge of main
+7b1b19204023fe5e5617ae4aa84db93817fa9310

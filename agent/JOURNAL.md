@@ -118,7 +118,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 138_BH_Minenauftrag | broken2 | Zaius: Luftreiniger der Mine, Teile bei Renesco (New Reno) |
 | 139_BH_Ostseite | broken2 | Ostseite erkundet, Eric und die Fliegen |
 | 140–142 | broken1 | Verschwörung Jacob/Aileen aufgedeckt (+2500 XP), Level 7, Reparieren 45 |
-| 143 | broken1 | nach dem fps-0-Fix (CA177) neu geladen, am Stadtbrunnen |
+| 143 | broken1 | nach dem fps-0-Fix (CA179) neu geladen, am Stadtbrunnen |
 | 144_BH_Mine_Secret | broken2 | Geheimkammer der Mine (+1000 XP), Chuck Stodgers, Uranerz |
 | 145_BH_Leichen_gefunden | broken2 | Leichen der Vermissten im Ameisentunnel (+500 XP) |
 | 146_BH_Vermisste_erledigt | broken1 | Marcus zahlt $500 |
@@ -311,7 +311,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 
 - **2026-12-06 (27)** — Nach Süden Richtung Broken Hills. Erste Begegnung: 12 Wölfe und Sporenpflanzen;
   mitten im Kampf blieb alles stehen — ein Wolf hatte sich mit einem kritischen Fehlschlag selbst umgeworfen,
-  und sein Fall verdrängte die Angriffsanimation samt der Fortsetzung seines Zugs (CA176, behoben: die
+  und sein Fall verdrängte die Angriffsanimation samt der Fortsetzung seines Zugs (CA178, behoben: die
   Fortsetzung hängt jetzt hinter dem Fall, wie CE `_action_melee` beide hintereinander abspielt). Neu geladen;
   acht Wölfe besiegt (+480 XP), danach zehn Radskorpione mit fast totem Vic — wieder neu geladen. Neue Hilfe
   `journey(x, y)`: reist, weicht friedlichen Begegnungen aus, kämpft nur wenn nötig. Dritter Anlauf: an
@@ -329,7 +329,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Losung, Eldridge und Renesco sind mit Feilschen 10 unbezahlbar. Zurück in Broken Hills fünf Versuche am
   Luftreiniger: die Minenluft trifft alle alle 20 s, und eine Kampfrunde zählt 5 s (CE `combat.cc`) — mit
   den Riesenameisen auf dem Weg ging jedes Mal das Leben aus (einmal repariert, aber Vic tot). Vertagt, bis
-  Stimpaks da sind. Dabei gefunden: CA178 (Barter: mehr Geld auf den Tisch gelegt als vorhanden erzeugte
+  Stimpaks da sind. Dabei gefunden: CA180 (Barter: mehr Geld auf den Tisch gelegt als vorhanden erzeugte
   Geld) und AG96 (`endTurn` unter offenem Zielschuss-Fenster ließ den Kampf stehen). Eigene Hilfen
   verbessert: `fists` geht auf Gegner zu, lädt nach, und greift nur Feinde an — auf dem Weg nach NCR hatte
   sie Karawanenwachen angegriffen, die mich dann töteten. Nach NCR gereist (Innenstadt).
@@ -340,7 +340,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Auftrag angenommen (Teile aus Vault 15, $500). Ihr Vater suchte Vault 13 „im Westen“. Vault 15: Zeke hilft
   erst, wenn man Rebeccas Tochter Chrissy findet. Wächterin Dalia gibt den Pfad zum Ostzugang frei, der
   Lauscher Phil gibt nach einer Sprache-Probe den Zellenschlüssel her. Chrissy läuft allein heim — und
-  Rebecca bedankte sich nicht: CA179 (`destroy_object(self_obj)` ließ Chrissys eigenes `destroy_p_proc`
+  Rebecca bedankte sich nicht: CA181 (`destroy_object(self_obj)` ließ Chrissys eigenes `destroy_p_proc`
   laufen, ihren „getötet“-Zweig; CE überspringt das laufende Programm). Behoben, neu gespielt: +2500 XP,
   Zeke gibt die Keycard. Die Haupttür der Squat ist nur mit −220 knackbar; der Weg führt über die Hütte am
   Ostzugang (Schuppenschlüssel) und den Aufzug (Keycard) in Vault 15.
@@ -349,7 +349,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   reicht für die ganze Karte. Darion meiden (sein einziger Dialog endet im Kampf, ~20 Wachen). Am Computer auf
   Ebene 2 (Wissenschaft 39, Glück gehabt) den Standort von Vault 13 gefunden. Dort öffnet der Türcomputer die
   Vault (+2000 XP, Level 8). Drinnen spricht der Deathclaw Gruthar: wer den Steuercomputer auf Ebene 3
-  repariert, darf nach dem GECK suchen. Danach ging kein Speichern mehr: CA180 (ein Objekt in einer LVAR
+  repariert, darf nach dem GECK suchen. Danach ging kein Speichern mehr: CA182 (ein Objekt in einer LVAR
   landete im Spielstand), behoben, ab 163 neu gespielt.
 
 - **2026-12-06 (33)** — Der Steuercomputer in Vault 13 braucht ein Computer Voice Module (`oscomptr`). Es liegt
@@ -382,7 +382,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 
 - **2026-12-06 (37)** — Rückweg mit dem GECK. Ohne Waffe (die .223-Pistole ging für den Sprengstoff weg) und
   ohne Stimpaks: Feuergeckos (`mafire`, 70–80 HP — kein Bug, das erklärt die schnellen Tode in city3),
-  Zentauren, Todeskrallen, Aliens → neu geladen; Outcasts, Geckos, Sporenpflanzen gewonnen. CA181: der Kampf
+  Zentauren, Todeskrallen, Aliens → neu geladen; Outcasts, Geckos, Sporenpflanzen gewonnen. CA183: der Kampf
   hing wieder nach einem Selbst-Niederschlag (ein Gecko) — die Fallanimation lud ihr Bild nach und überschrieb
   die Fortsetzung des Zugs; behoben. Offen (nicht nachgestellt): ein fliehender Outcast beendete seinen Zug nicht
   (Lauf ohne Callback beendet). Level 10: 20 Punkte Outdoorsman (40). Brückenwächter mit einer Gegenfrage
@@ -407,7 +407,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 
 - **2026-12-07 (40)** — Great Wanamingo Mine: Frog Morton (H&K G11) mit zehn Schlägern (Kampf-/abgesägte
   Schrotflinten, 70 HP). Eine Sprengfalle im Gang ging hoch, danach hing der Kampf: die Skript-Explosion trug den
-  Sprengstoff als Angreifer ein und die KI griff ein Item an (CA183, behoben — CE `_report_explosion` nur mit
+  Sprengstoff als Angreifer ein und die KI griff ein Item an (CA185, behoben — CE `_report_explosion` nur mit
   Quelle). Mit Fäusten und dann mit der Pistole fallen die drei Schläger im Süden, aber der Rest der Bande ist zu
   viel (zweimal gestorben bzw. neu geladen). Im Den Tubbys 10-mm-Pistole + Munition gekauft (700 $ + Kram).
   Agent: Nachladen geht über den Waffenknopf im Nachlademodus (`rl()`), nicht über `r`; eine Stadtkarte nach dem
@@ -416,15 +416,15 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 - **2026-12-07 (41)** — Nach San Francisco zweimal abgebrochen: Aliens bei (473,909), Feuergeckos bei (368,825)
   (Sulik verbrannt) — neu geladen. Über die Ostroute (880,620) ohne Begegnung nach New Reno. Jules schickt zu
   Eldridge (Waffen, West End). Im Jungle Gym bei Stuart Little als Boxer "Hurricane" angeheuert (50/50): der
-  erste Schlag disqualifizierte — `damage_p_proc` bekam das Opfer statt der Waffe als `target_obj` (CA184,
+  erste Schlag disqualifizierte — `damage_p_proc` bekam das Opfer statt der Waffe als `target_obj` (CA186,
   behoben, CE `_apply_damage`). Danach zwei Kämpfe gewonnen (je 50 $ + XP). Kampf 3 (125 HP, DT 4 / DR 30):
   Schläge mit 0 Schaden zählen nicht (Vanilla: `damage_p_proc` nur bei Schaden) — ohne Plated Gloves verloren,
   neu geladen. Nachtrag (Hinweis des Nutzers): die Stadtkarte nach dem Verlassen von Redding war nicht CE —
-  `wmTownMap()` und `wmWorldMap()` öffnen in CE beide die Weltansicht (CA185, behoben).
+  `wmTownMap()` und `wmWorldMap()` öffnen in CE beide die Weltansicht (CA187, behoben).
 
 - **2026-12-07 (42)** — West End: Eldridge schlief auch am Tag — sein Skript war an einer Division durch 0 gestorben,
   weil `animate_move_obj_to_tile` keinen Weg zu einem besetzten Feld bzw. über DH2s Kartenrand-Grenze fand
-  (CA186, behoben; Ethyl Wright traf es genauso). Danach Eldridge: Voice-Modul für 3000 $, Lederrüstung bei
+  (CA188, behoben; Ethyl Wright traf es genauso). Danach Eldridge: Voice-Modul für 3000 $, Lederrüstung bei
   Barter 10 für 2115 $ — zu teuer. Bei den Wrights erst Keith gefragt (der zweite Schritt zur Tür ohne Erlaubnis
   macht die Familie feindlich — Vanilla). Orvilles Auftrag: Renesco, Jules und Jagged Jimmy beschuldigen sich
   gegenseitig; Keith erlaubt die Durchsuchung von Richards Zimmer → leere Jet-Kapsel (+500 XP); Jimmy riecht
@@ -489,7 +489,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Dritte Runde: `rest(until)`, `screenshot(name)` (der Agent-Server schreibt `agent/shots/<name>.jpg`),
   `leaveMap(toMap?)`, `talkTo(uid)` jetzt fest in der API (AG107). Sweep durchs ganze Journal: `load()` von der
   Weltkarte ließ die Weltkarte offen, ein späterer Klick betrat Karte 148 (zweimal „sfchina2“, AG106, behoben);
-  „couldn't find player?“ aus Eintrag 33 war ein verzögerter Kampfstart nach einer tödlichen Explosion (CA187,
+  „couldn't find player?“ aus Eintrag 33 war ein verzögerter Kampfstart nach einer tödlichen Explosion (CA189,
   behoben). Noch offen: AG8 (Lara zahlt ohne Kampf), Chuck Stodgers feindlich (Eintrag 30), fliehender Outcast
   ohne Zugende (Eintrag 37, nicht nachgestellt).
 
@@ -499,7 +499,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Floater und Geckos auf offenen Karten. In einer Höhle umzingelten mich die Floater, sodass ich nicht weg konnte,
   und ich starb an ihrem Gift. Der dritte Tod kam durch eine Enklave-Patrouille bei (450,940): vier Treffer,
   98 Schadenspunkte, noch bevor ich am Zug war. Die Todesmeldung lautete „You is killed by …“, eine Zeile, die
-  CE gar nicht kennt (CA188, entfernt). Fazit: Mit .223-Pistole und Metallrüstung ist die Strecke nördlich von SF
+  CE gar nicht kennt (CA190, entfernt). Fazit: Mit .223-Pistole und Metallrüstung ist die Strecke nördlich von SF
   Glückssache. Begegnungen fangen dort sofort im Kampf an, sodass auch kein Zwischenspeichern möglich ist.
 
   Nachtrag: Marcus' „out of ammo“ war kein Nachlade-Bug. Er hatte 50 Schuss 5mm AP geladen, die zwei Schachteln
@@ -511,15 +511,15 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 
 - **2026-12-07 (49)** — `main` hereingemergt (Autochecks, Fehler-Log in den Saves); meine Bug-Nummern AG14–AG40
   heißen jetzt AG84–AG110. Neu `dh2agent.errors()` (AG111): nur das, was seit dem letzten Aufruf neu ist. Das Log
-  meines bisherigen Durchlaufs durchgesehen und behoben: Laden einer fehlenden Save (CA189), Speichern mit einem
-  Namen als Slot (CA190), Klick auf eine verschwundene Dialogoption (CA191), MVARs erst nach den Start-Procs der
-  Karte (CA192, Gecko-Reaktor). Die MOD-durch-0-Fehler sind Vanilla (Heimweg-Schleife ohne Pfad, CE bricht genauso
+  meines bisherigen Durchlaufs durchgesehen und behoben: Laden einer fehlenden Save (CA191), Speichern mit einem
+  Namen als Slot (CA192), Klick auf eine verschwundene Dialogoption (CA193), MVARs erst nach den Start-Procs der
+  Karte (CA194, Gecko-Reaktor). Die MOD-durch-0-Fehler sind Vanilla (Heimweg-Schleife ohne Pfad, CE bricht genauso
   ab). Nicht nachgestellt: ein Stack-Überlauf in `getStat` (desert8, 1×) und „9-deep AI turn recursion“ (4×).
 
 - **2026-12-07 (50)** — Mit Marcus' 140 $ eine Schachtel 5mm JHP bei Red 888 gekauft (348 $ bei Barter 10).
   Dritter Anlauf nach Navarro: Söldner (400 XP, auf 30 HP), Zentauren, Geckos und wieder eine Enklave-Patrouille,
   alle per `trip` verlassen. Unterwegs blieb die Gruppe auf der Weltkarte stehen; `errors()` zeigte den Grund: ein
-  Leichen-Skript ist seit AG49 null, und `updateMapScripts` brach daran ab (CA193, behoben). In Navarro über den
+  Leichen-Skript ist seit AG49 null, und `updateMapScripts` brach daran ab (CA195, behoben). In Navarro über den
   Tankstellen-Eingang angekommen, 17 HP, Save 298.
 
 - **2026-12-07 (51)** — Marcus fehlt seit Save 298: laut Event-Log der Save hat ihn die Enklave-Patrouille auf
@@ -549,7 +549,7 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 - **2026-12-08 (54)** — Mit den Plänen nach San Francisco. Mehrere Anläufe starben an der Enklave-Patrouille
   (Nav_D/M/O: AMBUSH, 100 % Chance, vanilla). Dabei fiel auf, dass die erste Begegnungs-Probe jeder Reiseetappe
   immer traf: Der Aktions-Recorder setzt vor jeder Aktion einen frischen Seed, und CE schreibt `_iv[0]` nie, also
-  war die erste Zahl stets 0 (CA196, behoben mit `randomSeedAction`). Danach mit `encounter_rate` 20 aus der
+  war die erste Zahl stets 0 (CA198, behoben mit `randomSeedAction`). Danach mit `encounter_rate` 20 aus der
   Navarro-Zone (x < 350), dann wieder 100. Feuergeckos (mountn4): sechs Stück, zuerst die Puls-Granaten
   verschwendet (EMP trifft in CE nur Roboter, `combat.cc` damageType EMP → DR 100 bei Nicht-Robotern), dann mit
   der .223-Pistole gewonnen, Level 13. Der Charakterbildschirm arbeitet auf einer Kopie (`viewer.ts`
@@ -634,7 +634,7 @@ Dialog) mit 12 AP in einem Zug durch die Tür, Save 353 "Hinter der Tuer". Schle
 Kampf: Mein FAL macht Frank 0 Schaden, die Mega Power Fist auf die Augen 7. Granites Trupp bringt ihn von 999 auf
 641, aber Frank (20 AP, zwei Angriffe pro Runde, Krits bis 49) tötet erst sie, dann mich: 113 HP und 7 Stimpaks
 reichen für drei Runden im Nahkampf. Zweimal gestorben. Bei Wissenschaft 49 und ohne Präsidentenschlüssel kann ich
-die Geschütztürme (qiturtrm Node022, `ENCLAVE_TURRET_HELP_PLAYER`) nicht umdrehen. Ein KI-Zug blieb hängen (CA197).
+die Geschütztürme (qiturtrm Node022, `ENCLAVE_TURRET_HELP_PLAYER`) nicht umdrehen. Ein KI-Zug blieb hängen (CA199).
 Stand: Save 353, Countdown ~7 Minuten.
 
 ## 62 — Präsidentenschlüssel, Geschütztürme, Frank tot, Endsequenz
@@ -664,7 +664,7 @@ sind durch Kraftfelder (fsemt1–3) abgeschlossen: „I'm interested in joining�
 Kampfmodus, zwei Feuerstöße (FN FAL HPFA: 20 Schuss je Stoß, laut Proto) — tot. Danach greift die ganze Basis an.
 
 Erster Versuch: gestorben, weil die Kampfschleife nicht heilte (zwei Rüstung umgehende Kritische, 25 und 22). Der
-Todesbildschirm blieb danach hängen (CA201), und der Agent lud darunter einen Spielstand (AG114). Zweiter Versuch mit
+Todesbildschirm blieb danach hängen (CA203), und der Agent lud darunter einen Spielstand (AG114). Zweiter Versuch mit
 Stimpaks und erbeuteter Munition lief gut, bis die Browserleiste neu startete: Ihr Speicher war gelöscht (IndexedDB weg,
 laut Dateizeiten 10.12. ~01:57) und mit ihm alle Spielstände nach dem Export 206. Weiterspielen eingestellt.
 Lehre: wichtige Stände mit `saveAndExport` sichern.

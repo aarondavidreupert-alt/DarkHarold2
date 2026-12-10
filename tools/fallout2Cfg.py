@@ -103,6 +103,9 @@ output_map_data_info=0
 
 [dh2]
 ; DarkHarold2-only options (CE ignores this section).
+; ce = every option below that has a CE setting takes it (mouse, scrolling, outlines, saves,
+; world map, script fixes ...); an option written in this section still wins. dh2 = as set below
+profile=dh2
 ; 1 = smooth hour-of-day light curve, 0 = CE lighting (only map scripts' set_light_level)
 day_night_cycle=1
 ; ce = CE's shading below full light (dark colours lose more: moody caves and nights),

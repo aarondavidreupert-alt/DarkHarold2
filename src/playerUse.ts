@@ -119,7 +119,9 @@ function skillTargetAllowed(skill: Skills, obj: Obj): boolean {
             return !critter
         case Skills.Science:
         case Skills.Repair: {
-            if (!critter) return true
+            if (!critter) {
+                return true
+            }
             const kt = (obj as Critter).killType
             return kt === KILL_TYPE_ROBOT || (kt === KILL_TYPE_BRAHMIN && skill === Skills.Science)
         }
@@ -136,19 +138,25 @@ function skillTargetAllowed(skill: Skills, obj: Obj): boolean {
 // target the player does it after all (1100-1104).
 function skillPerformer(skill: Skills, target: Obj): Critter {
     const player = world.player as Critter
-    if (skill === Skills.Steal || skill === Skills.Sneak) return player
+    if (skill === Skills.Steal || skill === Skills.Sneak) {
+        return player
+    }
     const skillName = SKILL_NAMES[skill - 1]
     let best: Critter | null = null
     let bestValue = 0
     for (const c of world.gParty?.getPartyMembersAndPlayer() ?? [player]) {
-        if (!c || c.dead || c.visible === false) continue
+        if (!c || c.dead || c.visible === false) {
+            continue
+        }
         const v = c.getSkill(skillName)
         if (v > bestValue) {
             bestValue = v
             best = c
         }
     }
-    if (!best || best === player) return player
+    if (!best || best === player) {
+        return player
+    }
     let ownBest = SKILL_NAMES[0]
     let ownValue = 0
     for (const sk of SKILL_NAMES) {
@@ -158,8 +166,12 @@ function skillPerformer(skill: Skills, target: Obj): Critter {
             ownBest = sk
         }
     }
-    if (ownBest !== skillName) return player
-    if (best.anim && best.anim !== 'idle' && best.anim !== 'walk' && best.anim !== 'run') return player
+    if (ownBest !== skillName) {
+        return player
+    }
+    if (best.anim && best.anim !== 'idle' && best.anim !== 'walk' && best.anim !== 'run') {
+        return player
+    }
     const nextToPlayer = hexDistance(player.position, target.position) <= 1
     const id = nextToPlayer ? 1100 + randomBetween(0, 4) : 1000 + randomBetween(0, 5)
     const line = getMessage('skill', id)
@@ -173,7 +185,9 @@ function skillPerformer(skill: Skills, target: Obj): Critter {
             outline: '#000000',
         })
     }
-    if (nextToPlayer) return player
+    if (nextToPlayer) {
+        return player
+    }
     best.clearAnim()
     return best
 }
@@ -240,7 +254,9 @@ export function cancelSkillTargeting(): void {
     uiState.cursorMode = 'move'
     // Reset CSS cursor fallback on canvas
     const cnv = document.getElementById('cnv')
-    if (cnv) cnv.style.cursor = ''
+    if (cnv) {
+        cnv.style.cursor = ''
+    }
 }
 
 /** What a replayed click had (src/autocrawler/replay.ts): the hex under the mouse, and Shift's
@@ -296,7 +312,9 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
             return
         }
         // CE actionUseSkill: the target-type gates, before any walk (returns −1, no message)
-        if (!skillTargetAllowed(skill, obj)) return
+        if (!skillTargetAllowed(skill, obj)) {
+            return
+        }
         const performer = skillPerformer(skill, obj)
 
         // CE actionUseSkill: ANIM_MAGIC_HANDS_GROUND on a prone critter, else _MIDDLE, then
@@ -381,9 +399,13 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
             if (ctrl) {
                 maxWalkingDist -= currentAttackAPCost()
             }
-            if (maxWalkingDist <= 0) return
+            if (maxWalkingDist <= 0) {
+                return
+            }
             const run = runFor(toTileNum(mouseHex))
-            if (run) world.player!.stopSneakToRun() // CE _dude_run
+            if (run) {
+                world.player!.stopSneakToRun()
+            } // CE _dude_run
             if (!world.player!.walkTo(mouseHex, run, undefined, maxWalkingDist)) {
                 dbg('map', '[Main] cannot walk there')
             } else {
@@ -409,9 +431,13 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
         // Walking out of combat
         // CE _check_move: without interrupt_walk the walk isn't cleared, so the new one
         // (ANIMATION_REQUEST_RESERVED on a busy dude) doesn't start
-        if (!Config.engine.interruptWalk && (world.player!.anim === 'walk' || world.player!.anim === 'run')) return
+        if (!Config.engine.interruptWalk && (world.player!.anim === 'walk' || world.player!.anim === 'run')) {
+            return
+        }
         const run = runFor(toTileNum(mouseHex))
-        if (run) world.player!.stopSneakToRun() // CE _dude_run
+        if (run) {
+            world.player!.stopSneakToRun()
+        } // CE _dude_run
         if (!world.player!.walkTo(mouseHex, run)) {
             dbg('map', '[Main] cannot walk there')
         }
@@ -453,10 +479,14 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
                     armCrippled: 106,
                 }
                 const id = BAD_SHOT_MSG[bad]
-                if (id !== undefined) uiLog((getMessage('combat', id) ?? '').replace('%d', String(attackAPCost)))
+                if (id !== undefined) {
+                    uiLog((getMessage('combat', id) ?? '').replace('%d', String(attackAPCost)))
+                }
                 if (bad === 'noAmmo' && weapon) {
                     const sid = weapon.pro?.extra?.soundID
-                    if (typeof sid === 'number') services.audioEngine.playWeaponSfx(String.fromCharCode(sid), 'empty')
+                    if (typeof sid === 'number') {
+                        services.audioEngine.playWeaponSfx(String.fromCharCode(sid), 'empty')
+                    }
                 }
                 return
             }
@@ -575,7 +605,9 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
                 // loot a dead body — dead critters have no use_p_proc gate
                 uiPort.uiLoot(obj)
             } else {
-                if (!world.inCombat && obj._script) Scripting.noteMissingProc(obj._script, 'talk_p_proc')
+                if (!world.inCombat && obj._script) {
+                    Scripting.noteMissingProc(obj._script, 'talk_p_proc')
+                }
                 dbg('map', '[Main] cannot talk to/loot that critter')
             }
         } else if (obj.type === 'item' && obj.isContainer && (obj.open || obj.frame === 1)) {
@@ -653,20 +685,28 @@ export function playerKeyAttack(mouseHex: Point): void {
 // while Shift is held
 let shiftHeld = false
 window.addEventListener('keydown', (e) => {
-    if (e.key === 'Shift') shiftHeld = true
+    if (e.key === 'Shift') {
+        shiftHeld = true
+    }
 })
 window.addEventListener('keyup', (e) => {
-    if (e.key === 'Shift') shiftHeld = false
+    if (e.key === 'Shift') {
+        shiftHeld = false
+    }
 })
 window.addEventListener('blur', () => {
     shiftHeld = false
 })
 let ctrlHeld = false
 window.addEventListener('keydown', (e) => {
-    if (e.key === 'Control') ctrlHeld = true
+    if (e.key === 'Control') {
+        ctrlHeld = true
+    }
 })
 window.addEventListener('keyup', (e) => {
-    if (e.key === 'Control') ctrlHeld = false
+    if (e.key === 'Control') {
+        ctrlHeld = false
+    }
 })
 window.addEventListener('blur', () => {
     ctrlHeld = false
@@ -681,8 +721,12 @@ export function forgetMoveClick(): void {
     lastMoveDest = -2
 }
 function moveClickRuns(tile: number): boolean {
-    if (Config.engine.doAlwaysRun !== shiftHeld) return true
-    if (lastMoveDest === tile) return true
+    if (Config.engine.doAlwaysRun !== shiftHeld) {
+        return true
+    }
+    if (lastMoveDest === tile) {
+        return true
+    }
     lastMoveDest = tile
     return false
 }
@@ -693,7 +737,9 @@ function currentAttackAPCost(): number {
     const player = world.player
     const weapon = player!.equippedWeapon
     const unarmed = weapon === null ? currentUnarmed(player!) : null
-    if (unarmed) return unarmedAPCost(player!, unarmed.mode, unarmed.aiming)
+    if (unarmed) {
+        return unarmedAPCost(player!, unarmed.mode, unarmed.aiming)
+    }
     return weapon!.weapon!.getAttackAPCost(player!, undefined, weapon!.weapon!.isCalled())
 }
 
@@ -708,12 +754,18 @@ export function changeCursor(_image: string) {
 // target the weapon) and its script decides. Out of combat the attack starts the fight first.
 export function playerAttackDoor(door: Obj): void {
     const player = world.player
-    if (!player || player.inAnim()) return
+    if (!player || player.inAnim()) {
+        return
+    }
     if (!world.inCombat) {
         Combat.start(player)
-        if (!world.inCombat) return
+        if (!world.inCombat) {
+            return
+        }
     }
-    if (!world.combat!.inPlayerTurn) return
+    if (!world.combat!.inPlayerTurn) {
+        return
+    }
     const weapon = player.equippedWeapon
     const unarmed = weapon === null ? currentUnarmed(player) : null
     const apCost = unarmed
@@ -736,7 +788,9 @@ export function playerAttackDoor(door: Obj): void {
     ap.subtractCombatAP(apCost)
     drawAP(ap.getAvailableCombatAP(), ap.getTotalMaxAP(), ap.move)
     const dir = hexDirectionTo(player.position, door.position)
-    if (dir !== null && dir !== undefined) player.orientation = dir
+    if (dir !== null && dir !== undefined) {
+        player.orientation = dir
+    }
     const soundId = weapon?.pro?.extra?.soundID
     if (weapon && typeof soundId === 'number') {
         services.audioEngine.playSfxByName(
@@ -749,12 +803,16 @@ export function playerAttackDoor(door: Obj): void {
         ammoSetQuantity(weapon, ammoGetQuantity(weapon) - rounds)
     }
     const hit = () => {
-        if (door._script) Scripting.damage(door, weapon ?? player, player, 0)
+        if (door._script) {
+            Scripting.damage(door, weapon ?? player, player, 0)
+        }
     }
-    if (player.hasAnimation('attack'))
+    if (player.hasAnimation('attack')) {
         player.staticAnimation('attack', () => {
             player.clearAnim()
             hit()
         })
-    else hit()
+    } else {
+        hit()
+    }
 }

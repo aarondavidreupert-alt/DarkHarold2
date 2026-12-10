@@ -55,19 +55,25 @@ export function approachToTalk(player: Critter, target: Obj, talk: () => void): 
         target.position,
         () => {
             player.clearAnim()
-            if (canTalkTo(player, target)) talk()
+            if (canTalkTo(player, target)) {
+                talk()
+            }
         },
         run,
     )
     if (!walked) {
-        if (canTalkTo(player, target)) talk()
+        if (canTalkTo(player, target)) {
+            talk()
+        }
         return
     }
     // _can_talk_to is a forced callback: a walk that ends blocked on the way (someone stepped
     // into the gap behind a stand) still talks when the NPC is near and in sight
     if (player.path) {
         player.path.forced = () => {
-            if (canTalkTo(player, target)) talk()
+            if (canTalkTo(player, target)) {
+                talk()
+            }
         }
     }
 }

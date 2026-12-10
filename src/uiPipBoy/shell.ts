@@ -117,11 +117,15 @@ function getGameDate(_ticks: number): { day: number; month: number; year: number
 }
 
 function renderDateTimeBar(): void {
-    if (!pipBoyContainer) return
+    if (!pipBoyContainer) {
+        return
+    }
 
     // Remove old bar if exists
     const oldBar = pipBoyContainer.querySelector('#pipboyDateTimeBar')
-    if (oldBar) oldBar.remove()
+    if (oldBar) {
+        oldBar.remove()
+    }
 
     const bar = document.createElement('div')
     bar.id = 'pipboyDateTimeBar'
@@ -195,7 +199,9 @@ let restBail = false
 // CE queueProcessEvents returning 1 (poison at 5 HP or less, radiation, withdrawal,
 // the midnight movie) during a rest sets _proc_bail_flag
 Events.on('queueBail', () => {
-    if (isRestAnimating) restBail = true
+    if (isRestAnimating) {
+        restBail = true
+    }
 })
 
 // CE: queueProcessEvents during the rest returns true (_proc_bail_flag) — an event that
@@ -208,8 +214,9 @@ function restInterrupted(): boolean {
         mode === UIMode.dialogue ||
         mode === UIMode.barter ||
         mode === UIMode.worldMap
-    )
+    ) {
         restBail = true
+    }
     return restBail || restCancelled
 }
 
@@ -233,7 +240,9 @@ function waitWatchCursor(el: HTMLElement): () => void {
     const before = el.style.cursor
     let n = 0
     const timer = setInterval(() => {
-        if (frames.length) el.style.cursor = `url(${frames[n++ % frames.length]}) 6 7, wait`
+        if (frames.length) {
+            el.style.cursor = `url(${frames[n++ % frames.length]}) 6 7, wait`
+        }
     }, 100)
     return () => {
         clearInterval(timer)
@@ -259,15 +268,18 @@ function renderRestClock(): void {
     renderDateTimeBar()
     const hpEl = pipBoyContainer?.querySelector('#pipboyRestHP')
     const player = world.player
-    if (hpEl && player)
+    if (hpEl && player) {
         hpEl.textContent = `${getMessage('pipboy', 301) ?? 'Hit Points'} ${player.getStat('HP')}/${player.getStat('Max HP')}`
+    }
 }
 
 // CE pipboy.cc pipboyHandleAlarmClock(1024) → pipboyWindowRenderRestOptions: ALARM CLOCK
 // (pipboy.msg 300), the hit points, and the rest options 302-315 (the last one only with
 // a party member that rest can heal).
 function toggleWaitMenu(): void {
-    if (!pipBoyContainer || isRestAnimating) return
+    if (!pipBoyContainer || isRestAnimating) {
+        return
+    }
 
     if (alarmOn) {
         alarmOn = false
@@ -287,7 +299,9 @@ function toggleWaitMenu(): void {
     renderDateTimeBar()
 
     const screen = pipBoyContainer.querySelector('#pipboyScreen') as HTMLDivElement
-    if (!screen) return
+    if (!screen) {
+        return
+    }
     clearScreen(screen)
 
     const content = makeContentArea()
@@ -305,9 +319,13 @@ function toggleWaitMenu(): void {
     const rows: HTMLDivElement[] = []
     for (let option = 0; option < count; option++) {
         const row = makeListItem(getMessage('pipboy', 302 + option) ?? `Rest option ${option + 1}`, async () => {
-            if (isRestAnimating) return
+            if (isRestAnimating) {
+                return
+            }
             recordAction({ t: 'rest', opt: option }) // the action recorder (actionLog.ts)
-            for (const r of rows) r.style.color = '#3cf800' // CE _colorTable[992]
+            for (const r of rows) {
+                r.style.color = '#3cf800'
+            } // CE _colorTable[992]
             row.style.color = '#fcfc7c' // 32747
             await runRest(option)
             row.style.color = '#3cf800'
@@ -381,13 +399,21 @@ async function restFor(duration: number): Promise<void> {
 export function critterCanDudeRest(): boolean {
     const gMap = world.gMap
     const player = world.player
-    if (!gMap || !player) return true
+    if (!gMap || !player) {
+        return true
+    }
     const restricted = !mapCanRestHere(gMap.currentElevation)
     for (const o of gMap.getObjects()) {
-        if (o.type !== 'critter' || o === player) continue
+        if (o.type !== 'critter' || o === player) {
+            continue
+        }
         const c = o as Critter
-        if (c.dead) continue
-        if (c.whoHitMe !== player && (!restricted || c.teamNum === player.teamNum)) continue
+        if (c.dead) {
+            continue
+        }
+        if (c.whoHitMe !== player && (!restricted || c.teamNum === player.teamNum)) {
+            continue
+        }
         return false
     }
     return true
@@ -449,7 +475,9 @@ export function makeButton(label: string, onClick: () => void): HTMLDivElement {
 }
 
 export function clearScreen(screen: HTMLDivElement): void {
-    while (screen.firstChild) screen.removeChild(screen.firstChild)
+    while (screen.firstChild) {
+        screen.removeChild(screen.firstChild)
+    }
 }
 
 // A content area pinned to the green CRT region on pip.png. All text tabs
@@ -477,10 +505,14 @@ import { renderLogoScreen, watchPipboyIdle } from './logo.js'
 let stopIdleWatch: (() => void) | null = null
 
 export function renderTab(tab: PipBoyTab): void {
-    if (!pipBoyContainer) return
+    if (!pipBoyContainer) {
+        return
+    }
 
     const screen = pipBoyContainer.querySelector('#pipboyScreen') as HTMLDivElement
-    if (!screen) return
+    if (!screen) {
+        return
+    }
 
     currentTab = tab
     leaveStatusTab()
@@ -519,7 +551,9 @@ export function openPipBoy(): void {
     resetRestTime()
     // Remove any stale container left in the DOM
     const existing = document.getElementById('pipBoyContainer')
-    if (existing) existing.remove()
+    if (existing) {
+        existing.remove()
+    }
 
     uiState.uiMode = UIMode.pipBoy
 
@@ -581,14 +615,18 @@ export function openPipBoy(): void {
     renderDateTimeBar()
     // CE pipboyWindowInit: the logo (and a holiday's name) until a tab is picked
     const screenEl = pipBoyContainer.querySelector('#pipboyScreen') as HTMLDivElement
-    if (screenEl) renderLogoScreen(screenEl)
+    if (screenEl) {
+        renderLogoScreen(screenEl)
+    }
     stopIdleWatch?.()
     stopIdleWatch = watchPipboyIdle(pipBoyContainer)
     setIndicatorBarHidden(true) // CE pipboyWindowInit
 }
 
 export function closePipBoy(): void {
-    if (!pipBoyContainer) return
+    if (!pipBoyContainer) {
+        return
+    }
     restCancelled = true
     leaveStatusTab()
 
@@ -598,7 +636,9 @@ export function closePipBoy(): void {
     setIndicatorBarHidden(false) // CE pipboyWindowFree
     pipBoyContainer.remove()
     pipBoyContainer = null
-    if (uiState.uiMode === UIMode.pipBoy) uiState.uiMode = UIMode.none
+    if (uiState.uiMode === UIMode.pipBoy) {
+        uiState.uiMode = UIMode.none
+    }
 
     // CE ref: pipboy.cc:712 pipboyWindowFree — scriptsExecMapUpdateProc() on close,
     // so map scripts react to time spent resting (e.g. their time-of-day lighting).
@@ -609,9 +649,13 @@ export function closePipBoy(): void {
 // CE pipboyOpen(PIPBOY_OPEN_INTENT_REST) — the Z key: the Pip-Boy straight on the
 // alarm clock.
 export function openPipBoyRest(): void {
-    if (pipBoyContainer) return
+    if (pipBoyContainer) {
+        return
+    }
     openPipBoy()
-    if (pipBoyContainer) toggleWaitMenu()
+    if (pipBoyContainer) {
+        toggleWaitMenu()
+    }
 }
 
 export function togglePipBoy(): void {

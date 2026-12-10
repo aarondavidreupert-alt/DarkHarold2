@@ -64,16 +64,23 @@ function placeOnLevel(gMap: GameMap, obj: Obj, at: Obj): void {
     const level = at.elevation ?? gMap.currentElevation
     obj.elevation = level
     gMap.addObject(obj, level)
-    if (level === gMap.currentElevation) obj.move({ ...at.position }, gMap.getObjects().length - 1, false)
-    else obj.position = { ...at.position }
+    if (level === gMap.currentElevation) {
+        obj.move({ ...at.position }, gMap.getObjects().length - 1, false)
+    } else {
+        obj.position = { ...at.position }
+    }
 }
 
 // CE map.cc mapLoadSaved: a revisited map unjams its locks after a day and ages its
 // critters (_map_age_dead_critters).
 export function mapLoadSavedAging(gMap: GameMap): void {
     const now = world.gameTickTime
-    if (now < gMap.lastVisitTime) return
-    if (Math.trunc((now - gMap.lastVisitTime) / TICKS_PER_HOUR) >= 24) objectUnjamAll()
+    if (now < gMap.lastVisitTime) {
+        return
+    }
+    if (Math.trunc((now - gMap.lastVisitTime) / TICKS_PER_HOUR) >= 24) {
+        objectUnjamAll()
+    }
     mapAgeDeadCritters(gMap, now)
 }
 
@@ -85,38 +92,65 @@ export function mapLoadSavedAging(gMap: GameMap): void {
 // art's last is refused by objectSetFrame and stays 0). (CE's second
 // aging step, > 14 days, can never be reached — the > 6 days test comes first.)
 function mapAgeDeadCritters(gMap: GameMap, now: number): void {
-    if (!gMap.name || !mapDeadBodiesAge(gMap.name)) return
+    if (!gMap.name || !mapDeadBodiesAge(gMap.name)) {
+        return
+    }
     const hours = Math.trunc((now - gMap.lastVisitTime) / TICKS_PER_HOUR)
-    if (hours === 0) return
+    if (hours === 0) {
+        return
+    }
     const party = world.gParty
     const protoFlags = (c: Critter): number => c.pro?.extra?.flags ?? 0
     const critters: Critter[] = []
     for (let level = 0; level < (gMap.objects?.length ?? 0); level++) {
-        for (const o of gMap.objects![level]) if (o.type === 'critter') critters.push(o as Critter)
+        for (const o of gMap.objects![level]) {
+            if (o.type === 'critter') {
+                critters.push(o as Critter)
+            }
+        }
     }
     for (const c of critters) {
-        if (c.isPlayer || party?.isPartyMember(c) || c.dead) continue
+        if (c.isPlayer || party?.isPartyMember(c) || c.dead) {
+            continue
+        }
         c.fleeing = false
-        if (c.killType === KILL_TYPE_ROBOT || (protoFlags(c) & CRITTER_NO_HEAL) !== 0) continue
+        if (c.killType === KILL_TYPE_ROBOT || (protoFlags(c) & CRITTER_NO_HEAL) !== 0) {
+            continue
+        }
         const maxHp = c.getStat('Max HP')
         const hp = c.getStat('HP')
-        if (hp < maxHp) c.stats.setBase('HP', Math.min(maxHp, hp + 14 * Math.trunc(hours / 3)))
+        if (hp < maxHp) {
+            c.stats.setBase('HP', Math.min(maxHp, hp + 14 * Math.trunc(hours / 3)))
+        }
     }
-    if (hours <= 6 * 24) return
+    if (hours <= 6 * 24) {
+        return
+    }
     // objectFindFirst order: by tile, then elevation (each pile's frame is a random draw, AG40)
     const tileOf = (c: Critter) => c.position.y * 200 + c.position.x
     const byTile = critters
         .filter((c) => c.position)
         .sort((a, b) => tileOf(a) - tileOf(b) || (a.elevation ?? 0) - (b.elevation ?? 0))
     for (const c of byTile) {
-        if (c.isPlayer || !c.dead) continue
-        if (c.killType === KILL_TYPE_ROBOT || (protoFlags(c) & CRITTER_NO_HEAL) !== 0) continue
-        if ((protoFlags(c) & CRITTER_NO_DROP) === 0) itemDropAll(c)
+        if (c.isPlayer || !c.dead) {
+            continue
+        }
+        if (c.killType === KILL_TYPE_ROBOT || (protoFlags(c) & CRITTER_NO_HEAL) !== 0) {
+            continue
+        }
+        if ((protoFlags(c) & CRITTER_NO_DROP) === 0) {
+            itemDropAll(c)
+        }
         const blood = createObjectWithPID(PID_BLOOD)
         let frame = randomBetween(0, 3)
-        if ((protoFlags(c) & CRITTER_FLAT) !== 0) frame += 6
-        else if (c.killType !== KILL_TYPE_RAT && c.killType !== KILL_TYPE_MANTIS) frame += 3
-        if (frame < (assets.imageInfo?.[blood.art]?.numFrames ?? 9)) blood.frame = frame
+        if ((protoFlags(c) & CRITTER_FLAT) !== 0) {
+            frame += 6
+        } else if (c.killType !== KILL_TYPE_RAT && c.killType !== KILL_TYPE_MANTIS) {
+            frame += 3
+        }
+        if (frame < (assets.imageInfo?.[blood.art]?.numFrames ?? 9)) {
+            blood.frame = frame
+        }
         placeOnLevel(gMap, blood, c)
         // objectDestroy — at once (nothing iterates the map yet), no destroy_p_proc
         for (const level of gMap.objects ?? []) {
@@ -178,7 +212,9 @@ GameMap.prototype.loadMap = function (
     // script on it (scripts.cc scriptsExecMapUpdateScripts), and only then is the map
     // saved. (The car's script removes the car this way when you drive off.)
     // CE _map_save_in_game: _queue_leaving_map first
-    if (this.name !== null && this.objects !== null) Scripting.queueLeavingMap()
+    if (this.name !== null && this.objects !== null) {
+        Scripting.queueLeavingMap()
+    }
     if (Config.engine.doLoadScripts && this.name !== null && this.objects !== null) {
         if (this.mapScript?.map_exit_p_proc !== undefined) {
             this.mapScript.self_obj = { _script: this.mapScript }
@@ -190,13 +226,17 @@ GameMap.prototype.loadMap = function (
             (o: any) => o && !party.has(o) && o._script?.map_exit_p_proc !== undefined,
         )
         for (const obj of scripted) {
-            if (obj.type !== undefined && obj.type !== 'spatial' && !this.objects.some((l) => l.includes(obj))) continue // destroyed meanwhile
+            if (obj.type !== undefined && obj.type !== 'spatial' && !this.objects.some((l) => l.includes(obj))) {
+                continue
+            } // destroyed meanwhile
             Scripting.objectRunProc(obj, 'map_exit_p_proc')
         }
     }
     // destroy_object only queues the removal (drained per tick); objects the exit
     // procs destroyed must be gone before the snapshot below.
-    if (this.objects !== null) this.drainRemovalQueue()
+    if (this.objects !== null) {
+        this.drainRemovalQueue()
+    }
 
     // CE map.cc _map_save_in_game: a random encounter map (maps.txt saved=No) is not kept
     // when it is left ("Not saving RANDOM encounter map.") — the next encounter there starts
@@ -561,7 +601,9 @@ GameMap.prototype.loadMapByID = function (
                 ? undefined
                 : () => {
                       const player = world.player
-                      if (!player) return
+                      if (!player) {
+                          return
+                      }
                       if (
                           startingElevation !== undefined &&
                           this.currentElevation !== startingElevation &&

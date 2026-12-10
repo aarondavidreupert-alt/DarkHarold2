@@ -57,7 +57,9 @@ export class WeaponObj extends Item {
     // state (ammo PID + remaining rounds) matches. Prevents loaded and unloaded
     // copies of the same weapon PID from merging into one stack.
     approxEq(obj: Obj): boolean {
-        if (!super.approxEq(obj)) return false
+        if (!super.approxEq(obj)) {
+            return false
+        }
         return (
             weaponGetAmmoTypePid(this) === weaponGetAmmoTypePid(obj) && ammoGetQuantity(this) === ammoGetQuantity(obj)
         )
@@ -78,7 +80,9 @@ export class WeaponObj extends Item {
     serialize(): SerializedObj {
         const obj = super.serialize() as any
         // CE ref: item.cc — persist firing mode so reload state survives save/load
-        if (this.weapon) obj.weaponMode = this.weapon.mode
+        if (this.weapon) {
+            obj.weaponMode = this.weapon.mode
+        }
         return obj
     }
 

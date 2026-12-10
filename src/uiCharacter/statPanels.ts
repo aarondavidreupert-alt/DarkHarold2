@@ -88,7 +88,9 @@ function text(parent: HTMLElement, s: string, x: number, y: number, color: strin
         lineHeight: ROW_H + 'px',
         cursor: onClick ? 'pointer' : 'default',
     })
-    if (onClick) el.onclick = onClick
+    if (onClick) {
+        el.onclick = onClick
+    }
     parent.appendChild(el)
 }
 
@@ -102,7 +104,9 @@ export interface StatPanelsInput {
 
 // Draws both boxes into `layer`, an element positioned at the window's origin.
 export function renderStatPanels(layer: HTMLElement, input: StatPanelsInput): void {
-    while (layer.firstChild) layer.removeChild(layer.firstChild)
+    while (layer.firstChild) {
+        layer.removeChild(layer.firstChild)
+    }
     let y = UPPER_Y
     text(layer, msg(300, 'Hit Points'), LABEL_X, y, CE_COLOR.green)
     text(layer, `${input.hp}/${input.maxHp}`, HP_VALUE_X, y, CE_COLOR.green)

@@ -35,7 +35,9 @@ export type ItemMenuAction = 'look' | 'use' | 'drop' | 'unload' | 'cancel'
 // CE _proto_action_can_use / _proto_action_can_use_on (extendedFlags 0x0800 / 0x1000;
 // drugs can always be used on someone); a lit flare or an armed explosive can't be used
 function canUseOrUseOn(item: Obj): boolean {
-    if (item.pid === 205 || item.pid === 206 || item.pid === 209) return false // lit flare, armed explosives
+    if (item.pid === 205 || item.pid === 206 || item.pid === 209) {
+        return false
+    } // lit flare, armed explosives
     const flags = item.pro?.extra?.weaponFlags ?? 0
     return (flags & 0x08) !== 0 || (flags & 0x10) !== 0 || item.subtype === 'drug' || item.canUse
 }
@@ -49,12 +51,15 @@ export function itemMenuActions(item: Obj, normal: boolean, ownerIsDude: boolean
     }
     if (!normal) {
         // a container opens with USE (CE _container_enter): _act_use / _act_just_use
-        if (item.subtype === 'container')
+        if (item.subtype === 'container') {
             return ownerIsDude ? ['look', 'use', 'drop', 'cancel'] : ['look', 'use', 'cancel']
+        }
         return ownerIsDude ? ['look', 'drop', 'cancel'] : ['look', 'cancel'] // _act_no_use / _act_nothing
     }
     // a container in the list opens with USE (_container_enter); in a hand it can't
-    if (item.subtype === 'container') return inSlot ? ['look', 'drop', 'cancel'] : ['look', 'use', 'drop', 'cancel']
+    if (item.subtype === 'container') {
+        return inSlot ? ['look', 'drop', 'cancel'] : ['look', 'use', 'drop', 'cancel']
+    }
     return canUseOrUseOn(item) ? ['look', 'use', 'drop', 'cancel'] : ['look', 'drop', 'cancel'] // _act_use / _act_no_use
 }
 
@@ -62,8 +67,12 @@ export function itemMenuActions(item: Obj, normal: boolean, ownerIsDude: boolean
  *  the message window */
 export function examineToLog(item: Obj): void {
     const player = world.player
-    if (!player) return
-    for (const line of objExamine(player, item)) uiLog(line)
+    if (!player) {
+        return
+    }
+    for (const line of objExamine(player, item)) {
+        uiLog(line)
+    }
 }
 
 /** CE GAME_MOUSE_ACTION_MENU_ITEM_UNLOAD → item.cc weaponUnload, repeated: one box at a time
@@ -71,12 +80,16 @@ export function examineToLog(item: Obj): void {
  *  ammo type. */
 export function unloadWeapon(weapon: Obj, giveAmmo: (ammo: Obj) => void): void {
     const ammoPid = weaponGetAmmoTypePid(weapon)
-    if (ammoPid <= 0) return
+    if (ammoPid <= 0) {
+        return
+    }
     while (ammoGetQuantity(weapon) > 0) {
         const ammo = createObjectWithPID(ammoPid)
         const rounds = ammoGetQuantity(weapon)
         const capacity = ammoGetCapacity(ammo)
-        if (capacity <= 0) break
+        if (capacity <= 0) {
+            break
+        }
         ammoSetQuantity(ammo, Math.min(rounds, capacity))
         ammoSetQuantity(weapon, Math.max(0, rounds - capacity))
         giveAmmo(ammo)
@@ -114,7 +127,9 @@ export function showItemMenu(e: MouseEvent, actions: ItemMenuAction[], run: (act
         document.removeEventListener('mousedown', outside, true)
     }
     const outside = (ev: MouseEvent) => {
-        if (!$menu.contains(ev.target as Node)) close()
+        if (!$menu.contains(ev.target as Node)) {
+            close()
+        }
     }
     document.addEventListener('mousedown', outside, true)
     for (const action of actions) {
@@ -123,7 +138,9 @@ export function showItemMenu(e: MouseEvent, actions: ItemMenuAction[], run: (act
         btn.className = 'itemContextMenuButton'
         btn.onclick = () => {
             close()
-            if (action !== 'cancel') run(action)
+            if (action !== 'cancel') {
+                run(action)
+            }
         }
         $menu.appendChild(btn)
     }
@@ -165,8 +182,12 @@ export function drawBagView(
     clearEl($view)
     const bag = bags[bags.length - 1]
     $view.style.display = bag ? 'flex' : 'none' // the bag centred in the view
-    if (body) body.style.visibility = bag ? 'hidden' : ''
-    if (!bag) return
+    if (body) {
+        body.style.visibility = bag ? 'hidden' : ''
+    }
+    if (!bag) {
+        return
+    }
     $view.appendChild(
         makeEl('img', {
             src: bag.invArt ? bag.invArt + '.png' : '',
@@ -184,7 +205,8 @@ export function drawBagView(
  *  (capacity × (boxes − 1) + the top box's), anything else `x<n>` only above 1; at most 99999. */
 export function itemCountLabel(item: Obj): string | null {
     const amount = item.amount ?? 1
-    if (item.subtype === 'ammo')
+    if (item.subtype === 'ammo') {
         return 'x' + Math.min(99999, ammoGetCapacity(item) * (amount - 1) + ammoGetQuantity(item))
+    }
     return amount > 1 ? 'x' + Math.min(99999, amount) : null
 }

@@ -40,7 +40,9 @@ export function burstModSettings(): {
         const v = parseInt(sfallIniGetString('ddraw.ini|Misc|' + key) ?? '', 10)
         return isNaN(v) ? def : v
     }
-    if (int('ComputeSprayMod', 0) === 0) return null
+    if (int('ComputeSprayMod', 0) === 0) {
+        return null
+    }
     const centerDiv = Math.max(1, int('ComputeSpray_CenterDiv', 3))
     const targetDiv = Math.max(1, int('ComputeSpray_TargetDiv', 2))
     return {
@@ -175,7 +177,9 @@ export function weaponCriticalFailureType(weaponObj: Obj | null): number {
 // CE combat.cc attackComputeCriticalHit: gPlayerCriticalHitTable for the player, else
 // gCriticalHitTables[killType].
 export function criticalHitDescription(defender: Critter, location: number, effect: number): CriticalHitDescription {
-    if (defender.isPlayer) return PLAYER_CRITICAL_HIT_TABLE[location][effect]
+    if (defender.isPlayer) {
+        return PLAYER_CRITICAL_HIT_TABLE[location][effect]
+    }
     const table = CRITICAL_HIT_TABLES[defender.killType ?? 0] ?? CRITICAL_HIT_TABLES[0]
     return table[location][effect]
 }
@@ -196,9 +200,15 @@ export function weaponSecondaryMode(weaponObj: Obj | null | undefined): boolean 
 
 // CE combat.cc _check_for_death: damage that takes the critter to 0 HP adds DAM_DEAD.
 export function checkForDeath(c: Critter, damage: number, flags: number): number {
-    if (!c || c.type !== 'critter') return flags
-    if (((c.pro as any)?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) return flags
-    if (damage > 0 && c.getStat('HP') - damage <= 0) flags |= DAM_DEAD
+    if (!c || c.type !== 'critter') {
+        return flags
+    }
+    if (((c.pro as any)?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+        return flags
+    }
+    if (damage > 0 && c.getStat('HP') - damage <= 0) {
+        flags |= DAM_DEAD
+    }
     return flags
 }
 
@@ -206,7 +216,9 @@ export function checkForDeath(c: Critter, damage: number, flags: number): number
 export function removeFromHands(c: Critter, item: Obj): void {
     const h = c as any
     for (const hand of ['leftHand', 'rightHand']) {
-        if (h[hand] === item) h[hand] = c.isPlayer ? undefined : Critter.makeFist()
+        if (h[hand] === item) {
+            h[hand] = c.isPlayer ? undefined : Critter.makeFist()
+        }
     }
 }
 
@@ -301,7 +313,9 @@ export interface CombatStartData {
 // only to attackers outside the player's team.
 export function combatDifficultyDamageModifier(attacker: Critter): number {
     const player = world.player
-    if (player && attacker.teamNum === player.teamNum) return 100
+    if (player && attacker.teamNum === player.teamNum) {
+        return 100
+    }
     return Config.combat.difficultyModifier
 }
 
@@ -309,8 +323,12 @@ export function combatDifficultyDamageModifier(attacker: Critter): number {
 // unarmed attacks; sfall's Bonus HtH Damage fix (CE default on) also raises the
 // player's minimum by 2 per rank.
 export function rollWeaponDamage(attacker: Critter, min: number, max: number, melee: boolean): number {
-    if (!melee) return getRandomInt(min, max)
-    if (attacker.isPlayer) min += 2 * attacker.perks.filter((p) => p === 'Bonus HtH Damage').length
+    if (!melee) {
+        return getRandomInt(min, max)
+    }
+    if (attacker.isPlayer) {
+        min += 2 * attacker.perks.filter((p) => p === 'Bonus HtH Damage').length
+    }
     return getRandomInt(min, max + attacker.getStat('Melee'))
 }
 
@@ -375,12 +393,20 @@ export function aiMinHp(obj: Critter, packet: AiPacket): number {
 // crippled_legs, crippled_arms.
 export function aiHurtTooMuch(obj: Critter, packet: AiPacket): boolean {
     for (const h of packet.hurtTooMuch) {
-        if (h === 'blind' && obj.isBlinded) return true
+        if (h === 'blind' && obj.isBlinded) {
+            return true
+        }
         const legs = obj.crippledLeftLeg || obj.crippledRightLeg
         const arms = obj.crippledLeftArm || obj.crippledRightArm
-        if (h === 'crippled' && (legs || arms)) return true
-        if (h === 'crippled_legs' && legs) return true
-        if (h === 'crippled_arms' && arms) return true
+        if (h === 'crippled' && (legs || arms)) {
+            return true
+        }
+        if (h === 'crippled_legs' && legs) {
+            return true
+        }
+        if (h === 'crippled_arms' && arms) {
+            return true
+        }
     }
     return false
 }
@@ -388,12 +414,22 @@ export function aiHurtTooMuch(obj: Critter, packet: AiPacket): boolean {
 // CE combat_ai.cc aiCanUseItem: a primary chem desire, or — for a human / super mutant
 // / ghoul / child with INT >= 3 — a healing item when HP is at the chem_use ratio.
 export function aiCanUseItem(obj: Critter, item: Obj, packet: AiPacket): boolean {
-    if (packet.chemPrimaryDesire.includes(item.pid)) return true
-    if ((obj.pro?.extra?.bodyType ?? 0) !== 0) return false
+    if (packet.chemPrimaryDesire.includes(item.pid)) {
+        return true
+    }
+    if ((obj.pro?.extra?.bodyType ?? 0) !== 0) {
+        return false
+    }
     const kt = obj.killType ?? 0
-    if (kt !== 0 && kt !== 1 && kt !== 2 && kt !== 3 && kt !== 4) return false
-    if (obj.getStat('INT') < 3) return false
-    if (!HEALING_PIDS.includes(item.pid)) return false
+    if (kt !== 0 && kt !== 1 && kt !== 2 && kt !== 3 && kt !== 4) {
+        return false
+    }
+    if (obj.getStat('INT') < 3) {
+        return false
+    }
+    if (!HEALING_PIDS.includes(item.pid)) {
+        return false
+    }
     const ratio =
         packet.chemUse === 'clean'
             ? 0
@@ -421,16 +457,24 @@ export function defenderUnarmedNow(c: Critter): boolean {
 
 // CE weaponGetAttackTypeForHitMode: a fist (no item) or no weapon is unarmed.
 export function attackTypeOf(weaponObj: Obj | null): 'unarmed' | 'melee' | 'throw' | 'ranged' | 'none' {
-    if (!weaponObj || weaponObj.pid === undefined) return 'unarmed'
+    if (!weaponObj || weaponObj.pid === undefined) {
+        return 'unarmed'
+    }
     return weaponAttackType(weaponObj)
 }
 
 // Returns true when the weapon can be fired (melee/unarmed always ok; ranged ok if rounds > 0)
 export function aiHaveAmmo(weaponObj: Obj | null): boolean {
-    if (!weaponObj) return true // unarmed — always valid
+    if (!weaponObj) {
+        return true
+    } // unarmed — always valid
     // CE combat_ai.cc aiHaveAmmo: the Solar Scorcher only works in daylight (ambient > 95 %)
-    if (weaponObj.pid === 390) return GameTime.getAmbientLight() > 65536 * 0.95 // PROTO_ID_SOLAR_SCORCHER
-    if (ammoGetCapacity(weaponObj) === 0) return true // melee/unarmed — no ammo needed
+    if (weaponObj.pid === 390) {
+        return GameTime.getAmbientLight() > 65536 * 0.95
+    } // PROTO_ID_SOLAR_SCORCHER
+    if (ammoGetCapacity(weaponObj) === 0) {
+        return true
+    } // melee/unarmed — no ammo needed
     return ammoGetQuantity(weaponObj) > 0
 }
 
@@ -439,13 +483,21 @@ export function aiHaveAmmo(weaponObj: Obj | null): boolean {
 // that doesn't fit puts the critter's right-hand item away (_inven_unwield) — unless the
 // weapon has an animation code and the right hand reaches 3 hexes or more.
 export function aiFindAmmo(critter: Critter, weaponObj: Obj): { ok: boolean; ammo: Obj | null } {
-    if (weaponObj.pid === 390) return { ok: GameTime.getAmbientLight() > 65536 * 0.95, ammo: null }
+    if (weaponObj.pid === 390) {
+        return { ok: GameTime.getAmbientLight() > 65536 * 0.95, ammo: null }
+    }
     for (const item of critter.inventory.slice()) {
-        if (item.subtype !== 'ammo') continue
-        if (weaponCanBeReloadedWith(weaponObj, item)) return { ok: true, ammo: item }
+        if (item.subtype !== 'ammo') {
+            continue
+        }
+        if (weaponCanBeReloadedWith(weaponObj, item)) {
+            return { ok: true, ammo: item }
+        }
         const animCode = weaponObj.pro?.extra?.animCode ?? 0
         const right = critter.rightHand as Obj | null
-        if (right && (animCode === 0 || Combat.weaponRange(critter, right) < 3)) invenUnwield(critter, 'rightHand')
+        if (right && (animCode === 0 || Combat.weaponRange(critter, right) < 3)) {
+            invenUnwield(critter, 'rightHand')
+        }
     }
     return { ok: false, ammo: null }
 }
@@ -455,13 +507,21 @@ export function aiFindAmmo(critter: Critter, weaponObj: Obj): { ok: boolean; amm
 // weapon's READY. Called at the end of combat and after a barter.
 export function aiAttemptWeaponReload(c: Critter): void {
     const w = c.rightHand as Obj | null
-    if (!w || w.pid === undefined) return
+    if (!w || w.pid === undefined) {
+        return
+    }
     const cap = ammoGetCapacity(w)
-    if (ammoGetQuantity(w) >= cap) return
+    if (ammoGetQuantity(w) >= cap) {
+        return
+    }
     const ammo = aiFindAmmo(c, w).ammo
-    if (!ammo) return
+    if (!ammo) {
+        return
+    }
     const rc = weaponReload(w, ammo)
-    if (rc === 0) ammoUseTopBox(ammo, c.inventory)
+    if (rc === 0) {
+        ammoUseTopBox(ammo, c.inventory)
+    }
     if (rc !== -1 && world.gParty?.isPartyMember(c) && !window.__test?.fastMode) {
         services.audioEngine?.playSfxByName?.(sfxBuildWeaponName(0, w, false, null).toLowerCase(), c)
     }
@@ -472,7 +532,9 @@ export function aiAttemptWeaponReload(c: Critter): void {
 // critters are never part of `this.combatants` — the normal per-combatant
 // outline-clearing loops never reach them.
 function clearNeutralOutlines(): void {
-    if (!world.gMap) return
+    if (!world.gMap) {
+        return
+    }
     for (const obj of world.gMap.getObjects()) {
         if (obj instanceof Critter && obj.outline === 'blue') {
             obj.outline = null
@@ -508,13 +570,19 @@ export class Combat {
                 // CE combat.cc _combat_begin: every critter on the elevation is in the
                 // combat list; only combatants (`hostile`, CE _list_com) take turns, the
                 // others join by _combatai_want_to_join at the start of a round.
-                if (obj.dead || !obj.visible) return false
+                if (obj.dead || !obj.visible) {
+                    return false
+                }
                 void triggerTeams
 
                 // NOTE: AI is initialized here for simplicity; could be moved to Critter later
-                if (!obj.isPlayer && !obj.ai) obj.ai = new AI(obj)
+                if (!obj.isPlayer && !obj.ai) {
+                    obj.ai = new AI(obj)
+                }
 
-                if (obj.stats === undefined) throw new Error('no stats')
+                if (obj.stats === undefined) {
+                    throw new Error('no stats')
+                }
                 obj.dead = false
                 obj.AP = new ActionPoints(obj)
                 // CE combat.cc _combatInitAIInfoList (_combat_begin): friendlyDead, lastTarget
@@ -530,12 +598,18 @@ export class Combat {
 
         // CE combat.cc _combat_begin: whoHitMe starts empty for every critter on the elevation
         // (sequenceInit / team combat then set the attacker's and defender's)
-        for (const o of objects) if (o instanceof Critter) o.whoHitMe = null
+        for (const o of objects) {
+            if (o instanceof Critter) {
+                o.whoHitMe = null
+            }
+        }
 
         // The first round's order comes from sequenceInit (Combat.start); later rounds
         // are sorted by Sequence (combatSequence).
         this.playerIdx = this.combatants.findIndex((x) => x.isPlayer)
-        if (this.playerIdx === -1) throw new Error("combat: couldn't find player?")
+        if (this.playerIdx === -1) {
+            throw new Error("combat: couldn't find player?")
+        }
 
         this.player = this.combatants[this.playerIdx] as Player
         this.turnNum = 1
@@ -546,7 +620,9 @@ export class Combat {
         // Stop the player from walking combat is initiating
         this.player.clearAnim()
 
-        if (!window.__test?.fastMode) services.audioEngine.playSfxByName('icombat1')
+        if (!window.__test?.fastMode) {
+            services.audioEngine.playSfxByName('icombat1')
+        }
         uiPort.uiStartCombat()
     }
 
@@ -576,21 +652,29 @@ export class Combat {
     // (checkAP false, no defender).
     static aiSearchInvenWeap(attacker: Critter, defender: Critter | null, checkAP = true): Obj | null {
         const bodyType = attacker.pro?.extra?.bodyType ?? 0
-        if (bodyType !== 0 && bodyType !== 1 && attacker.pid !== 0x1000098) return null
+        if (bodyType !== 0 && bodyType !== 1 && attacker.pid !== 0x1000098) {
+            return null
+        }
         const packet = attacker.ai?.packet ?? new AI(attacker).packet
         const inHand = attacker.equippedWeapon
         const ap = attacker.AP?.getAvailableCombatAP() ?? 0
         let best: Obj | null = null
         for (const item of attacker.inventory) {
             const weapon = (item as any).weapon
-            if (ceItemType(item) !== 'weapon' || !weapon || item === inHand) continue
-            if (checkAP && weapon.getAPCost(1) > ap) continue
+            if (ceItemType(item) !== 'weapon' || !weapon || item === inHand) {
+                continue
+            }
+            if (checkAP && weapon.getAPCost(1) > ap) {
+                continue
+            }
             if (!Combat.aiCanUseWeapon(attacker, item, false, packet)) {
                 continue
             }
             const attackType = weaponAttackType(item)
             // CE _ai_search_inven_weap: an empty ranged weapon only with ammo for it (aiHaveAmmo)
-            if (attackType === 'ranged' && ammoGetQuantity(item) === 0 && !aiFindAmmo(attacker, item).ok) continue
+            if (attackType === 'ranged' && ammoGetQuantity(item) === 0 && !aiFindAmmo(attacker, item).ok) {
+                continue
+            }
             best = Combat.aiBestWeapon(attacker, packet, best, item, defender)
         }
         return best
@@ -643,19 +727,25 @@ export class Combat {
     // CE combat_ai.cc _ai_search_inven_armor: party members only — the inventory armor
     // with the highest AC + Σ(DR + DT) over all damage types, if it beats the worn one.
     static aiSearchInvenArmor(critter: Critter): Obj | null {
-        if (!world.gParty?.isPartyMember(critter)) return null
+        if (!world.gParty?.isPartyMember(critter)) {
+            return null
+        }
         const DAMAGE_TYPES = ['Normal', 'Laser', 'Fire', 'Plasma', 'Electrical', 'EMP', 'Explosive']
         const score = (a: Obj): number => {
             const ex = a.pro?.extra ?? {}
             let v = ex.AC ?? 0
-            for (const t of DAMAGE_TYPES) v += (ex.stats?.['DR ' + t] ?? 0) + (ex.stats?.['DT ' + t] ?? 0)
+            for (const t of DAMAGE_TYPES) {
+                v += (ex.stats?.['DR ' + t] ?? 0) + (ex.stats?.['DT ' + t] ?? 0)
+            }
             return v
         }
         const armor = critter.getEquippedArmor()
         let armorScore = armor ? score(armor) : 0
         let bestArmor: Obj | null = null
         for (const candidate of critter.inventory) {
-            if (candidate.subtype !== 'armor' || candidate === armor) continue
+            if (candidate.subtype !== 'armor' || candidate === armor) {
+                continue
+            }
             const v = score(candidate)
             if (v > armorScore) {
                 armorScore = v
@@ -678,7 +768,9 @@ export class Combat {
         defender: Critter | null,
     ): Obj | null {
         const best = packet.bestWeapon
-        if (best === 'random') return randomBetween(1, 100) <= 50 ? w1 : w2
+        if (best === 'random') {
+            return randomBetween(1, 100) <= 50 ? w1 : w2
+        }
         const prefs = Combat.WEAP_PREF_ORDERINGS[best] ?? []
         const combat = world.combat
         const PROTO_ID_FLARE = 79
@@ -702,7 +794,9 @@ export class Combat {
                 ).length
                 avg *= caught + 1
             }
-            if ((ex.perk ?? -1) !== -1) avg *= 2
+            if ((ex.perk ?? -1) !== -1) {
+                avg *= 2
+            }
             const unsafe =
                 !!defender && !!combat && combat.combatSafetyInvalidateWeapon(attacker, w, 'primary', defender, false)
             const order = unsafe ? -1 : prefs.indexOf(attackType)
@@ -710,16 +804,28 @@ export class Combat {
             return { avg, order: order === -1 ? 999 : order, cost: ex.cost ?? 0, hidden }
         }
         const a = score(w1)
-        if (a.hidden) return w1
+        if (a.hidden) {
+            return w1
+        }
         const b = score(w2)
-        if (b.hidden) return w2
+        if (b.hidden) {
+            return w2
+        }
         if (a.order === b.order) {
-            if (a.order === 999) return null
-            if (Math.abs(b.avg - a.avg) <= 5) return b.cost > a.cost ? w2 : w1
+            if (a.order === 999) {
+                return null
+            }
+            if (Math.abs(b.avg - a.avg) <= 5) {
+                return b.cost > a.cost ? w2 : w1
+            }
             return b.avg > a.avg ? w2 : w1
         }
-        if (w1 && w1.pid === PROTO_ID_FLARE) return w2
-        if (w2.pid === PROTO_ID_FLARE && w1) return w1
+        if (w1 && w1.pid === PROTO_ID_FLARE) {
+            return w2
+        }
+        if (w2.pid === PROTO_ID_FLARE && w1) {
+            return w1
+        }
         // CE combat_ai.cc:1963: best_weapon == -1 (unset) or >= UNARMED_OVER_THROW — an explicit
         // no_pref keeps the preference order
         if ((packet.bestWeaponUnset || best === 'unarmed_over_throw') && Math.abs(b.avg - a.avg) > 5) {
@@ -732,7 +838,9 @@ export class Combat {
     // continuous fire, 'secondary' for any other; null without one.
     static secondaryModeName(weapon: any): string | null {
         const mode = weapon?.attackModeOf?.(2) ?? 0
-        if (mode === 0) return null
+        if (mode === 0) {
+            return null
+        }
         return mode === 7 || mode === 8 ? 'burst' : 'secondary'
     }
 
@@ -751,7 +859,9 @@ export class Combat {
         })
         // critterDamage has normally killed it already (death anim + its CE DIE sound,
         // critter/lifecycle.ts); guard against a path that didn't.
-        if (!obj.dead) critterKill(obj, attacker, undefined, { animate: true }, damageType)
+        if (!obj.dead) {
+            critterKill(obj, attacker, undefined, { animate: true }, damageType)
+        }
 
         // Inventory stays on the critter — the player loots it via the context menu,
         // just like a container.
@@ -773,15 +883,21 @@ export class Combat {
     // CE combat.cc _combat_give_exps — the XP and proto.msg 621 with a random prefix
     static giveExps(xp: number): void {
         const player = world.player as Player | null
-        if (xp <= 0 || !player || player.dead) return
+        if (xp <= 0 || !player || player.dead) {
+            return
+        }
         const before = player.stats.get('Experience')
         player.addExperience(xp)
         const gained = player.stats.get('Experience') - before
         let prefixId = 622 + randomBetween(0, 3)
-        if (player.getStat('HP') === player.getStat('Max HP') && randomBetween(0, 100) > 65) prefixId = 626
+        if (player.getStat('HP') === player.getStat('Max HP') && randomBetween(0, 100) > 65) {
+            prefixId = 626
+        }
         const fmt = getProtoMsg(621)
         const prefix = getProtoMsg(prefixId)
-        if (fmt && prefix) uiLog(fmt.replace('%s', prefix).replace('%d', String(gained)))
+        if (fmt && prefix) {
+            uiLog(fmt.replace('%s', prefix).replace('%d', String(gained)))
+        }
     }
 
     // CE combat.cc _combat_sequence — between rounds: non-combatants that want to join
@@ -791,7 +907,9 @@ export class Combat {
         this.notifyFriends(this.player)
         const joiners: Critter[] = []
         for (const c of this.combatants) {
-            if (c.isPlayer || c.dead || c.hostile) continue
+            if (c.isPlayer || c.dead || c.hostile) {
+                continue
+            }
             if (this.wantToJoin(c)) {
                 c.hostile = true
                 c.engaging = false // maneuver = NONE
@@ -801,7 +919,9 @@ export class Combat {
             }
         }
         for (const c of this.combatants) {
-            if (c.isPlayer || c.dead || !c.hostile) continue
+            if (c.isPlayer || c.dead || !c.hostile) {
+                continue
+            }
             if ((c.injuryFlags & DAM_KNOCKED_OUT) !== 0 || c.disengaging) {
                 c.hostile = false
                 c.engaging = false
@@ -827,9 +947,13 @@ export class Combat {
     sequenceInit(attacker: Critter | null, defender: Critter | null): void {
         let next = 0
         const place = (c: Critter | null) => {
-            if (!c) return
+            if (!c) {
+                return
+            }
             const i = this.combatants.indexOf(c)
-            if (i === -1) return
+            if (i === -1) {
+                return
+            }
             const tmp = this.combatants[next]
             this.combatants[next] = c
             this.combatants[i] = tmp
@@ -837,7 +961,9 @@ export class Combat {
         }
         place(attacker)
         place(defender)
-        if (attacker !== this.player && defender !== this.player) place(this.player)
+        if (attacker !== this.player && defender !== this.player) {
+            place(this.player)
+        }
         // CE: each side's who-hit-me is set when it is there — to nobody when the other one is not
         // (a combat with only an attacker clears its who-hit-me; DH2 needed both, AG42)
         if (attacker) {
@@ -855,11 +981,17 @@ export class Combat {
     private shouldEnd(): boolean {
         const team = this.player.teamNum
         const active = this.combatants.filter((c) => !c.dead && (c.isPlayer || c.hostile))
-        if (active.length <= 1) return true
+        if (active.length <= 1) {
+            return true
+        }
         for (const c of active) {
-            if (c.teamNum !== team) return false
+            if (c.teamNum !== team) {
+                return false
+            }
             const hit: Critter | null = c.whoHitMe ?? null
-            if (hit && hit.teamNum === team) return false
+            if (hit && hit.teamNum === team) {
+                return false
+            }
         }
         return true
     }
@@ -874,7 +1006,9 @@ export class Combat {
             return c.teamNum !== team || (!!hit && hit.teamNum === c.teamNum)
         }
         for (const c of this.combatants) {
-            if (c.isPlayer || c.dead || !relevant(c)) continue
+            if (c.isPlayer || c.dead || !relevant(c)) {
+                continue
+            }
             if (c.hostile ? !this.wantToStop(c) : this.wantToJoin(c)) {
                 uiLog(this.getCombatMsg(103)!)
                 return
@@ -890,8 +1024,12 @@ export class Combat {
     nearestOfTeam(obj: Critter, team: number): Critter | null {
         let best: Critter | null = null
         for (const c of this.combatants) {
-            if (c.dead || c.teamNum !== team) continue
-            if (!best || hexDistance(obj.position, c.position) < hexDistance(obj.position, best.position)) best = c
+            if (c.dead || c.teamNum !== team) {
+                continue
+            }
+            if (!best || hexDistance(obj.position, c.position) < hexDistance(obj.position, best.position)) {
+                best = c
+            }
         }
         return best
     }
@@ -909,11 +1047,15 @@ export class Combat {
     }
 
     static weaponRange(critter: Critter, weaponObj: Obj | null): number {
-        if (!weaponObj || weaponObj.pid === undefined) return (critter.pro?.extra?.flags ?? 0) & 0x2000 ? 2 : 1
+        if (!weaponObj || weaponObj.pid === undefined) {
+            return (critter.pro?.extra?.flags ?? 0) & 0x2000 ? 2 : 1
+        }
         let range = (weaponObj as any).weapon.getMaximumRange()
         if (attackTypeOf(weaponObj) === 'throw') {
             let st = critter.getStat('STR')
-            if (critter.isPlayer) st = Math.min(10, st + 2 * critter.perks.filter((p) => p === 'Heave Ho!').length)
+            if (critter.isPlayer) {
+                st = Math.min(10, st + 2 * critter.perks.filter((p) => p === 'Heave Ho!').length)
+            }
             range = Math.min(range, 3 * st)
         }
         return range
@@ -922,9 +1064,15 @@ export class Combat {
     nearestOfTeamExcept(obj: Critter, inCombat = false): Critter | null {
         let best: Critter | null = null
         for (const c of this.combatants) {
-            if (c === obj || c.dead || c.teamNum !== obj.teamNum) continue
-            if (inCombat && (!this.isActiveCombatant(c) || !c.whoHitMe)) continue
-            if (!best || hexDistance(obj.position, c.position) < hexDistance(obj.position, best.position)) best = c
+            if (c === obj || c.dead || c.teamNum !== obj.teamNum) {
+                continue
+            }
+            if (inCombat && (!this.isActiveCombatant(c) || !c.whoHitMe)) {
+                continue
+            }
+            if (!best || hexDistance(obj.position, c.position) < hexDistance(obj.position, best.position)) {
+                best = c
+            }
         }
         return best
     }
@@ -947,8 +1095,9 @@ export class Combat {
             // the map so enemy critters can participate. nextTurn() gates actual
             // activity via the hostile flag, so neutral critters still do nothing.
             for (const obj of world.gMap!.getObjects()) {
-                if (obj instanceof Critter && !obj.dead && !obj.isPlayer && obj.teamNum >= 0)
+                if (obj instanceof Critter && !obj.dead && !obj.isPlayer && obj.teamNum >= 0) {
                     triggerTeams.add(obj.teamNum)
+                }
             }
             // CE ref: combat.cc combatBeginSequence enrolls all map critters.
             // teamNum=-1 (neutral — no team_num in ai.txt) critters must also be
@@ -960,7 +1109,9 @@ export class Combat {
         world.combat = new Combat(world.gMap!.getObjects(), triggerTeams)
         world.combat.gcsd = gcsd ?? null
         // CE combat.cc _combat_begin: damageLastTurn starts at 0 for every combatant
-        for (const c of world.combat.combatants) c.damageLastTurn = 0
+        for (const c of world.combat.combatants) {
+            c.damageLastTurn = 0
+        }
 
         if (teamCombat) {
             // CE combat_ai.cc _caiSetupTeamCombat (worldmap encounters only): every
@@ -969,7 +1120,9 @@ export class Combat {
             const c = world.combat
             const [attackerTeamObj, targetTeamObj] = teamCombat
             for (const critter of c.combatants) {
-                if (critter.dead || critter.isPlayer) continue
+                if (critter.dead || critter.isPlayer) {
+                    continue
+                }
                 critter.engaging = true
                 if (critter.teamNum === attackerTeamObj.teamNum) {
                     critter.whoHitMe = c.nearestOfTeamPublic(critter, targetTeamObj.teamNum)
@@ -1010,11 +1163,15 @@ export class Combat {
     // with whoever has it)
     removeCombatant(c: Critter): void {
         const i = this.combatants.indexOf(c)
-        if (i === -1) return
+        if (i === -1) {
+            return
+        }
         this.combatants.splice(i, 1)
         // at or before the current turn: the index moves down, so the next turn is still the
         // critter after the one acting
-        if (i <= this.whoseTurn) this.whoseTurn--
+        if (i <= this.whoseTurn) {
+            this.whoseTurn--
+        }
         this.playerIdx = this.combatants.indexOf(this.player)
     }
 
@@ -1034,7 +1191,9 @@ export class Combat {
     // the saved order (critters no longer there drop out) and turn;
     // on the player's turn the saved AP carry on.
     static restore(data: SavedCombat): void {
-        if (combatState.combatActive) return
+        if (combatState.combatActive) {
+            return
+        }
         combatState.combatActive = true
         world.inCombat = true
         const c = new Combat(world.gMap!.getObjects())
@@ -1042,7 +1201,9 @@ export class Combat {
         const byUid = new Map(c.combatants.map((x) => [x.uid, x] as [number, Critter]))
         // exactly the saved list (CE reads the cids back); the player is always in it
         const ordered = data.order.map((u) => byUid.get(u)).filter((x): x is Critter => !!x)
-        if (!ordered.includes(c.player)) ordered.unshift(c.player)
+        if (!ordered.includes(c.player)) {
+            ordered.unshift(c.player)
+        }
         c.combatants = ordered
         c.playerIdx = ordered.indexOf(c.player)
         c.combatExps = data.combatExps ?? 0
@@ -1086,7 +1247,9 @@ export class Combat {
         this.dudeWakeUp()
 
         // CE ref: interface.cc:1455 interfaceBarEndButtonsHide — plays icibcxx1 when buttons close
-        if (!window.__test?.fastMode) services.audioEngine.playSfxByName('icibcxx1')
+        if (!window.__test?.fastMode) {
+            services.audioEngine.playSfxByName('icibcxx1')
+        }
         this.player.AP?.resetAP() // CE ref: combat.cc:2811
         this.giveExps() // CE ref: combat.cc:2816
         world.gMap!.updateMap()
@@ -1098,7 +1261,11 @@ export class Combat {
     // damage-last-turn are cleared.
     private combatOver(): void {
         // CE combat.cc _combat_over: who hit whom is forgotten for every critter on the elevation
-        for (const o of world.gMap?.getObjects() ?? []) if (o.type === 'critter') (o as any).whoHitMe = null
+        for (const o of world.gMap?.getObjects() ?? []) {
+            if (o.type === 'critter') {
+                ;(o as any).whoHitMe = null
+            }
+        }
         for (const c of this.combatants) {
             c.fleeing = false
             c.disengaging = false
@@ -1107,7 +1274,9 @@ export class Combat {
             c.aiLastItem = null
             c.engaging = false
             c._aiTurn = undefined
-            if (c.isPlayer || c.dead) continue
+            if (c.isPlayer || c.dead) {
+                continue
+            }
             aiAttemptWeaponReload(c)
         }
     }
@@ -1115,7 +1284,9 @@ export class Combat {
     // CE combat.cc _combat_over: a player still on the ground comes to and stands up.
     private dudeWakeUp(): void {
         const p = this.player
-        if (!p || p.dead || !critterIsProne(p)) return
+        if (!p || p.dead || !critterIsProne(p)) {
+            return
+        }
         removeKnockoutEvents(p)
         knockoutEventProcess(p)
     }
@@ -1133,7 +1304,9 @@ export class Combat {
         world.combat = null
         world.inCombat = false
         this.dudeWakeUp()
-        if (!window.__test?.fastMode) services.audioEngine.playSfxByName('icibcxx1')
+        if (!window.__test?.fastMode) {
+            services.audioEngine.playSfxByName('icibcxx1')
+        }
         this.player.AP?.resetAP() // CE ref: combat.cc:2811
         this.giveExps() // CE ref: combat.cc:2816
         world.gMap?.updateMap()
@@ -1152,20 +1325,32 @@ export class Combat {
      * (0x20000000) along the interior hex-line. Hidden objects are ignored.
      */
     hasLineOfSight(from: Point, to: Point): boolean {
-        if (!world.gMap) return true
+        if (!world.gMap) {
+            return true
+        }
         const line = hexLine(from, to) ?? []
-        if (line.length <= 2) return true // adjacent — always visible
+        if (line.length <= 2) {
+            return true
+        } // adjacent — always visible
         const interior = line.slice(1, -1)
         const mapObjects = world.gMap.getObjects()
         const LIGHT_THRU = 0x20000000
         for (const pos of interior) {
             for (const o of mapObjects) {
                 const t = o.type
-                if (t !== 'wall' && t !== 'scenery') continue
-                if (o.position?.x !== pos.x || o.position?.y !== pos.y) continue
+                if (t !== 'wall' && t !== 'scenery') {
+                    continue
+                }
+                if (o.position?.x !== pos.x || o.position?.y !== pos.y) {
+                    continue
+                }
                 const flags = o.flags ?? 0
-                if (o.visible === false || (flags & 0x01) !== 0) continue // CE OBJECT_HIDDEN = 0x01
-                if ((flags & LIGHT_THRU) !== 0) continue
+                if (o.visible === false || (flags & 0x01) !== 0) {
+                    continue
+                } // CE OBJECT_HIDDEN = 0x01
+                if ((flags & LIGHT_THRU) !== 0) {
+                    continue
+                }
                 return false
             }
         }
@@ -1180,16 +1365,20 @@ export class Combat {
         // CE combat.cc _combat_turn: with the dude DAM_DEAD it returns -1 and _combat's loop
         // breaks — the fight is over. Without this the others' turns (no target left, no
         // action, no animation) re-entered nextTurn synchronously until the stack overflowed
-        // (CA195), before the death scene (critter.cc critterKill) could run.
+        // (CA197), before the death scene (critter.cc critterKill) could run.
         if (this.player.dead) {
             this.end()
             return
         }
         this.refreshHighlights()
-        if (this.joinQueue !== null) return this.nextJoinTurn()
+        if (this.joinQueue !== null) {
+            return this.nextJoinTurn()
+        }
 
         // CE combat.cc _combat_turn: the player's damageLastTurn resets once the input ends.
-        if (this.combatants[this.whoseTurn]?.isPlayer) this.player.damageLastTurn = 0
+        if (this.combatants[this.whoseTurn]?.isPlayer) {
+            this.player.damageLastTurn = 0
+        }
 
         this.turnNum++
         this.whoseTurn++
@@ -1222,38 +1411,56 @@ export class Combat {
             this.whoseTurn = 0
             return this.beginTurn()
         }
-        if (next.dead || !next.AP) return this.nextJoinTurn()
+        if (next.dead || !next.AP) {
+            return this.nextJoinTurn()
+        }
         this.whoseTurn = this.combatants.indexOf(next)
         this.inPlayerTurn = false
         next.AP.resetAP()
-        if (this.turnSkipped(next)) return this.nextJoinTurn()
-        if (critterIsProne(next)) return combatStandup(next, () => this.beginAITurn(next))
+        if (this.turnSkipped(next)) {
+            return this.nextJoinTurn()
+        }
+        if (critterIsProne(next)) {
+            return combatStandup(next, () => this.beginAITurn(next))
+        }
         this.beginAITurn(next)
     }
 
     private beginTurn(): void {
         // CE: attack_complex's start data covers the first combatant's turn only.
-        if (this.turnNum > 2) this.gcsd = null
+        if (this.turnNum > 2) {
+            this.gcsd = null
+        }
 
         // CE combat.cc _combat: _combat_set_move_all at the start of every round — each
         // combatant gets its full AP, which counts as AC until it acts (unusedApAC).
-        if (this.whoseTurn === 0) this.setMoveAll()
+        if (this.whoseTurn === 0) {
+            this.setMoveAll()
+        }
 
-        if (this.player.AP && !this.combatants[this.whoseTurn].isPlayer) drawAC(this.player.armorClass())
+        if (this.player.AP && !this.combatants[this.whoseTurn].isPlayer) {
+            drawAC(this.player.armorClass())
+        }
 
         if (this.combatants[this.whoseTurn].isPlayer) {
             // player turn — reset AP
             this.playerHadTurn = true
             this.inPlayerTurn = true
             this.player.AP!.resetAP()
-            if (this.turnSkipped(this.player)) return this.nextTurn()
-            if (critterIsProne(this.player)) combatStandup(this.player)
+            if (this.turnSkipped(this.player)) {
+                return this.nextTurn()
+            }
+            if (critterIsProne(this.player)) {
+                combatStandup(this.player)
+            }
             drawAP(this.player.AP!.getAvailableCombatAP(), this.player.AP!.getTotalMaxAP(), this.player.AP!.move)
             drawHP(this.player.getStat('HP'))
             drawAC(this.player.armorClass())
             // CE ref: combat.cc:3276 / interface.cc interfaceBarEndButtonsRenderGreenLights —
             // green lights + icombat2 when player's turn begins (buttons enabled)
-            if (!window.__test?.fastMode) services.audioEngine.playSfxByName('icombat2')
+            if (!window.__test?.fastMode) {
+                services.audioEngine.playSfxByName('icombat2')
+            }
             uiPort.uiEndButtonsGreenLights()
             eventLogPush({
                 actor: actorName(this.player),
@@ -1267,20 +1474,27 @@ export class Combat {
             drawAP(0, this.player.AP!.getTotalMaxAP(), 0, false)
             // CE ref: interface.cc interfaceBarEndButtonsRenderRedLights —
             // red lights + icombat1 during AI turns (buttons disabled)
-            if (!window.__test?.fastMode) services.audioEngine.playSfxByName('icombat1')
+            if (!window.__test?.fastMode) {
+                services.audioEngine.playSfxByName('icombat1')
+            }
             uiPort.uiEndButtonsRedLights()
             const critter = this.combatants[this.whoseTurn]
             // CE: only combatants act — party members too join first (_combat_add_noncoms,
             // via _combatai_notify_friends at the end of a round)
-            if (critter.dead === true) return this.nextTurn()
+            if (critter.dead === true) {
+                return this.nextTurn()
+            }
             if (!critter.hostile) {
                 // A bystander still runs the friendlyDead step of CE _combat_ai: away from
                 // a body it saw fall without seeing the killer (_combatai_notify_onlookers).
                 const fd: Critter | null = critter.aiFriendlyDead ?? null
                 if (fd && !critter.isPlayer) {
                     critter.AP!.resetAP()
-                    if (hexDistance(critter.position, fd.position) >= 10) critter.aiFriendlyDead = null
-                    else if (this.aiMoveAway(critter, fd, 10, false, () => this.nextTurn())) return
+                    if (hexDistance(critter.position, fd.position) >= 10) {
+                        critter.aiFriendlyDead = null
+                    } else if (this.aiMoveAway(critter, fd, 10, false, () => this.nextTurn())) {
+                        return
+                    }
                 }
                 return this.nextTurn()
             }
@@ -1288,7 +1502,9 @@ export class Combat {
             critter.AP!.resetAP()
             // CE combat.cc _combat_turn: knocked out, dead or losing the turn → no turn
             // (DAM_LOSE_TURN is used up); a prone critter first stands up (3 AP).
-            if (this.turnSkipped(critter)) return this.nextTurn()
+            if (this.turnSkipped(critter)) {
+                return this.nextTurn()
+            }
             if (critterIsProne(critter)) {
                 return combatStandup(critter, () => this.beginAITurn(critter))
             }
@@ -1304,7 +1520,11 @@ export class Combat {
 
     // CE combat.cc _combat_set_move_all — full AP for every combatant at a round's start.
     private setMoveAll(): void {
-        for (const c of this.combatants) if (this.isActiveCombatant(c)) c.AP?.resetAP()
+        for (const c of this.combatants) {
+            if (this.isActiveCombatant(c)) {
+                c.AP?.resetAP()
+            }
+        }
     }
 
     // CE stat.cc critterGetStat(STAT_ARMOR_CLASS): in combat, a critter's unused AP counts
@@ -1312,8 +1532,12 @@ export class Combat {
     // after (non-combatants have 0, CE _combat_begin). The player's HtH Evade with no
     // weapon in either hand doubles it and adds Unarmed / 12.
     unusedApAC(c: Critter): number {
-        if (!world.inCombat || !c.AP || !this.isActiveCombatant(c)) return 0
-        if (this.combatants[this.whoseTurn] === c) return 0
+        if (!world.inCombat || !c.AP || !this.isActiveCombatant(c)) {
+            return 0
+        }
+        if (this.combatants[this.whoseTurn] === c) {
+            return 0
+        }
         let apMult = 1,
             evade = 0
         if (c.isPlayer && c.hasPerk(perkNameById(93) ?? 'HtH Evade')) {
@@ -1331,7 +1555,9 @@ export class Combat {
     // turn and DAM_LOSE_TURN is cleared.
     private turnSkipped(c: Critter): boolean {
         const r = c.injuryFlags
-        if ((r & (DAM_KNOCKED_OUT | DAM_DEAD | DAM_LOSE_TURN)) === 0) return false
+        if ((r & (DAM_KNOCKED_OUT | DAM_DEAD | DAM_LOSE_TURN)) === 0) {
+            return false
+        }
         c.injuryFlags = (r & ~DAM_LOSE_TURN) >>> 0
         combatDebug(`${actorName(c)} loses the turn (results 0x${r.toString(16)})`)
         return true
@@ -1360,13 +1586,19 @@ export class Combat {
      *  combat started via the attack button before anyone had actually
      *  been shot. */
     refreshHighlights(): void {
-        if (!world.player || !world.gMap) return
+        if (!world.player || !world.gMap) {
+            return
+        }
         const th = Config.ui.targetHighlight as string | boolean
         const wantHighlight = th === 'on' || th === true || (th === 'targeting-only' && uiState.cursorMode === 'attack')
 
         for (const obj of world.gMap.getObjects()) {
-            if (!(obj instanceof Critter)) continue
-            if (obj.dead || obj.isPlayer || !obj.visible) continue
+            if (!(obj instanceof Critter)) {
+                continue
+            }
+            if (obj.dead || obj.isPlayer || !obj.visible) {
+                continue
+            }
             if (!wantHighlight) {
                 obj.outline = null
                 continue
@@ -1381,7 +1613,9 @@ export class Combat {
                     obj.outline = sameTeam ? 'green' : 'red'
                 } else {
                     let range = player.getStat('PER') * 5
-                    if (((obj.flags ?? 0) & 0x20000) !== 0) range = Math.trunc(range / 2)
+                    if (((obj.flags ?? 0) & 0x20000) !== 0) {
+                        range = Math.trunc(range / 2)
+                    }
                     obj.outline = hexDistance(player.position, obj.position) <= range ? 'unseen' : null
                 }
                 continue

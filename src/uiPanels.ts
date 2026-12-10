@@ -86,13 +86,25 @@ export function closeInventoryPanel(): void {
 }
 
 export function closeAllPanels(): void {
-    if (isPipBoyOpen()) closePipBoy()
-    if (isAutomapOpen()) closeAutomap()
+    if (isPipBoyOpen()) {
+        closePipBoy()
+    }
+    if (isAutomapOpen()) {
+        closeAutomap()
+    }
     const charW = characterWindowGetter?.()
-    if (charW && charW.showing) charW.close()
-    if (isInventoryOpen()) closeInventoryPanel()
+    if (charW && charW.showing) {
+        charW.close()
+    }
+    if (isInventoryOpen()) {
+        closeInventoryPanel()
+    }
     const skillW = skilldexWindowGetter?.()
-    if (skillW && skillW.showing) skillW.close()
+    if (skillW && skillW.showing) {
+        skillW.close()
+    }
     const optsW = optionsWindowGetter?.()
-    if (optsW && optsW.showing) optsW.close()
+    if (optsW && optsW.showing) {
+        optsW.close()
+    }
 }

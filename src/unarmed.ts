@@ -108,15 +108,21 @@ export const ADVANCED_KICKS: UnarmedMode[] = [
 // (Unarmed skill, level, ST, AG) with the wanted secondary flag; else punch / kick.
 export function unarmedHitMode(critter: Critter, family: 'punch' | 'kick', secondary: boolean): UnarmedMode {
     const basic = family === 'punch' ? PUNCH : KICK
-    if (!critter.isPlayer) return basic
+    if (!critter.isPlayer) {
+        return basic
+    }
     const skill = critter.getSkill('Unarmed')
     const level = critter.getStat('Level')
     const st = critter.getStat('STR')
     const ag = critter.getStat('AGI')
     let best = basic
     for (const m of family === 'punch' ? ADVANCED_PUNCHES : ADVANCED_KICKS) {
-        if (m.secondary !== secondary) continue
-        if (skill < m.requiredSkill || level < m.requiredLevel || st < m.requiredST || ag < m.requiredAG) continue
+        if (m.secondary !== secondary) {
+            continue
+        }
+        if (skill < m.requiredSkill || level < m.requiredLevel || st < m.requiredST || ag < m.requiredAG) {
+            continue
+        }
         best = m
     }
     return best
@@ -180,10 +186,14 @@ export function unarmedSelectedAction(critter: Critter, hand: 'leftHand' | 'righ
 
 /** The empty hand's current hit mode and whether it is aimed (CE gInterfaceItemStates). */
 export function currentUnarmed(critter: Critter): { mode: UnarmedMode; aiming: boolean } {
-    if (!critter.isPlayer) return { mode: PUNCH, aiming: false }
+    if (!critter.isPlayer) {
+        return { mode: PUNCH, aiming: false }
+    }
     const hand = playerHand(critter)
     let action = getAction(hand)
-    if (!actionValid(critter, hand, action)) action = 'primary' // e.g. a stat dropped
+    if (!actionValid(critter, hand, action)) {
+        action = 'primary'
+    } // e.g. a stat dropped
     const secondary = action === 'secondary' || action === 'secondaryAim'
     return {
         mode: unarmedHitMode(critter, handFamily(hand), secondary),
@@ -204,10 +214,15 @@ export function cycleUnarmedAction(critter: Critter): { mode: UnarmedMode; aimin
     let idx = ACTIONS.indexOf(getAction(hand))
     for (let i = 0; i < ACTIONS.length; i++) {
         idx = (idx + 1) % ACTIONS.length
-        if (actionValid(critter, hand, ACTIONS[idx])) break
+        if (actionValid(critter, hand, ACTIONS[idx])) {
+            break
+        }
     }
-    if (hand === 'rightHand') uiState.kickModeIdx = idx
-    else uiState.punchModeIdx = idx
+    if (hand === 'rightHand') {
+        uiState.kickModeIdx = idx
+    } else {
+        uiState.punchModeIdx = idx
+    }
     return currentUnarmed(critter)
 }
 
@@ -215,7 +230,11 @@ export function cycleUnarmedAction(critter: Critter): { mode: UnarmedMode; aimin
  *  −1 with the player's Bonus HtH Attacks, +1 aimed, minimum 1. */
 export function unarmedAPCost(critter: Critter, mode: UnarmedMode, aiming: boolean): number {
     let ap = mode.apCost
-    if (critter.isPlayer && critter.hasPerk('Bonus HtH Attacks')) ap -= 1
-    if (aiming) ap += 1
+    if (critter.isPlayer && critter.hasPerk('Bonus HtH Attacks')) {
+        ap -= 1
+    }
+    if (aiming) {
+        ap += 1
+    }
     return Math.max(1, ap)
 }

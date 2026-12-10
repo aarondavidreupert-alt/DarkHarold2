@@ -46,15 +46,23 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
         const old = c.isPlayer ? (a.armor ?? null) : (c.getEquippedArmor?.() ?? null)
         if (c.isPlayer) {
             const i = c.inventory.indexOf(item)
-            if (i !== -1) c.inventory.splice(i, 1)
-            if (isReal(old)) c.stackInventoryItem(old)
+            if (i !== -1) {
+                c.inventory.splice(i, 1)
+            }
+            if (isReal(old)) {
+                c.stackInventoryItem(old)
+            }
             a.armor = item
             armorPerkSwap(c, old, item)
             uiPort.applyArmorArt(item)
             drawAC(c.armorClass())
         } else {
-            if (isReal(old)) old.flags = (old.flags ?? 0) & ~OBJECT_WORN
-            if (!c.inventory.includes(item)) c.inventory.push(item)
+            if (isReal(old)) {
+                old.flags = (old.flags ?? 0) & ~OBJECT_WORN
+            }
+            if (!c.inventory.includes(item)) {
+                c.inventory.push(item)
+            }
             item.flags = (item.flags ?? 0) | OBJECT_WORN
             a.armor = item
         }
@@ -64,11 +72,19 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
     const old = a[hand]
     if (c.isPlayer) {
         const i = c.inventory.indexOf(item)
-        if (i !== -1) c.inventory.splice(i, 1)
-        if (isReal(old) && old !== item) c.stackInventoryItem(old)
+        if (i !== -1) {
+            c.inventory.splice(i, 1)
+        }
+        if (isReal(old) && old !== item) {
+            c.stackInventoryItem(old)
+        }
     } else {
-        if (isReal(old)) old.flags = (old.flags ?? 0) & ~OBJECT_IN_ANY_HAND
-        if (!c.inventory.includes(item)) c.inventory.push(item)
+        if (isReal(old)) {
+            old.flags = (old.flags ?? 0) & ~OBJECT_IN_ANY_HAND
+        }
+        if (!c.inventory.includes(item)) {
+            c.inventory.push(item)
+        }
         item.flags =
             ((item.flags ?? 0) & ~OBJECT_IN_ANY_HAND) |
             (hand === 'rightHand' ? OBJECT_IN_RIGHT_HAND : OBJECT_IN_LEFT_HAND)
@@ -85,9 +101,13 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
     if (hand === scriptHand(c)) {
         c.holstered = false
     }
-    if (hand === scriptHand(c)) c.setIdleArt?.()
+    if (hand === scriptHand(c)) {
+        c.setIdleArt?.()
+    }
     refreshStealthState(c) // item.cc stealthBoyTurnOn
-    if (c.isPlayer) uiDrawWeapon()
+    if (c.isPlayer) {
+        uiDrawWeapon()
+    }
     if (animate && hand === scriptHand(c) && mapShowing() && !c.inAnim() && (wasDrawn || critterWeaponCode(c) > 0)) {
         if (critterWeaponCode(c) > 0 && c.hasAnimation('weapon-draw')) {
             playCharAnimSfx(c, ANIM.takeOut, critterWeaponCode(c))
@@ -147,7 +167,9 @@ export function invenWieldAnimated(c: Critter, item: Obj, hand: Hand, done: () =
 export function invenUnwield(c: Critter, hand: Hand, animate = false): void {
     const a = c as any
     const item = a[hand]
-    if (!isReal(item)) return
+    if (!isReal(item)) {
+        return
+    }
     const holster =
         animate &&
         hand === scriptHand(c) &&
@@ -167,9 +189,13 @@ export function invenUnwield(c: Critter, hand: Hand, animate = false): void {
     } else {
         a[hand] = (c.constructor as any).makeFist?.() ?? undefined
     }
-    if (hand === scriptHand(c) && !holster) c.setIdleArt?.() // (else clearAnim after the put-away)
+    if (hand === scriptHand(c) && !holster) {
+        c.setIdleArt?.()
+    } // (else clearAnim after the put-away)
     refreshStealthState(c)
-    if (c.isPlayer) uiDrawWeapon()
+    if (c.isPlayer) {
+        uiDrawWeapon()
+    }
 }
 
 // CE interpreter_extra.cc opMoveObjectInventoryToObject → item.cc itemMoveAll: every
@@ -184,24 +210,34 @@ export function invenUnwield(c: Critter, hand: Hand, animate = false): void {
 export function unequipForRemoval(c: Critter, item: Obj): void {
     const a = c as any
     for (const hand of ['leftHand', 'rightHand'] as Hand[]) {
-        if (a[hand] !== item) continue
+        if (a[hand] !== item) {
+            continue
+        }
         item.flags = (item.flags ?? 0) & ~OBJECT_IN_ANY_HAND
         if (c.isPlayer) {
-            if (!c.inventory.includes(item)) c.inventory.push(item)
+            if (!c.inventory.includes(item)) {
+                c.inventory.push(item)
+            }
             a[hand] = undefined
         } else {
             a[hand] = (c.constructor as any).makeFist?.() ?? undefined
         }
-        if (hand === scriptHand(c)) c.setIdleArt?.()
+        if (hand === scriptHand(c)) {
+            c.setIdleArt?.()
+        }
         refreshStealthState(c)
         updateHandFlareLight(c)
-        if (c.isPlayer) uiDrawWeapon()
+        if (c.isPlayer) {
+            uiDrawWeapon()
+        }
     }
     if (a.armor === item) {
         item.flags = (item.flags ?? 0) & ~OBJECT_WORN
         a.armor = null
         if (c.isPlayer) {
-            if (!c.inventory.includes(item)) c.inventory.push(item)
+            if (!c.inventory.includes(item)) {
+                c.inventory.push(item)
+            }
             armorPerkSwap(c, item, null)
             uiPort.applyArmorArt(null)
             drawAC(c.armorClass())
@@ -215,7 +251,9 @@ export function moveAllInventory(from: Obj, to: Obj): void {
         const c = from as unknown as Critter
         if (c.isPlayer) {
             for (const hand of ['leftHand', 'rightHand'] as Hand[]) {
-                if (isReal(a[hand])) from.inventory.push(a[hand])
+                if (isReal(a[hand])) {
+                    from.inventory.push(a[hand])
+                }
                 a[hand] = undefined
             }
             const oldArmor = a.armor
@@ -252,7 +290,9 @@ export function moveAllInventory(from: Obj, to: Obj): void {
 export function carriedList(o: Obj): Obj[] {
     const list = o.inventory ?? []
     const a = o as any
-    if (!a.isPlayer) return list
+    if (!a.isPlayer) {
+        return list
+    }
     const equipped = [a.leftHand, a.rightHand, a.armor].filter((it: any) => isReal(it) && !list.includes(it))
     return equipped.length ? list.concat(equipped) : list
 }
@@ -262,7 +302,9 @@ export function carriedList(o: Obj): Obj[] {
 export function carriedQuantityByPid(o: Obj, pid: number): number {
     let quantity = 0
     for (const item of carriedList(o)) {
-        if (item.pid === pid) quantity += item.amount ?? 1
+        if (item.pid === pid) {
+            quantity += item.amount ?? 1
+        }
         quantity += carriedQuantityByPid(item, pid)
     }
     return quantity
@@ -271,9 +313,13 @@ export function carriedQuantityByPid(o: Obj, pid: number): number {
 // CE inventory.cc objectGetCarriedObjectByPid — the first match, searching bags.
 export function carriedObjectByPid(o: Obj, pid: number): Obj | null {
     for (const item of carriedList(o)) {
-        if (item.pid === pid) return item
+        if (item.pid === pid) {
+            return item
+        }
         const found = carriedObjectByPid(item, pid)
-        if (found) return found
+        if (found) {
+            return found
+        }
     }
     return null
 }
@@ -283,9 +329,13 @@ export function carriedObjectByPid(o: Obj, pid: number): Obj | null {
 export function findItemHolder(item: Obj, roots: Obj[]): Obj | null {
     for (const o of roots) {
         const list = carriedList(o)
-        if (list.includes(item)) return o
+        if (list.includes(item)) {
+            return o
+        }
         const inBag = findItemHolder(item, list)
-        if (inBag) return inBag
+        if (inBag) {
+            return inBag
+        }
     }
     return null
 }
@@ -296,12 +346,17 @@ export function findItemHolder(item: Obj, roots: Obj[]): Obj | null {
 export function tradeHeldAside(c: Critter, isPartyMember: boolean): Obj[] {
     const aside: Obj[] = []
     const worn = c.inventory.find((it) => ((it.flags ?? 0) & OBJECT_WORN) !== 0)
-    if (worn) aside.push(worn)
+    if (worn) {
+        aside.push(worn)
+    }
     const right = c.inventory.find((it) => ((it.flags ?? 0) & OBJECT_IN_RIGHT_HAND) !== 0)
-    if (right) aside.push(right)
-    else if (!isPartyMember) {
+    if (right) {
+        aside.push(right)
+    } else if (!isPartyMember) {
         const weapon = c.inventory.find((it) => it.subtype === 'weapon' && !aside.includes(it))
-        if (weapon) aside.push(weapon)
+        if (weapon) {
+            aside.push(weapon)
+        }
     }
     return aside
 }
@@ -316,8 +371,13 @@ export function relinkTradedHands(c: Critter, player: Critter): void {
         ['rightHand', OBJECT_IN_RIGHT_HAND],
     ] as [Hand, number][]) {
         const held = c.inventory.find((it) => ((it.flags ?? 0) & flag) !== 0)
-        if (held) a[hand] = held
-        else if (isReal(a[hand]) && !c.inventory.includes(a[hand])) a[hand] = (c.constructor as any).makeFist?.()
+        if (held) {
+            a[hand] = held
+        } else if (isReal(a[hand]) && !c.inventory.includes(a[hand])) {
+            a[hand] = (c.constructor as any).makeFist?.()
+        }
     }
-    for (const it of player.inventory) it.flags = (it.flags ?? 0) & ~(OBJECT_IN_ANY_HAND | OBJECT_WORN)
+    for (const it of player.inventory) {
+        it.flags = (it.flags ?? 0) & ~(OBJECT_IN_ANY_HAND | OBJECT_WORN)
+    }
 }

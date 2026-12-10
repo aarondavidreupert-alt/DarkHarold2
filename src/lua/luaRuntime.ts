@@ -71,8 +71,12 @@ const scriptIds = new WeakMap<LuaHostScript, number>()
 
 /** SSL value of a host result (CE intrinsics push ints; the VM pushes booleans as-is). */
 export function sslValue(v: any): any {
-    if (v === true) return 1
-    if (v === false || v === null || v === undefined) return 0
+    if (v === true) {
+        return 1
+    }
+    if (v === false || v === null || v === undefined) {
+        return 0
+    }
     return v
 }
 
@@ -89,10 +93,16 @@ export function setBuiltinVarReader(reader: BuiltinVarReader): void {
 /** Start the Lua engine. `wasmUri` points at glue.wasm; `factory` defaults to
  *  the `wasmoon` global play.html loads. */
 export async function initLuaRuntime(wasmUri = 'lib/wasmoon/glue.wasm', factory?: LuaFactoryCtor): Promise<void> {
-    if (engine) return
+    if (engine) {
+        return
+    }
     const Factory: LuaFactoryCtor | undefined = factory ?? (globalThis as any).wasmoon?.LuaFactory
-    if (!Factory) throw Error('initLuaRuntime: wasmoon is not loaded (lib/wasmoon/index.js)')
-    if (!readBuiltin) throw Error('initLuaRuntime: no built-in variable reader (vmBridge.ts)')
+    if (!Factory) {
+        throw Error('initLuaRuntime: wasmoon is not loaded (lib/wasmoon/index.js)')
+    }
+    if (!readBuiltin) {
+        throw Error('initLuaRuntime: no built-in variable reader (vmBridge.ts)')
+    }
     const lua = await new Factory(wasmUri).createEngine({ injectObjects: false, enableProxy: true })
 
     lua.global.set('__host_call', (script: LuaHostScript, name: string, ...args: any[]) => {
@@ -104,7 +114,9 @@ export async function initLuaRuntime(wasmUri = 'lib/wasmoon/glue.wasm', factory?
         const self = script.self_obj
         const r = sslValue(f.apply(script, args))
         // (on its own self_obj these end the procedure: the prelude's intrinsic raises EXIT)
-        if (STOPS_PROC_ON_SELF.has(name) && self && args[0] === self) script._stopProc = true
+        if (STOPS_PROC_ON_SELF.has(name) && self && args[0] === self) {
+            script._stopProc = true
+        }
         return r
     })
     // true once (and cleared) when the last intrinsic ended the procedure (STOPS_PROC_ON_SELF)
@@ -127,14 +139,21 @@ export async function initLuaRuntime(wasmUri = 'lib/wasmoon/glue.wasm', factory?
             luaCallOption(id, option)
         }
         // gsay_option(list, msg, target, reaction) / giq_option(iq, list, msg, target, reaction)
-        if (kind === 'gsay_option') script.gsay_option(args[0], args[1], target, args[2])
-        else script.giq_option(args[0], args[1], args[2], target, args[3])
+        if (kind === 'gsay_option') {
+            script.gsay_option(args[0], args[1], target, args[2])
+        } else {
+            script.giq_option(args[0], args[1], args[2], target, args[3])
+        }
     })
     lua.global.set('__host_log', (level: string, text: string) => {
         if (level === 'error') {
             dbgWarn('lua', text)
-            if (luaErrorHook) luaErrorHook(text)
-        } else dbg('lua', text)
+            if (luaErrorHook) {
+                luaErrorHook(text)
+            }
+        } else {
+            dbg('lua', text)
+        }
     })
     lua.doStringSync(LUA_PRELUDE)
 
@@ -153,7 +172,9 @@ export async function initLuaRuntime(wasmUri = 'lib/wasmoon/glue.wasm', factory?
  *  method per procedure and run the entry procedure once, as the VM's startup
  *  code does (CE scripts.cc scriptExecProc: runProgram + _interpret on load). */
 export function attachLuaScript(script: LuaHostScript, name: string, source: string, deferEntry = false): void {
-    if (!engine) throw Error('attachLuaScript: Lua runtime not initialised')
+    if (!engine) {
+        throw Error('attachLuaScript: Lua runtime not initialised')
+    }
     const id = nextScriptId++
     scriptIds.set(script, id)
     const procs: string[] = luaLoad(id, script, name, source)
@@ -169,12 +190,16 @@ export function attachLuaScript(script: LuaHostScript, name: string, source: str
             // the proc waits in a dialogue)
             script.action = scriptProcNumber(procName)
             const result = sslValue(luaCall(id, procName, ...args))
-            if (!luaHasSuspended(id)) script.source_obj = 0
+            if (!luaHasSuspended(id)) {
+                script.source_obj = 0
+            }
             return result
         }
         // CE programFindProcedure compares names case-insensitively (Talk_P_Proc is talk_p_proc)
         const lower = procName.toLowerCase()
-        if (lower !== procName && !procs.includes(lower)) script[lower] = script[procName]
+        if (lower !== procName && !procs.includes(lower)) {
+            script[lower] = script[procName]
+        }
     }
     script._lua = {
         resume: () => luaResume(id),
@@ -182,20 +207,27 @@ export function attachLuaScript(script: LuaHostScript, name: string, source: str
         hasSuspended: () => luaHasSuspended(id),
     }
     const entry = luaEntryName(id)
-    if (typeof script[entry] !== 'function') return
+    if (typeof script[entry] !== 'function') {
+        return
+    }
     // (run as the VM runs its startup code, not as an engine call: no action / source change;
     // a map object's runs when its first proc does, Scripting.initScript)
     const run = () => {
         luaCall(id, entry)
     }
-    if (deferEntry) script._pendingEntry = run
-    else run()
+    if (deferEntry) {
+        script._pendingEntry = run
+    } else {
+        run()
+    }
 }
 
 /** Drop the Lua state of a script (its environment and suspended procedures). */
 export function detachLuaScript(script: LuaHostScript): void {
     const id = scriptIds.get(script)
-    if (engine && id !== undefined) luaUnload(id)
+    if (engine && id !== undefined) {
+        luaUnload(id)
+    }
     scriptIds.delete(script)
     delete script._lua
 }
