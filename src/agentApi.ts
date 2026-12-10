@@ -1559,7 +1559,13 @@ function pickup(uid: number): Promise<Record<string, unknown>> {
     if (!o || o.type !== 'item') {
         return Promise.resolve({ error: `no item ${uid}` })
     }
-    return act(() => o.pickup(globalState.player!))
+    // CE pathfinderFindPath stops after 2000 nodes: an item far away gets no walk and stays where
+    // it lies, as a click on it would — say so instead of a quiet observe() (AG116)
+    return act(() => o.pickup(globalState.player!)).then((r) =>
+        (globalState.gMap!.getObjects() as Obj[]).includes(o)
+            ? { error: `item ${uid} not picked up (no path within reach?): goto() near it first`, ...r }
+            : r,
+    )
 }
 
 /** Examine an object (the action menu's Look, CE _obj_examine: its description_p_proc runs — a

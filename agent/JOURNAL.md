@@ -699,3 +699,35 @@ Agent-Notizen: `use(uid)` auf einen Gegner außer Reichweite startet zwar den Ka
 hinlaufen. `walk` auf das Feld eines Critters findet keinen Weg; die Sporenpflanzen am Dorfeingang stehen hinter
 Szenerie und sind nicht erreichbar (man geht außer Reichweite und beendet den Kampf). Die Weltkarte betritt eine
 Stadt über `mousedown`/`mouseup` auf `#worldmapTarget` (ein `click()` schickt die Gruppe zum Klickpunkt).
+
+## 65 — Klamath, Den, Sklavenlauf gescheitert, Umweg über Modoc
+
+Klamath: Whiskey Bobs Destille mit Feuerholz befeuert (+100 XP, 50 $), Torrs Brahmin-Skorpione (sieben auf
+einmal) auf Level 1 ausgelassen. Im Den Metzgers Sklavengilde beigetreten (anderer Weg als Lauf 1, der Vic mit
+Laras Geld freikaufte). Der erste Sklavenlauf (`dnslvrun`): ein Teil der Gefangenen wehrt sich
+(`GVAR_HOSTILE_SLAVE_COUNT`, Team 15) — einer mit Schrotflinte traf für 21 HP. Zweimal tot (einmal ohne Waffe, weil
+das Messer erst nach dem Speichern aufgehoben war, einmal mit Messer). Wer die Karte verlässt, macht Metzger
+feindlich (Vanilla). Den Lauf erst mit besserer Figur.
+
+Stattdessen nach Modoc (vor Vic, in Lauf 1 kam Modoc danach). Die Reise brachte Level 2 (Outdoorsman-XP).
+Skillpunkte über den Charakterbildschirm (21 Punkte, Nahkampf 70 → 106 %). Grisham bietet den Hundeauftrag beim
+Verabschieden an (`mcGrisha Node996`) und schickt einen nachts direkt auf die Weide: elf Wildhunde auf einmal —
+zweimal tot, ausgelassen. Jo erzählt bei „Was willst du für die Information?“ von der Geisterfarm.
+
+Auf dem Weg dorthin eine Enclave-Szene (`gammovie`: Wachen erschießen eine Farmerfamilie, Eingabe gesperrt bis zum
+Ende). Auf der Farm ein Vorschlaghammer und ein Seil in den Fußkisten-Raum. Die Leiter bei (121,75) ist der
+bewachte Ausgang der Slags: unten steht der Ausgangswächter (`mcSlgExt`) im einzigen Durchgang („Vegeir sagt, du
+darfst noch nicht gehen“) — Vanilla. Der Eingang ist der Teppich im Farmhaus (Spatial `mtRug` bei (57,81),
+`load_map(25, 777)`: Sturz, Agility-Wurf, 3 HP). Die Wachen (`mcSlgGrd`) bringen einen zu Vegeir; er gibt eine
+Botschaft für Modoc. Jo liest sie, will aber erst wissen, was mit Karl geschah (ein Monat Frist). Vegeir: die
+Leichen sind Attrappen aus Brahmin, Karl wurde nur verjagt, nach Westen. Auf dem Rückweg zum Den drei
+Zufallsbegegnungen (Radskorpione zweimal, vier Räuber — tot).
+
+Bugs: AG115 — `key('1')` schaltete Sneak nicht (die Skill-Hotkeys lesen `code`, das synthetische Ereignis hatte nur
+`key`). AG116 — `pickup` eines ~90 Felder entfernten Gegenstands antwortete ohne Fehler, obwohl die CE-Wegsuche
+(2000 Knoten) keinen Weg fand und der Gegenstand liegen blieb.
+
+Agent-Notizen: Der Charakterbildschirm arbeitet auf einer Kopie — Punkte über den „+“-Knopf (`onmousedown`) und
+„Done“ (Element bei 456/453), nicht über `player.skills`. Ist der Browser-Pane verdeckt (`hidden: true`), laufen
+NPC-Züge sehr langsam — `show_pane` hilft nur, solange das Fenster sichtbar ist. Gebiete ohne Stadtkarte
+(Geisterfarm) über `H.enter()`; die `.worldmapEntrance`-Liste kann von der letzten Stadt stehen geblieben sein.
