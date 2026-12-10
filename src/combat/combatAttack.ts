@@ -971,12 +971,43 @@ export const combatAttackMethods = {
                 if (deferred && shows) {
                     a.attackerReaction = a.attackerFlags & ~DAM_HIT
                 }
-                critterDamage(attacker, a.attackerDamage, attacker, true, !deferred, dmgType, undefined, {
-                    flags: a.attackerFlags & ~DAM_HIT,
-                    weapon: a.weapon,
-                    hitFromFront: true,
-                    noDamageProc: a.defender === a.oops,
-                }) // CE _apply_damage: a4 = defender == oops
+                // Shown now (not deferred), the damage animation replaces the attack animation that
+                // still holds the turn's continuation: a fall from its own critical failure dropped
+                // it and combat hung (a wolf "knocked down and hurt himself"). CE actions.cc
+                // _action_melee / _action_ranged queue the attacker's damage animation after the
+                // attack in one sequence, so the turn goes on once both are done: chain the two.
+                // The continuation goes to critterDamage as the damage animation's callback too: a
+                // fall whose art is not loaded yet starts later (staticAnimation → lazyLoadImage)
+                // and replaced the continuation all the same (CA183). It runs once.
+                const attackDone = deferred ? null : attacker.animCallback
+                let continued = false
+                const continueAttack = (): void => {
+                    if (continued) {
+                        return
+                    }
+                    continued = true
+                    if (attackDone) {
+                        attackDone()
+                    }
+                }
+                if (attackDone) {
+                    attacker.animCallback = continueAttack
+                }
+                critterDamage(
+                    attacker,
+                    a.attackerDamage,
+                    attacker,
+                    true,
+                    !deferred,
+                    dmgType,
+                    attackDone ? continueAttack : undefined,
+                    {
+                        flags: a.attackerFlags & ~DAM_HIT,
+                        weapon: a.weapon,
+                        hitFromFront: true,
+                        noDamageProc: a.defender === a.oops,
+                    },
+                ) // CE _apply_damage: a4 = defender == oops
                 if (attacker.isPlayer) {
                     drawHP(attacker.getStat('HP'))
                 }

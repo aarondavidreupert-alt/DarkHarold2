@@ -43,7 +43,7 @@ import {
 } from '../uiInventory.js'
 import { Config } from '../config.js'
 import { appendItemSlot, $id, clearEl, makeEl } from '../uiDom.js'
-import { uiGetAmount, uiSwapItem } from './swap.js'
+import { setAmountOverrides, uiGetAmount, uiSwapItem } from './swap.js'
 import { getMessage } from '../util.js'
 import { assetUrl } from '../modAssets.js'
 import { frameCell } from '../renderer.js'
@@ -157,18 +157,28 @@ export interface BarterControl {
     merchantInventory(): Obj[]
     /** what the merchant's table costs the player (CE _barter_compute_value) */
     quote(): number
+    /** what the player's table is worth (the amount the screen shows under it; CE
+     *  inventoryWindowRenderInnerInventories) — offer() goes through once it reaches quote() */
+    offerValue(): number
     /** move `amount` of an inventory item onto its owner's table */
     put(side: 'player' | 'merchant', item: Obj, amount: number): void
     /** the Offer button; true if the trade went through */
     offer(): boolean
-    /** a drag (action recorder replay): `data` is the list letter (p/m/l/r) and index */
-    move(data: string, where: 'left' | 'right' | 'leftInv' | 'rightInv'): Promise<void>
+    /** a drag (action recorder replay): `data` is the list letter (p/m/l/r) and index; `amount`
+     *  answers the Move Items window of a stack (without it the window asks) */
+    move(data: string, where: 'left' | 'right' | 'leftInv' | 'rightInv', amount?: number): Promise<void>
     /** the lists a drag reads from: p / m the inventories (an open bag's contents), l / r the tables */
     list(which: 'p' | 'm' | 'l' | 'r'): Obj[]
     /** the Talk button: back to the dialogue */
     end(): void
 }
 export let activeBarter: BarterControl | null = null
+
+/** The party-member trade window (uiCompanionTrade.ts) registers its own control here: same
+ *  #barterBox, a weight check instead of a price (quote() is 0) — DH2 test tooling */
+export function setActiveBarter(control: BarterControl | null): void {
+    activeBarter = control
+}
 
 let barterKeyHandler: ((e: KeyboardEvent) => void) | null = null
 
@@ -185,6 +195,11 @@ function uiEndBarterMode() {
     uiAnimateBox($barterBox, null, 480, () => {
         $barterBox.style.visibility = 'hidden'
         $barterBox.style.display = 'none'
+        // The dialogue ended while the box slid out (an option of the old list was clicked —
+        // the agent in a background tab): don't bring the panel back over the map
+        if (uiState.uiMode !== UIMode.dialogue) {
+            return
+        }
         // Restore dialogue panel
         const $dialogueBox = $id('dialogueBox')
         $dialogueBox.style.visibility = 'visible'
@@ -381,6 +396,7 @@ export function uiBarterMode(merchant: Critter) {
         playerInventory: () => workingPlayerInventory,
         merchantInventory: () => workingMerchantInventory,
         quote: () => barterMinPlayerOffer(merchantBarterTable),
+        offerValue: () => totalAmount(playerBarterTable),
         put: (side, item, amount) => {
             if (side === 'player') {
                 uiSwapItem(workingPlayerInventory, item, playerBarterTable, amount)
@@ -389,7 +405,12 @@ export function uiBarterMode(merchant: Critter) {
             }
         },
         offer: () => offer(),
-        move: (data, where) => uiBarterMove(data, where),
+        move: (data, where, amount) => {
+            if (amount !== undefined) {
+                setAmountOverrides([amount])
+            }
+            return uiBarterMove(data, where)
+        },
         list: (which) => ({ p: playerList(), m: merchantList(), l: playerBarterTable, r: merchantBarterTable })[which],
         end: () => uiEndBarterMode(),
     }

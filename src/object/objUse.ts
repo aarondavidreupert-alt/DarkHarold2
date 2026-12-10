@@ -349,7 +349,7 @@ export const objUseMethods = {
         const killer = (source ?? this) as Critter // explosive itself as killer when source is null
         const center = { x: this.position.x, y: this.position.y }
         const elevation = this.elevation ?? world.gMap?.currentElevation ?? 0
-        const blast = () => this.explosionBlast(killer, center, elevation, minDmg, maxDmg)
+        const blast = () => this.explosionBlast(killer, source as Critter | null, center, elevation, minDmg, maxDmg)
         if (!animate) {
             blast()
             return true
@@ -395,7 +395,15 @@ export const objUseMethods = {
         })
         return true
     },
-    explosionBlast(this: Obj, killer: Critter, center: Point, elevation: number, minDmg: number, maxDmg: number): void {
+    explosionBlast(
+        this: Obj,
+        killer: Critter,
+        source: Critter | null,
+        center: Point,
+        elevation: number,
+        minDmg: number,
+        maxDmg: number,
+    ): void {
         const gMap = world.gMap
         if (!gMap) {
             return
@@ -434,35 +442,41 @@ export const objUseMethods = {
         }
         // CE actions.cc _report_explosion: the source gets the XP of every critter that newly
         // died (the dude only), survivors remember it as who hit them, and out of combat the
-        // first survivor starts a fight with it (scriptsRequestCombat, after this)
+        // first survivor starts a fight with it (scriptsRequestCombat, after this). All of it
+        // only `if (sourceObj != nullptr)`: a scripted explosion (opExplosion, no source) blames
+        // nobody — the explosive item stood in as who-hit-me and the AI then attacked an item
+        // (getStat is not a function, CA185, Frog Morton's trap in the Wanamingo Mine).
         let xp = 0
         let anyDefender: Critter | null = null
-        for (const v of victims) {
-            if (v === killer) {
+        for (const v of source ? victims : []) {
+            if (v === source) {
                 continue
             }
             if (v.dead) {
-                if (killer?.isPlayer && !wasDead.has(v)) {
+                if (source!.isPlayer && !wasDead.has(v)) {
                     xp += v.pro?.extra?.XPValue ?? 0
                 }
-            } else if (killer) {
-                ;(v as any).whoHitMe = killer
+            } else {
+                ;(v as any).whoHitMe = source
                 anyDefender ??= v
             }
         }
-        if (killer?.isPlayer) {
+        if (source?.isPlayer) {
             Combat.giveExps(xp)
         }
-        if (anyDefender && killer && !world.inCombat) {
+        if (anyDefender && source && !world.inCombat) {
             const attacker = anyDefender
+            const defender = source
             // CE: CombatStartData { attacker: the survivor, defender: the source, no bonuses }
             setTimeout(() => {
-                if (world.inCombat || attacker.dead) {
+                // CE main.cc mainLoop: a dead dude ends the game loop (death ending) before any
+                // further combat; DH2's deferred start found no player and threw (CA189)
+                if (world.inCombat || attacker.dead || world.player?.dead) {
                     return
                 }
                 Combat.start(undefined, {
                     attacker,
-                    defender: killer,
+                    defender,
                     actionPointsBonus: 0,
                     accuracyBonus: 0,
                     damageBonus: 0,

@@ -225,7 +225,7 @@ export const animOpcodes = {
                 // animationRegisterMoveToTile (_anim_move, a5 = 0): onto the tile; an
                 // occupied one stops a step short.
                 const gMap = world.gMap
-                const path = gMap!.recalcPath(c.position, dest, false, c)
+                const path = gMap!.recalcPath(c.position, dest, false, c, false)
                 if (path.length === 0) {
                     return arrived()
                 }
@@ -372,7 +372,24 @@ export const animOpcodes = {
             // spot (known_bugs CA74).
             return
         }
-        if (!obj.walkTo(tile, flags !== 0)) {
+        // CE animationRegisterMoveToTile → animateMoveObjectToTile (_anim_move, a5 = 0): the path
+        // may end on an occupied tile (pathfinderFindPath checks the goal only with a5) and the
+        // walk stops a step short of it. walkTo's free-goal path failed there, and scripts that
+        // step a fallback tile toward self_obj while anim_busy stays 0 reached
+        // mod(2, tile_distance(...)) = mod by zero — Eldridge's script died with the dude on
+        // the way to his counter (CA188). No [dh2] walk_limit border either (CE has none):
+        // Ethyl Wright's walk to the exit tile by the map edge died the same way
+        const gMap = world.gMap!
+        const path = gMap.recalcPath(obj.position, tile, false, obj, false)
+        if (gMap.blockingObjectAt(tileNum, obj.elevation ?? gMap.currentElevation, 0, obj) !== null) {
+            path.length = Math.max(0, path.length - 1)
+        }
+        if (path.length < 2) {
+            warn('animate_move_obj_to_tile: no path', 'movement', this)
+            return
+        }
+        const last = path[path.length - 1]
+        if (!obj.walkTo({ x: last[0], y: last[1] }, flags !== 0, undefined, undefined, path)) {
             warn('animate_move_obj_to_tile: no path', 'movement', this)
             return
         }

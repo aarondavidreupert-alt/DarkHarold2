@@ -578,12 +578,31 @@ function chooseRingBounds(): typeof CE_CENTER_BOUNDS | null {
             groups = around
         }
     }
-    return {
+    const box = {
         minX: Math.min(...groups.map((g) => g.minX)),
         maxX: Math.max(...groups.map((g) => g.maxX)),
         minY: Math.min(...groups.map((g) => g.minY)),
         maxY: Math.max(...groups.map((g) => g.maxY)),
     }
+    // The player outside every closed area (between the ring and the exit grids, where a load
+    // or an exit can put them): the largest closed area inside these blockers — the ring's
+    // inside, which CE's view centre cannot leave (tileSetCenter stops at the blockers). The
+    // blockers' own bbox is a hex wider and showed the exit grids past the black border after
+    // a load on an encounter map; it stays only for a map with no closed area there.
+    let best: (typeof _areas)[number] | null = null
+    for (const a of _areas) {
+        if (a.open || a.minX < box.minX || a.maxX > box.maxX || a.minY < box.minY || a.maxY > box.maxY) {
+            continue
+        }
+        if (!best || (a.maxX - a.minX) * (a.maxY - a.minY) > (best.maxX - best.minX) * (best.maxY - best.minY)) {
+            best = a
+        }
+    }
+    if (best) {
+        _ringArea = best
+        return { minX: best.minX, maxX: best.maxX, minY: best.minY, maxY: best.maxY }
+    }
+    return box
 }
 
 // Scan the floor tilemap for the interior playfield bbox and store the bar

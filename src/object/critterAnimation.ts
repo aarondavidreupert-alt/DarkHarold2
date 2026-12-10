@@ -568,7 +568,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
     }
 
     const time = gameNow()
-    let fps = assets.imageInfo![this.art].fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
+    let fps = assets.imageInfo![this.art].fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10 (a minigun walk FRM has 0: the walker never stepped)
     // CE animation.cc animationComputeTicksPerFrame: in combat ANIM_WALK (not running)
     // gets fps += combat_speed (the 0..50 preference, higher is faster); the dude only
     // with player_speedup.
@@ -924,6 +924,12 @@ Critter.prototype.staticAnimation = function (
     const seq = nextAnimSeq(this)
     const startAnim = () => {
         if (animSeq.get(this) !== seq) {
+            // Replaced (clearAnim, another animation) while its art loaded: the callback is
+            // dropped. In combat that callback can be the turn's continuation, and the turn then
+            // hangs (known_bugs CA199, not yet reproduced) — logged so the error log names it.
+            if (callback && world.inCombat) {
+                dbgWarn('combat', `[anim] ${this.name}: ${anim} (${newArt}) replaced before its art loaded`)
+            }
             return
         }
         // Atomically switch art state so the renderer never sees newArt with a stale offset,
@@ -967,7 +973,17 @@ Critter.prototype.staticAnimation = function (
         this.anim = 'held'
     }
     if (waitForLoad) {
-        lazyLoadImage(newArt, startAnim)
+        // CE animation.cc animationRegisterAnimate: art that _anim_preload cannot load ends the
+        // registration at once (_anim_cleanup, -1) — nothing waits on it. Here the callbacks run without the animation;
+        // they were dropped, and an AI turn waiting on them hung (known_bugs CA199).
+        lazyLoadImage(newArt, startAnim, () => {
+            if (animSeq.get(this) !== seq) {
+                return
+            }
+            dbgWarn('animation', `[anim] ${this.name}: no art ${newArt} for ${anim}`)
+            onActionFrame?.()
+            ;(callback ?? (() => this.clearAnim()))()
+        })
     } else {
         startAnim()
     }

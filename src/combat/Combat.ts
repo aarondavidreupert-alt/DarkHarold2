@@ -847,7 +847,8 @@ export class Combat {
     perish(obj: Critter, attacker?: Critter, damageType?: string) {
         const victimDisplay = obj.isPlayer ? 'You' : obj.name
         const attackerDisplay = attacker ? (attacker.isPlayer ? 'you' : attacker.name) : 'something'
-        uiLog(`${victimDisplay} is killed by ${attackerDisplay}!`)
+        // no log line of its own: CE combat.cc _combat_display puts the death in the attack's
+        // message ("… and were killed", combat.msg 207 / 257 / 307 / 407, combatDisplay.ts)
         eventLogPush({
             actor: attacker ? actorName(attacker) : null,
             action: 'death',
@@ -1361,6 +1362,14 @@ export class Combat {
     private joinQueue: Critter[] | null = null
 
     nextTurn(): void {
+        // CE combat.cc _combat_turn: with the dude DAM_DEAD it returns -1 and _combat's loop
+        // breaks — the fight is over. Without this the others' turns (no target left, no
+        // action, no animation) re-entered nextTurn synchronously until the stack overflowed
+        // (CA197), before the death scene (critter.cc critterKill) could run.
+        if (this.player.dead) {
+            this.end()
+            return
+        }
         this.refreshHighlights()
         if (this.joinQueue !== null) {
             return this.nextJoinTurn()

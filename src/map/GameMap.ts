@@ -167,12 +167,16 @@ export class GameMap {
         }
     }
 
-    destroyObject(obj: Obj): void {
+    // skipDestroyProc: the destroying script is the object's own (CE scriptExecProc skips a running
+    // program, see destroy_object)
+    destroyObject(obj: Obj, skipDestroyProc = false): void {
         // CE object.cc / opDestroyObject: _combat_delete_critter — out of the turn order
         if (obj.type === 'critter' && world.inCombat) {
             world.combat?.removeCombatant(obj as Critter)
         }
-        Scripting.destroy(obj)
+        if (!skipDestroyProc) {
+            Scripting.destroy(obj)
+        }
         this.removeObject(obj)
         // CE objectDestroy → _obj_turn_off_light / tileWindowRefresh: a light source (any intensity, radius 0
         // lights its own tile), or a wall /
@@ -947,7 +951,9 @@ export class GameMap {
     // CE animation.cc _make_path → pathfinderFindPath (src/map/pathfinder.ts). The goal
     // tile must be free unless `isGoalBlocking` is false (CE a5); `mover` (default: the
     // player) decides door use and goo cost and doesn't block itself.
-    recalcPath(start: Point, goal: Point, isGoalBlocking?: boolean, mover?: Obj) {
+    // walkLimit false: a script's walk (animate_move_obj_to_tile, reg_anim moves) ignores the
+    // [dh2] walk_limit border — CE has none, and NPCs leaving by the map edge need it (CA188)
+    recalcPath(start: Point, goal: Point, isGoalBlocking?: boolean, mover?: Obj, walkLimit = true) {
         if (
             start.x < 0 ||
             start.x >= HEX_GRID_SIZE ||
@@ -960,7 +966,14 @@ export class GameMap {
         ) {
             return []
         }
-        return pathfinderFindPathPoints(mover ?? world.player ?? null, start, goal, isGoalBlocking !== false)
+        return pathfinderFindPathPoints(
+            mover ?? world.player ?? null,
+            start,
+            goal,
+            isGoalBlocking !== false,
+            false,
+            walkLimit,
+        )
     }
 
     serialize(): SerializedMap {
@@ -995,7 +1008,7 @@ export class GameMap {
                           script: s.script,
                           tileNum: s.tileNum,
                           range: s.range ?? 0,
-                          lvars: s._script ? Object.assign({}, s._script.lvars) : undefined,
+                          lvars: s._script ? Scripting.varsForSave(s._script.lvars) : undefined,
                       })),
                   )
                 : [[], [], []],

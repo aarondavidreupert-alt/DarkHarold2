@@ -3,7 +3,7 @@
 // Park & Miller's published value, then DH2's draws are compared with it draw for draw.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBetween, randomSeedExact, randomSeedPrerandom } from '../js/random.js'
+import { randomBetween, randomSeedAction, randomSeedExact, randomSeedPrerandom } from '../js/random.js'
 import { cdiv } from './support/ce.mjs'
 
 const INT_MAX = 0x7fffffff
@@ -83,7 +83,13 @@ test('dice ranges match CE random.cc randomBetween', () => {
     ce.seed(777)
     randomSeedExact(777)
     for (let i = 0; i < 5000; i++) {
-        const [min, max] = [[1, 100], [1, 6], [-5, 5], [0, 0], [3, 18]][i % 5]
+        const [min, max] = [
+            [1, 100],
+            [1, 6],
+            [-5, 5],
+            [0, 0],
+            [3, 18],
+        ][i % 5]
         const v = randomBetween(min, max)
         assert.equal(v, ce.between(min, max))
         assert.ok(v >= min && v <= max)
@@ -107,4 +113,25 @@ test('reseeding keeps _iv[0] from before, as CE randomSeedPrerandom does', () =>
     ce.seed(4242)
     randomSeedPrerandom(4242)
     for (let i = 0; i < 500; i++) assert.equal(randomBetween(1, 1000), ce.between(1, 1000), `draw ${i}`)
+})
+
+test('the recorder reseed does not start every action at 0 (DH2 randomSeedAction, known_bugs CA198)', () => {
+    // CE seeds once (random.cc randomSeedPrerandomInternal leaves _iv[0] unwritten: one zero draw at
+    // start-up). The action recorder reseeds before every action; with randomSeedExact each action's
+    // first draw was 0. randomSeedAction fills _iv[0] from the seed: deterministic, not 0 every time.
+    const firsts = []
+    for (let seed = 1; seed <= 200; seed++) {
+        randomSeedAction(seed)
+        firsts.push(randomBetween(0, 99))
+    }
+    assert.ok(firsts.filter((v) => v === 0).length < 10, `zeros: ${firsts.filter((v) => v === 0).length}`)
+    const mean = firsts.reduce((a, b) => a + b, 0) / firsts.length
+    assert.ok(mean > 35 && mean < 65, `mean ${mean}`)
+    randomSeedAction(4242)
+    const a = [0, 1, 2, 3].map(() => randomBetween(1, 1000))
+    randomSeedAction(4242)
+    assert.deepEqual(
+        [0, 1, 2, 3].map(() => randomBetween(1, 1000)),
+        a,
+    )
 })

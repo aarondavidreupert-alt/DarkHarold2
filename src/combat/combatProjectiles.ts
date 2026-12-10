@@ -282,41 +282,49 @@ export const combatProjectileMethods = {
         proj.position = { ...start }
         proj.orientation = rotation
         proj.frame = 0
-        lazyLoadImage(proj.art, () => {
-            if (world.gMap !== gMap) {
-                return onArrive()
-            }
-            gMap.addObject(proj)
-            proj.shift = { x: 0, y: 0 }
-            const info = assets.imageInfo![proj.art]
-            const fps = (info?.fps || 10) + (world.inCombat ? Config.combat.combatSpeed : 0)
-            // Shown on the start hex for one frame, then one node per frame; the last node
-            // stays visible for a frame before the projectile is removed (CE hides it in
-            // the next animation step).
-            let index = 0
-            let last = gameNow()
-            proj.updateAnim = function (this: Obj): void {
-                const now = gameNow()
-                if (!frameDue(now, last, 1000 / fps)) {
-                    return
+        lazyLoadImage(
+            proj.art,
+            () => {
+                if (world.gMap !== gMap) {
+                    return onArrive()
                 }
-                last = now
-                if (index >= nodes.length) {
-                    this.updateAnim = () => {}
-                    gMap.destroyObject(this)
-                    onArrive()
-                    return
+                gMap.addObject(proj)
+                proj.shift = { x: 0, y: 0 }
+                const info = assets.imageInfo![proj.art]
+                const fps = (info?.fps || 10) + (world.inCombat ? Config.combat.combatSpeed : 0)
+                // Shown on the start hex for one frame, then one node per frame; the last node
+                // stays visible for a frame before the projectile is removed (CE hides it in
+                // the next animation step).
+                let index = 0
+                let last = gameNow()
+                proj.updateAnim = function (this: Obj): void {
+                    const now = gameNow()
+                    if (!frameDue(now, last, 1000 / fps)) {
+                        return
+                    }
+                    last = now
+                    if (index >= nodes.length) {
+                        this.updateAnim = () => {}
+                        gMap.destroyObject(this)
+                        onArrive()
+                        return
+                    }
+                    if (info && info.numFrames > 1) {
+                        this.frame = (this.frame + 1) % info.numFrames
+                    }
+                    const node = nodes[index++]
+                    this.position = { x: node.tile.x, y: node.tile.y }
+                    this.shift = { x: node.x, y: node.y }
                 }
-                if (info && info.numFrames > 1) {
-                    this.frame = (this.frame + 1) % info.numFrames
-                }
-                const node = nodes[index++]
-                this.position = { x: node.tile.x, y: node.tile.y }
-                this.shift = { x: node.x, y: node.y }
-            }
-        })
+            },
+            onArrive,
+        )
+        // ↑ art that cannot be loaded: CE actions.cc _action_ranged registers the flight with
+        // animationRegisterMoveToTileStraight, whose _anim_preload failure ends it at once; the
+        // impact (damage) and the turn go on without a projectile instead of waiting forever
+        // (known_bugs CA199).
     },
-    // CE actions.cc _action_ranged (ANIM_THROW_ANIM): itemRemove(attacker, weapon, 1)    // CE actions.cc _action_ranged (ANIM_THROW_ANIM): itemRemove(attacker, weapon, 1)
+    // CE actions.cc _action_ranged (ANIM_THROW_ANIM): itemRemove(attacker, weapon, 1)
     // makes one item of the stack the projectile while the rest stays in the hand
     // (itemReplace); it lands on `landing` — the target's tile on a hit, where the miss
     // stopped otherwise — and stays there. Grenades (explosive / plasma / EMP) explode

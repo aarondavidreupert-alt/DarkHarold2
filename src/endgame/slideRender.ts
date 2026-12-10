@@ -62,6 +62,18 @@ function buildSubtitleTimings(lines: string[], durationMs: number): number[] {
 // volume. The pipeline converts sound/speech/ to audio/speech/<dir>/<name>.mp3 (as the talking
 // heads, talkingHead.ts); playSound looked for audio/narrator/<name>.wav, so the death screen
 // and the endgame slides were silent (known_bugs CA68).
+// Narrator Audio that will not play (missing file, play() refused) — remembered, as the
+// failure can come before a waiter listens (showDeathScreen awaits the fade-in first).
+const failedNarrators = new WeakSet<HTMLAudioElement>()
+const NARRATOR_FAILED = 'dh2-narrator-failed'
+function narratorFailed(audio: HTMLAudioElement): void {
+    if (failedNarrators.has(audio)) {
+        return
+    }
+    failedNarrators.add(audio)
+    audio.dispatchEvent(new Event(NARRATOR_FAILED))
+}
+
 function playNarratorAudio(baseName: string): HTMLAudioElement | null {
     if (!baseName) {
         return null
@@ -69,7 +81,12 @@ function playNarratorAudio(baseName: string): HTMLAudioElement | null {
     const ae = services.audioEngine as { speechVolume?: number; masterVolume?: number } | undefined
     const audio = new Audio(assetUrl(`audio/speech/narrator/${baseName.toLowerCase()}.mp3${AUDIO_ASSET_QUERY}`))
     audio.volume = Math.max(0, Math.min(1, (ae?.speechVolume ?? 1) * (ae?.masterVolume ?? 1)))
-    audio.play().catch((e) => dbgWarn('endgame', `narrator ${baseName}: ${String(e)}`))
+    audio.play().catch((e) => {
+        dbgWarn('endgame', `narrator ${baseName}: ${String(e)}`)
+        // a refused play() never ends: tell the waiters, as a load error does (showDeathScreen)
+        narratorFailed(audio)
+    })
+    audio.addEventListener('error', () => narratorFailed(audio), { once: true })
     return audio
 }
 
@@ -339,10 +356,15 @@ export async function showDeathScreen(voiceBaseName: string, overlay: HTMLDivEle
         }
         document.addEventListener('keydown', done, { once: true })
         overlay.addEventListener('click', done, { once: true })
-        if (audio) {
-            audio.addEventListener('ended', done, { once: true })
-        } else {
+        // CE showDeath: delay = 3000 when speechLoad fails, else until the speech ends. DH2 waited
+        // for 'ended' even when the narrator never played, and the screen stayed up until a click
+        if (!audio || failedNarrators.has(audio)) {
             setTimeout(done, 3000)
+        } else if (audio.ended) {
+            done()
+        } else {
+            audio.addEventListener('ended', done, { once: true })
+            audio.addEventListener(NARRATOR_FAILED, () => setTimeout(done, 3000), { once: true })
         }
     })
     audio?.pause()

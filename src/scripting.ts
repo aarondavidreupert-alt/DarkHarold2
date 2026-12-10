@@ -676,6 +676,12 @@ export function getScriptName(id: number): string {
 
 export function dialogueReply(id: number): void {
     const f = scriptingState.dialogueOptionProcs[id]
+    // a click on an option that is gone (a second click while the reply runs, a stale row): CE
+    // game_dialog.cc _gdProcessChoice only acts on an option of the current list
+    if (typeof f !== 'function') {
+        dbgWarn('dialogue', `dialogueReply: no option ${id}`)
+        return
+    }
     // the action recorder (actionLog.ts): the option, the speaker's script and the option's text
     recordAction({
         t: 'dlg',
@@ -1436,10 +1442,15 @@ function updateMapScripts(mapScript: Script, objects: Obj[]) {
 
     for (let i = 0; i < gameObjects.length; i++) {
         const script = gameObjects[i]._script
-        if (script !== undefined && script!.map_update_p_proc === undefined) {
-            noteMissingProc(script!, 'map_update_p_proc')
+        // null as well as undefined: a script removed from its object (a corpse's, CE
+        // critterKill → scriptRemove) — its map_update_p_proc read threw and stopped the frame loop
+        if (!script) {
+            continue
         }
-        if (script !== undefined && script!.map_update_p_proc !== undefined) {
+        if (script.map_update_p_proc === undefined) {
+            noteMissingProc(script, 'map_update_p_proc')
+        }
+        if (script.map_update_p_proc !== undefined) {
             script!.self_obj = gameObjects[i] as ScriptableObj
             // Fallout 2 style HHMM: "8:24 AM" => 824, "3:00 PM" => 1500
             script!.game_time_hour = GameTime.getHourMilitary()

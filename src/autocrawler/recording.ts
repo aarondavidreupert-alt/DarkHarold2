@@ -16,7 +16,7 @@ import { world } from '../state/world.js'
 import { toTileNum } from '../tile.js'
 
 export const RECORDING_FORMAT = 'dh2-recording'
-export const RECORDING_VERSION = 1
+export const RECORDING_VERSION = 2
 
 /** One recorded action. The payload keys come from the hooks (actionLog.ts); objects are
  *  stored as labels (`o`), items as their PID (`ip`). */

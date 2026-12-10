@@ -915,8 +915,11 @@ export function showCharacterScreen() {
         e.preventDefault()
         e.stopPropagation()
     }
-    document.addEventListener('keydown', onKey, true)
+    // From the next event on: the C press that opened the screen (gameHandleKey, a window capture
+    // listener) still travels on to document, where C is cancel — it closed the screen at once
+    const listen = window.setTimeout(() => document.addEventListener('keydown', onKey, true), 0)
     characterWindow.onClose = () => {
+        window.clearTimeout(listen)
         document.removeEventListener('keydown', onKey, true)
         if (uiState.uiMode === UIMode.char) {
             uiState.uiMode = UIMode.none

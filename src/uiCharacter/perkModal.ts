@@ -383,12 +383,16 @@ function showPickList(
     doneBtn.onmouseup = doneBtn.onmouseleave = () => {
         doneBtn.style.backgroundImage = "url('" + assetUrl('art/intrface/lilredup.png') + "')"
     }
+    // CE perkDialogShow returns once: DONE / CANCEL end its input loop. A second DONE (a
+    // click on a list row still held after the overlay went away) must not add another rank (AG99)
+    let closed = false
     const close = () => {
+        closed = true
         overlay.remove()
         window.removeEventListener('keydown', onKey, true)
     }
     doneBtn.onclick = () => {
-        if (!selectedPerk) {
+        if (closed || !selectedPerk) {
             return
         }
         close()
@@ -430,6 +434,9 @@ function showPickList(
         cancelBtn.style.backgroundImage = "url('" + assetUrl('art/intrface/lilredup.png') + "')"
     }
     cancelBtn.onclick = () => {
+        if (closed) {
+            return
+        }
         close()
         onCancel()
     }

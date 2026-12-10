@@ -96,6 +96,16 @@ export function elevatorKey(e: KeyboardEvent): boolean {
     return true
 }
 
+/** The open elevator panel's floors (DH2 agent, src/agentApi.ts): map and elevation per button. */
+export function elevatorFloors(): { mapID: number; level: number }[] | null {
+    if (!activeElevator) {
+        return null
+    }
+    return activeElevator.buttons
+        .slice(0, activeElevator.buttonCount)
+        .map((b) => ({ mapID: b.mapID, level: Number(b.level) || 0 }))
+}
+
 /** The open panel's floors (null: no panel). */
 export function activeElevatorButtons(): Elevator['buttons'] | null {
     return activeElevator?.buttons ?? null

@@ -400,7 +400,7 @@ export const combatAiTurnMethods = {
                 obj.setIdleArt()
             }
             // CE combat.cc _combat_turn: combat_p_proc once at the start of the turn
-            if (Config.engine.doLoadScripts === true && obj._script !== undefined) {
+            if (Config.engine.doLoadScripts === true && obj._script) {
                 if (Scripting.combatEvent(obj, 'turnBegin') === true) {
                     return
                 }

@@ -433,6 +433,12 @@ export const objectsOpcodes = {
         }
         // CE: a carried object first leaves its owner (objectGetOwner → itemRemove, the
         // dude's interface refreshed), then objectDestroy runs its destroy_p_proc.
+        // Not the destroying script's own: opDestroyObject sets PROGRAM_FLAG_0x20 on the running
+        // program first, and scripts.cc scriptExecProc returns at once for a program with
+        // (flags & 0x0124) — so destroy_object(self_obj) never runs self's destroy_p_proc (bccrissy
+        // walks home and destroys herself; her destroy_p_proc is the "killed" path, karma and the
+        // V15 rescue bit cleared, CA181).
+        const ownProc = isGameObject(obj) && obj._script === this
         const holder = isGameObject(obj) ? findItemHolder(obj, allCarriers()) : null
         this._destroying = true
         try {
@@ -444,10 +450,12 @@ export const objectsOpcodes = {
                 if (holder === world.player) {
                     uiDrawWeapon()
                 }
-                destroy(obj)
+                if (!ownProc) {
+                    destroy(obj)
+                }
                 return
             }
-            world.gMap!.destroyObject(obj)
+            world.gMap!.destroyObject(obj, ownProc)
         } finally {
             this._destroying = false
         }

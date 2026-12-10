@@ -18,7 +18,7 @@ limitations under the License.
 import { loadMessage } from './data.js'
 import { world } from './state/world.js'
 import { assets } from './state/assets.js'
-import { dbgWarn } from './logger.js'
+import { dbg } from './logger.js'
 import { randomBetween } from './random.js'
 import { assetUrl } from './modAssets.js'
 import { prefetched, prefetchedText, prefetchFiles } from './fileCache.js'
@@ -62,8 +62,9 @@ export function parseIni(text: string) {
             // key=value (value may be empty)
             const eqIdx = line.indexOf('=')
             if (eqIdx === -1) {
-                // MAPS.TXT has one of these, so it's not an exception
-                dbgWarn('script', `warning: parseIni: not a key=value line: ${line}`)
+                // MAPS.TXT has one ("music-24redd", Map 062): CE config.cc configParseLine skips such a
+                // line silently (the Unofficial Patch corrects it), so no warning on every load
+                dbg('script', `parseIni: not a key=value line: ${line}`)
                 continue
             }
             if (category === null) {

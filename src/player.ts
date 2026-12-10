@@ -547,9 +547,10 @@ export class Player extends Critter {
             world.inCombat = false
         }
         dbg('map', `transition -> map ${t.map} elevation ${t.elevation} @ ${t.tile}: ${plan.action}`)
-        if (plan.action === 'townmap') {
-            uiWorldMap(true)
-        } else if (plan.action === 'worldmap') {
+        if (plan.action === 'townmap' || plan.action === 'worldmap') {
+            // CE map.cc mapHandleTransition: -1 → wmTownMap(), -2 → wmWorldMap(); both call
+            // worldmap.cc wmWorldMapFunc, which ignores its argument — the world view in both
+            // cases, not the town map (CA187)
             uiWorldMap()
         } else if (plan.action === 'load') {
             const position = plan.place ? fromTileNum(t.tile) : undefined

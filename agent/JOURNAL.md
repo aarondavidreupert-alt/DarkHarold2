@@ -67,6 +67,106 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | 71_caves_l2_fists | klatoxcv E1 (131,91) | Goldgecko mit den Fäusten |
 | 72_caves_l2_two_geckos_ahead | klatoxcv E1 (109,107) | 15 HP, zwei Goldgeckos voraus |
 | 73_klamath_rested_powders | kladwtwn, Buckners | Ausgeruht (43/43), 4 Heilpulver, 892 $ |
+| 79_Klamath_3_Pulver | kladwtwn | Nach Tod und Rückzug: 43/43, 3 Heilpulver, 744 $ |
+| 81_vor_Smileys_Tuer | klatoxcv E1 (75,108) | Voll geheilt, Weg zu Smiley frei bis auf einen Gecko |
+| 83_Smiley_folgt | klatoxcv E1 (52,92) | Smiley schließt sich an, 30 HP |
+| 86_Smiley_gerettet | klatoxcv E0 (136,92) | Smiley gerettet (+1000 XP), 22 HP, 2 Heilpulver |
+| 87_Sulik_dabei | kladwtwn, Buckners | Level 4, Sulik in der Party, 744 $ |
+| 90_Gecko_Skinning | kladwtwn | Smiley bringt Gecko Skinning bei |
+| 93_Felle_gesammelt | klatrap | 8 Geckofelle, 1 Goldgeckofell |
+| 96_1033_Dollar | denbus1, Tubby | Felle verkauft, 1033 $ |
+| 98_Vic_in_der_Party | denbus2 | Vic freigekauft und in der Party (Sulik, Vic) |
+| 99_Vault_City_Hof | vctyctyd (106,138) | Vault City erreicht, 48/48 HP, 33 $ |
+| 100_Vault_City_vor_Modoc | vctyctyd (106,138) | vor der Reise nach Modoc |
+| 101_Modoc_Ankunft | modmain (133,117) | Modoc erreicht |
+| 102_Modoc_Quests | modmain | Jo (Ghost Farm), Balthas (Jonny), Grisham |
+| 103_Ghost_Farm | gstfarm | an der Ghost Farm |
+| 104_Slags_Botschaft | gstcav1 | Vegeirs Botschaft im Gepäck |
+| 105_Modoc_Jo_Botschaft | modmain | Botschaft übergeben, 30 Tage Frist |
+| 106_Modoc_Karl_suchen | modmain | vor der Reise zum Den |
+| 107_Den_Karl | denbus2 | Karl gefunden |
+| 108_Modoc_Frieden | modmain | Modoc und Slags einig, +3500 XP |
+| 109_Jonny_daheim_Lvl5 | modmain (123,70) | Jonny zu Hause, Level 5, Speech 87, AC 28 |
+| 110_Gecko_Ankunft | gecksetl | Gecko erreicht |
+| 111_Gecko_Harold | gecksetl | mit Harold gesprochen |
+| 112_Gecko_Skeeter | geckjunk | Skeeter: Super Tool Kit gesucht |
+| 113_Vault_City_Hof | vctyctyd | zurück in Vault City |
+| 114_VC_387_Dollar | vctyctyd | Eds Flaschen-Auftrag erledigt |
+| 115_VC_Buergerpapiere | vctydwtn | mit gefälschten Papieren in der Innenstadt |
+| 116_VC_Innenstadt | vctyvlt | ungültig: durch AG89 im Vault gelandet |
+| 117_VC_Vault_abgewiesen | vctydwtn (64,78) | Vault-Wache weist ab (nach dem AG89-Fix) |
+| 118_VC_Lynette_hoeflich | vctycocl | Lynette glaubt mir, verweist an Gregory |
+| 119_VC_Test_durchgefallen | vctycocl (122,64) | Bürgertest nicht bestanden (Glück 4) |
+| 120_VC_McClure_Randal | vctycocl | McClure schickt mich zu Randal |
+| 121_VC_HyMag | vctydwtn | Regler (Hydroelectric Part) erhalten |
+| 122_Gecko_Kraftwerk | geckpwpl | im Kraftwerk |
+| 123_Gecko_YellowKey | geckpwpl | Yellow Pass Key aus einem Spind |
+| 124_Gecko_Reaktor_repariert | geckpwpl (64,119) | Festus baut den Regler ein, +4250 XP, Level 6 |
+| 125_Gecko_Plant_loot | geckpwpl | erste Spinde durchsucht |
+| 126_Gecko_Pass_Keys | geckpwpl | Red und Blue Pass Key |
+| 127_Gecko_Plant_geplündert | geckpwpl | Nordteil durchsucht |
+| 128_Gecko_Plant_alles_durchsucht | geckpwpl (125,73) | alle erreichbaren Behälter leer, Big Book of Science |
+| 129_Level6_Educated | geckpwpl | Level 6: Perk Educated, Lockpick 35, Repair 25, First Aid 40 |
+| 130_VC_Buerger | vctycocl | McClure: Bürger von Vault City |
+| 131_Vault15_Standort | vctyvlt | Zentralcomputer: Vault 15 im Pip-Boy |
+| 132_Archiv_im_PipBoy | vctyvlt | Pip-Boy neu formatiert: Städte Nordkaliforniens bekannt |
+| 133_Vault_Quartiere_gepluendert | vctyvlt | Wohnebene: Footlocker, Big Book of Science |
+| 134_Vic_trifft_Valerie | vctydwtn | Vic und Valerie: Wiedersehensszene |
+| 135_Hof_500_Dollar | vctyctyd | Kram an Harry verkauft, $500 |
+| 136_Broken_Hills | broken1 | angekommen in Broken Hills |
+| 137_BH_Vermisste_Auftrag | broken1 | Marcus: Vermisste finden, $500 |
+| 138_BH_Minenauftrag | broken2 | Zaius: Luftreiniger der Mine, Teile bei Renesco (New Reno) |
+| 139_BH_Ostseite | broken2 | Ostseite erkundet, Eric und die Fliegen |
+| 140–142 | broken1 | Verschwörung Jacob/Aileen aufgedeckt (+2500 XP), Level 7, Reparieren 45 |
+| 143 | broken1 | nach dem fps-0-Fix (CA179) neu geladen, am Stadtbrunnen |
+| 144_BH_Mine_Secret | broken2 | Geheimkammer der Mine (+1000 XP), Chuck Stodgers, Uranerz |
+| 145_BH_Leichen_gefunden | broken2 | Leichen der Vermissten im Ameisentunnel (+500 XP) |
+| 146_BH_Vermisste_erledigt | broken1 | Marcus zahlt $500 |
+| 147_Seymour_umgepflanzt | broken2 | Seymour beim Altenheim umgepflanzt (+1000 XP) |
+| 148_New_Reno | newr1 | in New Reno angekommen |
+| 149_Renesco_Minenteile | newr3 | Minenteile von Renesco |
+| 150_vor_Luftreiniger | broken2 | zurück bei Zaius, Teile dabei |
+| 151_223_Pistole_Vic_wartet | broken2 | .223-Pistole geladen, 2 Schachteln .223 FMJ; Vic wartet |
+| 152_Mine_verschoben_nach_NCR | broken1 | Luftreiniger vertagt (ohne Stimpaks nicht zu schaffen) |
+| 153_NCR_Eingang | ncrent | in NCR angekommen |
+| 154_NCR_Innenstadt | ncr1 | NCR-Innenstadt |
+| 155_NCR_Rawhide / 156 | ncrent / ncr1 | Waffen weggesteckt (`holster()`) — die NCR-Polizei greift sonst an |
+| 157_tandi_job | ncr2 | Tandis Auftrag angenommen: Computerteile aus Vault 15 ($500) |
+| 158_rebecca_quest | v15ent | Rebecca: Tochter Chrissy vermisst |
+| 159_v15_east | v15sent | Vault-15-Ostzugang, vor Phil |
+| 160_crissy_saved | v15ent | Chrissy befreit (+2500 XP), Zeke gibt die Vault-15-Keycard |
+| 161_v15_elevator | v15sent | Aufzug in Vault 15 offen (Keycard) |
+| 162_vault13_location | vault15 (Ebene 2) | Wachen per Bluff umgangen, Computer: Standort von Vault 13 |
+| 163_vault13_entrance | v13ent | vor der Tür von Vault 13 |
+| 164_gruthar_job | vault13 | Level 8 (Science 49, First Aid 50); Gruthar: Steuercomputer auf Ebene 3 reparieren |
+| 165–169 | Weltkarte | Etappen NCR → Broken Hills → Vault City (damals ging Speichern auf der Weltkarte; seit AG98 nicht mehr, wie CE) |
+| 170_vc_vault_lager | vctyvlt (Ebene 1) | vor der verschlossenen Lagertür mit dem Computer Voice Module |
+| 174_eldridge_tuer | newr3 | vor Eldridges Hintertür (offen, aber verschlossen) |
+| 175_eldridge_innen | newr3 | Sackgasse: im Hinterraum eingeschlossen (Tür zu, verschlossen) — nicht laden |
+| 176_sprengstoff | newr3 | Dynamit + Plastiksprengstoff gekauft (gegen .223-Pistole, Rad-X, 285 $) |
+| 177_vor_sprengung | newr3 | an der Hintertür, Dynamit noch im Gepäck |
+| 178_tuer_gesprengt | newr3 | Hintertür gesprengt |
+| 179_zweite_tuer | newr3 | Tür 89933 gesprengt, Treppe frei |
+| 180_elektro_dietrich | newr3 (Ebene 1) | Elektronischer Dietrich aus dem Kühlschrank (exportiert) |
+| 183_vc_lagertuer | vctyvlt (Ebene 1) | vor der Lagertür, mit Elektronischem Dietrich |
+| 184_voice_module | vctyvlt (Ebene 1) | Computer Voice Module aus dem Fußspind (exportiert) |
+| 181, 182, 185, 186 | Weltkarte | Weltkarten-Speicherstände: laden auf der letzten lokalen Karte (AG98), nur mit Vorsicht |
+| 188–198 | Begegnungskarten | Rückweg Vault City → Vault 13; 198 (mountn2, 963,1247 auf der Weltkarte) ist der letzte, mit Voice Module |
+| 201_v13_ankunft – 203_computer_repariert | v13ent / vault13 | Ankunft, Steuercomputer mit dem Voice Module repariert |
+| 204_geck | vault13 | Gruthar: +5000 XP, **GECK** im Gepäck (exportiert) |
+| 206_level9_lockpick | vault13 | Level 9: Bonus HtH Damage, Lockpick 55 (exportiert) |
+| 209–215 | Begegnungskarten | Rückweg Vault 13 → Arroyo; 212 Level 10 (Outdoorsman 40), 214 Bridgekeeper's Robes |
+| 216_ardead_hakunin | ardead | Arroyo zerstört, Hakunin: Enklave → Navarro |
+| 218_navarro / 220_navarro_1800 | navarro | Vor Chris' Tankstelle (220: 18 Uhr, so kommt man an den Patrouillen vorbei) |
+| 219_navarro_vent | navarro (Ebene 1) | Durch den Lüftungsschacht in der Basis (Wachen, Kommandant) |
+| 230_redding_doc_stimpaks | reddown | Strahlung geheilt, 4 Stimpaks |
+| 236_redding_hakeswill | reddown | Drei Sheriff-Aufträge erledigt, 937 $; nächster: Frog Morton |
+| 240_wanamingo_mine / 244_mine_pistol | redwame | Vor Frog Mortons Bande (244: mit 10-mm-Pistole, volle HP) |
+| 241_redding_camp | redment | Bergbaulager: Stanwells Karawane (am 11. des Monats) |
+| 242_den_west / 243_den_pistol | denbus1 | Den; 243: 10-mm-Pistole + 2 Schachteln JHP von Tubby, 237 $ |
+| 245_redding_camp2 | redment | Zurück aus der Mine, unverletzt |
+| 246_new_reno / 247_newr2 | newr1 / newr2 | New Reno, Virgin Street; 247: vor dem Jungle Gym (Stuart Little) |
+| 248_boxing_win1 / 249_boxing_win2 | newr2 | Zwei Boxkämpfe gewonnen ("Hurricane"), 337 $ |
 | 37_talked_to_jenny | kladwtwn, Badehaus (67,91) | Jenny: Vics Haus liegt östlich die Straße runter; der Den ist ~1 Woche südöstlich |
 
 ## Verlauf
@@ -129,7 +229,442 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
   Goo-Stellen (111,99 r3; 108,109 r4; 89,98 r3) berechnet und unverletzt hinaus. In Klamath bis zur vollen
   Gesundheit geruht. Maida hat keine 10mm-Munition; mit Barter 10 sind die Preise hoch (Stimpak 434 $). Ramsch
   plus 50 $ gegen 4 Heilpulver getauscht. Stand: 43/43 HP, 892 $, Fäuste. Nächstes Ziel: zurück zu Smiley.
+- **2026-12-05 (14)** — Smiley gefunden. Vier Goldgeckos auf Ebene 2 mit den Fäusten. Zweimal gestorben —
+  beide Male durch meine eigenen Helfer: `fists` lief zum Gegner quer durch den Schleim, ein Rest-Skript lief
+  nach einem Laden weiter. Beides repariert (Goo-Vermeidung, Abbruch-Schalter, HP-Stopp). Agent-Schnittstelle
+  fairer gemacht: Popups stehen in `observe().popup` und müssen mit `popup(label)` beantwortet werden (vorher
+  hatte ich ein Barter-Popup umgangen — daher das hängende Barter-Fenster); `useItem` kostet im Kampf 4 AP wie
+  das Inventar in CE. Einmal zurück nach Klamath zum Ausruhen, 3 Heilpulver für 148 $. Smiley sitzt hinter der
+  Tür bei (52,91), folgt per Skript (kein Partymitglied). An der Leiter blieb er auf Ebene 2 zurück: DH2 ließ
+  `critter_p_proc` nur für Critter der aktuellen Ebene laufen, CE für die ganze Karte — behoben (AG84). Am
+  Höhleneingang verabschiedet er sich: +1000 XP. Nächstes Ziel: Ardin in Klamath, dann Geld für Vic.
+- **2026-12-06 (15)** — Ardin bedankt sich für Smiley. Statt Geld: Suliks Schulden erlassen. Maida regelt es,
+  Sulik schließt sich an. Level 4. „You feel very nauseous": bei 34 Rad ein misslungener Ausdauerwurf —
+  CE-Verhalten (`critter.cc _critter_check_rads`). Nächstes Ziel: Skillpunkte, 256 $ für Vic.
+- **2026-12-06 (16)** — Skillpunkte erst beim Öffnen des Charakterbildschirms (CE). Dabei: C öffnete den
+  Bildschirm nicht — er ging im selben Tastendruck wieder zu (AG85, behoben). Unarmed 92, First Aid 36. Smiley
+  bringt Gecko Skinning bei. In den Fanggründen (klatrap) mit Sulik 9 Geckos erlegt — mein `fists`-Helfer
+  schlug nach dem Tod des Geckos Sulik, repariert (keine Partymitglieder als Ziel). Maida hat nur 155 $ Bargeld:
+  Goldfell + 2 Felle dafür. Unterwegs zum Den Banditen (zu stark, neu geladen), beim zweiten Versuch ein
+  optionales Encounter-Popup — mit NEIN beantwortet. Flick (59 $) und Tubby (75 $) kaufen den Rest: 1033 $.
+  Metzger nimmt 1000 $, Vic ist frei und kommt mit (+200 XP); er zeigt Vault City auf der Karte. Hängendes
+  Dialogfenster nach einem Handel (AG86, behoben). Nächstes Ziel: Vault City.
+- **2026-12-06 (17)** — Reise nach Vault City. Unterwegs die Enclave-Szene (gammovie): Wachen verlangen einen
+  Farmer, er weigert sich, sie erschießen die Familie und schicken mich weg — ich griff nicht ein. Danach eine
+  friedliche Händlerkarawane. Vault City erreicht (Hof).
+- **2026-12-06 (18)** — Modoc übersprungen: `dh2agent.worldmap()` listete nur besuchte Städte, der Bildschirm
+  zeigt aber jede bekannte Stadt, deren Subtile aufgedeckt ist (CE `worldmap.cc`) — behoben (AG87). Zurück nach
+  Modoc, unterwegs eine Vault-City-Patrouille.
+- **2026-12-06 (19)** — Modoc: Jo verspricht GECK-Infos gegen die Ghost Farm. Auf der Farm in eine Grube
+  gefallen — die „Geister" sind Slags, unterirdisch lebende Menschen. Vegeir schickt mich mit einer Botschaft
+  (Handel: Essen gegen Medizin) nach Modoc; Jonny spielt bei den Slag-Kindern. Jo zweifelt: Leichen sind
+  Attrappen (Vegeir), Karl ist ein Trinker im Den (auf dem Weg 5 Radskorpione erledigt, Waisen klauten meine
+  33 $). Mit Karls Geschichte willigt Jo ein (+3500 XP, Gecko auf der Karte — vom GECK weiß er nichts). Vegeir
+  gibt ein Sturmgewehr und eine Eskorte, Jonny ist zurück (+2500 XP, Combat Leather Jacket). Bugs: seit der
+  Enclave-Szene war die Spieleingabe gesperrt — mein Agent war mitten in der Szene losgelaufen, `game_ui_enable`
+  lief nie (AG88, Agent wartet jetzt). Neu: `examine(uid)`. Nächstes Ziel: Gecko.
+- **2026-12-06 (20)** — Gecko: Harold, Lenny und Skeeter kennengelernt; das Kraftwerk braucht einen Regler
+  aus Vault City, Skeeter will ein Super Tool Kit. Vault City: Eds Flaschen-Auftrag, mit gefälschten Papieren
+  in die Innenstadt. Bug: Die Vault-Wache spricht einen an, wenn man aufs Tor zuläuft — der Laufweg ging in
+  DH2 während des Dialogs weiter bis ins Exit-Grid, so landete ich trotz Abweisung im Vault. CE beendet beim
+  Dialogstart jede Animation (`game_dialog.cc` _gdialogInitFromScript → animationStop) — behoben (AG89).
+  Lynette diesmal höflich: Vics Feldflasche überzeugt sie, Vault-Archive nur für Bürger. Gregorys Test
+  verlangt IQ, Wahrnehmung und Glück über 8 — mit Glück 4 durchgefallen (Skript, kein Bug). Lynette verweigert
+  den Regler. Nächstes Ziel: McClure / anderer Weg zum Regler.
+- **2026-12-06 (21)** — McClure (Senior Councilor) findet den Regler eine gute Lösung und schickt mich zu
+  Randal im Amenities Office: Regler gratis. Randals Laden ist nur für Bürger — die gefälschten Papiere hätte
+  sein Lesegerät entlarvt, also zurückgezogen. Im Gecko-Kraftwerk versperrt eine verschlossene Tür den Weg;
+  Schlossknacken ruft die Wachen (neu geladen). Auf Hinweis des Nutzers die Spinde durchsucht: Yellow Pass Key,
+  damit die Tür auf. Festus baut den Regler ein (+4250 XP, Level 6). Agent: neuer Routenplaner `route()` /
+  `goto()` (plant durch Türen, meldet verschlossene), `useItemOn()`. Bugs: Startbildschirm blieb mit
+  `#nomovies` über dem Spiel (AG90); HUD-AC ohne Rüstung nach dem Laden (AG91).
+- **2026-12-06 (22)** — Kraftwerk ausgeräumt: 26 Behälter, darin Red und Blue Pass Key, Alkohol, Essen,
+  ein Kartenspiel und das Big Book of Science (Science 26 → 33). Agent schneller: `use()` auf einen Behälter
+  wartete jedes Mal die vollen 15 s (die Use-Animation bleibt offen, solange der Loot-Bildschirm offen ist),
+  jetzt ~1 s; Warten ohne gedrosselte Timer; `goto` schubst Begleiter und NPCs aus dem Weg (`push(uid)`,
+  CE actionPush). Nächstes Ziel: McClure („I repaired Gecko's plant“), danach Skeeter / Super Tool Kit.
+- **2026-12-06 (23)** — Level 6 lag ungenutzt herum (Hinweis des Nutzers): CE verteilt Skillpunkte und Perk
+  erst beim Öffnen des Charakterbildschirms. Perk Educated (+2 Punkte pro Level), 20 Punkte auf Lockpick,
+  Repair und First Aid. `observe().player.levelUp` meldet das jetzt, damit es nicht wieder untergeht.
+- **2026-12-06 (24)** — Zurück nach Vault City, nach 18 Uhr: Die Wache will mich in den Hof eskortieren
+  (`vcingrd` Node002). Mein Agent hat in einer Schleife jeweils die letzte Option gewählt — „ich bleibe“,
+  „nur über meine Leiche“ — und so den Kampf ausgelöst (kein Spielfehler; das Betreten über die Stadtkarte
+  bei Nacht ist CE-Verhalten, `worldmap.cc` wmTownMapFunc prüft nur den Eingang). Neu geladen, bis 8 Uhr
+  gerastet, dann McClure: „I repaired Gecko's plant“ → Bürgerrecht. Beim Export stürzte die Seite ab: der
+  Agent las alle 130 Spielstände in den Speicher (AG92, behoben). Aktionen melden jetzt `settled`
+  (still / screen / timeout); ich warte per `Promise.race` auf ihr Ende statt fester 40 s.
+
+- **2026-12-06 (25)** — Als Bürger in den Vault. Der Zentralcomputer (unterste Ebene) kennt Vault 13 nicht,
+  nur Vault 15 weit im Süden; als ich den Pip-Boy in den Schlitz stecke, wird er „neu formatiert“ und lädt das
+  Archiv Nordkaliforniens: Broken Hills, New Reno, NCR und Redding stehen jetzt auf der Weltkarte. Die
+  Lagerräume darunter sind verschlossen und bewacht (stehen gelassen), die Wohnebene gibt ein zweites Big Book
+  of Science, $150, einen Stimpak und ein Antidot. In der Innenstadt erkennt Valerie ihren Vater Vic — eine
+  lange Szene mit gesperrter Eingabe (`game_ui_disable`, CE-treu), die im versteckten Fenster nur mit
+  `settle()`-Pumpen vorankam. Harrys 10mm-Pistole kostet 744 $ (CE-Formel mit dem besten Barter der Gruppe),
+  also nur Kram verkauft: $500. Agent-Notizen: `goto(uid)` auf den Aufzugsstummel fand keinen Weg; der Aufzug
+  geht über sein Spatial-Feld hinter einer geschlossenen Tür; das Tor Innenstadt → Hof öffnet nur `use` von
+  innen (Skript `VIEntDor`), `goto` meldete es als verschlossen.
+- **2026-12-06 (26)** — Die Agent-Schwächen behoben (AG94): `goto(uid)` erreicht Objekte ohne freies
+  Nachbarfeld (nächstes erreichbares Feld, `near`), probiert verschlossene Türen einmal mit `use`, neues
+  `elevator(level)`, und im verdeckten Fenster holt das Warten die verpassten Frames nach (`caughtUp`).
+  Geprüft im Spiel: Aufzug Ebene 1 → 0 in 17 s, Tor Innenstadt → Hof mit einem einfachen `goto`.
+
+- **2026-12-06 (27)** — Nach Süden Richtung Broken Hills. Erste Begegnung: 12 Wölfe und Sporenpflanzen;
+  mitten im Kampf blieb alles stehen — ein Wolf hatte sich mit einem kritischen Fehlschlag selbst umgeworfen,
+  und sein Fall verdrängte die Angriffsanimation samt der Fortsetzung seines Zugs (CA178, behoben: die
+  Fortsetzung hängt jetzt hinter dem Fall, wie CE `_action_melee` beide hintereinander abspielt). Neu geladen;
+  acht Wölfe besiegt (+480 XP), danach zehn Radskorpione mit fast totem Vic — wieder neu geladen. Neue Hilfe
+  `journey(x, y)`: reist, weicht friedlichen Begegnungen aus, kämpft nur wenn nötig. Dritter Anlauf: an
+  Raidern vorbei, in Broken Hills angekommen.
+
+- **2026-12-06 (28)** — Broken Hills: Bis zum Morgen gerastet (HP 46/58). Bürgermeister Marcus, ein Super-Mutant,
+  zahlt $500 für die vermissten Bürger; Vorarbeiter Zaius braucht Teile für den Luftreiniger der Mine — die
+  gibt es bei Renesco in New Reno („The canary's kicked the bucket“). Typhon im Altenheim der Ghule: ein GECK
+  gebe es höchstens noch in Vault City oder NCR. Die Fliegenwolke im Osten führt nur zu Eric, der sie selbst
+  anzieht — die Vermissten müssen woanders sein.
+
+- **2026-12-06 (30)** — Marcus zahlt $500 für die gefundenen Vermissten. Bill hat wieder Schaufeln: Seymour
+  beim Altenheim der Ghule umgepflanzt (+1000 XP, Tipp auf „den Professor“). Nach New Reno: Yakuza-Begegnung
+  (HP 1, neu geladen), dann Schläger (eine .223-Pistole erbeutet); Renesco gibt die Minenteile gegen Zaius'
+  Losung, Eldridge und Renesco sind mit Feilschen 10 unbezahlbar. Zurück in Broken Hills fünf Versuche am
+  Luftreiniger: die Minenluft trifft alle alle 20 s, und eine Kampfrunde zählt 5 s (CE `combat.cc`) — mit
+  den Riesenameisen auf dem Weg ging jedes Mal das Leben aus (einmal repariert, aber Vic tot). Vertagt, bis
+  Stimpaks da sind. Dabei gefunden: CA180 (Barter: mehr Geld auf den Tisch gelegt als vorhanden erzeugte
+  Geld) und AG96 (`endTurn` unter offenem Zielschuss-Fenster ließ den Kampf stehen). Eigene Hilfen
+  verbessert: `fists` geht auf Gegner zu, lädt nach, und greift nur Feinde an — auf dem Weg nach NCR hatte
+  sie Karawanenwachen angegriffen, die mich dann töteten. Nach NCR gereist (Innenstadt).
+  Offen: warum Chuck Stodgers bei einem zweiten Mineneintritt feindlich wurde (er stand mit im Kampf gegen
+  die Ameisen; vermutlich traf ihn ein Begleiter).
+
+- **2026-12-06 (31)** — NCR: Sheriff Dumont verweist an Präsidentin Tandi; über Feargus und Gunther zu ihr,
+  Auftrag angenommen (Teile aus Vault 15, $500). Ihr Vater suchte Vault 13 „im Westen“. Vault 15: Zeke hilft
+  erst, wenn man Rebeccas Tochter Chrissy findet. Wächterin Dalia gibt den Pfad zum Ostzugang frei, der
+  Lauscher Phil gibt nach einer Sprache-Probe den Zellenschlüssel her. Chrissy läuft allein heim — und
+  Rebecca bedankte sich nicht: CA181 (`destroy_object(self_obj)` ließ Chrissys eigenes `destroy_p_proc`
+  laufen, ihren „getötet“-Zweig; CE überspringt das laufende Programm). Behoben, neu gespielt: +2500 XP,
+  Zeke gibt die Keycard. Die Haupttür der Squat ist nur mit −220 knackbar; der Weg führt über die Hütte am
+  Ostzugang (Schuppenschlüssel) und den Aufzug (Keycard) in Vault 15.
+
+- **2026-12-06 (32)** — Vault 15 innen: die Wachen fragen nach dem Namen — „Pat, ich bin neu hier“ (Sprache)
+  reicht für die ganze Karte. Darion meiden (sein einziger Dialog endet im Kampf, ~20 Wachen). Am Computer auf
+  Ebene 2 (Wissenschaft 39, Glück gehabt) den Standort von Vault 13 gefunden. Dort öffnet der Türcomputer die
+  Vault (+2000 XP, Level 8). Drinnen spricht der Deathclaw Gruthar: wer den Steuercomputer auf Ebene 3
+  repariert, darf nach dem GECK suchen. Danach ging kein Speichern mehr: CA182 (ein Objekt in einer LVAR
+  landete im Spielstand), behoben, ab 163 neu gespielt.
+
+- **2026-12-06 (33)** — Der Steuercomputer in Vault 13 braucht ein Computer Voice Module (`oscomptr`). Es liegt
+  in Vault City im Vault-Lager (Fußspind hinter einer bewachten, verschlossenen Tür) — oder Eldridge in New
+  Reno verkauft es. Reise nach Vault City mit vielen Rückschlägen: Nightkin/Zentauren (tot), acht Marodeure,
+  tollwütige Brahmin (tot — DH2 kehrt danach wie CE ins Hauptmenü zurück, kein Absturz), Hunde (Vic tot, neu
+  geladen); Spezialbegegnungen Wal und Brahmin. Fliehen über ein Ausgangsfeld im Kampf klappt. Offen: nach dem
+  Tod warf `Combat.start` „couldn't find player?“ (objUse.js), noch nicht untersucht.
+
+- **2026-12-06 (34)** — New Reno: Eldridge verkauft das Voice Module für 3000 $ (erst beim Kauf erzeugt, nicht
+  zu stehlen). Stattdessen Elektronischer Dietrich aus seinem Lager (Kühlschrank, Ebene 1). Seine Türen (`niEldDor`)
+  lassen sich in Vanilla weder knacken (`use_skill_on_p_proc` ruft sich selbst auf → Stack overflow, L17; CE
+  `skillUse` tut für Lockpick nichts) noch aufhebeln (der Brecheisen-Zweig steht hinter `if 0 == 0 … elseif`) —
+  nur Sprengstoff: Dynamit + Plastiksprengstoff gekauft, zwei Türen gesprengt. Explosionen landen erst am Ende der
+  Animation (bei verborgenem Browser-Fenster langsam) — kein Bug. AG97 behoben: `load('name')` lud nichts.
+
+- **2026-12-06 (35)** — Vault City: Lagertür mit dem Elektronischen Dietrich (5 %) gleich beim ersten Versuch
+  offen, Computer Voice Module geholt. Auf dem Rückweg Raider (tot, neu geladen), Hunde/Sporenpflanzen,
+  Radskorpione, Maulwurfsratten — jeweils neu geladen. AG98: der Agent speicherte auf der Weltkarte (in CE gibt
+  es dort keine Speichertaste); solche Stände luden auf der letzten lokalen Karte. `save` lehnt das jetzt ab.
+  Südlich von ~1000,1200 fast nur Todeskrallen (zweimal tot bzw. neu geladen), dazwischen Gottesanbeterinnen
+  und Hunde (gewonnen). Ausruhen über den Pip-Boy (`openPipBoyRest`, „Rest until healed“) heilt zwischendurch.
+
+- **2026-12-06 (36)** — Vault 13 erreicht (Todeskrallen- und Nightkin-Begegnungen mit Karawanen genutzt, um zu
+  fliehen). Vault-Tür über OSDoor1, Aufzug auf Ebene 3, Diagnose am Steuercomputer, Voice Module eingebaut:
+  „The system is repaired.“ Gruthar: +5000 XP und der **GECK**. Level 9: Perk Bonus HtH Damage, 20 Punkte
+  Lockpick (55). Lehre für den Agenten: das Perk-Fenster öffnet mit dem Charakterbogen, Enter wählt dort den
+  ersten Eintrag; Skillpunkte erst danach verteilen; die Anzeige des Reglers hinkt bei gedrosselter Seite nach.
+  CI-Lint-Ratchet nach b246448f rot (7 neue ESLint-Fehler in meinen Zeilen) — behoben, noch nicht committet.
+
+- **2026-12-06 (37)** — Rückweg mit dem GECK. Ohne Waffe (die .223-Pistole ging für den Sprengstoff weg) und
+  ohne Stimpaks: Feuergeckos (`mafire`, 70–80 HP — kein Bug, das erklärt die schnellen Tode in city3),
+  Zentauren, Todeskrallen, Aliens → neu geladen; Outcasts, Geckos, Sporenpflanzen gewonnen. CA183: der Kampf
+  hing wieder nach einem Selbst-Niederschlag (ein Gecko) — die Fallanimation lud ihr Bild nach und überschrieb
+  die Fortsetzung des Zugs; behoben. Offen (nicht nachgestellt): ein fliehender Outcast beendete seinen Zug nicht
+  (Lauf ohne Callback beendet). Level 10: 20 Punkte Outdoorsman (40). Brückenwächter mit einer Gegenfrage
+  besiegt (+500 XP, Bridgekeeper's Robes, AC 30). Strahlung 203 — Rad-Away besorgen. Arroyo ist leer:
+  Hakunin erzählt von der Enklave, die alle nach Navarro (177,875) verschleppt hat.
+
+- **2026-12-06 (38)** — Navarro (177,875): Chris' Tankstelle tarnt die Basis. Der Beitrittsweg ("I'm looking to
+  join the Enclave", Speech −10) gibt es erst mit `GVAR_SAN_FRAN_FLAGS` (in San Francisco von der Enklave gehört).
+  Der Lüftungsschacht (`ciVent`) führt direkt in die Basis, voller Wachen — ohne Waffe zu gefährlich. Beim
+  Verlassen tagsüber sechsmal eine Enklave-Patrouille (Powerrüstung, 150 HP) gleich beim ersten Wurf; um 18 Uhr
+  ging es (CE: Häufigkeit je Tageszeit, Ausweichprobe Outdoorsman + Feld-Modifikator — DH2 gleich). Neuladen mit
+  denselben Aktionen bringt dieselben Begegnungen (Action Recorder setzt den Zufall pro Aktion neu) — eine andere
+  Route hilft. Richtung San Francisco Todeskrallen und Feuergeckos; Umweg nach Redding: Doc Johnson heilt die
+  Strahlung (100 $), Lederjacke + 7 Goldgecko-Felle gegen 4 Stimpaks. Nächstes: Waffe/Geld in Redding, dann SF.
+
+- **2026-12-07 (39)** — Redding, Sheriff Marion: Widow Rooneys Miete bezahlt (+1500 XP, 100 $), die Schlägerei im
+  Malamute mit einer Drohung an Bette beendet (Wert 3, +1500 XP, 300 $ — der Verweis auf den Sheriff setzt nur 2 und
+  bringt kein Geld, Vanilla-Skript), Hakeswill in der Morningstar-Mine festgenommen (+1250 XP, 500 $). Ratten in
+  `redwame` verprügelt. Redding hat keinen Waffenhändler. Südlich (≈650,850) Aliens und Todeskrallen gemischt —
+  ohne Waffe kein Durchkommen nach San Francisco. Agent: die Wegsuche reicht nur ~60 Felder, auf großen Karten
+  erst ein Zwischenziel anlaufen.
+
+- **2026-12-07 (40)** — Great Wanamingo Mine: Frog Morton (H&K G11) mit zehn Schlägern (Kampf-/abgesägte
+  Schrotflinten, 70 HP). Eine Sprengfalle im Gang ging hoch, danach hing der Kampf: die Skript-Explosion trug den
+  Sprengstoff als Angreifer ein und die KI griff ein Item an (CA185, behoben — CE `_report_explosion` nur mit
+  Quelle). Mit Fäusten und dann mit der Pistole fallen die drei Schläger im Süden, aber der Rest der Bande ist zu
+  viel (zweimal gestorben bzw. neu geladen). Im Den Tubbys 10-mm-Pistole + Munition gekauft (700 $ + Kram).
+  Agent: Nachladen geht über den Waffenknopf im Nachlademodus (`rl()`), nicht über `r`; eine Stadtkarte nach dem
+  Verlassen hält die Weltkarte an — erst auf die Weltansicht schalten. Stanwells Karawane fährt am 11.
+
+- **2026-12-07 (41)** — Nach San Francisco zweimal abgebrochen: Aliens bei (473,909), Feuergeckos bei (368,825)
+  (Sulik verbrannt) — neu geladen. Über die Ostroute (880,620) ohne Begegnung nach New Reno. Jules schickt zu
+  Eldridge (Waffen, West End). Im Jungle Gym bei Stuart Little als Boxer "Hurricane" angeheuert (50/50): der
+  erste Schlag disqualifizierte — `damage_p_proc` bekam das Opfer statt der Waffe als `target_obj` (CA186,
+  behoben, CE `_apply_damage`). Danach zwei Kämpfe gewonnen (je 50 $ + XP). Kampf 3 (125 HP, DT 4 / DR 30):
+  Schläge mit 0 Schaden zählen nicht (Vanilla: `damage_p_proc` nur bei Schaden) — ohne Plated Gloves verloren,
+  neu geladen. Nachtrag (Hinweis des Nutzers): die Stadtkarte nach dem Verlassen von Redding war nicht CE —
+  `wmTownMap()` und `wmWorldMap()` öffnen in CE beide die Weltansicht (CA187, behoben).
+
+- **2026-12-07 (42)** — West End: Eldridge schlief auch am Tag — sein Skript war an einer Division durch 0 gestorben,
+  weil `animate_move_obj_to_tile` keinen Weg zu einem besetzten Feld bzw. über DH2s Kartenrand-Grenze fand
+  (CA188, behoben; Ethyl Wright traf es genauso). Danach Eldridge: Voice-Modul für 3000 $, Lederrüstung bei
+  Barter 10 für 2115 $ — zu teuer. Bei den Wrights erst Keith gefragt (der zweite Schritt zur Tür ohne Erlaubnis
+  macht die Familie feindlich — Vanilla). Orvilles Auftrag: Renesco, Jules und Jagged Jimmy beschuldigen sich
+  gegenseitig; Keith erlaubt die Durchsuchung von Richards Zimmer → leere Jet-Kapsel (+500 XP); Jimmy riecht
+  Radskorpion-Gift; Renesco gesteht, das Jet für die Salvatores präpariert zu haben. Orville: 2000 XP, 350 $,
+  Munition, Schnaps und die Koordinaten der Sierra Army Depot. Saves 251–256.
+
+- **2026-12-07 (43)** — Bei Eldridge die Lederjacke gekauft (505 $ + Boxhandschuhe; AC 18) und die Pistole
+  angelegt. Mordino-Aufträge: Lil' Jesus schickt nach oben zu Big Jesus (Treppe im Desperado). Paket zu
+  Ramirez bei den Ställen (der Dialog bringt einen direkt hin; 100 $), Anteil bei den Corsican Brothers
+  eingetrieben (250 $, die Hälfte durfte ich behalten). Letzter Auftrag angenommen, aber noch nicht erledigt:
+  Louis Salvatore töten. Stand: Level 11, 407 $, Save 261.
+
+- **2026-12-07 (44)** — Bei Eldridge 10-mm-Munition gekauft (Munition zählt in Schuss, nicht in Schachteln),
+  dann Richtung Sierra Army Depot (Area 8). Unterwegs viele Begegnungen. In einer Wegelagerer-Höhle gab es ein
+  FN FAL; Hunde, Geckos und Radskorpione. Zweimal gestorben bzw. neu geladen. FN-FAL-Salven trafen die Siedler
+  in der Schusslinie, die dann mit G11 und CAWS feindlich wurden (CE: Salven treffen Unbeteiligte). Trapper
+  gegen Geckos: beide Gruppen Team 1 (keine team_num, DH2 behält die Proto-Teams), sie kämpfen über `whoHitMe`
+  wie in CE; der Kampf endet erst mit „Kampf beenden“ (CE `_combat_should_end` / `combatAttemptEnd`).
+  Im Depot (depolv1) bewachen sieben Geschütztürme (75 HP, DR 40, Doppel-Minigun, feuern ab 17 Feldern
+  Sicht, `wcturret`) den Eingang; Munitionskisten bei (131,82) und Stimpaks bei (63,85) liegen außer
+  Reichweite, sind aber nur durch den Turm-Gürtel erreichbar. Ein Umweg im Osten scheitert an DH2s
+  `walk_limit`-Rand. Zu schwach, umgekehrt. Plündern scheiterte mehrmals an „zu schwer“ (Ballast abgeworfen).
+  Wieder bei Eldridge: nachts im West End angekommen, sein Skript starb erneut an `mod(2, 0)`. Diesmal liegt
+  es vermutlich am Vanilla-Skript: `nielddor` `map_enter_p_proc` schließt bei jedem Betreten alle Hintertüren
+  ab, der Weg ins Bett geht durch eine davon, verschlossene Türen sperren auch in CE (`canUseDoor`), und
+  CE `opModulo` beendet das Skript genauso (`programFatalError`). Kein DH2-Fix; Karte verlassen und am Tag
+  neu betreten weckt ihn. FN FAL, 14-mm-Pistole und Felle gegen Metallrüstung (AC 20) und .223-Munition
+  getauscht. Stand: Level 11, 202 $, Save 274.
+
+- **2026-12-07 (45)** — Broken Hills: die Minenteile beim Ballast-Abwerfen versehentlich weggeworfen, per
+  Neuladen (Save 273) zurückgeholt. In der Mine (broken2, Ebene 2) den Luftreiniger repariert: +1500 XP,
+  Level 12. Perk Action Boy (11 AP), Erste Hilfe 62 → 82. Dabei gab das Perk-Fenster bei einem Doppelklick
+  den Perk zweimal (AG99, behoben: DONE / CANCEL laufen nur einmal, wie CE `perkDialogShow`). Mit
+  „Rest until party is healed“ voll geheilt. Stand: Level 12, 88 HP, 524 $, Save 280.
+
+- **2026-12-07 (46)** — Ameisen auf dem Weg aus der Mine; die .223-Pistole war leer (Agent: `wield` nimmt die
+  uid, nicht den Namen). Zaius schenkt für den Luftreiniger eine Kampfschrotflinte. An der Gefängniszelle (Jacob)
+  traf mich bei einem Ameisenkampf die Minigun-Salve eines Wachmanns (52 Schaden) und tötete Aileen; danach war
+  die ganze Stadt im Kampf. Die Salve trifft Unbeteiligte wie in CE, neu geladen. Bei Liz Schrotflinte (keine
+  12er-Munition in der Stadt) gegen 2 Stimpaks und 3 × .223 FMJ getauscht. Marcus (Minigun, 130 HP)
+  schließt sich an. Südroute nach San Francisco: Broken Hills → (950,1150) → (920,1330) → (650,1330) → SF.
+  Unterwegs zweimal Radskorpione (Sulik fiel im zweiten Kampf in der Höhle, Save 286 zeigt ihn tot), Mantis, eine Karawane. Einmal Todeskrallen in einer Höhle, gestorben, neu
+  geladen, dann eine andere Route. Angekommen in Chinatown (sfchina). Stand: Level 12, Save 288.
+
+- **2026-12-07 (47)** — San Francisco: bei Red 888 Guns 10-mm-Pistole und -Munition gegen 5-mm-AP getauscht.
+  Matt (Bruderschaft des Stahls, `fcfmatt`) gibt den Auftrag, in Navarro die Vertibird-Pläne zu stehlen; das
+  setzt `GVAR_SAN_FRAN_FLAGS` Bit 25, und Chris in Navarro bietet den Rekruten-Weg an, aber nur allein
+  (`METARULE_PARTY_COUNT` = 1). Save 290. Weltkarte: nördlich von SF ist alles maskiert (CE `wmPartyWalkingStep`
+  bricht beim ersten gesperrten Schritt ab), die Route führt erst nach Osten (520,1304), dann nach Norden. Drei
+  Anläufe nach Navarro scheiterten: Feuergeckos (tot), Enklave-Patrouille (tot), Floater. Ursache war vor allem,
+  dass Marcus' Minigun leer war und er nur noch mit den Fäusten kämpfte (seine 3 Schachteln 5-mm-JHP waren
+  verbraucht). Zurück in SF 5-mm-JHP gekauft und ihm gegeben. Das Tauschfenster für Begleiter
+  (`uiCompanionTrade`) hat keine Agent-Schnittstelle, deshalb wurden die Gegenstände direkt verschoben, mit
+  demselben Ergebnis wie `offer()`. Save 292, 94 $.
+  Nachtrag: Die Lücken sind geschlossen. Der Begleiter-Tausch setzt jetzt auch `activeBarter` (AG101), `wield`
+  nimmt auch einen Namen, `worldTravel` meldet `blocked` (AG102). Dabei fiel auf, dass DH2 den Begleiter nach dem
+  Tausch nicht nachlud, CE aber schon (`_gdialog_barter_destroy_win` → `aiAttemptWeaponReload`, AG100, behoben).
+  Zweite Runde Agenten-Fixes: das Spiel läuft im ausgeblendeten Bereich jetzt auch zwischen meinen Aufrufen
+  weiter (AG103), `observe()` zeigt Munition und Gruppe, neu `reload()` (AG104), Barter `move(…, amount)` und
+  `offerValue()`, `worldTravel` schaltet von der Stadtkarte auf die Weltansicht (AG105). Aus älteren Einträgen
+  übernommen: Nachladen nur über den Waffenknopf (Eintrag 40) und die anhaltende Stadtkarte (Eintrag 40).
+  Dritte Runde: `rest(until)`, `screenshot(name)` (der Agent-Server schreibt `agent/shots/<name>.jpg`),
+  `leaveMap(toMap?)`, `talkTo(uid)` jetzt fest in der API (AG107). Sweep durchs ganze Journal: `load()` von der
+  Weltkarte ließ die Weltkarte offen, ein späterer Klick betrat Karte 148 (zweimal „sfchina2“, AG106, behoben);
+  „couldn't find player?“ aus Eintrag 33 war ein verzögerter Kampfstart nach einer tödlichen Explosion (CA189,
+  behoben). Noch offen: AG8 (Lara zahlt ohne Kampf), Chuck Stodgers feindlich (Eintrag 30), fliehender Outcast
+  ohne Zugende (Eintrag 37, nicht nachgestellt).
+
+- **2026-12-07 (48)** — Zweiter Versuch nach Navarro, jetzt mit einer Reise-Routine (`trip`): Begegnungen
+  verlassen, statt sie auszukämpfen. Dafür zwei Agenten-Fixes: `leaveMap()` läuft im Kampf Runde für Runde zum
+  nächsten Ausgang (AG109), `worldTravel` meldet ein bemerktes Begegnungsfenster (AG108). Das klappt gegen Aliens,
+  Floater und Geckos auf offenen Karten. In einer Höhle umzingelten mich die Floater, sodass ich nicht weg konnte,
+  und ich starb an ihrem Gift. Der dritte Tod kam durch eine Enklave-Patrouille bei (450,940): vier Treffer,
+  98 Schadenspunkte, noch bevor ich am Zug war. Die Todesmeldung lautete „You is killed by …“, eine Zeile, die
+  CE gar nicht kennt (CA190, entfernt). Fazit: Mit .223-Pistole und Metallrüstung ist die Strecke nördlich von SF
+  Glückssache. Begegnungen fangen dort sofort im Kampf an, sodass auch kein Zwischenspeichern möglich ist.
+
+  Nachtrag: Marcus' „out of ammo“ war kein Nachlade-Bug. Er hatte 50 Schuss 5mm AP geladen, die zwei Schachteln
+  5mm JHP passen erst in eine leere Waffe (CE `weaponCanBeReloadedWith`), und ein Minigun-Feuerstoß braucht bis zu
+  40 Schuss. Irreführend war nur `observe()` mit `spare: 0`; es zeigt jetzt auch `laterSpare` (AG110). `leaveMap`
+  macht auch dann weiter, wenn der Kampf erst unterwegs beginnt (AG109). Kampfgeschwindigkeit steht jetzt auf 50
+  mit Player Speedup (CE-Optionen). Die Robe des Brückenwächters war ein Fehler: Sie hat die Werte der Kampfrüstung
+  (AC 20, nicht 30 wie oben notiert) und ist besser als die Metallrüstung, gegen die ich sie getauscht habe.
+
+- **2026-12-07 (49)** — `main` hereingemergt (Autochecks, Fehler-Log in den Saves); meine Bug-Nummern AG14–AG40
+  heißen jetzt AG84–AG110. Neu `dh2agent.errors()` (AG111): nur das, was seit dem letzten Aufruf neu ist. Das Log
+  meines bisherigen Durchlaufs durchgesehen und behoben: Laden einer fehlenden Save (CA191), Speichern mit einem
+  Namen als Slot (CA192), Klick auf eine verschwundene Dialogoption (CA193), MVARs erst nach den Start-Procs der
+  Karte (CA194, Gecko-Reaktor). Die MOD-durch-0-Fehler sind Vanilla (Heimweg-Schleife ohne Pfad, CE bricht genauso
+  ab). Nicht nachgestellt: ein Stack-Überlauf in `getStat` (desert8, 1×) und „9-deep AI turn recursion“ (4×).
+
+- **2026-12-07 (50)** — Mit Marcus' 140 $ eine Schachtel 5mm JHP bei Red 888 gekauft (348 $ bei Barter 10).
+  Dritter Anlauf nach Navarro: Söldner (400 XP, auf 30 HP), Zentauren, Geckos und wieder eine Enklave-Patrouille,
+  alle per `trip` verlassen. Unterwegs blieb die Gruppe auf der Weltkarte stehen; `errors()` zeigte den Grund: ein
+  Leichen-Skript ist seit AG49 null, und `updateMapScripts` brach daran ab (CA195, behoben). In Navarro über den
+  Tankstellen-Eingang angekommen, 17 HP, Save 298.
+
+- **2026-12-07 (51)** — Marcus fehlt seit Save 298: laut Event-Log der Save hat ihn die Enklave-Patrouille auf
+  mountn1 getötet (63 Schaden), kein Bug; `trip` meldet tote Begleiter nicht (sollte es). Ein Nachstellen des Wegs
+  endete mit meinem Tod gegen Geckos. In Navarro ausgeruht (88/88, Save 299). Chris: Enklave → „ich will beitreten“
+  → Sprache-Wurf (87 − 10) geschafft, er hält mich für einen Rekruten und nennt das Tor-Passwort. Save 301.
+  Nebenbei: `screenshot()` nahm den schwarzen Scroll-Rand nicht mit (der liegt auf dem 2D-Overlay) — behoben.
+
+- **2026-12-07 (52)** — Durchs Minenfeld (20 `CIMine`-Spatials; der Pathfinder-Weg lief über die Mine bei 107,99,
+  eigene Wegpunkte mit ≥ 3 Feldern Abstand). Torwache: Rekrut + Passwort → drin. Drill Sergeant schickt mich zur
+  Rüstungsausgabe; der Quartiermeister sagt nur „busy“: Vanilla-Skriptfehler in ccqmstr `Node007` (setzt
+  `LVAR_Suited_Up` auf 1 und prüft danach auf 0; das Unofficial Patch behebt das), daher CE-treu belassen. Die
+  Advanced Power Armor aus dem Spind im Hinterraum genommen (Tür 116,62), dazu Plasmagewehr, Granaten, Sprengstoff,
+  blaues Speichermodul. ST 6 → 10, AC 40. Drill Sergeant: neu angefangen, Wachdienst im Hangar. Save „Navarro Wachdienst“.
+  Der erste Aufzug (76,114) führt nur in den abgeschlossenen Computerraum, der Weg nach unten ist der bei 100,48.
+
+- **2026-12-08 (53)** — Vertibird-Pläne: ein Techniker (ccatech, „wo sind die Pläne?“) setzt `MVAR_Plans`, dann
+  Quincy „ein Tech hat mich geschickt“ → „Raul?“ → ja; die Pläne liegen in seinem Spind (ciQunWch meldet ihm
+  sonst den Zugriff). Schwierig ist der Wachdienst: der Drill Sergeant (ccdrill) läuft Runden und meldet jede
+  Sichtung mehr als 10 Felder vom Posten (130,74); beim dritten Mal greift er an. Zweimal erwischt und neu geladen.
+  Geklappt hat: vor jedem Schritt mit `objCanSeeObj` prüfen, ob er die nächsten Felder sieht; zurück über Ebene 1
+  (Aufzug 100,48 → 120,118 → oben bei 129,126), denn Figuren anderer Ebenen stehen still. Er stand am Tor, lief
+  nach meiner Ankunft oben nach Norden; dann per `goto` zum Tor, raus, das Minenfeld rückwärts. Auf der Weltkarte
+  mit den Plänen, letzter Save „Plaene raus“. `errors()` nach dem Neuladen: nur bekannte, schon behobene Einträge
+  aus dem gespeicherten Log.
+
+- **2026-12-08 (54)** — Mit den Plänen nach San Francisco. Mehrere Anläufe starben an der Enklave-Patrouille
+  (Nav_D/M/O: AMBUSH, 100 % Chance, vanilla). Dabei fiel auf, dass die erste Begegnungs-Probe jeder Reiseetappe
+  immer traf: Der Aktions-Recorder setzt vor jeder Aktion einen frischen Seed, und CE schreibt `_iv[0]` nie, also
+  war die erste Zahl stets 0 (CA198, behoben mit `randomSeedAction`). Danach mit `encounter_rate` 20 aus der
+  Navarro-Zone (x < 350), dann wieder 100. Feuergeckos (mountn4): sechs Stück, zuerst die Puls-Granaten
+  verschwendet (EMP trifft in CE nur Roboter, `combat.cc` damageType EMP → DR 100 bei Nicht-Robotern), dann mit
+  der .223-Pistole gewonnen, Level 13. Der Charakterbildschirm arbeitet auf einer Kopie (`viewer.ts`
+  `newSkillSet`), Escape bricht wie in CE ab; Skillpunkte also über die Knöpfe, Enter = Fertig. Energiewaffen
+  10 → 50 (für das Plasmagewehr). Der Weg nach SF ist nördlich gesperrt, Umweg über (540,1250) → (560,1340) →
+  (520,1340). Todeskrallen-Herde (city4): zum Ausgang geflohen, unverletzt. In Chinatown Matt die Pläne gegeben:
+  +20.000 EP, voller Zugang zur Bruderschaft, Level 14. Save 312 „Plaene an Matt, Level 14“.
+
+- **2026-12-08 (55)** — Tanker: Laut `fcronmey` braucht er Treibstoff (Shi oder Hubologen), den FOB für den
+  Navigationsraum und NavCom-Teile (pid 479, einziger Fundort `vault13.json` Ebene 3, Spind 97,106). Den FOB gibt der
+  Navarro-Kommandant frei (`ccmandr` Node003, wenn `MVAR_Secure` gesetzt ist). Dazu muss man am Kommunikationscomputer
+  (`ccncomp`) nach dem Enklave-Hauptquartier fragen, das setzt `GVAR_NAVARRO_FOB` 1; dann den Türwächter (`ccdrgrd`
+  Node007) mit Rede −20 überzeugen. Das Passwort „Snookie“ gab der Techniker (`cccomp2`, Rede −10); Hacken (Wissenschaft
+  −50) hätte Alarm ausgelöst. Zurück nach Navarro: zweimal gestorben (Feuergeckos auf der Flucht, Enklave-Patrouille);
+  danach in der Navarro-Zone `encounter_rate` 5 in kurzen Etappen. Der Drill Sergeant hatte aus dem alten Stand schon
+  zwei Verwarnungen, die dritte Sichtung bedeutete Angriff. Geholfen hat ein vorausschauendes Schleichen, das vor
+  jedem Abschnitt prüft, ob er die nächsten Felder sieht (`straightPathObstacle` + 40 Felder Sichtweite bei PE 8).
+  Der erste Rede-Wurf beim Wächter scheiterte; der Recorder setzt den Seed pro Aktion, darum ein Extraschritt vor dem
+  zweiten Versuch (gelungen). FOB aus dem Spind, +3500 EP. Südroute nach Vault 13, eine Hubologen-Begegnung verlassen.
+  Den Spind geknackt (Lockpick 55, ohne Dietrich −20, beim fünften Versuch). Save 321 „NavCom geholt“: FOB und
+  NavCom-Teile im Gepäck, Level 14. `errors()`: nur alte Einträge aus dem gespeicherten Log.
+
+- **2026-12-08 (56)** — Treibstoff: Der Shi-Computer (`fsempter`, Chinatown 2 Ebene 1) leitet ihn zum Tanker, wenn
+  `GVAR_SAN_FRAN_TANKER` Bit 1 gesetzt ist (Kapitän `fcronmey` / Tankercomputer, `sftanker` Ebene 2). Zugang zum
+  Computer mit Ken Lees Passwort (Bit 2048) oder durch Hacken (Wissenschaft); Ken Lees „ich brauche Treibstoff“ hat
+  einen Rede-Wurf mit −70. Zurück nach SF: Eine Pressbande (8 Mann) brachte mich auf 3 HP, neu geladen. In Chinatown
+  verkauft: Plasmagewehr, Kampfschrotflinte, Metallrüstung, Zellen. Gekauft: FN FAL HPFA + 7 × 7,62 mm (Red 888) und
+  7 Stimpaks (Dr. Fung). Fehler meinerseits: Das HPFA macht 11–22 Schaden, Tough Aliens auf dem Tanker (Ebene 1)
+  haben DT 12, DR 40, 160 HP, also 0–7 pro Treffer. CE-treu, kein Bug. Im Kampf lässt sich die Treppe nicht benutzen.
+  Lehre für den Agenten: Objekt-uids ändern sich nach dem Laden (die Treppe war erst 270133, dann 270132), also
+  Objekte nach Position suchen. Stand: Save 324 „Tanker vor Treppe“, Deck des Tankers.
+
+- **2026-12-08 (57)** — `sftanker.json` nach Skripten durchsucht: Die FOB-Tür (`FSFobDor`, Terminal `FSFobTer`) liegt auf
+  Ebene 1 bei (125,89), zwischen 22 `FCMonst` (Aliens, Zentauren, Floater). Der Kapitän und der Status-Terminal stehen
+  auf Ebene 2, der Deck-Terminal (116,69) ist ummauert. Ohne die Monster auf Ebene 1 geht also nichts. Shi-Weg: Ken Lee
+  gab den Test „Vertibird-Pläne“ (`SHI_WHIRLY` 2), Dr. Wong nahm sie (+5000 EP), jetzt verlangt Ken Lee als zweiten Test,
+  AHS-9 zu töten, den Anführer der Hubologen. Level 15: Perk Action Boy (Rang 2, 12 AP), Kleinwaffen 121 %. Save 327.
 
 ## Gefundene Bugs
 
 `wiki/known_bugs.md` §36 (AG1–AG3, AG5, AG6).
+
+## 58 — Gezielte Schüsse für den Agenten (AG112)
+
+Neu: `attackModes()`, `hitChances(uid)`, `attack(uid,{hand,mode,region})` — alle Modi beider Hände (waffenlos
+Haupt-/Zweittechnik je gezielt, Waffe Einzel/gezielt/Feuerstoß) und die Chance pro Zone mit den Zonennamen des
+Ziels ("the left tentacle"). Test auf dem Tanker Ebene 1: Tough Alien Augen 49–74 %, kritische Treffer 16 und 50
+Schaden durch die Rüstung. Aber 16 Monster auf einmal: HP 103 → 48 in wenigen Runden, abgebrochen. Save 328
+"Tanker Deck L15" (Deck, vor der Treppe). Nächster Versuch: an der Treppe einzeln stellen statt mitten hinein.
+
+## 59 — Tanker fahrbereit (TANKER=15)
+
+Die zweite Deck-Treppe (58,106) führt direkt auf Ebene 2: Status-Terminal → Bit 1 (der Kapitän redet erst
+danach). Der NavCom-Raum auf dem Deck ist nur über die Leiter (124,83) auf Ebene 1 erreichbar, gleich hinter der
+FOB-Tür. Lauf über Ebene 1 (89 Felder von der Leiter 82,104, 8 Runden, die Aliens holen nicht auf, HP 103 → 101):
+FOB auf das Terminal (127,91) → Bit 2, +2000 EP; die Tür geht 2 Ticks später auf (fsfobdor Timer). Leiter auch
+im Kampf benutzbar. NavCom-Teile aufs Terminal (116,69) → Bit 4, +2000 EP. Suze (Badgers Freundin, Ebene 1)
+hatte ein Tough Alien schon getötet, als ich ankam → BADGER=16: Badger hackt die Shi umsonst, aber 3 Tage.
+Gewartet, Bit 8, +5000 EP. Save 336 "Tanker fahrbereit" auf dem Deck. Nächstes Ziel: die Ölplattform.
+
+## 60 — Mega Power Fist, Abfahrt zur Ölplattform
+
+Ich trage längst Advanced Power Armor (Navarro). Gegen Enclave-Rüstung taugt 7,62 mm kaum, also beim Tanker-
+Händler (FCTnkGmr, Aufschlag ×2,8 bei Barter 10) eine Mega Power Fist gekauft (6917) gegen .223-Pistole und 4
+Plastiksprengstoff (6908) + 9 $. Bei Red 888 zwei Small Energy Cells (je 829) gegen Kleinkram und 2 Plasmagranaten.
+Fehler dabei: „7.62mm x7“ sind sieben Kisten (123 Schuss), nicht sieben Patronen — einmal mitverkauft, Save neu
+geladen. Am Terminal Ebene 2 „Go.“ → encdock. Save 340 "Enclave Dock".
+
+## 61 — Ölplattform: Reaktor aus, Granite, Frank Horrigan
+
+Weg: encdock → encfite → Treppe (101,117) → encdet → enctrp (G.E.C.K.-Tür) → encpres → encrctr. Reaktor über Tom
+Murray abgeschaltet (`ENCLAVE_REACTOR` 1, Countdown läuft), auf dem Rückweg Sgt. Granite mit drei Soldaten
+angeworben (in APA allein: `ENCLAVE_GRANITE_JOINED` 1; seine Antwort „erst aufwärmen“ macht den Trupp feindlich).
+Zurück über encgd → encfite von Osten. Frank (qcfrank) sieht durch die offene Tür (80,96) 36 Felder weit
+(PER 10 × 5) und sperrt sie im Dialog (`obj_lock` auf Kachel 19280) — von Osten kommend steht man dann draußen,
+Schlösserknacken hilft nicht (QIEndDor hat keinen use_skill_on, CE skill.cc tut für Lockpick nichts), und
+encpres hat zurück nach unten nur eine Druckschleuse ohne Öffner. Gleich wie CE (interpreter_extra.cc
+opObjectCanSeeObject). Lösung: im Kampfmodus (CE scripts.cc `_script_chk_critters` läuft weder im Kampf noch im
+Dialog) mit 12 AP in einem Zug durch die Tür, Save 353 "Hinter der Tuer". Schleichen half nicht: Sneak 25, und
+`walk`/`goto` rennen (`doAlwaysRun`), Rennen beendet Schleichen (CE `_dude_run`).
+
+Kampf: Mein FAL macht Frank 0 Schaden, die Mega Power Fist auf die Augen 7. Granites Trupp bringt ihn von 999 auf
+641, aber Frank (20 AP, zwei Angriffe pro Runde, Krits bis 49) tötet erst sie, dann mich: 113 HP und 7 Stimpaks
+reichen für drei Runden im Nahkampf. Zweimal gestorben. Bei Wissenschaft 49 und ohne Präsidentenschlüssel kann ich
+die Geschütztürme (qiturtrm Node022, `ENCLAVE_TURRET_HELP_PLAYER`) nicht umdrehen. Ein KI-Zug blieb hängen (CA199).
+Stand: Save 353, Countdown ~7 Minuten.
+
+## 62 — Präsidentenschlüssel, Geschütztürme, Frank tot, Endsequenz
+
+Älteren Save geladen. Stehlen geht beim Präsidenten nicht: der Schlüssel liegt in seiner Hand, und CE
+(inventory.cc `inventoryOpenLooting` mit `_gIsSteal`) lässt Hand- und Rüstungsgegenstände weg. Also nach dem
+Abschalten des Reaktors (erst dann gehen die Druckschleusen QIBstDr2 auf) schleichend mit einem Feuerstoß getötet —
+offen getötet werden Roboter, Vizepräsident und Wachen feindlich (einmal gestorben). Schlüssel genommen.
+
+Granite vor dem Umdrehen der Türme angeworben; seine Sprachproben (12 % bei −75, 0 % bei −100) misslangen 34-mal,
+geprüft: Würfel und `entrySeed`-Verteilung sind in Ordnung, nur Pech — beim 35. Versuch dabei. Dann wie in 61 im
+Kampfmodus durch Franks Tür, und schleichend (`doAlwaysRun` aus, Schleichen nur auf Feldern umgeschaltet, die Frank
+nicht sieht) auf einem Weg, dessen für Frank sichtbare Felder alle ≥ 13 Felder entfernt liegen (Wahrnehmung beim
+gelungenen Schleichen PER×5÷4) zum Terminal: mit dem Schlüssel `ENCLAVE_TURRET_HELP_PLAYER` 1. Die Türme
+(qcturret) wechseln in Team 0 und greifen Frank an, sobald ihr Zähler 10 erreicht; mit Granites Trupp
+827 → 0 HP, ich blieb versteckt bei 112 HP. Save 363 "Frank tot".
+
+Ausgang → sfdock (Karte 136) → `endgame_slideshow`: 14 Endbilder (u. a. New Reno), dann Abspann. Spiel beendet.
+Danach „Do you wish to continue playing?“ → Ja (CE endgame.cc endgameEndingHandleContinuePlaying), zurück auf sfdock, Save 364 "Spielende". Fehlerlog: nur die bekannte has_trait-Warnung und eine fehlende Audiodatei.
+
+## 63 — Hubologen-Basis, AHS-9, Speicherverlust
+
+Nach dem Spielende Ken Lees Quest „Kill the AHS-9“ angegangen. Die Basis (sfelronb, Karte 140) erreicht man über die
+Treppe auf dem Shuttle-Gelände (sfshutl1); ihr Stadtkarten-Eingang bleibt bis zum ersten Betreten aus. Die Eingangsräume
+sind durch Kraftfelder (fsemt1–3) abgeschlossen: „I'm interested in joining“ → „Well, let me at 'em!“ setzt bei AHS-7
+`MVAR_Force_Fields_Lower` 1, das Feldskript blendet die Felder beim nächsten 5-s-Takt aus. Durch den Gebetsraum zu AHS-9,
+Kampfmodus, zwei Feuerstöße (FN FAL HPFA: 20 Schuss je Stoß, laut Proto) — tot. Danach greift die ganze Basis an.
+
+Erster Versuch: gestorben, weil die Kampfschleife nicht heilte (zwei Rüstung umgehende Kritische, 25 und 22). Der
+Todesbildschirm blieb danach hängen (CA203), und der Agent lud darunter einen Spielstand (AG114). Zweiter Versuch mit
+Stimpaks und erbeuteter Munition lief gut, bis die Browserleiste neu startete: Ihr Speicher war gelöscht (IndexedDB weg,
+laut Dateizeiten 10.12. ~01:57) und mit ihm alle Spielstände nach dem Export 206. Weiterspielen eingestellt.
+Lehre: wichtige Stände mit `saveAndExport` sichern.

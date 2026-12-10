@@ -243,7 +243,7 @@ export class Critter extends Obj {
 
             if (mobj.stats) {
                 obj.stats = new StatSet(mobj.stats.baseStats, mobj.stats.useBonuses)
-                dbgWarn('object', '[Deserialize] stat set: %o to: %o', mobj.stats, obj.stats)
+                dbg('object', '[Deserialize] stat set: %o to: %o', mobj.stats, obj.stats)
             }
             if (mobj.skills) {
                 const sk = mobj.skills
@@ -253,7 +253,7 @@ export class Critter extends Obj {
                 obj.skills = new SkillSet(base, sk.tagged, sk.skillPoints)
                 obj.skills.hasTagPerk = !!sk.hasTagPerk
                 obj.skills.protoDefaults = proto
-                dbgWarn('object', '[Deserialize] skill set: %o to: %o', mobj.skills, obj.skills)
+                dbg('object', '[Deserialize] skill set: %o to: %o', mobj.skills, obj.skills)
             }
 
             // Re-equip weapons from the deserialized inventory so leftHand/rightHand
@@ -730,7 +730,8 @@ export class Critter extends Obj {
         // move: CE _object_move does nothing when artLock(sad->fid) fails (animation.cc).
         const moveArt = this.getAnimation(running ? 'run' : 'walk')
         if (!assets.imageInfo![moveArt]) {
-            dbgWarn('movement', `[walkTo] ${this.name || this.pid} has no move art ${moveArt} — not moving`)
+            // (silent, as CE: the AI asks immobile turrets to move every turn — 369 warnings a fight)
+            dbg('movement', `[walkTo] ${this.name || this.pid} has no move art ${moveArt} — not moving`)
             return false
         }
 

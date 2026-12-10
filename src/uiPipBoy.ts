@@ -17,4 +17,4 @@ limitations under the License.
 // PipBoy barrel. See wiki/ts-split-refactor.md → "Per-file split
 // proposals" §12.
 
-export { openPipBoy, openPipBoyRest, closePipBoy, togglePipBoy, isPipBoyOpen } from './uiPipBoy/shell.js'
+export { openPipBoy, openPipBoyRest, closePipBoy, togglePipBoy, isPipBoyOpen, agentRest } from './uiPipBoy/shell.js'

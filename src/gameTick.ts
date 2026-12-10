@@ -36,7 +36,7 @@ import { view } from './state/view.js'
 import { services } from './state/services.js'
 import { assets } from './state/assets.js'
 import { dbg } from './logger.js'
-import { Critter, explosionRunning, objectUnjamAll, resetFidgetSchedule } from './object.js'
+import { Critter, Obj, explosionRunning, objectUnjamAll, resetFidgetSchedule } from './object.js'
 import { changeCursor } from './playerUse.js'
 import { clampCameraPosition, ceMapScroll, getObjectUnderCursor, SCREEN_HEIGHT, SCREEN_WIDTH } from './renderer.js'
 import * as Scripting from './scripting.js'
@@ -569,9 +569,17 @@ export function tickGame(): void {
         const passes = Math.min(8, Math.floor((time - critterLoopLast) / CE_LOOP_MS))
         critterLoopLast += passes * CE_LOOP_MS
         if (passes > 0) {
-            const scripted = world
-                .gMap!.getObjects()
-                .filter((o) => o.type === 'critter' && o._script && !(o as Critter).dead)
+            // CE's critter script list holds the whole map's critters, every elevation: Smiley's
+            // critter_p_proc (kcsmiley) follows the dude up a ladder from the level he was left on
+            const map = world.gMap!
+            const scripted: Obj[] = []
+            for (let level = 0; level < map.numLevels; level++) {
+                for (const o of map.getObjects(level)) {
+                    if (o.type === 'critter' && o._script && !(o as Critter).dead) {
+                        scripted.push(o)
+                    }
+                }
+            }
             for (let i = 0; i < passes && scripted.length > 0; i++) {
                 critterScriptCursor = (critterScriptCursor + 1) % scripted.length
                 const critter = scripted[critterScriptCursor] as Critter

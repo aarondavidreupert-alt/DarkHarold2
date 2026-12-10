@@ -523,6 +523,8 @@ export function uiSwapItem(a: Obj[], item: Obj, b: Obj[], amount: number) {
         a.splice(idx, 1)
     }
 
-    // add the item to b
-    _uiAddItem(b, item, amount)
+    // add the item to b — the whole stack, never more: CE inventory.cc inventoryQuantitySelect caps
+    // the amount at the stack and item.cc itemRemove refuses more than it holds (an agent's
+    // put(money, 1284) with $1037 created $247)
+    _uiAddItem(b, item, item.amount)
 }

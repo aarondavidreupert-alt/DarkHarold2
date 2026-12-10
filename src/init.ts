@@ -48,9 +48,11 @@ import { sfallIniGetString } from './sfallIni.js'
 
 // sfall ddraw.ini [Misc] SkipOpeningMovies (0 / 1 / 2), else Config.ui.skipOpeningMovies
 /** play.html#novid (or #...&novid, e.g. #dev&novid): no movies at all — the opening logos,
- *  the elder, the scripted ones (each counts as seen at once). DH2 test switch, not CE. */
+ *  the elder, the scripted ones (each counts as seen at once). DH2 test switch, not CE.
+ *  `nomovies` (the agent interface's flag, agent/README.md) counts too: its opening went the
+ *  movie way, and the splash waited for a click no agent makes (it stayed over the game). */
 export function noMoviesRequested(): boolean {
-    return /(?:^#|&)novid(?:&|$)/.test(location.hash)
+    return /(?:^#|&)(?:novid|nomovies)(?:&|$)/.test(location.hash)
 }
 
 export function skipOpeningMoviesLevel(): number {

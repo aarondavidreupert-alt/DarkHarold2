@@ -27,8 +27,17 @@ function mightHaveCyclingPixels(art: string): boolean {
 // Art that failed to load (missing PNG) — not requested again.
 const failedArt = new Set<string>()
 
-export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => void) {
+// Art whose load failed, with the onError callbacks still waiting on it.
+const errorQueue: { [art: string]: (() => void)[] } = {}
+
+/** `onError` runs instead of `callback` when the PNG cannot be loaded (now, or once it fails): a
+ *  caller whose continuation waits on the image (a critter's static animation, the AI turn behind
+ *  it) must not wait forever (known_bugs CA199). */
+export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => void, onError?: () => void) {
     if (failedArt.has(art)) {
+        if (onError) {
+            onError()
+        }
         return
     }
     if (assets.images[art] !== undefined) {
@@ -42,6 +51,9 @@ export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => v
         if (callback) {
             assets.lazyAssetLoadingQueue[art].push(callback)
         }
+        if (onError) {
+            ;(errorQueue[art] ??= []).push(onError)
+        }
         return
     }
 
@@ -50,6 +62,9 @@ export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => v
     }
 
     assets.lazyAssetLoadingQueue[art] = callback ? [callback] : []
+    if (onError) {
+        errorQueue[art] = [onError]
+    }
 
     const img = new Image()
     img.onload = function () {
@@ -61,11 +76,17 @@ export function lazyLoadImage(art: string, callback?: (x: HTMLImageElement) => v
             }
         }
         delete assets.lazyAssetLoadingQueue[art]
+        delete errorQueue[art]
     }
     // A missing file must not stay "loading" forever (mapFade waits on this queue).
     img.onerror = function () {
         failedArt.add(art)
         delete assets.lazyAssetLoadingQueue[art]
+        const failed = errorQueue[art] ?? []
+        delete errorQueue[art]
+        for (const f of failed) {
+            f()
+        }
     }
     img.src = assetUrl(art + '.png')
 
