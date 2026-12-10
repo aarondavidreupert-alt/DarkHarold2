@@ -289,8 +289,9 @@ export async function combatAnimTry(cases: CombatAnimCase[]): Promise<CombatAnim
                     return diff !== 0 && diff !== 1 && diff !== 5
                 })()
                 // follow it until the attack's callback ran, a dead defender lies as a corpse, and
-                // neither critter changes art, frame, hex or slide for 600 ms (a fall holds its last
-                // frame with its callback still set: inAnim; the next art may still be loading)
+                // neither critter changes art, frame, hex or slide for 1.2 s (a fall holds its last
+                // frame with its callback still set: inAnim; the next art may still be loading — its first
+                // fetch took over 600 ms on a loaded machine)
                 const look = () =>
                     [attacker, defender]
                         .map(
@@ -300,13 +301,13 @@ export async function combatAnimTry(cases: CombatAnimCase[]): Promise<CombatAnim
                         .join('|')
                 let last = ''
                 let still = 0
-                for (let t = 0; t < 400; t++) {
+                for (let t = 0; t < 600; t++) {
                     await sleep(25)
                     const now = look()
                     const dying = defender.dead && defender.anim !== 'dead'
                     still = !finished || dying || now !== last ? 0 : still + 1
                     last = now
-                    if (still >= 24) {
+                    if (still >= 48) {
                         break
                     }
                 }

@@ -326,13 +326,14 @@ export function ceCombatAnim(c, f) {
     return out
 }
 
-/** Seeded cases; `attackersFor(weapon)` the critter pids with that weapon's art, `defenders` pids. */
-export function makeCases(weapons, attackersFor, defenders, n, seed) {
+/** Seeded cases; `attackersFor(weapon)` the critter pids with that weapon's art, `defenders` pids.
+ *  `pairs` ([weapon, attacker pid] …): one case for each, in place of n random picks (--all). */
+export function makeCases(weapons, attackersFor, defenders, n, seed, pairs = null) {
     const r = dice(seed)
     const cases = []
     const usable = weapons.filter((w) => attackersFor(w).length > 0)
-    while (cases.length < n) {
-        const weapon = r.pick(usable)
+    for (let i = 0; pairs ? i < pairs.length : cases.length < n; i++) {
+        const weapon = pairs ? pairs[i][0] : r.pick(usable)
         const ranged = weapon.ranged
         const hit = r.chance(0.75)
         const outcome = r.pick(['plain', 'plain', 'down', 'out', 'fire', 'dead', 'dead', 'dead'])
@@ -347,7 +348,7 @@ export function makeCases(weapons, attackersFor, defenders, n, seed) {
                       ? DAM.DEAD
                       : 0
         cases.push({
-            attacker: r.pick(attackersFor(weapon)),
+            attacker: pairs ? pairs[i][1] : r.pick(attackersFor(weapon)),
             weapon: weapon.pid,
             defender: r.pick(defenders),
             distance: ranged ? r.int(2, 5) : 1,
@@ -497,7 +498,22 @@ async function main() {
     // weapons by attack: thrust, swing, single shot without and with a projectile (not explosive)
     const isWeapon = (p) => p.extra?.minST !== undefined && p.extra.animCode > 0
     const mode = (p) => ATTACK_ANIM[(p.extra.attackMode ?? 0) & 0xf]
-    const pickW = (test) => items.filter((p) => isWeapon(p) && test(p)).slice(0, 3)
+    // (--all: one weapon for each weapon type, attack and projectile — every attacker art line with each)
+    const all = args.includes('--all')
+    const pickW = (test) => {
+        const found = items.filter((p) => isWeapon(p) && test(p))
+        if (!all) {
+            return found.slice(0, 3)
+        }
+        const kinds = new Map()
+        for (const p of found) {
+            const k = `${p.extra.animCode} ${mode(p)} ${hasProjectile(p)}`
+            if (!kinds.has(k)) {
+                kinds.set(k, p)
+            }
+        }
+        return [...kinds.values()]
+    }
     const weapons = [
         { pid: -1, name: 'unarmed', proto: null, ranged: false, projectile: false },
         ...pickW((p) => mode(p) === 41),
@@ -539,7 +555,21 @@ async function main() {
             ].every((x) => a.has(x))
         })
         .map((p) => (0x1000000 | p.pid) >>> 0)
-    const cases = makeCases(weapons, attackersFor, defenders, n, seed)
+    let pairs = null
+    if (all) {
+        const indexOf = (pid) => pro.critters[pid & 0xffffff]?.frmPID & 0xfff
+        pairs = []
+        for (const w of weapons) {
+            const lines = new Set()
+            for (const a of attackersFor(w)) {
+                if (!lines.has(indexOf(a))) {
+                    lines.add(indexOf(a))
+                    pairs.push([w, a])
+                }
+            }
+        }
+    }
+    const cases = makeCases(weapons, attackersFor, defenders, n, seed, pairs)
     const t0 = Date.now()
     const { startServer, waitForServer, boot, close, withTimeout } = await import('./gameBrowser.mjs')
     const server = await startServer(root, data, port)
@@ -601,7 +631,7 @@ async function main() {
     }
     const deaths = cases.filter((c) => c.hit && (c.defenderFlags & DAM.DEAD) !== 0).length
     console.log(
-        `combatanimcheck: ${results.filter((r) => !r.error).length}/${n} attacks (${deaths} deaths, ${cases.filter((c) => !c.hit).length} misses; seed ${seed}) in ${Math.round((Date.now() - t0) / 1000)} s, ${count} mismatches in ${keys.length} groups`,
+        `combatanimcheck: ${results.filter((r) => !r.error).length}/${cases.length} attacks (${deaths} deaths, ${cases.filter((c) => !c.hit).length} misses; seed ${seed}) in ${Math.round((Date.now() - t0) / 1000)} s, ${count} mismatches in ${keys.length} groups`,
     )
     if (keys.length) {
         process.exitCode = 1

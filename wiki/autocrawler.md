@@ -1809,3 +1809,33 @@ Run (300 cases seed 1, 1000 cases seed 2, ~5 s each): 0 mismatches. Planted: Bru
 of −2, the premade's age +1, 3 skill points left at creation, a perk kept from before — all caught.
 
 <!-- audited: 2026-12-08 -->
+
+## 68. Every figure's animation offsets (`npm run figcheck`, 2026-12-09)
+
+`tools/figcheck.mjs` (`src/figcheck.ts`) takes every critter art line in `critters.lst` (through the
+first critter proto that uses it) with every weapon type it has a take-out FRM for (`art.cc
+_art_get_code` ANIM_TAKE_OUT), and places each one as an NPC on artemple. Twelve run at once, each
+in its own free spot. In all six rotations each one plays:
+- its single animations from the stand, each one ended by the stand (`animation.cc _anim_set_end`:
+  `_dude_stand`). Unarmed: magic hands, dodge, hits, punch, kick, throw. With a weapon: dodge, hits,
+  throw, parry, thrust, swing, point, unpoint, the shots, and a put-away followed by a take-out;
+- the two falls with their stand-up (`actions.cc actionKnockdown`: ANIM_FALL_BACK →
+  ANIM_BACK_TO_STANDING, ANIM_FALL_FRONT → ANIM_PRONE_TO_STANDING);
+- then a walk and a run with turns (`_object_move`) and the stand after them.
+
+Only animations whose FRM exists are played. obj->x/y and the walk offset along the whole run are
+matched with animcheck's model (§58: `_object_animate`, `_object_move`, `_dude_stand`). Deaths
+are combatanimcheck's (§59). A figure with nothing but a stand and its deaths (`mabos2`) is skipped.
+`--only <art name>,…` runs only the named figures.
+
+Run (~60 min): 91 figures, 326 figure × weapon type combinations, 20163 animations and walks,
+0 groups differ. As a counter-test, the old art's rotation offset was left out at an art change:
+8 runs show it, out of 2 figures.
+
+combatanimcheck `--all` (2026-12-09) is the same idea for attacks. It picks one weapon for each
+weapon type, attack and projectile, and every attacker art line attacks once with each weapon it
+has art for, with a seeded outcome. Run (seed 3, 341 attacks): 0 offset mismatches. One knockback
+stand-up was missed under load: the checker's quiet wait (600 ms) was shorter than the stand-up
+art's first fetch, so the wait is now 1.2 s. Rerun after that: 341/341, 0 mismatches.
+
+<!-- audited: 2026-12-09 -->

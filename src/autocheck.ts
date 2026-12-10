@@ -66,6 +66,7 @@ import { elevatorTry } from './elevatorcheck.js'
 import { flagMapTry } from './flagcheck.js'
 import { animSeqTry, walkOffsetTry, weaponSwapTry } from './animcheck.js'
 import { combatAnimTry } from './combatanimcheck.js'
+import { figOffsetTry } from './figcheck.js'
 import { healTry } from './healcheck.js'
 import { reloadTry } from './reloadcheck.js'
 import { trapTry } from './trapcheck.js'
@@ -693,6 +694,7 @@ export function installAutocheck(): void {
         walkOffsetTry, // tools/animcheck.mjs --parts walk
         weaponSwapTry, // tools/animcheck.mjs --parts swap
         combatAnimTry, // tools/combatanimcheck.mjs
+        figOffsetTry, // tools/figcheck.mjs
         healTry, // tools/healcheck.mjs
         reloadTry, // tools/reloadcheck.mjs
         trapTry, // tools/trapcheck.mjs
