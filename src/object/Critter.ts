@@ -243,6 +243,16 @@ export class Critter extends Obj {
 
             if (mobj.stats) {
                 obj.stats = new StatSet(mobj.stats.baseStats, mobj.stats.useBonuses)
+                // saves from before CA206 lack Age / Gender: CE critterGetBaseStat reads them
+                // from the proto, so take them from there
+                if (!mobj.isPlayer && obj.pro?.extra) {
+                    const fromPro = StatSet.fromPro(obj.pro)
+                    for (const s of ['Age', 'Gender']) {
+                        if (obj.stats.baseStats[s] === undefined && fromPro.baseStats[s] !== undefined) {
+                            obj.stats.baseStats[s] = fromPro.baseStats[s]
+                        }
+                    }
+                }
                 dbg('object', '[Deserialize] stat set: %o to: %o', mobj.stats, obj.stats)
             }
             if (mobj.skills) {

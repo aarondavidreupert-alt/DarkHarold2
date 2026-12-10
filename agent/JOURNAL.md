@@ -809,3 +809,16 @@ lud ihn neu. Die Etappe selbst lief normal. Danach hing die Gruppe bei (429,1171
 ebenso an (`wmPartyWalkingStep`). Kein Bug. Neuer Helfer `WMPATH` sucht den Weg per Breitensuche auf der Maske
 (2 Pixel Abstand zur Kante) und gibt wenige gerade Wegpunkte zurück. In der Navarro-Zone wie in Lauf 1
 `encounter_rate` 5, danach wieder 100. Angekommen in Chinatown, Save `r2_64_sf`.
+
+## 69. Hubologen: CA206 (alle Kreaturen männlich), Beitritt (2026-12-10)
+
+Anders als Lauf 1 (Bruderschaft) soll der Rekrutenweg in Navarro über die Hubologen kommen: Harry (`fcrocman`)
+gibt den Auftrag für die Vertibird-Pläne (`GVAR_SAN_FRAN_ELRON_WHIRLY` 2), aber erst ab Hubologen-Rang 8.
+AHS-7 (`fcoz7`) schickt Neue zur Werbeshow von Juan Cruz und Vikki Goldman. Die Show blieb nach der ersten Zeile
+stehen, und beide redeten nicht. **CA206**: Das Skript sucht das Paar über `STAT_gender`; Vikki las 0, weil
+`tools/proto.py` Alter und Geschlecht als eigene Felder ablegt und `StatSet.fromPro` nur `baseStats` las — jede
+Kreatur war männlich (auch Untersuchen-Texte, Kampfmeldungen, alle Skript-Abfragen). Behoben nach CE `stat.cc`
+`critterGetStat` (Basis + Bonus), gespeicherte Kreaturen holen die Werte aus dem Proto. Danach lief die Show,
+Holodisk angesehen, bei AHS-7 „nicht jetzt“ → „doch beitreten“ (Node015 → Node014a): Rang 8 ohne Scan.
+Eigener Fehler beim Prüfen: Navigieren auf dieselbe URL mit anderem Hash lädt die Seite nicht neu — die alte
+`char.js` lief weiter; erst `location.reload()` brachte den Fix in den Browser.
