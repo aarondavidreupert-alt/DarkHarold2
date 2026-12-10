@@ -782,3 +782,30 @@ die Tauschbox über der Karte stehen bzw. öffnete der Rückruf den Dialog wiede
 abgefangen, für Begleiter nicht; jetzt gleich behandelt, und `uiEndDialogue` schließt alle Dialog-Panels.
 
 In Vault 15: Zeke weist Fremde ab; der Vault-Eingang ist offen.
+
+## 68. Vault 15, G.E.C.K. aus Vault 13, Arroyo zerstört, über Navarro nach San Francisco (2026-12-10)
+
+Vault 15: Dalia versperrt den Weg zur Siedlung, bis man Rebeccas Auftrag annimmt und sie darauf anspricht (vanilla).
+Phil mit Speech 57 überredet (die Option „falsche Spur“ macht ihn feindlich) → Schlüssel zur Hütte, Chrissy befreit
+(+2500 XP, Level 5). Zeke gibt die Keycard, die Wache im Vault per Speech-Wurf getäuscht, am Computer (Ebene 2) per
+Science Vault 13 auf die Karte gebracht. Vault 13 (+2000 XP): Gruthar will die Computer repariert haben (dafür fehlt
+das Sprachmodul); anders als Lauf 1 stattdessen den G.E.C.K.-Spind (Ebene 2, 101,102) geknackt — gespeichert vor
+dem Versuch, damit ein Verklemmen nicht alles verbaut.
+
+Rückweg nach Arroyo: Der Süden ist für Level 5 mit 52 HP tödlich (Todeskrallen, Mantis-Schwärme, Nightkin,
+Zentauren, „Abteilung der Armee des Meisters“ mit 95 Schaden auf einmal). Mehrmals gestorben; der Tod führt CE-treu
+zurück ins Hauptmenü (`returnToMainMenu`, Seite neu geladen), das brach jedes Mal meine Reiseschleife ab. Die
+Checkpoint-Schleife bekam drei Erweiterungen (alles Agent-Helfer, kein Spielcode): erkannte Begegnungen
+(Outdoorsman, CE `wmRndEncounterOccurred` YES/NO) mit NO umgehen, schwache Gruppen (Geckos, Ratten) bekämpfen,
+einen Checkpoint nur speichern, wenn alle Übrigen friedlich sind. Über die Nordroute (Broken Hills, Modoc, Den)
+kam ich an. Arroyo ist zerstört; Hakunin schickt mich der Enklave nach.
+
+Navarro: Chris' Tankstelle, aber ohne `GVAR_SAN_FRAN_FLAGS` gibt es keinen Rekrutenweg (wie Lauf 1). Mit Messer und
+ohne Rüstung zu schwach für den Lüftungsschacht, also zuerst nach San Francisco. Unterwegs meldete der User einen
+„Weltkarten-Bug, man kehrt immer wieder nach Navarro zurück“. Untersucht: Das war meine Schleife — ohne friedliche
+Begegnung blieb der Navarro-Save der letzte Checkpoint, und jeder Hinterhalt der Enklave-Patrouille (vanilla, 100 %)
+lud ihn neu. Die Etappe selbst lief normal. Danach hing die Gruppe bei (429,1171) fest: Gebirge in der Walk-Maske;
+`worldPosInvalid` ist Zeile für Zeile CE `worldmap.cc` `wmWorldPosInvalid`, und CE hält bei einem gesperrten Schritt
+ebenso an (`wmPartyWalkingStep`). Kein Bug. Neuer Helfer `WMPATH` sucht den Weg per Breitensuche auf der Maske
+(2 Pixel Abstand zur Kante) und gibt wenige gerade Wegpunkte zurück. In der Navarro-Zone wie in Lauf 1
+`encounter_rate` 5, danach wieder 100. Angekommen in Chinatown, Save `r2_64_sf`.
