@@ -111,6 +111,20 @@ export function critterKill(
         return
     }
     obj.dead = true
+    // Killed on its own combat walk (a mine on the flight path): the death animation replaces the
+    // walk and its callback — the AI's end of turn — never came, so combat hung on the corpse's
+    // turn (CA207). CE combat.cc _combat_turn returns once the turn's animations are done, dead
+    // or not; so the walk ends here and the turn moves on after the fall.
+    const turnCombat = world.inCombat ? world.combat : null
+    const diedOnOwnWalk =
+        !!obj.path &&
+        !obj.isPlayer &&
+        !!turnCombat &&
+        !turnCombat.inPlayerTurn &&
+        turnCombat.combatants[turnCombat.whoseTurn] === obj
+    if (diedOnOwnWalk) {
+        obj.path = null
+    }
     // CE critter.cc critterKill (and combat.cc's kill path): partyMemberRemove first —
     // a dead companion leaves the party.
     world.gParty?.dismissPartyMember(obj)
@@ -192,6 +206,14 @@ export function critterKill(
         }
         if (callback) {
             callback()
+        }
+        if (
+            diedOnOwnWalk &&
+            world.combat === turnCombat &&
+            world.inCombat &&
+            turnCombat.combatants[turnCombat.whoseTurn] === obj
+        ) {
+            turnCombat.nextTurn()
         }
 
         // Player death: CE ref: critter.cc:912 — calls endgameSetupDeathEnding(REASON_DEATH)
