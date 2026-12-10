@@ -754,3 +754,31 @@ Sawed-Off Shotgun und Lederrüstung im Gepäck.
 
 Keine neuen Bugs in diesem Abschnitt. Geprüft und als CE-Verhalten abgelegt: die Slag-Leiter auf der Farm führt in
 den bewachten Ausgangsraum; Begleiter ziehen ihre Waffe erst im Kampf; Proto-HP mit Bonus.
+
+## 67. Vault City Innenstadt, Gecko-Reaktor, Weg nach Vault 15 (2026-12-10)
+
+Ohne Tagespass in die Innenstadt (`vctydwtn`): korrekt, die Torwachen (`VCGatGrd`) prüfen den Pass erst im Gespräch
+am inneren Tor. Skeeve verkauft nachts nichts; Rasten geht in der Innenstadt nicht, im Hof schon. Seine gefälschten
+Bürgerpapiere kosten 200 $ (ich hatte 197, Feilschen mit CH 3 scheitert). Offizieller Weg, anders als Lauf 1:
+Wallace erkennt den originalen Vault-Anzug und gibt sofort einen Tagespass. Die Wache verlangt, Alkohol abzulegen
+(Booze weggeworfen), durchsucht, öffnet das Tor per Skript und schließt es nach 10 s wieder. McClure schickt zu
+Randal, der den Hydro-Regler herausgibt.
+
+Gecko-Kraftwerk: Yellow Pass Key aus dem Spind, Festus. Er braucht zwei Speech-Würfe (Node958, Node956; mit
+Speech 15 je ~16 %), ein Fehlschlag macht ihn für immer unwillig (LVAR 4/5) — Original-Verhalten. Erster Anlauf
+verbrannt; dabei zwei eigene Helferfehler gefunden, keine Spielfehler: mein Optionsfilter wählte im Zweifel-Knoten
+„anderer Weg“, und `H.load` ignorierte die Ablehnung von `load()` im offenen Dialog (die API lehnt dort richtig ab),
+so dass 18 „Würfe“ nur denselben offenen Dialog lasen. Alternative probiert: das Kühlmittel-Panel (Repair-Wurf)
+steht im verstrahlten Reaktorkern (`geckpwpl` check_em: 10 Schaden + Strahlung pro Tick) — meine Wiederholschleife
+lief bis zum Tod. Neu geladen, mit Speichern vor Festus und Neuladen bei Fehlschlag: im 5. Versuch beide Würfe
+geschafft, +4250 XP, Level 4, 21 Punkte (kommen CE-treu erst beim Öffnen des Charakterbildschirms) in Speech (36).
+
+Weg nach Vault 15 (1284,1433): Die Berge südlich von Gecko sind voller Banden (6 Raider, 8–10 Hunde, Schurken mit
+Hunden), mit 44 HP zweimal gestorben. Gelöst mit einer Schleife: gefährliche Begegnung → Checkpoint laden, friedliche
+Begegnung → dort speichern. Ein weiterer Helferfehler: mehrere Saves gleichen Namens, `H.load` nahm den ältesten.
+
+**CA205** (vom User auf dem Bildschirm entdeckt): Nach Tausch mit Cassidy → „Talk“ → sofort Dialog beendet blieb
+die Tauschbox über der Karte stehen bzw. öffnete der Rückruf den Dialog wieder. Für Händler war der Fall schon
+abgefangen, für Begleiter nicht; jetzt gleich behandelt, und `uiEndDialogue` schließt alle Dialog-Panels.
+
+In Vault 15: Zeke weist Fremde ab; der Vault-Eingang ist offen.
