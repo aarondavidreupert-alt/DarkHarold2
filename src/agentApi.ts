@@ -624,6 +624,11 @@ function popup(label: string): Promise<Record<string, unknown>> {
 // against the reloaded state, and a box left open keeps uiMode on dialog.
 function busy(loading = false): Record<string, unknown> | null {
     const m = globalState.uiMode
+    // The death screen or the ending (CE showDeath / endgamePlaySlideshow: modal, input only ends
+    // them). A load under the death screen came back to the main menu when that screen ended later
+    if (endgameShowing()) {
+        return { error: 'the death screen or the ending is showing: key("Escape") ends it (or wait)', ...observe() }
+    }
     // CE gameUiDisable (a scripted scene, e.g. ecbdygrd's): the map ignores the player's clicks
     // and keys until the script calls game_ui_enable — leaving the map early strands the flag
     if (uiState.gameUIDisabled && !loading) {
@@ -1287,6 +1292,10 @@ async function attack(
     const o = byUid(uid)
     if (!o || o.type !== 'critter') {
         return { error: `no critter ${uid}` }
+    }
+    if ((o as Critter).dead) {
+        // playerUse on a corpse loots it: a fight loop aiming at the nearest critter opened the loot screen
+        return { error: `${o.name} is dead`, ...observe() }
     }
     if (!globalState.inCombat || !globalState.combat?.inPlayerTurn) {
         return { error: 'not your turn in combat', ...observe() }

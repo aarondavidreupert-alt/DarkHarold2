@@ -654,3 +654,17 @@ gelungenen Schleichen PER×5÷4) zum Terminal: mit dem Schlüssel `ENCLAVE_TURRE
 
 Ausgang → sfdock (Karte 136) → `endgame_slideshow`: 14 Endbilder (u. a. New Reno), dann Abspann. Spiel beendet.
 Danach „Do you wish to continue playing?“ → Ja (CE endgame.cc endgameEndingHandleContinuePlaying), zurück auf sfdock, Save 364 "Spielende". Fehlerlog: nur die bekannte has_trait-Warnung und eine fehlende Audiodatei.
+
+## 63 — Hubologen-Basis, AHS-9, Speicherverlust
+
+Nach dem Spielende Ken Lees Quest „Kill the AHS-9“ angegangen. Die Basis (sfelronb, Karte 140) erreicht man über die
+Treppe auf dem Shuttle-Gelände (sfshutl1); ihr Stadtkarten-Eingang bleibt bis zum ersten Betreten aus. Die Eingangsräume
+sind durch Kraftfelder (fsemt1–3) abgeschlossen: „I'm interested in joining“ → „Well, let me at 'em!“ setzt bei AHS-7
+`MVAR_Force_Fields_Lower` 1, das Feldskript blendet die Felder beim nächsten 5-s-Takt aus. Durch den Gebetsraum zu AHS-9,
+Kampfmodus, zwei Feuerstöße (FN FAL HPFA: 20 Schuss je Stoß, laut Proto) — tot. Danach greift die ganze Basis an.
+
+Erster Versuch: gestorben, weil die Kampfschleife nicht heilte (zwei Rüstung umgehende Kritische, 25 und 22). Der
+Todesbildschirm blieb danach hängen (CA201), und der Agent lud darunter einen Spielstand (AG90). Zweiter Versuch mit
+Stimpaks und erbeuteter Munition lief gut, bis die Browserleiste neu startete: Ihr Speicher war gelöscht (IndexedDB weg,
+laut Dateizeiten 10.12. ~01:57) und mit ihm alle Spielstände nach dem Export 206. Weiterspielen eingestellt.
+Lehre: wichtige Stände mit `saveAndExport` sichern.
