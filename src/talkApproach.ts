@@ -48,12 +48,19 @@ export function approachToTalk(player: Critter, target: Obj, talk: () => void): 
             return
         }
     }
-    const walked = player.walkInFrontOf(target.position, () => {
-        player.clearAnim()
-        if (canTalkTo(player, target)) {
-            talk()
-        }
-    })
+    // CE actionTalk: out of combat the approach is animationRegisterRunToObject (talk_mode=ce
+    // reaches here only when 9+ hexes away or out of sight)
+    const run = Config.engine.talkMode === 'ce' && !world.inCombat ? true : undefined
+    const walked = player.walkInFrontOf(
+        target.position,
+        () => {
+            player.clearAnim()
+            if (canTalkTo(player, target)) {
+                talk()
+            }
+        },
+        run,
+    )
     if (!walked) {
         if (canTalkTo(player, target)) {
             talk()

@@ -111,6 +111,11 @@ day_night_cycle=1
 ; ce = CE's shading below full light (dark colours lose more: moody caves and nights),
 ; smooth = a plain multiply (brighter)
 light_shading=ce
+; how much darker the dark is drawn, linearly: full light stays full, the outdoor night (40 %)
+; is drawn this many percent lower, caves and interiors in between (the picture only — the
+; darkness to-hit penalty, flares and the Solar Scorcher keep CE's light)
+; CE: light_dim=0
+light_dim=5
 ; a save named AUTOSAVE every N minutes of play (DH2; CE has none), 0 = off
 autosave_minutes=5
 ; 1 = Fallout pixel font for UI text, 0 = browser font

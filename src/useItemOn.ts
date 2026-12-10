@@ -34,6 +34,7 @@ import { getMessage, getProtoMsg, getRandomInt } from './util.js'
 import { Config } from './config.js'
 import { ammoGetCapacity, ammoGetQuantity } from './weaponAmmo.js'
 import * as Worldmap from './worldmap.js'
+import { ANIM, critterWeaponCode, playCharAnimSfx } from './sfxNames.js'
 
 const PROTO_ID_FIRST_AID_KIT = 47
 const PROTO_ID_DOCTORS_BAG = 91
@@ -94,14 +95,36 @@ export function usePendingItemOn(target: Obj | null): void {
         }
     }
 
+    // CE _action_use_an_item_on_object with an item: after the walk a drawn weapon put away
+    // (ANIM_PUT_AWAY with its sound), no magic-hands animation, _obj_use_item_on, then the weapon
+    // taken out (animationRegisterTakeOutWeapon). An action cut short (Critter.clearAnim, CE
+    // reg_anim_clear) before _obj_use_item_on does not run it — not a forced callback.
+    const weaponCode = critterWeaponCode(player)
     const act = () => {
+        const useAndDraw = () => {
+            player.clearAnim()
+            objUseItemOn(player, target, item)
+            if (weaponCode > 0 && player.hasAnimation('weapon-draw')) {
+                playCharAnimSfx(player, ANIM.takeOut, weaponCode)
+                player.staticAnimation('weapon-draw', () => player.clearAnim())
+            }
+        }
+        if (weaponCode > 0 && player.hasAnimation('weapon-holster')) {
+            playCharAnimSfx(player, ANIM.putAway)
+            player.staticAnimation('weapon-holster', useAndDraw)
+        } else {
+            useAndDraw()
+        }
+    }
+    // CE game_mouse.cc (USE_CROSSHAIR): in combat the AP go once the action is registered —
+    // before the walk, so an action cut short keeps them spent
+    const pay = () => {
         if (world.inCombat) {
             player.AP?.subtractCombatAP(USE_ITEM_AP)
             if (player.AP) {
                 drawAP(player.AP.getAvailableCombatAP(), player.AP.getTotalMaxAP(), player.AP.move)
             }
         }
-        objUseItemOn(player, target, item)
     }
 
     // actions.cc _action_use_an_item_on_object — walk next to the target first.
@@ -110,6 +133,7 @@ export function usePendingItemOn(target: Obj | null): void {
         Config.engine.doInfiniteUse === true ||
         hexDistance(player.position, target.position) <= 1
     ) {
+        pay()
         act()
         return
     }
@@ -130,7 +154,7 @@ export function usePendingItemOn(target: Obj | null): void {
         return
     }
     if (world.inCombat) {
-        const moveAP = player.AP?.getAvailableMoveAP() ?? 0
+        const moveAP = (player.AP?.getAvailableMoveAP() ?? 0) - USE_ITEM_AP
         if (
             !player.walkTo(
                 dest,
@@ -145,9 +169,12 @@ export function usePendingItemOn(target: Obj | null): void {
             uiLog(getMessage('misc', 2000) ?? 'You cannot get there.') // CE actions.cc _is_next_to
             return
         }
+        pay()
         player.AP?.subtractMoveAP(player.path.path.length - 1)
     } else {
-        player.walkTo(dest, Config.engine.doAlwaysRun, () => {
+        // CE: animationRegisterRunToObject when objectGetDistanceBetween >= 5
+        const run = Config.engine.doAlwaysRun || hexDistance(player.position, target.position) >= 5
+        player.walkTo(dest, run, () => {
             player.clearAnim()
             act()
         })

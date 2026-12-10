@@ -61,7 +61,7 @@ export interface Recording {
     startTick: number
     /** every logical frame's time since the frame before, in 0.1 ms (encodeFrameTime): animations,
      *  the 10 Hz game tick and idle timers run on real time, so the replay runs the recorded
-     *  frames at the recorded times. Two characters a frame (~210 KB an hour at 30 fps). */
+     *  frames at the recorded times. Two characters a frame (~420 KB an hour at 60 fps). */
     frames: string
     entries: RecordedEntry[]
     /** where the game stood when the recording stopped */

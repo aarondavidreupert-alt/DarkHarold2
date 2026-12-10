@@ -90,6 +90,12 @@ export function invenWield(c: Critter, item: Obj, hand: Hand, animate = false): 
             (hand === 'rightHand' ? OBJECT_IN_RIGHT_HAND : OBJECT_IN_LEFT_HAND)
     }
     const wasDrawn = hand === scriptHand(c) && critterWeaponCode(c) > 0 && !c.holstered
+    if (animate && hand === scriptHand(c) && mapShowing() && !c.inAnim()) {
+        // CE keeps the fid until ANIM_TAKE_OUT starts: the take-out goes on from the art and
+        // obj->x / y before the wield, not from the armed stand setIdleArt puts up below
+        // (clearAnim keeps that state for staticAnimation, ceBeforeStand).
+        c.clearAnim()
+    }
     a[hand] = item
     // CE _invenWieldFunc sets the FID's weapon code
     if (hand === scriptHand(c)) {
@@ -143,6 +149,8 @@ export function invenWieldAnimated(c: Critter, item: Obj, hand: Hand, done: () =
         })
         return true
     }
+    // (CE keeps the fid until ANIM_TAKE_OUT: clearAnim keeps the unarmed state for the take-out)
+    c.clearAnim()
     invenWield(c, item, hand)
     if (critterWeaponCode(c) > 0 && c.hasAnimation('weapon-draw')) {
         takeOut()

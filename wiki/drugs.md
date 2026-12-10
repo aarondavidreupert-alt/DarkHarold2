@@ -35,7 +35,7 @@ poison (36) and radiation (37) route through their adjust functions
 3. Taking a drug again ends an active withdrawal for the same addiction GVAR and restarts its onset timer (`_item_wd_clear_all`).
 4. If the stacking limit allows it (`gDrugDescriptions` max doses: Buffout/Mentats/Psycho/Jet = 4 queued events), apply the immediate deltas and queue the two delayed ones (`600 × minutes` ticks, halved for Chem Resistant). Otherwise item.msg 50 "That didn't seem to do that much."
 5. Addiction roll (only if not already addicted). On success: GVAR set, `addictedState` (CE DUDE_STATE_ADDICTED) on, withdrawal-start event after onset.
-6. Withdrawal start applies the perk's stat modifiers (`WITHDRAWAL_PERKS`, from `perk.cc gPerkDescriptions`) and shows the perk description; withdrawal ends after 10080 min (÷2 Chem Reliant, ÷2 Flower Child), except Jet, which only the antidote ends.
+6. Withdrawal start applies the perk's stat modifiers (`WITHDRAWAL_PERKS`, from `perk.cc gPerkDescriptions`) and shows the perk description; withdrawal ends after 10080 min (÷2 Chem Reliant, ÷2 Flower Child), except Jet, which only the antidote ends (CE leaves its events queued: one not yet started still starts, AG74).
 
 Messages: item.msg 1/2 ("You gained/lost %d %s", stat names from stat.msg 100+stat), 3, 10, 50, 600.
 
@@ -51,4 +51,7 @@ Timed events use string userdata, saved with the timed-event queue:
 ## Known gaps
 
 - The deltas land on the bonus layer (`StatSet.modifyBonus`, CE `critterSetBonusStat`; since 2026-10-24, known_bugs PA4), so Max HP and the level-up HP / skill points (base stats) ignore active drugs as in CE. Saves from before then have the deltas in the base.
-- CE `_item_d_clear` (flush pending drug events of non-party critters on map exit) is not modelled.
+- CE `_item_d_clear` / `_item_wd_clear` (leaving the map wears a non-party critter's doses off and ends its withdrawals) are the events' `leaveMap` handlers.
+
+> 2026-12-08: `npm run drugcheck` (wiki/autocrawler.md §65) compares all of this with CE. The Jet antidote now leaves the withdrawal
+> events queued as CE does (known_bugs AG74): a withdrawal that hasn't started yet still starts later.

@@ -617,7 +617,7 @@ export function playerUse(obj: Obj | null, replay?: PlayerUseReplay) {
             // runs its pickup_p_proc first, uiLoot does too)
             uiPort.uiLoot(obj)
         } else {
-            obj.use(world.player!)
+            obj.useAction(world.player!) // CE _action_use_an_object: holster, magic hands, _obj_use
         }
     }
 

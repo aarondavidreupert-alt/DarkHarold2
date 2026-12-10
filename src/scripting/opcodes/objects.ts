@@ -352,7 +352,43 @@ export const objectsOpcodes = {
             return
         }
         info('use_obj: ' + (obj.name ?? obj.pid))
-        obj.use(this.self_obj as Critter, true)
+        // CE interpreter_extra.cc opUseObject: a critter's script makes script->target (target_obj;
+        // scriptExecProc sets it to the owner when none) do actions.cc _action_use_an_object — walk
+        // up, a drawn weapon put away, magic hands, _obj_use, the weapon taken out. Any other
+        // script: _obj_use(self, object) at once.
+        const self = this.self_obj as Obj | undefined
+        if (!self || self.type !== 'critter') {
+            obj.use(self as Critter, true)
+            return
+        }
+        const user = (this.target_obj || self) as Obj
+        if (user.type !== 'critter') {
+            // (CE animationRegisterMoveToObject: no walk art to preload — the sequence fails)
+            info('use_obj: target_obj is not a critter — nothing happens (CE)')
+            return
+        }
+        const c = user as Critter
+        if (c.isPlayer && (c.anim === 'walk' || c.anim === 'run')) {
+            c.clearAnim() // CE _action_use_an_item_on_object: reg_anim_clear(gDude) when walking
+        } else if (c.inAnim()) {
+            // CE _check_registry: a critter in another animation sequence can't be registered
+            info('use_obj: the user is busy animating — nothing happens (CE)')
+            return
+        }
+        if (world.inCombat && (c.AP?.getAvailableCombatAP() ?? 0) === 0) {
+            return // CE animationRegisterMoveToObject with combat.ap 0 fails
+        }
+        c.walkInFrontOfToAct(obj.position, () => {
+            c.clearAnim()
+            // CE proto_instance.cc _check_scenery_ap_cost (the dude's is paid by walkInFrontOfToAct)
+            if (world.inCombat && !c.isPlayer && c.AP) {
+                if (c.AP.getAvailableCombatAP() < 3) {
+                    return
+                }
+                c.AP.subtractCombatAP(3)
+            }
+            obj.useAction(c)
+        })
     },
     obj_pid(this: Script, obj: Obj) {
         if (!isGameObject(obj)) {

@@ -3,7 +3,7 @@
 // Methods of the Combat class, moved here verbatim and installed on its prototype by Combat.ts
 // (wiki/code_quality.md Q16).
 
-import { gameNow } from '../frameClock.js'
+import { frameDue, gameNow } from '../frameClock.js'
 import type { Combat } from './Combat.js'
 import { Config } from '../config.js'
 import {
@@ -297,7 +297,7 @@ export const combatProjectileMethods = {
             let last = gameNow()
             proj.updateAnim = function (this: Obj): void {
                 const now = gameNow()
-                if (now - last < 1000 / fps) {
+                if (!frameDue(now, last, 1000 / fps)) {
                     return
                 }
                 last = now

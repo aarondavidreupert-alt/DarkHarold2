@@ -443,16 +443,8 @@ export function useDrug(item: Obj, user: Critter): boolean {
 
     if (item.pid === PROTO_ID_JET_ANTIDOTE && dudeIsAddicted(PROTO_ID_JET)) {
         performWithdrawalEnd(user, PERK_JET_ADDICTION)
-        // drop the open-ended Jet withdrawal event
-        for (const e of Scripting.timeEventList) {
-            const ev = e.obj === user ? parseWithdrawal(e.userdata) : null
-            if (ev && ev.perk === PERK_JET_ADDICTION) {
-                e.userdata = 'withdrawal-cancelled'
-                e.cancelled = true
-                e.fn = () => {}
-                e.ticks = 1
-            }
-        }
+        // CE leaves the withdrawal events queued (known_bugs AG74): a running one never ends
+        // (withdrawalEventProcess returns early for Jet), one not started yet still starts.
         if (isDude(user)) {
             dudeClearAddiction(PROTO_ID_JET)
         }

@@ -594,6 +594,7 @@ export function load(id: number): void {
                     Scripting.setPendingDudeLvars(ps.dudeScriptLvars ?? null) // obj_dude reattaches at map entry
                     p!.name = ps.name
                     p!.gender = ps.gender
+                    p!.stats.setBase('Gender', ps.gender === 'female' ? 1 : 0) // (older saves: 0, AG78)
                     p!.activeHand = ps.activeHand as 'leftHand' | 'rightHand'
                     Scripting.setGameUiDisabled(ps.gameUIDisabled ?? false) // CE interfaceLoad
                     p!.isSneaking = ps.isSneaking

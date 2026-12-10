@@ -18,7 +18,7 @@ limitations under the License.
 // Critter.prototype via TypeScript declaration merging. Split out of
 // object.ts per wiki/ts-split-refactor.md §2.
 
-import { gameNow } from '../frameClock.js'
+import { frameDue, gameNow } from '../frameClock.js'
 import { Config } from '../config.js'
 import { directionOfDelta, hexDistance, Point } from '../geometry.js'
 import { randomBetween } from '../random.js'
@@ -43,6 +43,8 @@ void Obj
 declare module './Critter.js' {
     interface Critter {
         getBase(): string
+        // the critter's own art base while it plays an animation of its line's alias art
+        ownArtBase?: string
         getAnimation(anim: string): string
         hasAnimation(anim: string): boolean
         setIdleArt(): void
@@ -52,7 +54,11 @@ declare module './Critter.js' {
             waitForLoad?: boolean,
             reversed?: boolean,
             onActionFrame?: () => void,
+            atFrame?: FrameCallback,
         ): void
+        // a call when the static animation reaches a frame (CE: a registered step's delay counts
+        // the frames of the animation before it — actions.cc _action_melee's dodge)
+        frameCallback?: FrameCallback | null
         // FA3: fired once when the current static animation reaches its FRM action frame
         // (CE art.h ArtFrame.actionFrame), or just before animCallback if it never does.
         actionFrameCallback?: (() => void) | null
@@ -148,8 +154,13 @@ function getAnimPartialActions(art: string, anim: string): { movement: number; a
     return partialActions
 }
 
+// The art base of the critter's fid. CE art.cc artAliasFid takes only the file of an aliased animation
+// (fire dance, electrify, burned to nothing, …) from the alias line: the fid stays the critter's, so the
+// stand that follows a fire dance it lives through is its own art again (known_bugs AG64).
 Critter.prototype.getBase = function (this: Critter): string {
-    return this.art.slice(0, -2)
+    const base = this.art.slice(0, -2)
+    const own = this.ownArtBase
+    return own && own !== base && critterAliasBase(own) === base ? own : base
 }
 
 Critter.prototype.getAnimation = function (this: Critter, anim: string): string {
@@ -308,6 +319,20 @@ function actionFrameFor(art: string, orientation: number): number | null {
     return typeof af === 'number' ? af : null
 }
 
+export interface FrameCallback {
+    frame: number
+    fn: () => void
+}
+
+// The pending frame call, now (its frame reached, the animation over or cut: what waits on it goes on).
+function runFrameCallback(c: Critter): void {
+    const f = c.frameCallback
+    c.frameCallback = null
+    if (f) {
+        f.fn()
+    }
+}
+
 Critter.prototype.fireActionFrame = function (this: Critter): void {
     const cb = this.actionFrameCallback
     this.actionFrameCallback = null
@@ -331,7 +356,7 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
     const time = gameNow()
     const fps = assets.imageInfo![this.art]?.fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
 
-    if (time - this.lastFrameTime >= 1000 / fps) {
+    if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
         const reversed = this.anim === 'reverse'
         // CE _object_animate: forward adds the new frame's delta; reverse removes the
         // current frame's delta before stepping back.
@@ -350,6 +375,9 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
                 this.fireActionFrame()
             }
         }
+        if (this.frameCallback && !reversed && this.frame >= this.frameCallback.frame) {
+            runFrameCallback(this)
+        }
 
         const done = reversed ? this.frame === -1 : this.frame === assets.imageInfo![this.art].numFrames
         if (done) {
@@ -358,6 +386,7 @@ Critter.prototype.updateStaticAnim = function (this: Critter): void {
             } // clamp back to frame 0
             // An action frame past the last frame (or missing data) still resolves first.
             this.fireActionFrame()
+            runFrameCallback(this)
             const art = this.art
             // animation is done
             if (this.animCallback) {
@@ -477,7 +506,7 @@ Critter.prototype.updateLoopingAnim = function (this: Critter): void {
     }
 
     const fps = info.fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
-    if (time - this.lastFrameTime >= 1000 / fps) {
+    if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
         this.frame++
         ceOffsetAdd(this, this.frame, 1)
         this.lastFrameTime = time
@@ -539,7 +568,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
     }
 
     const time = gameNow()
-    let fps = assets.imageInfo![this.art].fps
+    let fps = assets.imageInfo![this.art].fps || 10 // CE art.cc artGetFramesPerSecond: 0 → 10
     // CE animation.cc animationComputeTicksPerFrame: in combat ANIM_WALK (not running)
     // gets fps += combat_speed (the 0..50 preference, higher is faster); the dude only
     // with player_speedup.
@@ -550,7 +579,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
         }
     }
     if (Config.engine.walkModel !== 'dh2') {
-        if (time - this.lastFrameTime >= 1000 / fps) {
+        if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
             this.lastFrameTime = time
             this.walkFrameCE()
         }
@@ -560,7 +589,7 @@ Critter.prototype.updateAnim = function (this: Critter): void {
     const partials = getAnimPartialActions(this.art, this.anim)
     const currentPartial = partials.actions[this.path.partial]
 
-    if (time - this.lastFrameTime >= 1000 / fps) {
+    if (frameDue(time, this.lastFrameTime, 1000 / fps)) {
         // advance frame
         this.lastFrameTime = time
 
@@ -799,6 +828,17 @@ const nextAnimSeq = (c: Critter): number => {
     return n
 }
 
+// CE has no stand between the steps of one animation sequence: after a walk or an animation the
+// next step's art change starts from that art (animation.cc _object_animate adds the old fid's
+// rotation offset) and obj->x / y, and _dude_stand runs only when the sequence ends or is cut
+// (_anim_set_end). DH2 ends each step with clearAnim (idle art, the stand offset) and starts the
+// next from its callback in the same turn — so clearAnim keeps the state it replaced until the
+// turn is over, and a staticAnimation started meanwhile counts from it.
+const ceBeforeStand = new WeakMap<
+    Critter,
+    { art: string; frame: number; ceOff: Point; artOffset: Point; walking: boolean }
+>()
+
 Critter.prototype.staticAnimation = function (
     this: Critter,
     anim: string,
@@ -806,6 +846,7 @@ Critter.prototype.staticAnimation = function (
     waitForLoad = true,
     reversed = false,
     onActionFrame?: () => void,
+    atFrame?: FrameCallback,
 ): void {
     // Capture current state synchronously — these are the old-art values we need for the
     // offset formula. We do NOT switch this.art/this.frame here so the renderer keeps
@@ -866,6 +907,20 @@ Critter.prototype.staticAnimation = function (
         )
     }
 
+    // CE _object_animate art change: obj->x/y += the old art's rotation offset; the new start
+    // frame's delta is added in startAnim. A walk ended on the hex centre (objectSetLocation).
+    const before = ceBeforeStand.get(this)
+    const ceFromArt = before ? before.art : oldArt
+    const ceFrom = (before ? before.walking : this.shift !== null) ? { x: 0, y: 0 } : (before?.ceOff ?? this.ceOff)
+    const ceStart = { ...ceFrom }
+    if (newArt !== ceFromArt) {
+        const oldDir = assets.imageInfo![ceFromArt]?.directionOffsets[this.orientation ?? 0]
+        if (oldDir) {
+            ceStart.x += oldDir.x
+            ceStart.y += oldDir.y
+        }
+    }
+
     const seq = nextAnimSeq(this)
     const startAnim = () => {
         if (animSeq.get(this) !== seq) {
@@ -874,16 +929,10 @@ Critter.prototype.staticAnimation = function (
         // Atomically switch art state so the renderer never sees newArt with a stale offset,
         // and frame 0 is held for a full fps interval (lastFrameTime = now, not 0).
         this.artOffset = pendingArtOffset
-        // CE _object_animate art change: obj->x/y += old art's rotation offset + the new
-        // start frame's delta (a walk ended on the hex centre, objectSetLocation).
-        if (this.shift !== null) {
-            this.ceOff = { x: 0, y: 0 }
-        }
-        if (newArt !== oldArt) {
-            const oldDir = assets.imageInfo![oldArt]?.directionOffsets[this.orientation ?? 0]
-            if (oldDir) {
-                this.ceOff = { x: this.ceOff.x + oldDir.x, y: this.ceOff.y + oldDir.y }
-            }
+        this.ceOff = { ...ceStart }
+        const ownBase = this.getBase()
+        if (newArt.slice(0, -2) !== ownBase) {
+            this.ownArtBase = ownBase
         }
         this.art = newArt
         this.lastFrameTime = gameNow()
@@ -897,12 +946,26 @@ Critter.prototype.staticAnimation = function (
         ceOffsetAdd(this, this.frame, 1)
         this.animCallback = callback || (() => this.clearAnim())
         this.actionFrameCallback = onActionFrame ?? null
+        this.frameCallback = atFrame ?? null
         // Frame 0 can itself be the action frame.
         if (onActionFrame && !reversed && actionFrameFor(newArt, this.orientation ?? 0) === 0) {
             this.fireActionFrame()
         }
+        if (atFrame && !reversed && atFrame.frame <= 0) {
+            runFrameCallback(this)
+        }
     }
 
+    // The next step's art still loading (its first use): CE goes on from the last step's frame —
+    // there is no stand between two steps of a sequence — so that frame stays on screen ('held')
+    // instead of the stand clearAnim put up this turn, until startAnim takes over.
+    if (waitForLoad && before && !before.walking && newInfo && assets.images[newArt] === undefined) {
+        this.art = before.art
+        this.frame = before.frame
+        this.ceOff = { ...before.ceOff }
+        this.artOffset = { ...before.artOffset }
+        this.anim = 'held'
+    }
     if (waitForLoad) {
         lazyLoadImage(newArt, startAnim)
     } else {
@@ -950,11 +1013,23 @@ Critter.prototype.clearAnim = function (this: Critter): void {
         return
     }
     nextAnimSeq(this)
+    runFrameCallback(this)
 
     // Capture old state BEFORE super.clearAnim() resets frame/shift.
     const wasWalking = this.shift !== null
     const oldArt = this.art
     const oldFrame = this.frame
+    // (the state a CE sequence would go on from — ceBeforeStand above; the first of the turn)
+    if (!ceBeforeStand.has(this)) {
+        ceBeforeStand.set(this, {
+            art: oldArt,
+            frame: oldFrame ?? 0,
+            ceOff: { ...this.ceOff },
+            artOffset: { ...this.artOffset },
+            walking: wasWalking,
+        })
+        queueMicrotask(() => ceBeforeStand.delete(this))
+    }
 
     // Call the Obj base clearAnim — Critter's own prototype overrides, so use the parent prototype.
     Obj.prototype.clearAnim.call(this)

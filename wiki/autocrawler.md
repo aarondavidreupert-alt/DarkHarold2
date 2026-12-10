@@ -1489,3 +1489,353 @@ Found AG59. Run: 0 groups differ. Without the stub's level or the rotation, 7 gr
 Found AG58: `obj_is_open` was DH2's open flag, not the frame. Run: 0 groups differ.
 
 <!-- audited: 2026-12-07 -->
+
+## 58. Animations and action sequences (`npm run animcheck`, 2026-12-07)
+
+`tools/animcheck.mjs` (`src/animcheck.ts`) has four parts (`--parts data,seq,walk,swap`).
+- data: every FRM in `art/imageMap.json` against the original file in the Fallout 2 install. The
+  originals come from loose `data/`, `patch000.dat`, `critter.dat` and `master.dat`
+  (`DH2_FALLOUT2_DIR` names the install). It compares what CE's `art.cc` reads: frames per second
+  (0 = 10), the action frame, the frame count, the per-rotation offsets, and each frame's size and
+  shift. A FRM split by direction (`.fr0` – `.fr5`) is one file per rotation. 12715 FRMs.
+- seq: the dude's actions on artemple, through the player's own entry points:
+  - the action: picking up an item, using scenery (also one with extendedFlags 0x01), using an item
+    on it, a skill on it, or a script's `use_obj` on it (from a critter's script, with an item as
+    target_obj, from a scenery's script);
+  - the distance: next to it, 4 hexes (a walk) or 5 hexes (a run);
+  - the hands: unarmed or with a spear drawn;
+  - the cut: none, or cut short (`Critter.clearAnim`, CE `reg_anim_clear`) while walking or in the
+    first static animation.
+
+  The animations, the procs (and whether the magic hands were still playing) and the sounds are
+  recorded as tokens. They are matched with the sequence CE registers in `actions.cc` and with
+  what `animation.cc _anim_set_end` keeps after a cut: only forced callbacks (`_is_next_to`), then
+  the dude stands.
+
+Found AG60:
+- `use_p_proc` ran during the animation, not after it;
+- no weapon was put away or taken out;
+- the run threshold was wrong;
+- the AP for a use-on in combat were taken late;
+- a ground pickup played a sound.
+
+Then AG61: `use_obj` from a critter's script used the object at once (now
+`interpreter_extra.cc opUseObject`'s sequence, by target_obj).
+
+- offset (in the seq runs): every settled change of the dude's art, frame and CE offset
+  (`Critter.ceOff`, CE obj->x/y, `animOffsetModel` 'ce') is recorded. It is matched with obj->x/y
+  computed from the art data as `animation.cc _object_animate` does: at an art change, the old
+  art's rotation offset plus the start frame's delta; at each frame, its delta; at `_dude_stand`, 0,
+  or with a weapon the summed take-out deltas plus the stand art's rotation offset; a walk ends on
+  the hex centre. Found AG63: a stand between the steps of one action. 84 sequences.
+- walk (2026-12-08): the dude walks or runs to 8 targets that need turns, unarmed or with the
+  spear, whole or cut after 2 hexes (64 walks). Each frame's walk offset (`Critter.shift`) is
+  matched with `animation.cc _object_move`: it starts at 0 on frame 0 plus that frame's delta; each
+  next frame (the cycle wraps) adds its delta for the current rotation; when the offset reaches that
+  rotation's hex step (`tile.cc _off_tile`, `dword_51D984`) the critter steps a hex, keeps the rest
+  and turns. A step DH2 takes on another frame is a mismatch too. The seq runs check their walks the
+  same way. A planted error (the rest dropped at a hex step) shows in 4 groups.
+  A walk or run that ends checks the stand after it too (with the spear: the take-out deltas plus
+  the stand's rotation offset).
+- swap (2026-12-08): a weapon change in each of the six rotations (42 changes):
+  - the change-hand button (`interface.cc interfaceBarSwapHandsAnimatePutAwayTakeOutSequence`):
+    spear to empty hand, empty hand to spear, spear to spear;
+  - `inven_unwield`'s put-away (`_invenUnwieldFunc`);
+  - the AI's wield that waits, from an empty hand and over a drawn spear (`_invenWieldFunc`);
+  - a script's animated wield.
+
+  obj->x/y through the put-away, the take-out and the stand after it are checked with the same
+  model. Found AG83.
+- Found AG81: while the next step's art loaded for the first time, DH2 showed the stand for a
+  frame (one fetch, ~10 ms): CE goes on from the last step's frame.
+
+Run: 0 groups differ (seq 84 sequences, walk 64 walks, swap 42 weapon changes).
+
+<!-- audited: 2026-12-07 -->
+
+## 59. Combat animations (`npm run combatanimcheck`, 2026-12-08)
+
+`tools/combatanimcheck.mjs` (`src/combatanimcheck.ts`) has one critter attack another on artemple
+through `Combat.attack`, with the outcome forced: `attackCompute` is replaced by one that sets the
+case's hit, critical flag, the defender's results (none, knocked down, knocked out, on fire, dead),
+damage and knockback. The attack runs in a fight (`world.combat`, `world.inCombat`), as
+`applyDamage` and the knocked-out wake-up expect. Seeded cases vary:
+- the weapon: unarmed (an NPC kicks 1 time in 4), thrusting and swinging melee weapons, single-shot
+  guns without a visible projectile (bullets) and with one (lasers, plasma), from critters whose art
+  has the weapon's animations;
+- the outcome: a hit with each result, knockback 0–6, a miss, a critical miss;
+- the violence level 0–3, the side hit (the defender facing the attacker or turning its back), and a
+  critter one hex ahead of or behind the defender (for `_pick_fall`).
+
+Recorded: every art the two critters start (its file code), every sound of theirs and the weapon's
+(`hasSfx` answers yes, so a missing file is still heard), the attacker's frame when the dodge starts,
+and the defender's end — dead, flat and not blocking, hexes slid, money dropped. The map facts the
+reference needs (blocked hexes beside the defender, the first blocked hex in the knockback direction,
+the facings) are reported too.
+
+The CE reference follows `actions.cc`: `_action_melee` (the attack, the hit or contact sound, the
+dodge timed so that both action frames meet; a critical miss takes the hit branch),
+`_action_ranged` (point, attack, unpoint; a projectile's flying and HIT sounds; without one a
+silent dodge on a plain miss and no HIT sound), `_show_damage` (the attacker's own damage for a
+critical miss), `_show_damage_to_object` with `_pick_death` (`deathcheck.mjs`, the normal and the
+maximum blood tables), `actionKnockdown`, `_pick_fall`, `_action_blood` and `_show_death`. Art
+existence comes from the art files (`art.cc _art_get_code`, `artAliasFid`), action frames from
+`art/imageMap.json` per rotation. Cases CE would cancel whole (an art missing for a registered
+animation) are not generated.
+
+Found:
+- AG64: a critter that lived through a fire dance kept its alias art line;
+- AG65: a knockback's stand-up and a dying slide's blood pool played twice;
+- AG66: an attacker's critical failure showed no reaction (or cut the attack animation);
+- AG67: the melee dodge started one dodge action frame late, and a critical melee miss was dodged;
+- AG68: ranged sounds (`cmbtflx`, no flying sound, no HIT sound for a projectile that missed, a HIT
+  sound for bullets) and a dodge on a critical ranged miss.
+
+Offsets (2026-12-08): both critters' art, frame and CE offset (obj->x/y) are recorded through the
+attack and matched with animcheck's model (§58: `_object_animate`, `_dude_stand`; a critter as
+placed is taken as it is). Found AG81 (the stand shown while the next art loads) and AG82 (a corpse
+after a knockback slide froze one frame early).
+
+Run (300 attacks, seed 1, ~17 min): 89 deaths, 70 misses, 0 mismatches. With offsets: 60 attacks
+seed 1 and 300 attacks seed 2, 0 mismatches.
+
+## 60. Healing skills (`npm run healcheck`, 2026-12-08)
+
+`tools/healcheck.mjs` (`src/healcheck.ts`) has the player use First Aid, Doctor, Repair, Traps or
+Science through `skillUse` (what the Skilldex runs once the target's `use_skill_on_p_proc` has not
+overridden), or a medical kit through `objUseItemOn`, on artemple. Seeded cases vary the target
+(the player, an NPC, a robot from the protos), the HP missing, the damage flags (eye, arms, legs),
+a dead target, Healer ranks, the skill's three usage slots filled hours ago (1 to 48, 24.5 among
+them), a party member better at the skill (its own best skill or not), combat for the kits, and the
+rolls (forced success, failure, critical either way, or free dice). The roll hook reports each
+roll's chance and critical chance (`RollEvent.critChance`) and who made it.
+
+Compared with a port of CE's `skill.cc skillUse` (with `skillRoll`, `skillGetFreeUsageSlot`,
+`skillUpdateLastUse`, `_show_skill_use_messages`), `party_member.cc partyMemberGetBestInSkill` /
+`partyMemberGetBestSkill` and `proto_instance.cc _protinst_use_item_on`: rc, the rolls, the damage
+flags left, the HP healed (in CE's random range, capped), the game time, XP, the slots, the message
+log and whether the kit could be used up. CE quirks the reference keeps: the dead take no time
+(CE's `break` leaves the switch before it), First Aid's dead messages are only debug prints, every
+flag roll after a Doctor success gives the XP again, a blinded player's later rolls see again.
+
+Found: nothing — DH2's `skillUse` already matched. Run (600 uses each, seeds 1–3, ~6 s): 0
+mismatches. Two bugs planted in `js/skillUse.js` (Doctor's time per attempt, the party member's
+best-skill test) were caught.
+
+## 61. Reloading and unloading (`npm run reloadcheck`, 2026-12-08)
+
+`tools/reloadcheck.mjs` (`src/reloadcheck.ts`) lays out the player's inventory — ammo stacks (a few
+boxes, the top one part-used) of the weapon's caliber and of others, a drug, another weapon, another
+one of the same weapon (empty, or with other rounds) — and acts on a weapon through the player's own
+paths, on artemple:
+- `hud`: the weapon in the active hand, the attack button in reload mode (`ui.ts`), in combat with
+  0–4 AP or out of it;
+- `drag`: an ammo stack dropped on the weapon (`dragdrop.ts tryLoadAmmoIntoWeapon`), the Move Items
+  window answering a number of boxes (`setAmountOverrides`);
+- `unload`: the item menu's Unload (`itemMenu.ts unloadInventoryWeapon`, as `panel.ts` calls it).
+The weapon is in the hand or in the list, alone or in a stack of two. The Solar Scorcher (light)
+is left out.
+
+Compared with a port of CE's `item.cc weaponAttemptReload` / `weaponCanBeReloadedWith` /
+`weaponReload` / `weaponUnload` / `itemAdd` / `itemRemove` / `_item_identical`, `interface.cc
+_intface_use_item` / `_intface_item_reload` (the AP: 2, 1 for a fast-reload weapon, spent only when
+something loaded) and `inventory.cc _drop_ammo_into_weapon` and the UNLOAD action: the weapon, the
+whole list afterwards (order, counts, top boxes, rounds and ammo types), the AP, the sounds (READY)
+and the message log.
+
+Found:
+- AG69: unloading or drag-reloading one weapon of a stack acted on the whole stack; CE splits one
+  off and adds it back (an identical stack, else the end of the list).
+
+Run (400 cases each, seeds 1–3, ~5 s): 0 mismatches. Planted: the weapon stacking test
+(`WeaponObj.approxEq`) made a stack of a loaded and an empty pistol — caught (51 cases).
+
+## 62. Explosive timers (`npm run trapcheck`, 2026-12-08)
+
+`tools/trapcheck.mjs` (`src/trapcheck.ts`) puts dynamite or plastic explosives in the player's hand or
+inventory list (one, a stack, maybe already armed and ticking, maybe a spare of the same and a drug
+beside it) and uses it as the player does — from the hand on the interface bar (`Obj.use`) or from
+the inventory window (`Obj.use` fromInventory) — on artemple. The Set Timer window answers 10–180
+seconds or Cancel (`setTimerOverrides`), the Traps roll is forced, sometimes with Demolition Expert or a
+party member better at Traps. Explosions are recorded, not run (`Obj.explode`), and a combat the
+dropped explosive would start is recorded too (`Combat.start`).
+
+Compared with a port of CE's `proto_instance.cc _obj_use_explosive` (590 / 589, `explosiveActivate`,
+the roll and the event: 10 × seconds, a failure at half, a critical failure at 0, rc 2 always),
+`_obj_use_item` (out of the hand, `itemReplace`, at the feet), `inventory.cc` ITEM_USE (one off the
+list and back with `itemAdd`) and `queue.cc explosionFailureEventProcess`: the messages, the rolls,
+where every explosive ends up (hand, list position, the ground at the player's feet) with its pid
+and queued explosion, the inventory list, the explosions at once and their damage range.
+
+Found:
+- AG70: an explosive used from the hand stayed there after Cancel or when ticking, and an armed one
+  took a spare into the hand;
+- AG71: an armed explosive in a hand went off at its stale position and stayed in the hand.
+
+Run (300 uses each, seeds 1–2, ~12 s): 0 mismatches. Planted: the bar no longer taking it out of the
+hand — caught (107).
+
+<!-- audited: 2026-12-08 -->
+
+## 63. Sneak (`npm run sneakcheck`, 2026-12-08)
+
+`tools/sneakcheck.mjs` (`src/sneakcheck.ts`) sets the player's Sneak skill (around each of CE's retry
+thresholds), sneaking or not (its event queued), sometimes Silent Running, Silent Death or a party
+member better at Sneak, and does one thing on artemple: Sneak from the skilldex (`skillUse`), the
+queued sneak event firing, leaving the map (the event's leave-map proc), the run command
+(`stopSneakToRun`), a running `walkTo` (the move art is withheld so nothing moves; the player carries
+nothing — the boot inventory overloads it), or Silent Death's condition (`Combat.silentDeathApplies`)
+for the two rotations and who-hit-me. The Sneak roll is forced.
+
+Compared with a port of CE's `critter.cc` `dudeEnableState` / `dudeDisableState` / `sneakEventProcess`
+/ `_critter_sneak_clear`, `skill.cc skillRoll` (the party member best at Sneak), `animation.cc`
+`_dude_run` / `animationRegisterRunToTile` and `combat.cc attackCompute` (`actions.cc
+_is_hit_from_front`): sneaking and working afterwards, the rolls, the queued sneak events' delays,
+whether the walk ran, whether Silent Death applied. (CE keeps `_sneak_working` when Sneak goes off;
+DH2 clears it — nothing reads it while not sneaking.)
+
+Found nothing: DH2 already matched CE.
+
+Run (300 and 500 cases, seeds 1 and 7, ~4 s): 0 mismatches. Planted: run ending Sneak despite Silent
+Running and Silent Death ignoring who-hit-me — caught (45); the 135 threshold as `>=` — caught
+(14, seed 3, 1500 cases; the default is 600).
+
+<!-- audited: 2026-12-08 -->
+
+## 64. Doors and containers (`npm run doorcheck`, 2026-12-08)
+
+`tools/doorcheck.mjs` (`src/doorcheck.ts`) puts a door (scenery 2) and a container (item 42) down
+beside the player on artemple (which has neither), and in each case sets one open or closed (frame
+and DH2's open flag, a door's `OBJECT_OPEN_DOOR` flags), maybe locked or jammed, with a stand-in
+script (none, a `use_p_proc` that runs, one that overrides), maybe a critter in the doorway, then uses
+it as the player or another critter does (`Obj.use`) or opens / closes it as a script does
+(`obj_open` / `obj_close`). The checker waits until the animation is done and records only the object's
+own sounds (the map's ambient sounds go on, and the message window's rate-limited `monitor` beep is
+left out). The loot window is recorded, not opened, and not compared (CE opens it in the action
+layer).
+
+Compared with a port of CE's `proto_instance.cc` `_obj_use_door` (the locked sound, the script, 597 for
+a blocked doorway, the toggle), `_obj_use_container` (locked: the sound, 487, no script; 485 / 486 by
+the frame before the animation) and `objectOpen` / `objectClose` → `objectOpenClose` (only from the
+right frame; locked: nothing; `objectUnjamLock`): the messages, the sounds, whether the script ran,
+open (the frame and DH2's flag), passable, locked and jammed.
+
+Found nothing: DH2 already matched CE.
+
+Run (300 cases each, seeds 1 and 2, ~2 min each — the door animation is waited for): 0 mismatches.
+Planted: no doorway check and `obj_open` ignoring the lock — caught (75).
+
+<!-- audited: 2026-12-08 -->
+
+## 65. Drugs, addiction and withdrawal (`npm run drugcheck`, 2026-12-08)
+
+`tools/drugcheck.mjs` (`src/drugcheck.ts`) sets up the player (SPECIAL 5, carrying nothing — the boot
+inventory overloads it and CE's `critterGetStat` takes AP off for that) or another critter, a drug of
+the protos, doses of it still queued, the player's addiction GVAR, a withdrawal of it or of another
+drug pending or running (started through DH2's own event), Chem Reliant / Chem Resistant / Flower
+Child, and seeds the RNG on both sides. Then one action: take the drug (`useDrug`), let a queued dose
+wear off, fire the withdrawal's start or end, or leave the map. Poison and radiation drugs only appear
+in withdrawal and leave cases (radcheck follows those levels).
+
+Compared with a port of CE `item.cc` — `_item_d_take_drug` (the Jet antidote, `_item_wd_clear_all`,
+`_drug_effect_allowed`'s dose limit, the addiction roll with the traits and Flower Child),
+`_perform_drug_effect` (stat0 -2's random amount, the bonus layer, HP through `critterAdjustHitPoints`,
+the gained / lost / "Nothing happens." / succumbs messages from `critterGetStat` before and after),
+`_insert_drug_effect`, `withdrawalEventProcess` / `performWithdrawalStart` / `performWithdrawalEnd`
+(the perks read from `perk.cc` `gPerkDescriptions`, a week halved by Chem Reliant and Flower Child,
+Jet's never ending) and `queue.cc _queue_leaving_map`: the messages, the bonus layer's changes, HP,
+death, the queued doses and withdrawals, the addiction GVARs and the ADDICT indicator.
+
+Found and fixed (known_bugs AG74): the Jet antidote removed the Jet withdrawal events. CE leaves them
+queued, so a withdrawal that hasn't started yet still starts.
+
+Run (1000 cases each, seeds 1–4, ~7 s each): 0 mismatches. Planted: the dose limit off by one,
+Chem Resistant's shorter doses, a shorter withdrawal week, Jet's withdrawal ending — all caught.
+
+<!-- audited: 2026-12-08 -->
+
+## 66. Radiation and poison (`npm run radcheck`, 2026-12-08)
+
+`tools/radcheck.mjs` (`src/radcheck.ts`) runs every case on a stand-in for the player: a fresh critter
+set as `world.player` for the case. The radiation and poison functions act on the dude only, and a
+radiation death here doesn't trigger the real player's death scene (its dialog is closed after the
+run). The case sets SPECIAL, earlier sickness on the bonus layer, HP, the radiation and poison levels,
+Radiation / Poison Resistance, `CRITTER_RADIATED`, Geiger counters in the hands (on or off), queued
+radiation events and the poison event, and seeds the RNG on both sides. Then one action:
+`critterAdjustRadiation`, `adjustPoison`, the poison event, the midnight check (`checkRads`) or the
+earliest radiation event.
+
+Compared with a port of CE `critter.cc` — `critterAdjustRadiation`, `critterAdjustPoison`,
+`poisonEventProcess`, `_critter_check_rads` (`statRoll` on EN), `radiationEventProcess` and
+`_process_rads` (`gRadiationEffectPenalties`, whose row 0 is empty: level 1 changes nothing): the
+messages, both levels, the flag, the queued radiation and poison events, the bonus layer's changes, HP
+and death.
+
+Found and fixed:
+- known_bugs AG75: a sickness that took a primary stat below 1 never killed. DH2 checked the clamped
+  stat; CE checks base + bonus.
+- known_bugs AG76: the midnight check took the last radiation event queued as the old level, and a
+  sickness undid the queued recoveries in the order they were queued. CE goes by the queue's time order.
+- known_bugs AG77: with a Geiger counter in each hand, DH2 listened to the left one. CE checks
+  `critterGetItem2`, the right hand.
+
+Run (1000 cases each, seeds 1 and 2, ~6 s each): 0 mismatches. Planted: each of the three fixes
+undone, and a different poison delay — all caught.
+
+<!-- audited: 2026-12-08 -->
+
+## 67. Character creation (`npm run charcheck`, 2026-12-08)
+
+`tools/charcheck.mjs` (`src/charcheck.ts`) makes every case's character on a fresh `Player`, reset as
+a new game resets it (`resetForNewGame`; CE `_ResetPlayer`):
+- every `premade/*.gcd` (blank, Narg, Mingan, Chitsa, player, demo) read by `parseGcd` and applied as
+  the character selector does (CE `_proto_dude_init` → `gcdLoad`);
+- random characters as the creator's DONE hands them over: 35 SPECIAL points within the creator's
+  limits (base 1–10, with the trait modifier at most 10), up to two traits, three tagged skills, a
+  name, age and sex (`Player.applyCreationStats`).
+
+Compared with a port of CE: `gcdLoad` reads the whole `.gcd` itself (base and bonus stats, name, tags,
+traits); `protoCritterDataResetStats`' defaults and the EMP DR of 100; `critterUpdateDerivedStats`;
+`critterGetStat` with `traitGetStatModifier` and `gStatDescriptions`' limits (the age plus the game
+time's years); full HP; level 1, no experience, karma, skill points or perks. Every stat 0–35 but the
+unused `STAT_UNARMED_DAMAGE`, plus name, gender, tagged skills and traits. The level-ups after
+creation are perkcheck's (§16), the skills skillcheck's.
+
+Found and fixed:
+- known_bugs AG78: a female character's Gender stat was 0. DH2 kept the gender in `player.gender`
+  only; CE keeps it in `baseStats[STAT_GENDER]`, which the examine lines read.
+
+Run (300 cases seed 1, 1000 cases seed 2, ~5 s each): 0 mismatches. Planted: Bruiser's AP −1 instead
+of −2, the premade's age +1, 3 skill points left at creation, a perk kept from before — all caught.
+
+<!-- audited: 2026-12-08 -->
+
+## 68. Every figure's animation offsets (`npm run figcheck`, 2026-12-09)
+
+`tools/figcheck.mjs` (`src/figcheck.ts`) takes every critter art line in `critters.lst` (through the
+first critter proto that uses it) with every weapon type it has a take-out FRM for (`art.cc
+_art_get_code` ANIM_TAKE_OUT), and places each one as an NPC on artemple. Twelve run at once, each
+in its own free spot. In all six rotations each one plays:
+- its single animations from the stand, each one ended by the stand (`animation.cc _anim_set_end`:
+  `_dude_stand`). Unarmed: magic hands, dodge, hits, punch, kick, throw. With a weapon: dodge, hits,
+  throw, parry, thrust, swing, point, unpoint, the shots, and a put-away followed by a take-out;
+- the two falls with their stand-up (`actions.cc actionKnockdown`: ANIM_FALL_BACK →
+  ANIM_BACK_TO_STANDING, ANIM_FALL_FRONT → ANIM_PRONE_TO_STANDING);
+- then a walk and a run with turns (`_object_move`) and the stand after them.
+
+Only animations whose FRM exists are played. obj->x/y and the walk offset along the whole run are
+matched with animcheck's model (§58: `_object_animate`, `_object_move`, `_dude_stand`). Deaths
+are combatanimcheck's (§59). A figure with nothing but a stand and its deaths (`mabos2`) is skipped.
+`--only <art name>,…` runs only the named figures.
+
+Run (~60 min): 91 figures, 326 figure × weapon type combinations, 20163 animations and walks,
+0 groups differ. As a counter-test, the old art's rotation offset was left out at an art change:
+8 runs show it, out of 2 figures.
+
+combatanimcheck `--all` (2026-12-09) is the same idea for attacks. It picks one weapon for each
+weapon type, attack and projectile, and every attacker art line attacks once with each weapon it
+has art for, with a seeded outcome. Run (seed 3, 341 attacks): 0 offset mismatches. One knockback
+stand-up was missed under load: the checker's quiet wait (600 ms) was shorter than the stand-up
+art's first fetch, so the wait is now 1.2 s. Rerun after that: 341/341, 0 mismatches.
+
+<!-- audited: 2026-12-09 -->

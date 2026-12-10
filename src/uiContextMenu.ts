@@ -128,7 +128,7 @@ function rawObjectActions(obj: Obj) {
                 obj.position,
                 () => {
                     player.clearAnim()
-                    obj.use(player)
+                    obj.useAction(player) // CE _action_use_an_object: holster, magic hands, _obj_use
                 },
                 3,
                 obj.isLadder && obj.pro?.extra?.subType === 3 ? hexInDirection(obj.position, 2) : undefined,

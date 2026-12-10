@@ -173,7 +173,15 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
     const chance = skillValue + modifier
     const rolled = randomRoll(chance, critter.getStat('Critical Chance'))
     const delta = rolled.delta
-    const roll = hookRoll({ type: 'skill', which: skill, chance, roll: rolled.roll, player: !!critter.isPlayer })
+    const critChance = critter.getStat('Critical Chance')
+    const roll = hookRoll({
+        type: 'skill',
+        which: skill,
+        chance,
+        roll: rolled.roll,
+        player: !!critter.isPlayer,
+        critChance,
+    })
     emitSkillRoll(skill, critter, chance, roll, chance - delta)
     if (out) {
         out.howMuch = delta
@@ -306,7 +314,14 @@ export function skillUse(
         } else {
             const skillValue = obj.getSkill(skill)
             const r = randomRoll(skillValue, criticalChance)
-            roll = hookRoll({ type: 'skill', which: skill, chance: skillValue, roll: r.roll, player: !!obj.isPlayer })
+            roll = hookRoll({
+                type: 'skill',
+                which: skill,
+                chance: skillValue,
+                roll: r.roll,
+                player: !!obj.isPlayer,
+                critChance: criticalChance,
+            })
             emitSkillRoll(skill, obj, skillValue, roll, skillValue - r.delta)
         }
         if (rollIsSuccess(roll)) {

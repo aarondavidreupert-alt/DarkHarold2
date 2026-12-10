@@ -38,7 +38,7 @@ import {
     makeDraggable,
     MAX_OPEN_BAGS,
     showItemMenu,
-    unloadWeapon,
+    unloadInventoryWeapon,
     itemCountLabel,
 } from '../uiInventory.js'
 import { Config } from '../config.js'
@@ -439,7 +439,7 @@ export function uiBarterMode(merchant: Critter) {
                     } else if (action === 'look') {
                         examineToLog(obj)
                     } else if (action === 'unload') {
-                        unloadWeapon(obj, (ammo) => objects.push(ammo))
+                        unloadInventoryWeapon(objects, obj, true)
                     }
                     redrawBarterInventory()
                 })

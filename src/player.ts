@@ -480,6 +480,9 @@ export class Player extends Critter {
         this.name = name
         this.stats.setBase('Age', age)
         this.gender = sex.toLowerCase()
+        // CE keeps the dude's gender in baseStats[STAT_GENDER] (gcdLoad, the creator's sex button):
+        // critterGetStat(STAT_GENDER) reads it, e.g. the examine lines (AG78)
+        this.stats.setBase('Gender', sex === 'Female' ? 1 : 0)
 
         this.updateNativeLook() // CE _proto_dude_init → _proto_dude_update_gender
         dbg(

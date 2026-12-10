@@ -39,6 +39,7 @@ export const CE_PROFILE: { readonly [key: string]: string } = {
     egg_mode: 'ce-egg',
     object_sort: 'ce',
     anim_offset_model: 'ce',
+    light_dim: '0', // the ambient light as CE draws it, not dimmed
     // map entry, party, ladders
     party_placement: 'ce',
     ladder_down: 'ce',
