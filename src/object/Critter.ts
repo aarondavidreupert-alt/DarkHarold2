@@ -243,6 +243,16 @@ export class Critter extends Obj {
 
             if (mobj.stats) {
                 obj.stats = new StatSet(mobj.stats.baseStats, mobj.stats.useBonuses)
+                // saves from before CA206 lack Age / Gender: CE critterGetBaseStat reads them
+                // from the proto, so take them from there
+                if (!mobj.isPlayer && obj.pro?.extra) {
+                    const fromPro = StatSet.fromPro(obj.pro)
+                    for (const s of ['Age', 'Gender']) {
+                        if (obj.stats.baseStats[s] === undefined && fromPro.baseStats[s] !== undefined) {
+                            obj.stats.baseStats[s] = fromPro.baseStats[s]
+                        }
+                    }
+                }
                 dbg('object', '[Deserialize] stat set: %o to: %o', mobj.stats, obj.stats)
             }
             if (mobj.skills) {
@@ -797,9 +807,25 @@ export class Critter extends Obj {
     // the ladder's SE neighbour)
     walkInFrontOfToAct(targetPos: Point, action: () => void, apCost = 3, exactHex?: Point): void {
         const ap = this.AP
+        // CE animation.cc animateMoveObjectToTile: a destination taken by another object (a
+        // companion on the ladder's SE hex) ends the walk one step before it, and the sequence
+        // goes on; _action_climb_ladder's _is_next_to then lets the climb run when the dude
+        // stands next to the ladder. DH2 walked to the taken hex, never arrived, and the climb
+        // never came (CA208).
+        const exactTaken =
+            !!exactHex &&
+            (this.position.x !== exactHex.x || this.position.y !== exactHex.y) &&
+            world.gMap!.blockingObjectAt(toTileNum(exactHex), world.gMap!.currentElevation, 0, this) !== null
         const walkThere = (then: () => void): boolean => {
             if (!exactHex) {
                 return this.walkInFrontOf(targetPos, then)
+            }
+            if (exactTaken) {
+                return this.walkInFrontOf(exactHex, () => {
+                    if (hexDistance(this.position, targetPos) <= 1) {
+                        then()
+                    }
+                })
             }
             if (this.position.x === exactHex.x && this.position.y === exactHex.y) {
                 then()
@@ -826,13 +852,15 @@ export class Critter extends Obj {
             }
             action()
         }
-        const path = exactHex
-            ? world.gMap!.recalcPath(this.position, exactHex, true, this)
-            : world.gMap!.recalcPath(this.position, targetPos, false, this)
+        const path =
+            exactHex && !exactTaken
+                ? world.gMap!.recalcPath(this.position, exactHex, true, this)
+                : world.gMap!.recalcPath(this.position, exactHex ?? targetPos, false, this)
         if (path.length === 0 && !(exactHex && this.position.x === exactHex.x && this.position.y === exactHex.y)) {
             return
         }
-        const steps = exactHex ? Math.max(0, path.length - 1) : Math.max(0, path.length - 2) // walkInFrontOf stops next to the target
+        // walkInFrontOf stops next to the target
+        const steps = exactHex && !exactTaken ? Math.max(0, path.length - 1) : Math.max(0, path.length - 2)
         if (steps > ap.getAvailableMoveAP()) {
             uiLog(getProtoMsg(700) ?? "You don't have enough action points.")
             return

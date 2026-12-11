@@ -300,6 +300,17 @@ export class StatSet {
             }
         }
 
+        // STAT_AGE (33) and STAT_GENDER (34) are base stats in CE (proto.h ProtoCritterData baseStats,
+        // stat.cc critterGetStat: base + bonus), but tools/proto.py stores them as their own fields:
+        // without them every critter was male, and scripts that find a speaker by gender stalled
+        // (fcjuavki's sermon, CA206).
+        if (stats.Age === undefined && pro.extra.age !== undefined) {
+            stats.Age = pro.extra.age + (pro.extra.bonusAge ?? 0)
+        }
+        if (stats.Gender === undefined && pro.extra.gender !== undefined) {
+            stats.Gender = pro.extra.gender + (pro.extra.bonusGender ?? 0)
+        }
+
         // TODO: armor, appears to be hardwired into the proto?
 
         // Define Max HP = HP if it does not exist
