@@ -822,3 +822,41 @@ Kreatur war männlich (auch Untersuchen-Texte, Kampfmeldungen, alle Skript-Abfra
 Holodisk angesehen, bei AHS-7 „nicht jetzt“ → „doch beitreten“ (Node015 → Node014a): Rang 8 ohne Scan.
 Eigener Fehler beim Prüfen: Navigieren auf dieselbe URL mit anderem Hash lädt die Seite nicht neu — die alte
 `char.js` lief weiter; erst `location.reload()` brachte den Fix in den Browser.
+
+## 70. Navarro auf dem Hubologen-Weg, Plan und FOB, Treibstoff über Dave H.; CA207, CA208 (2026-12-11)
+
+Zurück in Navarro (RUN3, Navarro-Zone `encounter_rate` 5): Chris angesprochen wie ein Hubologe
+(`ccchris` Node008 → Node016, Falltür), ihn getötet, bevor er funken konnte (+500 EP, kein Alarm). Dabei hing der
+Kampf: Chris floh ins Minenfeld, eine Mine tötete ihn mitten im Gehen, und der Kampf blieb auf seinem Zug stehen.
+**CA207**: Die Sterbeanimation ersetzte das Gehen samt Rückruf (das Zugende der KI). CE `combat.cc _combat_turn` kehrt
+zurück, sobald die Animationen des Zugs vorbei sind, tot oder lebendig; `critterKill` beendet jetzt das Gehen und gibt
+den Zug nach dem Fallen weiter. Live geprüft auf dem Tanker: Cassidy mitten im Lauf getötet, 0,9 s später war ich dran.
+
+Die Wache vor der Basis (`ccgrdca`) greift an, sobald man Begleiter hat (CE zählt auch wartende), also Cassidy unten
+an der Leiter warten lassen. Spinde beim Quartiermeister: Advanced Power Armor (RK 38), Plasmagewehr, Kampfschrotflinte.
+FOB anders als Lauf 1: Der Koch (`cccook`, Ebene 2) erzählt von der Hauptbasis und dem Tanker-Passkey
+(`GVAR_NAVARRO_FOB` 1); mit APA, allein und ohne Alarm lässt der Türwächter (`ccdrgrd` Node007, Rede −20, beim ersten
+Versuch) „die Sicherheit“ zum Kommandanten, der Spind (73,84) geht auf: Tanker-FOB, +3500 EP. Vertibird-Pläne:
+Techniker (`ccatech`) fragen setzt `MVAR_Plans` trotz Abfuhr; Quincy auf „ein Techniker hat mich geschickt“ → „ja,
+Raul“ (Node009, `MVAR_Quincy_Allows_Plans`) — mein erster Versuch wählte per Textfilter das „Nein, nicht Raul“ und
+löste beim Spind den Basisalarm aus, neu geladen. Pläne aus dem Spind (+3500 EP), kein Alarm.
+
+Auf dem Rückweg zur Falltür kletterte ich nicht hoch: **CA208**. Die Leiter wird von ihrem SO-Nachbarfeld aus erklommen;
+dort stand Cassidy, der Weg dorthin kam nie an, der Aufstieg begann nie, ohne Meldung. CE
+`animation.cc animateMoveObjectToTile` endet einen Weg zu einem besetzten Feld einen Schritt davor, und
+`_action_climb_ladder`'s `_is_next_to` lässt den Aufstieg zu, wenn man neben der Leiter steht. Behoben und mit Cassidy
+auf dem Feld geprüft.
+
+San Francisco: Das Stadtzentrum liegt auf gesperrten Pixeln (Küste); `WMPATH` landete am Rand einer Sperrfläche, zwei
+gerade Etappen halfen. Harry bekam die Pläne (`ELRON_WHIRLY` 8, +5000 EP) und will Treibstoff. Hubologen-Weg statt der
+Shi oder Badger (Lauf 1): Dave H. (`fcdaveh`, Shuttle) gesteht seine Schwärmerei für Vikki (`GVAR_SAN_FRAN_DAVE` 1),
+Vikki und Juan lachen ihn aus (4), auf dem Tanker setzt der Status-Terminal auf Ebene 2 Bit 1, dann zurück zu Dave:
+„Sie haben dich ausgelacht“ → „Rache?“ → „Hack die Shi und leite Treibstoff zum Tanker“: `GVAR_SAN_FRAN_TANKER` 9.
+
+Level-up: Der Charakterbildschirm vergab CE-treu (`editorUpdateLevel`) 63 aufgesparte Punkte: Dietrich 55, Arzt 35,
+Nahkampf 120, Perk Bonus HtH Damage (Rang 2). Mein erster Versuch rief die „+“-Handler direkt auf und stapelte 14
+„nicht genug Punkte“-Boxen (in der echten Oberfläche blockiert die Box den nächsten Klick), danach war der Bildschirm
+weg, uiMode aber 12 — Artefakt meines Eingriffs, neu geladen. Arzt an mir selbst heilte den Augenschaden. Lao (Chinatown)
+hatte keine Dietriche; ohne Werkzeug gilt für den NavCom-Spind in Vault 13 Dietrich −20, also 35 %.
+Stand: Save `r2_92_healed` (Shuttle), Level 8, FOB im Gepäck, Tanker 9 (Status + Treibstoff). Nächstes Ziel: NavCom-Teile
+aus Vault 13, dann FOB- und NavCom-Terminal auf dem Tanker.
