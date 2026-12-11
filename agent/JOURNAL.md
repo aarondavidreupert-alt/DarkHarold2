@@ -934,4 +934,4 @@ Fehlerprotokoll am Ende: nur Bekanntes (Skript-MOD durch 0, fehlende SFX, `force
 - Reaktor gesprengt statt Tom Murray
 - Frank nur mit den Geschütztürmen statt mit Granite
 
-Behoben in diesem Lauf: CA198–CA209 und AG… bis AG117 (siehe `wiki/known_bugs.md`).
+Behoben in diesem Lauf (laut `wiki/known_bugs.md`, Einträge vom 10./11.12.): CA203–CA209, AG114–AG117.
