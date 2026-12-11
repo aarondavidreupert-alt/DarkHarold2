@@ -860,3 +860,27 @@ weg, uiMode aber 12 — Artefakt meines Eingriffs, neu geladen. Arzt an mir selb
 hatte keine Dietriche; ohne Werkzeug gilt für den NavCom-Spind in Vault 13 Dietrich −20, also 35 %.
 Stand: Save `r2_92_healed` (Shuttle), Level 8, FOB im Gepäck, Tanker 9 (Status + Treibstoff). Nächstes Ziel: NavCom-Teile
 aus Vault 13, dann FOB- und NavCom-Terminal auf dem Tanker.
+
+## 71. NavCom aus Vault 13, Tanker fahrbereit, Abfahrt zur Ölplattform (2026-12-11)
+
+Reise SF → Vault 13 ohne Zwischenfall (RUN3). Der NavCom-Spind (`OILocker`, Ebene 2 der Karte) ging mit Dietrich 55
+ohne Werkzeug (−20) beim ersten Versuch auf (an derselben Stelle liegt ein leeres zweites Objekt: nach pid suchen).
+Zurück zum Tanker. Dort zuerst eingekauft: Die Händlerin (`fctnkmer`) handelt nur 8–21 Uhr, also bis zum Morgen
+geruht; Stimpaks gab es beim zweiten Händler (`fctnkgmr`): 5 Stück gegen 10mm-MP, Kampfschrotflinte und Kleinkram,
+dazu 400 $ zurück. Cassidy wartet an Deck.
+
+Ebene 1 (Aliens, Zentauren, Floater, alle greifen auf Sicht an und wandern zufällig, solange man auf ihrer Ebene ist —
+`fcmonst` critter_p_proc): Neuer Helfer `DASH` läuft im Kampf pro Zug so weit die AP reichen, mit eigener Breitensuche,
+wenn `recalcPath` die 90 Felder nicht schafft, Stimpak unter 30 HP, Zugende, wenn ein Schritt nicht vorankommt.
+FOB-Terminal → Bit 2 (+2000 EP, Level 9); die FOB-Tür ist rein skriptgesteuert (`fsfobdor`: offen, solange
+`MVAR_Fobbed` 1; „Benutzen“ tut nichts, CE-treu). Sofort die Leiter hoch, solange die Monster noch draußen waren —
+sie erstarren, wenn man die Ebene verlässt. NavCom eingebaut: `GVAR_SAN_FRAN_TANKER` 15. Zurück über Ebene 1 zur
+Westleiter: zweimal in einem Engpass eingekesselt (drei Tough Aliens, Floater mit 175 HP auf dem Leiterfeld), neu
+geladen; beim dritten Mal ohne Treffer durch. Ablegen geht nur am Terminal auf Ebene 2 („Go.“ → `encdock`), das
+NavCom-Terminal an Deck zeigt nur den Status (`fstnkcmp` prüft die Kachel 13916).
+
+Level 8 und 9 über den Charakterbildschirm: Dietrich 55, Arzt 35, Nahkampf 136, Bonus HtH Damage Rang 3. Zweimal
+eigene Fehler beim Steuern: „+“-Handler am offenen Perk-Dialog vorbei geklickt (der blockiert in der echten
+Oberfläche den Bildschirm; die Perk-Wahl lädt die Kopie dann korrekt neu) und Kosten über 125 % unterschätzt (3 Punkte
+je Schritt). Kein Spielfehler.
+Stand: Save `r2_109_encdock` (exportiert), Ölplattform-Dock, HP 64, 5 Stimpaks, Cassidy dabei.
