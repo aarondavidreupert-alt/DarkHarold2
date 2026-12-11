@@ -1525,7 +1525,7 @@ function useItem(uid: number): Promise<Record<string, unknown>> {
         p.AP.subtractCombatAP(cost)
     }
     return act(() => {
-        o.use(p)
+        o.use(p, undefined, true) // the inventory window's Use (uiInventory/panel.ts): an armed explosive stays in it
     })
 }
 
