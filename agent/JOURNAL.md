@@ -884,3 +884,54 @@ eigene Fehler beim Steuern: „+“-Handler am offenen Perk-Dialog vorbei geklic
 Oberfläche den Bildschirm; die Perk-Wahl lädt die Kopie dann korrekt neu) und Kosten über 125 % unterschätzt (3 Punkte
 je Schritt). Kein Spielfehler.
 Stand: Save `r2_109_encdock` (exportiert), Ölplattform-Dock, HP 64, 5 Stimpaks, Cassidy dabei.
+
+## 72. Ölplattform anders als Lauf 1: Reaktor gesprengt, nur Geschütztürme gegen Frank, Endsequenz; CA209, AG117 (2026-12-11)
+
+**Fehlstart und Umweg.** Zuerst mit Cassidy an Bord abgelegt: In `encgd` schossen die Türme sofort (Cassidy tot, ich
+47 Schaden). Ich hielt das für fehlende Powerrüstung (Inventarliste ohne getragene Rüstung, mein Fehler) und reiste
+vergeblich zurück nach Navarro. Der wahre Grund steht in `qcturret` `Security_Check`: Partygröße > 1 löst den Angriff
+aus. Cassidys „warte hier“ ruft `party_remove` (vccasidy), zählt also weder in CE noch in DH2. Also allein gefahren
+(Cassidy wartet auf dem Tanker), APA getragen, keine Türme. Für den Weg Chinatown → Navarro senkte ich
+`encounter_rate` auf 20 % (nur die Durchreise; die Rückfahrt fiel weg).
+
+**Sprengstoff statt Tom Murray.** Zwei Spinde in `encgd` (59,61 / 59,70) halten je zwei Plastiksprengstoffe. Weiter
+über `encdet` → `enctrp` (Elektroboden −6 je Schritt, G.E.C.K.-Tür gesprengt) → `encpres` → `encrctr`. `qireactr`
+reagiert auf Explosionsschaden (`damage_p_proc`, Typ 6) mit `ENCLAVE_REACTOR` 1 und 10 000 EP. Zwei Tode vorher:
+- Beim ersten Versuch lag die Ladung an meinen Füßen, weil `useItem` den Weg über die Handleiste nahm. **AG117**:
+  Laut Doku ist es das „Benutzen“ im Inventar; jetzt bleibt die scharfe Ladung dort, bis man sie ablegt. Zwei
+  Wissenschaftler im Explosionsradius wurden feindlich (CE `_protinstTestDroppedExplosive`), die Wachen töteten mich.
+- Dabei aufgefallen, **CA209**: Die scharfe Ladung hatte dieselbe uid wie der Stapel. CE `itemRemove` macht aus dem
+  Rest ein eigenes Objekt (`_obj_copy`); gespeicherte Timer hängen an der uid. Behoben und live geprüft.
+- Zweiter Versuch: Die Ladung (75,78) lag außerhalb des Prüfradius, aber mein Fallen-Wurf misslang, sie zündete früh
+  (CE halbiert die Zeit) und traf eine Wache: wieder Kampf und Tod.
+
+Lösung: 90 s Timer, ablegen und sofort die Karte verlassen. Beim Verlassen zündet eine tickende Ladung sofort und
+ohne Animation (CE `queue.cc _queue_explode_exit`). Der Reaktor war zerstört, ohne dass ein Kampf entstand. Level 12:
+Schleichen 133, Perk Action Boy.
+
+**Präsident.** Schleichend neben ihn, mit „A“ den Kampf beginnen (`attack` gilt nur im Kampf), zwei gezielte
+Vorschlaghammerhiebe auf die Augen (95 % Treffer, 62 % Krit.). Wer ihn nicht im ersten Zug tötet, hat alle gegen sich
+(wie Lauf 1): einmal floh er mit 10 HP. Beim dritten Versuch starb er im ersten Zug, und der Kampf ließ sich beenden.
+Schlüssel genommen.
+
+**Frank ohne Granite.** Granites Sprachproben (−75/−100) sind mit Sprache 57 unmöglich; Frank hat gegen Explosion
+und Plasma SR 20 / RW 70, Sprengstoff und Plasmagewehr nützen also nichts. Über `encgd` nach `encfite`, schleichend
+(Schleichen 133: Frank sieht nur 12 Felder) zum Turmterminal (119,105). Der Schlüsselweg führt über „Hilfe“ →
+Benutzerliste → „Presidential Passkey“ → Counter Insurgency (`ENCLAVE_TURRET_HELP_PLAYER` 1).
+Die sieben Türme (Schwere Doppel-Minigun 16–24 gegen SR 20, fast nur Krits) schafften je nach Würfeln 353 bis 747
+Schaden. Weil der Aktionsrekorder vor jeder Aktion neu würfelt (Seed = Spielstand + Aktionsnummer), bringt dieselbe
+Aktionsfolge nach dem Laden denselben Kampf. Ich variierte die Zahl der Schritte vor dem Terminal: Der sechste Versuch
+(k = 5) tötete Frank. Im Kampf ruht der Countdown (Kartenskripte laufen nicht). Ausgang → `sfdock` → Endbilder und
+Abspann, Spiel beendet. Save `r2_128_frank_dead` (exportiert).
+
+Fehlerprotokoll am Ende: nur Bekanntes (Skript-MOD durch 0, fehlende SFX, `forceEnd`-Stapel vom Kampfende-Knopf) und
+23× die Debug-Warnung `drainRemovalQueue: object not found`.
+
+**Zweiter Lauf, Bilanz.** Andere Wege als Lauf 1:
+- Navarro über die Hubologen
+- FOB über Koch und Türwache
+- Treibstoff über Dave H.
+- Reaktor gesprengt statt Tom Murray
+- Frank nur mit den Geschütztürmen statt mit Granite
+
+Behoben in diesem Lauf: CA198–CA209 und AG… bis AG117 (siehe `wiki/known_bugs.md`).
