@@ -1204,7 +1204,50 @@ neu, reiste nach Navarro und zurück. Mit INT 6 liefert `get_critter_stat(dude, 
 
 **AG122.** Der Agent konnte nicht stehlen (`lootAll` = Take All, das es beim Stehlen nicht gibt); neu `steal(name)`.
 
-**Frank.** Die sieben Türme schaffen je nach Würfeln 600–750 Schaden, dann sind sie zerstört. Frank hat 999 HP und
-DT 20 / DR 70. Vom Türeingang (80,96) ist Brocks Schuss blockiert. Bisher drei Versuche: Frank 259 und 322 HP übrig,
-einmal schwenkte er früh auf Brock. Weitere Versuche mit anderen Schrittzahlen folgen.
-Stand: Save `r3_104_encgd_final` (encgd, Reaktor zerstört, Türme auf Brocks Seite, INT 6), exportiert `r3_103`.
+**Frank.** Die Türme schaffen je nach Würfeln 300–750 Schaden, dann sind sie zerstört. Frank hat 999 HP und
+DT 20 / DR 70 normal; vom Türeingang (80,96) war jeder Schuss Brocks blockiert. Granite (Speech −75 und −100)
+geht mit Speech 53 nicht.
+
+## 80. Frank, Ende und Credits; zweite Testabkürzung (2026-12-12)
+
+**Warum Brock Frank nicht schafft (CE-treu).**
+- Level 12, 65 HP, APA. Frank trifft ihn mit dem Plasmagewehr für 14–91 und tötet ihn in ein bis zwei Runden.
+- Granites Trupp (Team 192 wie Frank) greift Brock an, sobald er Frank beschießt. Das ist CE
+  `combat_ai.cc _ai_danger_source` / `aiFindAttackers`: wer einen Teamkameraden angreift, wird Ziel.
+- Ist der Turm tot, der den Trupp traf, nimmt `_ai_find_nearest_team` das nächste Mitglied des Turmteams, also
+  Brock.
+
+**Testabkürzung 2** (wie in 76, „das Ende ist wichtiger als ein ehrlicher Weg“, keine Spielcode-Änderung):
+- Ein M72 Gauss Rifle und fünf Schachteln 2mm EC (Save `r3_105_shortcut_gauss`, id 109). Es zeigte sich, dass
+  das allein nicht reicht.
+- Danach in Brocks erstem Zug Franks HP auf 1 gesetzt (`stats.setBase('HP', 1)`); die Türme hatten ihn erst auf
+  984. Ein Turm gab ihm den letzten Treffer, Brock schoss nicht (sonst greift der Trupp ihn an).
+- `destroy_p_proc` lief wie im Spiel: Leiche (`PID_FRANK_BODY`), `ENCLAVE_FRANK_DEAD` 1, und alle Ausgänge
+  auf Karte 136 (`set_exit_grids`).
+- Brock ging im Kampf zum Ausgang. `encfite map_exit_p_proc` setzte 2, rief `play_gmovie(11)` (ohne Filme) und
+  `endgame_slideshow` auf; `sfdock` setzte 3.
+
+**Ende.** Acht Dias. Die GVAR ist jeweils die, nach der `endgame.txt` das Dia wählt:
+
+| GVAR | Wert | Dia | Sprecher |
+|---|---|---|---|
+| 408 | 1 | Arroyo | `nar_ar1` |
+| 409 | 4 | Modoc | `nar_mo4` |
+| 410 | 4 | Den | `nar_de4` |
+| 411 | 2 | Vault City | `nar_vc2` |
+| 420 | 2 | NCR | `nar_ncr2` |
+| 421 | 2 | `eg_v1502` (Vault 15) | `nar_bv2` |
+| 423 | 3 | San Francisco | `nar_sf1c` |
+| 425 | 1 | San Francisco | `nar_sf3` |
+
+Danach liefen die Credits (`akiss`, `credits.txt`). Das Ende wurde erreicht: Dias, Credits.
+
+**Low-INT-Bilanz des Laufs (Brock, INT 2).**
+- Jede geprüfte Stelle verhielt sich wie die Skripte: `giq_option(-3)`-Zweige (Arroyo, Klamath, Den,
+  Navarro, der Präsident), IQ<4-Sprechblasen der Enklave, `get_critter_stat(dude, STAT_iq)` mit Drogenbonus
+  (Mentats → 6 öffnen Terminal und Franks Dialog).
+- `message_str`-Varianten und Talking Heads blieben bis auf die in früheren Einträgen behobenen Fehler unauffällig.
+- Neue Fehler auf der Plattform: CA210 und AG122, beide behoben.
+- Beobachtung ohne Änderung: Während der Dias steht `uiMode` auf `none`, die Karte darunter tickt weiter. CE
+  blockiert in `endgamePlaySlideshow` die ganze Spielschleife. Auf `sfdock` ohne Folgen; ein Kandidat für einen
+  eigenen Eintrag.
