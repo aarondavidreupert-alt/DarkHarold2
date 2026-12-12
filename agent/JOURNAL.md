@@ -1068,3 +1068,49 @@ setzt `obj_name(dude_obj)` vor die Meldung, wie im Skript.
 
 **Fallenstellerhöhlen (`klatrap`).** Kleine Geckos mit Tritten (Strong Kick 80 %), damit die Munition reicht (noch
 11 Patronen). Sie kosten viel HP; einmal starb Brock (HP 14 mitten im Kampf). Stand: Level 3, 4722–4952 XP.
+
+## 76. Testabkürzungen, Vault 15 und Vault 13 mit INT 2, Arroyo zerstört (2026-12-12)
+
+**Testabkürzungen (vom User freigegeben, keine Spielcode-Änderung).** Für die Low-INT-Prüfung ist das Ende
+wichtiger als ein ehrlicher Weg dorthin, also:
+- Brock bekam einmalig Lederrüstung, Jagdgewehr, zwei Schachteln .223 (100 Schuss) und 8 Stimpaks
+  (`createObjectWithPID` + `addInventoryItem` im Browser; Save `r3_40_shortcut_gear`). Mein erster Versuch gab
+  60 „Stück“ .223, das sind bei Munition Schachteln (CE: quantity = Schachteln), also 3000 Schuss: korrigiert.
+- Lange Reisen ohne Begegnungen (`encounter_rate` 0): Klamath → Vault 15 (vorher tötete ein Marodeur-Trupp mit
+  40 Schaden je Treffer Brock), Vault 15 → Vault 13 → Arroyo. In den Orten wieder 25.
+- Der Fundort von Vault 13 wurde gesetzt, wie es `bscomp1 Node001` bei gelungenem Wissenschaftswurf tut
+  (`mark_area_known(MARK_TYPE_TOWN, 11, MARK_STATE_KNOWN)` → `Worldmap.setAreaVisible` / `setAreaVisitedState`;
+  Save `r3_48_v13_known_shortcut`). Grund unten.
+Level und XP sind unverändert; Dialoge und INT-Prüfungen bleiben, wie das Spiel sie stellt.
+
+**Vault 15 (`v15sent`).** Phil startet den Dialog selbst; alle vier Dumm-Optionen enden im Kampf, Brock nahm
+„Screw you. Me shoot you dead.“ Phil und Karla tot (+510 XP). Danach blieb der Kampf offen: Chrissy (Team 113,
+in der Zelle) stand noch in der Kampfliste. Das ist CE (`combat.cc _combat_should_end` endet erst, wenn alle
+Kämpfenden im Team des Spielers sind); der Spieler beendet so einen Kampf mit Enter (`combatAttemptEnd`), das
+klappte. Schlüssel aus Phils Leiche, Zellentür auf. Chrissy (`bccrissy`) zeigt bei IQ 2 genau „Bow tie?“ (IQ 1+)
+und „What go on here? Who you?“ (−3), nicht die IQ-4-Zeile; „Okay. Me take you home.“ Rebecca dankt (+2500 XP,
+Level 4: Wissenschaft 8 → 22 %, Perk Faster Healing; Skilled gibt auf Level 4 einen Perk, wie CE). Zekes Keycard
+nur über „Me got questions.“ → „Me leave now.“ (`bczeke Node005` → `Node999Card`); „Nothing. Wavy.“ gibt sie nicht.
+Die Türen (`BSSdor1`, `BSelev`) lösen bei jeder Benutzung ihre Falle aus (12–16 Schaden): `bselev use_p_proc`
+würfelt Fallen −210 und ruft sonst `Damage_Critter`, ohne die Falle zu entschärfen. Skriptgetreu.
+
+**Vault 15 innen (`vault15`).** Die Wache (`bcgengrd Node001`) fragt nach dem Namen; mit IQ 2 gibt es nur
+`giq_option(-3, 584, 110, Node998)`, angezeigt als „Man, Darion doesn't pay me enough…“. In `bcgengrd.msg` steht
+die Nummer 110 zweimal („Die!“ und diese Wachen-Zeile); CE `message.cc _message_add` überschreibt beim Laden, der
+letzte Eintrag gilt: DH2 zeigt dasselbe. `Node998` setzt `LVAR_Hostile` 2, `critter_p_proc` setzt
+`MVAR_Vault15_Guards_Attack`, und alle rund 20 Wachen greifen an. Für Dumme ist der Computer (`BSComp1`, Ebene 2,
+130,105) damit nur durch die ganze Vault erreichbar; das war für Level 4 aussichtslos (siehe Abkürzung oben).
+
+**Vault 13.** Türcomputer (`osvdrcmp`) öffnet ohne Wurf, beim Betreten +2000 XP. Gruthar (`ocgrutha Node001`) bietet
+nur „Uh...“ an; `Node002` erkennt den „geistig Herausgeforderten“ und lässt ihn als Gast herein, skriptgetreu.
+G.E.C.K.-Spind (Ebene 2, 101,102) mit Dietrich 46 % beim fünften Versuch auf (+25 XP). „You gained 1 Perception.“
+zweimal: das Abklingen der beiden Heilpulver (−1 WA), CE.
+
+**Arroyo zerstört (`ardead`).** Hakunin (`ahhakun`) startet den Dialog selbst, markiert Navarro (Gebiet 15) und
+spricht mit Brock den Dumm-Baum („Owwww!“, „Ooo! Shiny Purty!“ … „Bye bye.“). Die Weiche ist
+`get_critter_stat(dude_obj, STAT_iq) > 3`, wie im Skript.
+
+Agent-Notizen: `goto` hält im Kampf an (`stopped: 'combat'`), dort bewegt `walk(x, y)`; Beute erst mit `use(Leiche)`
+öffnen, dann `lootAll()` / `lootDone()`; `Worldmap.areaCenter` erwartet ein Gebiet, keine Nummer. Neuer Helfer
+`FOCUS(uids)` (agent_saves, nicht im Repo). Keine Spielfehler in diesem Abschnitt.
+Stand: Save `r3_51_geck` (Vault 13, Level 4, 9757 XP), danach Arroyo (`ardead`).
