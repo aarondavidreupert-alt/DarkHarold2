@@ -332,3 +332,17 @@ AG143/AG144 aus der Bitte waren schon vergeben, daher **AG145** (Hinweise) und *
 - Fazit Tanker: Auch die beste hier kaufbare Waffe bringt nur ~16 % mehr Schaden gegen die Aliens. Die verlorenen
   Versuche brachen nach ~260 von ~2500 Gegner-HP ab. Erst eine P90c, Bonus Rate of Fire oder deutlich mehr Stufen
   ändern das Bild.
+
+## 17. Stärker werden: HK P90c (2026-12-12)
+
+- Auf Wunsch des Users wird Ada für den Tanker stärker gemacht. `weapons(…, {target: Alien})` zeigt die HK P90c als
+  beste erreichbare Waffe. Mai Da Chiangs Tische (figuntbl) und Lao Chous Tische (filaotbl) legen sie beim Nachfüllen
+  (alle 2–4 Tage) mit 55 % Wahrscheinlichkeit aus. Ada ruht 5 Tage und betritt Chinatown neu → P90c ×2 auf Tisch 134014.
+- **CA247** (behoben): Nach dem Laden stand `i_gun_merchant` auf −1, weil der Kartenskript sfchina erst nach den
+  Objektskripten startete. Die Tische öffneten sich darum als Behälter, und Mais Bestand geriet durcheinander.
+  CE startet den Kartenskript zuerst (map.cc mapLoad, scripts.cc scriptsExecStartProc).
+- **CA248** (behoben): Ein Händler mit leerer Hand behält seine erste Waffe zurück. CE nimmt nur ein Stück
+  (`itemRemove(…, 1)`), DH2 nahm den ganzen Stapel, also beide P90c.
+- **AG147** (behoben): `save()` speicherte mitten im Handel (r4_191 ist so ein kaputter Stand, nicht benutzen).
+- Gekauft: HK P90c für Geld, Sturmgewehr, 17 Packungen 5mm JHP und 2 Plastiksprengstoff. Rangfolge jetzt
+  P90c 15,7, SMG 6,0. Spielstand r4_192_p90c (sfchina, 469 $).

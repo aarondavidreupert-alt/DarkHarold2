@@ -536,13 +536,12 @@ export class GameMap {
         }
         Scripting.setLoadingGame(true)
         try {
-            for (const level of this.objects!) {
-                for (const obj of level.slice()) {
-                    if (obj._script) {
-                        Scripting.initScript(obj._script, obj)
-                    }
-                }
-            }
+            // CE mapLoad: the map script's program loads (its start) at its map_enter_p_proc, before
+            // scriptsExecStartProc starts the rest — list by list, the map script's first. Started
+            // after the objects, the map script's start undid what theirs exported: sfchina's start
+            // set i_gun_merchant back to -1 after Mai Da Chiang's start, and his tables opened as
+            // containers after every load (CA247)
+            Scripting.startMapScripts(this.mapScript, this.spatials!.flat(), this.objects!.flat())
             // CE loadsave.cc _master_load_list: _SlotMap2Game (the map with its map_enter_p_proc,
             // where override_map_start moves the dude) runs before _obj_load_dude, which puts the
             // dude back on the saved tile and rotation (object.cc). So a map script's

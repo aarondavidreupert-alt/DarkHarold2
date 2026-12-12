@@ -1752,6 +1752,13 @@ function save(name: string, slot = -1): Promise<number> {
     if (uiState.gameUIDisabled) {
         return Promise.reject(new Error('cannot save during a scripted scene (CE gameUiDisable): settle() first'))
     }
+    // CE game.cc gameHandleKey (Ctrl+S / F4) runs in the main loop only: a dialogue, a barter, a
+    // loot or inventory window runs its own loop. A save in a barter kept the merchant's stock in
+    // his script's hidden box (fcgunmer moves it there for the talk) and his tables' goods on him (AG147)
+    const busyModes: UIMode[] = [UIMode.dialogue, UIMode.barter, UIMode.loot, UIMode.inventory, UIMode.companionControl]
+    if (busyModes.includes(globalState.uiMode)) {
+        return Promise.reject(new Error(`cannot save in ${UIMode[globalState.uiMode]} (CE: main loop only)`))
+    }
     return new Promise((r) => gameSave(name, slot, r))
 }
 

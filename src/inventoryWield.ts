@@ -12,7 +12,7 @@ import { armorPerkSwap } from './perks/cePerks.js'
 
 import { uiPort } from './uiPort.js'
 import { drawAC, uiDrawWeapon } from './hudRefresh.js'
-import { updateHandFlareLight } from './object.js'
+import { cloneItem, updateHandFlareLight } from './object.js'
 import { ANIM, critterWeaponCode, playCharAnimSfx } from './sfxNames.js'
 import { uiState } from './state/uiState.js'
 import { UIMode } from './uiMode.js'
@@ -343,22 +343,56 @@ export function findItemHolder(item: Obj, roots: Obj[]): Obj | null {
 // CE inventory.cc:5040-5055 inventoryOpenTrade: the barterer's worn armor and right-hand
 // item stay out of the trade — and, for a barterer outside the party with an empty right
 // hand, its first weapon (_inven_find_type ITEM_TYPE_WEAPON). They are re-added at exit.
+// CE takes one piece (itemRemove(barterer, item, 1)): of a stack, the rest stays for sale —
+// Mai Da Chiang's two HK P90c, his first weapon, both stayed off the table (CA248). The piece
+// is split off the stack here; a piece left from an earlier trade joins its stack again first.
 export function tradeHeldAside(c: Critter, isPartyMember: boolean): Obj[] {
+    rejoinHeldPieces(c)
     const aside: Obj[] = []
+    const take = (it: Obj) => {
+        if ((it.amount ?? 1) > 1) {
+            const piece = cloneItem(it)
+            piece.amount = 1
+            ;(piece as Obj & { _heldPiece?: boolean })._heldPiece = true
+            it.amount -= 1
+            c.inventory.splice(c.inventory.indexOf(it) + 1, 0, piece)
+            aside.push(piece)
+        } else {
+            aside.push(it)
+        }
+    }
     const worn = c.inventory.find((it) => ((it.flags ?? 0) & OBJECT_WORN) !== 0)
     if (worn) {
-        aside.push(worn)
+        take(worn)
     }
     const right = c.inventory.find((it) => ((it.flags ?? 0) & OBJECT_IN_RIGHT_HAND) !== 0)
     if (right) {
-        aside.push(right)
+        take(right)
     } else if (!isPartyMember) {
         const weapon = c.inventory.find((it) => it.subtype === 'weapon' && !aside.includes(it))
         if (weapon) {
-            aside.push(weapon)
+            take(weapon)
         }
     }
     return aside
+}
+
+// CE inventoryOpenTrade's exit itemAdd: a held-aside piece joins its stack again (same pid,
+// not in a hand or worn).
+function rejoinHeldPieces(c: Critter): void {
+    for (const piece of c.inventory.filter((it) => (it as Obj & { _heldPiece?: boolean })._heldPiece)) {
+        delete (piece as Obj & { _heldPiece?: boolean })._heldPiece
+        const stack = c.inventory.find(
+            (it) =>
+                it !== piece &&
+                it.pid === piece.pid &&
+                ((it.flags ?? 0) & (OBJECT_WORN | OBJECT_IN_RIGHT_HAND | OBJECT_IN_LEFT_HAND)) === 0,
+        )
+        if (stack && ((piece.flags ?? 0) & (OBJECT_WORN | OBJECT_IN_RIGHT_HAND | OBJECT_IN_LEFT_HAND)) === 0) {
+            stack.amount += piece.amount
+            c.inventory.splice(c.inventory.indexOf(piece), 1)
+        }
+    }
 }
 
 // After a trade replaced an NPC's inventory with clones: point the hands at the items
