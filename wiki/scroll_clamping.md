@@ -50,8 +50,21 @@ hex-centre bbox of the area the player stands in, and the border sits 320×190 p
 outside it. It lies one hex (x) / two rows (y) inside the outermost blockers (newrst:
 reachable x 2944–4912, y 1355–2291; blockers 2912–4944, 1331–2315). An area that
 touches the grid edge (ring with a gap) falls back to the blocker groups around the
-player; no blockers, the floor bbox. `scroll_bounds=dh2` keeps the rectangle clamp
+player (those whose bbox holds them, else all) and the largest closed area inside them;
+no blockers, the floor bbox. `scroll_bounds=dh2` keeps the rectangle clamp
 described below.
+
+**A ring with open corners** (2026-12-13, known_bugs CA270): an elevation with no closed
+area at all takes the bbox of *all* its blocker groups. San Francisco Chinatown (`sfchina`/0)
+draws its ring as a rectangle whose corners are left open: three groups (west side, north
+side, a south-east V) and no closed area. The groups whose bbox held the player were only
+the V, so the border ran 560 px below the north side, through the middle of the town. CE's
+centre cannot cross any side, wherever the player is, so the border is the bbox of all
+sides: x 2144–5712, y 1007–2507 (hex centres). Only `sfchina`/0 and `broken2`/1 (east side
+176 px further out) have several groups and no closed area. Through a corner gap CE's view
+can slip out as far as the 480×400 px player limit allows; DH2's black border keeps it
+inside the sides. The group / area / choice logic is `src/render/scrollAreas.ts` (pure;
+`test/scrollAreas.test.mjs`).
 
 The border is chosen once per elevation (the area at or next to the player's hex when
 it is first needed) and kept while the player walks: blockers don't block walking, and
