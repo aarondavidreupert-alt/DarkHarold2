@@ -775,7 +775,32 @@ function use(uid: number): Promise<Record<string, unknown>> {
     if (b) {
         return Promise.resolve(b)
     }
-    return act(() => playerUse(o))
+    // CE gmouse.cc → actionUseObject: the dude walks there on the game's own path finder, which
+    // gives up past 2000 nodes (pathfinder.cc) — a far click then does nothing at all. Tell the
+    // agent so instead of answering as if the use happened (AG142).
+    const p = globalState.player!
+    const before = { x: p.position.x, y: p.position.y, mode: globalState.uiMode, open: o.open, log: uiLogLength() }
+    return act(() => playerUse(o)).then((r) => {
+        const now = globalState.player?.position
+        const unchanged =
+            !!now &&
+            now.x === before.x &&
+            now.y === before.y &&
+            globalState.uiMode === before.mode &&
+            o.open === before.open &&
+            uiLogLength() === before.log
+        if (unchanged && o.position && hexDistance(now!, o.position) > 1) {
+            return {
+                error: 'nothing happened: the game path finder found no way there (too far, CE gives up past 2000 nodes) — goto(uid) first',
+                ...r,
+            }
+        }
+        return r
+    })
+}
+
+function uiLogLength(): number {
+    return document.getElementById('displayLog')?.childElementCount ?? 0
 }
 
 // The agent's route planner: a breadth-first search over the whole elevation on the blocking
@@ -887,6 +912,38 @@ function route(a: number, b?: number): Record<string, unknown> {
 /** Walk to a hex or next to an object along route(): long walks in stretches the game's path
  *  finder takes, closed doors opened on the way. Stops at a locked door (`blockedBy`), when a
  *  dialogue, combat or another map interrupts, or when the walk stops getting closer. */
+// goto's combat turn (AG141): one walk along the planned route, as far as the move AP reach
+async function combatStretch(a: number, b?: number): Promise<Record<string, unknown>> {
+    const p = globalState.player!
+    if (!globalState.combat?.inPlayerTurn) {
+        return { error: 'in combat and not your turn: endTurn() / wait', ...observe() }
+    }
+    const t = routeTarget(a, b) as { to: Point; obj: Obj | null }
+    const r = planRoute(t.to, true) ?? planRoute(t.to)
+    if (!r) {
+        return { error: 'no route', ...observe() }
+    }
+    const last = t.obj ? r.path.length - 2 : r.path.length - 1
+    const ap = p.AP?.getAvailableMoveAP() ?? 0
+    const door = r.doors.find((d) => !d.open && d.step <= last)
+    const end = Math.min(last, ap, door ? door.step - 1 : last)
+    if (end <= 0) {
+        return {
+            error: ap <= 0 ? 'in combat: no move AP left — endTurn()' : 'in combat: no step possible',
+            ...observe(),
+        }
+    }
+    const here = { ...p.position }
+    const w = r.path[end]
+    await walk(w.x, w.y)
+    const now = globalState.player!.position
+    if (now.x === here.x && now.y === here.y) {
+        return { error: 'in combat: the walk did not start (blocked)', ...observe() }
+    }
+    const arrived = t.obj ? hexDistance(now, t.to) <= 1 : now.x === t.to.x && now.y === t.to.y
+    return { stopped: 'combat', walked: hexDistance(here, now), arrived, ...observe() }
+}
+
 async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<string, unknown>> {
     const t0 = routeTarget(a, b)
     if ('error' in t0) {
@@ -923,7 +980,13 @@ async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<st
             return blocked
         }
         if (globalState.inCombat) {
-            return { stopped: 'combat', ...observe() }
+            // AG141: in combat a goto said nothing and stood still. A player's combat move is one
+            // walk paid with move AP (CE combat: gmouse.cc → _dude_move): walk along the route as far
+            // as the AP go, once, and say how far it got
+            if (i > 0) {
+                return { stopped: 'combat', ...observe() }
+            }
+            return combatStretch(a, b)
         }
         if (`${globalState.gMap?.name}/${globalState.currentElevation}` !== map0) {
             return { stopped: 'map changed', ...observe() }
