@@ -159,3 +159,29 @@ manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im 
   selbst). Im Spielstand r4_76 habe ich die 13 überzähligen Beutel aus dem Inventar entfernt (CE-Stand: 79 $), dann
   Balthas' Belohnung erneut abgeholt → r4_77/78.
 - Karma −13 durch die Münzbeutel (CE-Skript: Geld aus dem Wunschbrunnen nehmen kostet Karma) — CE-Verhalten.
+
+## 9. Vault City, erster Besuch (2026-12-12)
+
+- Mr. Smith: Pflug (80) uneigennützig zugesagt („No problem. I'd like to help“, Geld abgelehnt). Harry will 800 $
+  (600 verhandelt) — zu teuer, offen.
+- Amanda (459): Joshua sitzt im Servant Allocation Center. Tagespass bei Wallace per Überzeugung (Speech 80:
+  „urgent … First Citizen“-Kette, ohne Vic als Sklaven anzubieten). Barkus: „Ada's Syndrome“-Lüge → Joshua frei
+  (Pip 2, +500 XP). Belohnung bei Amanda noch abholen.
+- Bürgertest bei Gregory nicht bestanden: vcgreg verlangt IN > 8, PE > 8 und GL > 8 (Ada: PE 7, GL 4) — CE-Verhalten.
+  Lynette: „another way“ → Gecko-Kraftwerk stilllegen (82 = 2). Plan: in Gecko reparieren statt sabotieren
+  (guter Ausgang für beide Städte über McClure).
+- Agent-Notiz: `load()` während ein Dialog offen ist, lädt nicht (busy) — vor dem Laden Dialog schließen.
+
+## 10. Gecko, erster Besuch (2026-12-12)
+
+- Harold: Kraftwerk leckt, Regler fehlt (82 = 5). Weil Lynettes Auftrag (82 = 2) schon angenommen war, setzt Harold
+  `GVAR_GECKO_ASSIGNED` nicht (gcharold Node048 nur bei 82 = 0 oder 3) — Lynettes „I need a part“ entfällt; CE-Skriptlogik.
+  Merke für einen späteren Lauf: erst Harold, dann Lynette.
+- Gordon: Holodisk mit Wirtschaftsdaten für McClure (friedlicher Handel VC–Gecko).
+- Skeeter: Brennstoffzellen-Regler (Smittys Auto) gegen Super-Werkzeugkasten (393 = 1). Den Kasten gibt Valerie im
+  Vault (vcmainwk Node026) einen Tag nach Zange + Schraubenschlüssel (493); einen Schraubenschlüssel gibt es nur in
+  Navarro / New Reno → Gecko-Kette wartet auf New Reno. Danach Plasmatransformator (160) → Festus' Formular → Regler.
+- Percy: Woody suchen (616 = 1, im Den). Verkauft: Rohrgewehr, BB-Gewehr, 10-mm-Munition → 664 $.
+- Kraftwerk: gelbe Zone per Karte aus dem offenen Spind (103,92) und `useItemOn(Karte, GSYDoor)`.
+- Agent-Notizen: Ausgangsfelder unter einer Wand (Gecko 89,48) sind nicht betretbar — Helfer EXITTO überspringt sie;
+  Dialog-Autopiloten mit Stichworten wählen oft Ablehnungen („help you out“) → gezielt per Index wählen.
