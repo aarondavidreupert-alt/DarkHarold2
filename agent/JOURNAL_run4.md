@@ -185,3 +185,33 @@ manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im 
 - Kraftwerk: gelbe Zone per Karte aus dem offenen Spind (103,92) und `useItemOn(Karte, GSYDoor)`.
 - Agent-Notizen: Ausgangsfelder unter einer Wand (Gecko 89,48) sind nicht betretbar — Helfer EXITTO überspringt sie;
   Dialog-Autopiloten mit Stichworten wählen oft Ablehnungen („help you out“) → gezielt per Index wählen.
+
+## 11. Broken Hills, New Reno (2026-12-12)
+
+- Broken Hills: Marcus' Vermisste (305: 2 → 5 über HtCorpse-Spatial in der Mine, Ebene 1, +500 XP; → 9 bei Marcus,
+  +500 $). Mine voller Riesenameisen (je 12 HP). Zaius' Luftreiniger angenommen.
+- Tod: Ada lief per `talkTo(Manson)` an die verschlossene Gefängnistür (hscrldr); der Bankwächter (hcbnkgrd) sieht das als
+  Einbruchsversuch (MVAR_Lockpick_Attempt) und schießt — 82 Schaden, tot. CE-Skriptlogik. Manson/Frank sitzen in der Zelle.
+- Agent-Notiz: Der Todesbildschirm (`#endgame-overlay`) endet bei verborgenem Browserbereich nicht (Escape wirkt nicht,
+  load() verweigert) — Seite neu geladen. Prüfen, ob der Bildschirm an requestAnimationFrame hängt (gedrosselt).
+- New Reno: Renesco gibt die Minenteile (Code „The canary's kicked the bucket“). Schraubenschlüssel: Eldridges
+  Werkzeugbrett (niEldrLk) liegt in einem Hof, den Ada nur durch die verschlossene Hintertür (niEldDor) erreicht.
+  `useSkill('Lockpick')` an dieser Tür meldet nur „locked“: Das decompilierte `use_skill_on_p_proc` von nielddor ruft
+  sich selbst auf (recursion_guard) statt `def_use_skill_on_p_proc`. Vermutlich Fehler im Originalskript (zu prüfen:
+  gleiche Bytecode-Aufrufe im .int, Verhalten in CE) — vorerst kein Bug-Eintrag.
+- Vault 13 erfährt man über den Computer in Vault 15 (bscomp1, Science-Wurf).
+- Broken Hills, Luftreiniger: Die unterste Minenebene (broken2 Ebene 2) erreicht man über das Ausgangsfeld (90,44) auf
+  Ebene 0, nicht über die Leitern. Minenteile auf hspurify (40,69) → 302 = 8, +1500 XP, Stufe 6; Zaius schenkt eine
+  Kampfschrotflinte. Doc Holiday verkauft Stimpaks (256 $ bei Barter 22).
+- Agent-Notizen: Der Kampf-Helfer lud nicht nach („Out of ammo“ trotz Ersatzmunition) — Helfer lädt jetzt selbst nach
+  (reine Helferfrage, `reload()` funktioniert). EXITTO bevorzugt jetzt Wege ohne verschlossene Tür (dh2agent.route
+  plant durch verschlossene Türen, wenn sie kürzer sind, und goto bleibt dann davor stehen).
+
+## 12. NCR, Vault 15 (2026-12-12)
+
+- NCR: Buster greift nachts an (Laden 8–24 Uhr; scbuster timed_event: Personal_Enemy bei Abstand < 5) — CE-Skript,
+  bis Mittag gewartet. Kampfschrotflinte bei Duppo gegen 9 × 5 mm JHP + 30 $ getauscht (Buster hätte nur 299 $ gezahlt).
+- Vault 15: Dalia steht im einzigen Durchgang zum geheimen Vault-Eingang und geht erst nach Rebeccas Auftrag
+  (293 | 1, bcdalia Node008 → Node011 → do_teleport). **AG143**: `talkTo(Chrissy)` erreichte die versteckte Chrissy der
+  Siedlung (map_enter_p_proc blendet sie aus, bis sie entführt ist) und übersprang den Questanfang — behoben (onScreen,
+  CE `_obj_intersects_with`). Richtiger Weg: Rebecca → „I'll try to help you“ (293 = 11) → Dalia „young girl's life“.

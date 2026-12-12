@@ -78,6 +78,14 @@ function byUid(uid: number): Obj | null {
     return objs.find((o: Obj) => o.uid === uid) ?? null
 }
 
+// The object as the mouse finds it: a hidden one (OBJECT_HIDDEN, DH2 `visible === false`) is never
+// under the cursor (CE object.cc _obj_intersects_with), so the player can't use, talk to, look at,
+// attack or pick it up (AG143: talkTo reached Vault 15's Chrissy while her map_enter_p_proc hid her)
+function onScreen(uid: number): Obj | null {
+    const o = byUid(uid)
+    return o && o.visible !== false ? o : null
+}
+
 function healthWord(c: Critter): string | undefined {
     // CE obj_examine: the dude sees a coarse health description, not numbers
     const hp = c.getStat('HP'),
@@ -767,7 +775,7 @@ function minimap(radius = 12): {
 
 /** Use / talk to / open / pick up / (in combat) attack the object with this uid. */
 function use(uid: number): Promise<Record<string, unknown>> {
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o) {
         return Promise.resolve({ error: `no object ${uid}` })
     }
@@ -1142,7 +1150,7 @@ function push(uid: number): Promise<Record<string, unknown>> {
     if (blocked) {
         return Promise.resolve(blocked)
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o || o.type !== 'critter') {
         return Promise.resolve({ error: `no critter ${uid}` })
     }
@@ -1158,7 +1166,7 @@ function useItemOn(itemUid: number, targetUid: number): Promise<Record<string, u
         return Promise.resolve(blocked)
     }
     const item = invItem(itemUid)
-    const target = byUid(targetUid)
+    const target = onScreen(targetUid)
     if (!item || !target) {
         return Promise.resolve({ error: !item ? `no inventory item ${itemUid}` : `no object ${targetUid}` })
     }
@@ -1310,7 +1318,7 @@ function attackModes(): AttackMode[] {
  *  refused now (out of range, AP, no ammo — CE _combat_check_bad_shot), else 'ok'. */
 function hitChances(uid: number): Record<string, unknown> {
     const p = globalState.player
-    const t = byUid(uid)
+    const t = onScreen(uid)
     if (!p || !t || t.type !== 'critter') {
         return { error: `no critter ${uid}` }
     }
@@ -1353,7 +1361,7 @@ async function attack(
     if (b) {
         return b
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o || o.type !== 'critter') {
         return { error: `no critter ${uid}` }
     }
@@ -1556,6 +1564,9 @@ async function leaveMap(toMap?: number): Promise<Record<string, unknown>> {
 /** Walk up to a critter and talk to it; refuses when combat starts on the way (use() would then
  *  attack). */
 async function talkTo(uid: number): Promise<Record<string, unknown>> {
+    if (!onScreen(uid)) {
+        return { error: `no object ${uid} on screen` }
+    }
     const g = await goto(uid)
     if (globalState.inCombat) {
         return { error: 'combat started on the way', goto: g.error ?? null, ...observe() }
@@ -1619,7 +1630,7 @@ function pickup(uid: number): Promise<Record<string, unknown>> {
     if (blocked) {
         return Promise.resolve(blocked)
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o || o.type !== 'item') {
         return Promise.resolve({ error: `no item ${uid}` })
     }
@@ -1639,7 +1650,7 @@ function examine(uid: number): Promise<Record<string, unknown>> {
     if (blocked) {
         return Promise.resolve(blocked)
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o) {
         return Promise.resolve({ error: `no object ${uid}` })
     }
@@ -1660,7 +1671,7 @@ function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> 
         return Promise.resolve(blocked)
     }
     const idx = SKILL_NAMES.findIndex((s: string) => s.toLowerCase() === skill.toLowerCase())
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (idx < 0) {
         return Promise.resolve({ error: `unknown skill ${skill}; one of ${SKILL_NAMES.join(', ')}` })
     }
