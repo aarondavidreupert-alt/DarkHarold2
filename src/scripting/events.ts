@@ -282,6 +282,12 @@ export function pickup(obj: Obj, source: Critter, target: Obj | 0 = obj): boolea
     if (!obj._script) {
         throw Error('pickup: Object has no script')
     }
+    // CE scripts.cc scriptExecProc: a script without pickup_p_proc (the Den's Lavender Flower book) runs
+    // nothing and _obj_pickup goes on with the pickup (CA241)
+    if (obj._script.pickup_p_proc === undefined) {
+        noteMissingProc(obj._script, 'pickup_p_proc')
+        return false
+    }
     obj._script.self_obj = obj as ScriptableObj
     obj._script.source_obj = source
     obj._script.target_obj = target

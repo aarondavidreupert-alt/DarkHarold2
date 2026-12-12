@@ -35,6 +35,7 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
+import { activeBarter } from './uiBarter.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
 import { unarmedActions, unarmedSelectedAction, unarmedAPCost } from './unarmed.js'
@@ -1920,6 +1921,10 @@ export function installAgentApi(): void {
         object: (uid: number) => {
             const o = byUid(uid)
             return o ? describeObj(o) : null
+        },
+        /** the open barter or companion-trade screen's trade logic (uiBarter/screen.ts BarterControl), else null */
+        get activeBarter() {
+            return activeBarter
         },
         help: () =>
             'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +

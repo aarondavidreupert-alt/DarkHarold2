@@ -1,0 +1,65 @@
+# Vierter Lauf — möglichst alle Quests (ab 2026-12-12)
+
+Charakter: **Ada**, weiblich, 25. Kampfschwierigkeit: Normal (Voreinstellung).
+SPECIAL: ST 5 · PE 7 · EN 6 · CH 6 · IN 10 · AG 10 · LK 4 — Traits: Gifted, Small Frame.
+Tag-Skills: Small Guns (55), Science (50), Speech (40). HP 32, AP 10, Tragkraft 110.
+Absicht: vielseitig — viele Skillpunkte (IN 10), Sprechen/Wissenschaft getaggt, später Feilschen, Reparieren,
+Schlossknacken, Erste Hilfe und Arzt; Kleinwaffen als Kampffertigkeit.
+
+Dev-Server: Port 8125 (Startkonfiguration `dh2-agent-4`), eigene IndexedDB. Exportierte Stände heißen
+`r4_<nr>_<ort>` (in `<Hauptcheckout>/agent_saves/`). Agent-Helfer: `agent_saves/r4_helpers.js` im Worktree
+(Kopie der Lauf-2-Helfer, gitignored).
+
+Erstellung: Der Editor wurde per JS-Klicks auf seine Knöpfe bedient (die Klicks des Browser-Panes kamen auf der
+1024×768-Seite nicht an). Einmal schloss Escape den ganzen Editor — das Geschlechter-Popup war schon zu, Escape
+ging an den Editor (CE: Escape = Abbrechen), kein Fehler.
+
+## Verlauf
+
+## 1. Tempel, Arroyo, Ankunft in Klamath (2026-12-12)
+
+**Tempel.** Fäuste gegen Ameisen und Skorpione, Gift (Stufe 6). Vor dem Tempel gibt es noch keinen Pip-Boy, also
+kein Ruhen („You aren't wearing the pipboy!“, CE-treu) und der Weg ins Dorf ist gesperrt; das Heilpulver des Tempels
+liegt bei den Skorpionen. Mit Neuladen durch. Schloss der Tür (108,55) mit Lockpick 17 beim ersten Versuch, die
+Ladung an der versiegelten Tür zündete wegen des Fallen-Wurfs zu früh (CE halbiert die Zeit) — die Tür war trotzdem
+weg. Cameron mit Sprechen überredet („Unfälle passieren…“), +600 XP.
+
+**CA240.** Im Jagdgebiet stand im Log „The gecko sneers at 0“. `acgecko` `combat_p_proc` hängt `obj_name(source_obj)`
+an, und CE ruft `combat_p_proc` nach einem Treffer mit `scriptSetObjects(sid, nullptr, defender)` (combat.cc
+`_combat_attack_hit`). CE `opGetObjectName` meldet dann den Fehler und gibt den statischen `_strName` zurück (den
+zuletzt gelesenen Namen, anfangs „<Critter>“); DH2 gab die Zahl 0 zurück. Behoben (`scripting/opcodes/objects.ts`).
+
+**Arroyo.** Ältester (Flasche, 152 $, „Find Vic“), Hakunins Pflanzen (zwei Sporenpflanzen à 40 HP mit den Fäusten,
+in Etappen mit Rückzug und Ruhen; +100 XP, Heilpulver, Level 2), Mynocs Speer (Feuerstein von Morlis gegen drei
+Heilpulver — das dritte aus der Truhe beim Ältesten; Mynoc braucht keinen eigenen Speer, er gibt einen von sich).
+Level 2: 20 Punkte in Sprechen (80 %). Nagors Hund Smoke angenommen, aber verschoben: im Jagdgebiet greifen zwei
+Tough Geckos auf Sicht an (`acgecko` critter_p_proc), die kleinen Geckos folgen, mit Speer (Nahkampf 40 %) chancenlos.
+
+**Klamath.** Aus Vics Haus Pipe Rifle, 24× 10 mm JHP, Stimpak. Whiskey Bobs Destille (Feuerholz, +100 XP, 50 $,
+GVAR 198 = 5). Torr: Brahmin bewachen angenommen, aber „nicht jetzt“. Ardin: Smiley suchen (Höhlen markiert).
+
+Ausschlüsse: „Rustle the brahmin“ (Duntons) gegen „Guard the brahmin“ — ich bewache. „Rescue Torr“ (GVAR 391) setzt
+Ardin nur, wenn Torr verschwunden ist (`GVAR_TORR_MISSING`, gesetzt in `kctorr` am Ende des Viehdiebstahls oder in
+`ian`), also nur auf dem Diebes-Weg erreichbar.
+
+
+## 2. Den: Fred, Buch, Kirche, Smitty, Vic (2026-12-12)
+
+Fred zahlt mit Speech den vollen Betrag ($200), Rebecca teilt, +200 XP (GVAR 371 → 2). Rebeccas Buch „The Lavender
+Flower“ liegt in Den-Ost auf dem Friedhof: Aufheben warf `pickup_p_proc is not a function` — **CA241**, behoben (CE
+`scriptExecProc` führt eine fehlende Prozedur nicht aus). Buch zurück: +300 XP, $80 (371 → 3). Laras Kirche: Tylers
+Leute lassen mich mit Speech hinein (+500 XP), die Kisten (`dicrate`) zeigen Chemikalien (+500 XP); Lara zahlt $200
+(454 → 2). Metzger erlaubt den Bandenkrieg (+200 XP, 454 → 3). Moms Essen an Smitty: +150 XP, ein Stimpak (450 → 3).
+Smitty will einen Fuel Cell Controller für den Highwayman (550 = 1).
+
+Vic: der Wachmann (`dcvicgrd`) lässt mich mit „he won't leave the room“ zu ihm; Vic nimmt das gefundene Radio, Metzger
+sagt danach „he's finally gotten that damn radio to work“ und verlangt $1000, mit dem Angebot einer Frauenfigur $500.
+Bezahlt, Vic frei (GVAR 100 = 2) und in der Gruppe. Achtung: die verschlossene Tür zu Vic zu benutzen, wenn der
+Wachmann es sieht, ruft ihn (`test_use_tamper`, Timer 6) — im Lauf startete danach ein Kampf; neu geladen.
+
+Level 3: Perk Swift Learner, 20 Punkte in Small Guns (95 %). Eigene Werkzeug-Notiz: die Charakterbild-Hilfe drückte
+nach dem letzten Punkt weiter und stapelte 19 „Not enough skill points“-Meldungen (`[data-dialog]`), behoben im
+Helfer.
+
+Exklusiv: „Help Lara attack Tyler's gang“ gegen das Gegenstück für Tyler (Hinterhalt auf Lara, `dctyler` 454 = 5).
+Ich nehme Laras Seite (Karma, Lara zahlt).
