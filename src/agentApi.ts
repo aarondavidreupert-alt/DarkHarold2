@@ -1729,6 +1729,12 @@ async function listSaves(): Promise<{ id?: number; name: string; map: string; wh
 }
 
 function save(name: string, slot = -1): Promise<number> {
+    // CE main.cc mainLoop: once the dude is DAM_DEAD the same pass sets up the death ending and
+    // quits to the death scene, so no save exists of a dead dude. A save during the death
+    // animation (combat already over) loaded a dead Ada (AG144)
+    if (globalState.player?.dead) {
+        return Promise.reject(new Error('cannot save: the player is dead (CE death scene)'))
+    }
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
@@ -1736,6 +1742,11 @@ function save(name: string, slot = -1): Promise<number> {
     // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {
         return Promise.reject(new Error('cannot save on the world map (CE)'))
+    }
+    // CE game.cc gameUiDisable (a scripted scene) turns the keyboard and the interface bar off:
+    // no save menu. A save made then stored the disabled input, and its load stranded it (CA246)
+    if (uiState.gameUIDisabled) {
+        return Promise.reject(new Error('cannot save during a scripted scene (CE gameUiDisable): settle() first'))
     }
     return new Promise((r) => gameSave(name, slot, r))
 }

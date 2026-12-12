@@ -22,11 +22,16 @@ let saving = false
 function quietMoment(): boolean {
     return (
         !!world.player &&
+        // CE main.cc mainLoop: a dead dude ends the game in the same pass (the death scene), no save (AG144)
+        !world.player.dead &&
         !!world.gMap &&
         !globalState.isLoading &&
         !globalState.backgroundMapLoad &&
         !world.inCombat &&
         uiState.uiMode === UIMode.none &&
+        // CE game.cc gameUiDisable (a scripted scene): keyboard and interface bar are off, so CE
+        // cannot save then; a save made here would load with the input stranded off (CA246)
+        !uiState.gameUIDisabled &&
         !isReplaying()
     )
 }

@@ -253,3 +253,53 @@ manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im 
   GVAR_VAULT13_FOUND_GECK (233) bleibt 0 — gesetzt wird sie nur von Gruthar (ocgrutha Node999a); CE-Skriptlogik.
 - Agent-Notiz: Ein Fallback-Save für SAFEHOP muss auf einer Karte mit Weltkarten-Ausgang liegen (vault13 hat keinen —
   v13ent nehmen). Harmlose Begegnungen (Reisender) setzt SAFEHOP fort, nur Kampf lädt neu.
+
+## 14. Arroyo, Navarro (erster Besuch) (2026-12-12)
+
+- Reise V13 → Arroyo mit dem neuen Helfer TF (Begegnungen auskämpfen, Stimpaks ab 60 %), ohne Neuladen.
+- Arroyo zerstört (ardead): Hakunin erzählt vom Überfall; die Dorfbewohner sind nach Süden gebracht, Ziel Navarro
+  (Navarro auf der Karte).
+- Unterwegs nach Navarro: drei Enclave-Patrouillen (je 150 HP, Powerrüstung), Ada auf 4 HP → Super-Stimpak, Save aus Arroyo
+  geladen. Helfer TF2 lädt bei Enclave/Todeskrallen/Supermutanten neu, statt zu kämpfen.
+- Navarro: Alle Wege in die Basis setzen Wissen aus San Francisco voraus. Chris' Beitrittslüge und die Falltür brauchen
+  GVAR_SAN_FRAN_FLAGS bzw. die Shi- oder Hubologen-Whirly-Variablen (ccchris Node001/Node008/Node017). Die Ausrede beim Türwächter
+  des Kommandanten („security detail“, ccdrgrd Node003 → Node007) setzt GVAR_NAVARRO_FOB = 1 voraus. Der FOB liegt im Spind
+  des Kommandanten (Ebene 1, 73,84; ciCmdWch: nimmt man ihn unter dessen Augen, folgt Alarm). Darum zuerst nach San
+  Francisco (472,1322), wie in CE vorgesehen.
+
+## 15. San Francisco, Navarro, Tanker — Stopp an den Tanker-Aliens (2026-12-12)
+
+- SF entdeckt; Matt (BoS, fcfmatt) gibt den Navarro-Auftrag (565 = 3, 361 Bit 33554432).
+- Navarro: Chris überlistet (Speech, +1500 XP), Goris vor dem Tor geparkt, als Rekrut eingelassen („Sheepshead“), Dornan →
+  Fortgeschrittene Powerrüstung aus dem Spind (RK 40), Techniker/Quincy → Vertibird-Pläne (+3500 XP), Computer → FOB = 1,
+  Türwächter (Speech) → Kommandant, Tanker-FOB aus seinem Spind. Gespeichert r4_170.
+- Matt nimmt die Pläne (fcfmatt Node020-Variante, Antwort 193): 565 = 4, 361 Bit 8388608, +20000 XP, Stufe 11. Diese
+  Variante setzt GVAR_SAN_FRAN_TANKER nicht (nur Node028 täte das) — Treibstoff und NavCom bleiben Tankeraufgaben.
+- Tanker: Statusabfrage am Brückenrechner (Ebene 2, 94,87) → 363 = 1. Badger (fcbadger) leitet den Shi-Treibstoff um
+  (Node033 → Node034a, nach einem Tag Node035: 363 | 8, +5000 XP), will aber erst seine Freundin Suze zurück
+  (Ebene 1, 54,67). Die NavCom-Teile nimmt nur der Rechner auf Feld 13916 (Ebene 0, 116,69, fstnkcmp `use_obj_on_p_proc`),
+  erreichbar nur über die Leiter (124,83) von Ebene 1.
+- **Ebene 1 des Tankers: 16 Aliens, Zentauren, Floater (~2500 HP).** Sobald Ada auftaucht, tritt die ganze Ebene in den
+  Kampf ein. Mit dem Sturmgewehr (95 %, ~43 Schaden pro Feuerstoß, ein Feuerstoß pro Runde) und 11–16 Stimpaks verliert Ada
+  jeden Versuch (fünf Tode, mit und ohne Goris, über Treppe und Leiter, mit Rückzug und Ruhe). Goris fällt dabei.
+- Geprüft und CE-treu (kein Bug): (1) Ankunft per Leiter auf (84,105) steht auf einer NO_BLOCK-Wand ohne SHOOT_THRU —
+  CE `_make_straight_path_func` prüft das Startfeld, `_obj_shoot_blocking_at` meldet die Wand: „Your aim is blocked“ auch
+  auf angrenzende Gegner. (2) Kill-XP erst am Kampfende (combat.cc `_combat_exps` → `_combat_give_exps`). (3) Inventar im
+  Kampf kostet 4 AP. (4) Die Avenger-Minigun ist Big Guns (Ada 10 % → 35 % Trefferchance) — mein Fehlkauf, neu geladen.
+- Navarro wurde beim Wiederbesuch feindlich: die Wachen (ccgrdpa `critter_p_proc`) schlagen Alarm, sobald Ada einen
+  Begleiter dabeihat (`METARULE_PARTY_COUNT` ≥ 1 — Rekruten kommen allein). Allein (Goris „wait here“) blieb die Basis
+  ruhig; aus den Spinden des Quartiermeisters (Ebene 1, ohne Wächter) Plasmagewehr, Kampfschrotflinte, Zellen, Granaten.
+  Der Spind in Quincys Raum (77,68) ist bewacht (ciQunWch) → Alarm. Goris bleibt in Navarro (am Tor), denn ihn vor den
+  Wachen wieder aufzunehmen löst Alarm aus.
+- Beute bei Mai Da Chiang (Red 888 Guns) zu Geld gemacht (Händler hat nur 5998 $); 16 Stimpaks beim Tanker-Händler.
+- Reisetode: zweimal starb Ada in Bergbegegnungen (mountn1/mountn2) zwischen SF und Navarro; einmal speicherte der
+  Reisehelfer währenddessen einen Spielstand mit toter Ada → **AG144** (behoben, CE main.cc mainLoop).
+- **CA246** (behoben): Ein Save während Chris' Funkszene (`game_ui_disable`) lud mit gesperrter Eingabe.
+- Neueste Spielstände: r4_188_tanker_ready (Tanker Ebene 0, 363 = 1, Badger-Auftrag, Stufe 11, 82 HP, 3602 $, 16 Stimpaks,
+  Small Guns 155 %, Dodger) — der Stand vor den Aliens. r4_170_navarro_done (Navarro ruhig, Goris dabei).
+
+### Stand der Hauptquest
+Ohne die Tanker-Aliens kein NavCom (363 Bit 4) und kein Treibstoff über Badger (Bit 8; der Shi-Weg über den Emperor-Rechner
+setzt Shi-Zugang voraus) — damit keine Bohrinsel, kein Abspann. Möglichkeiten: (a) anderswo stärker werden (Gecko-Reaktor,
+New Reno, Stufen; Toughness, Bonus Rate of Fire ab Stufe 15; 5mm-AP-Munition, eine Small-Guns-Waffe mit mehr Schaden),
+(b) Begleiter (Sulik, Marcus, Cyberdog …) mitnehmen, (c) den Lauf hier beenden.
