@@ -63,3 +63,28 @@ Helfer.
 
 Exklusiv: „Help Lara attack Tyler's gang“ gegen das Gegenstück für Tyler (Hinterhalt auf Lara, `dctyler` 454 = 5).
 Ich nehme Laras Seite (Karma, Lara zahlt).
+
+## 3. Den: Lara, Anna, Rebecca feindlich — Kindermörder-Ruf durch Querschläger (2026-12-12)
+
+Lara: Tyler verrät im Gespräch die Party (454 → 5), Lara plant den Angriff (→ 6), ich gehe mit; Marc fällt, der Kampf
+bleibt danach stehen, bis ich ihn mit Enter beende (keine Gegner mehr in Sicht — CE erlaubt das). Lara zahlt $300
+(454 = 11, alle vier Lara-Einträge DONE).
+
+Rebecca griff danach beim Ansprechen sofort an. Ursache: `GVAR_CHILDKILLER_REPUTATION` (GVAR 1) stand ab Save 35 auf 2.
+In Den-Ost hatte mich ein Junkie angegriffen, während zwei Waisen neben ihm standen; danach waren beide Waisen tot und
+ihr `destroy_p_proc` (dcorphan) lief mit `source_obj` = Spielerin — meine Fehlschüsse mit der Pipe Rifle haben sie
+getroffen (CE: ein verfehlter Schuss kann einen anderen Critter auf der Schusslinie treffen). Kein DH2-Fehler, aber
+teuer: `dcrebecc talk_p_proc` wird bei Kindermörder ≥ 2 feindlich, und der Ruf zieht durch das ganze Spiel. Ab Save 34
+sauber neu gespielt (r4_35b …; die Speech-Probe beim Vic-Wächter misslang diesmal, Metzgers „Can I see him?“ und dann
+„The door's locked. Could you open it?“ geht sicher). Werkzeug: `CK()` im Helfer liest GVAR 1; ein Watcher auf die
+GVAR hat das bestätigt (der Wert bleibt 0 auf dem neuen Weg).
+
+Anna: Geist nur 0–4 Uhr sichtbar (`dcanna`: `game_time_hour <= 400`). Anna (551 → 1), Mom nennt Joey, Joey gibt das
+Medaillon nach „she'll come after you“, zurück an Anna: +250 XP (551 = 2).
+
+Becky/Frankie: Frankie nimmt den Auftrag erst, nachdem Rebecca ihren Whiskeypreis genannt hat (Flag 131072 in
+GVAR 445, `dcrebecc Node004`); 101 = 1. Die Destille steht auf Ebene 1 von denbus1 hinter Rebeccas verschlossener,
+bewachter Tür (Lockpick 17 %) — zurückgestellt, bis Lockpick oder ein Werkzeug reicht.
+
+Stand Den: Fred, Buch, Smittys Essen, Vic, Lara (4), Anna DONE; Smittys Autoteil (Fuel Cell Controller) offen;
+Destille offen. Level 3, 4164 XP, $527, Vic in der Gruppe.
