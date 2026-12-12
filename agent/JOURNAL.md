@@ -935,3 +935,55 @@ Fehlerprotokoll am Ende: nur Bekanntes (Skript-MOD durch 0, fehlende SFX, `force
 - Frank nur mit den Geschütztürmen statt mit Granite
 
 Behoben in diesem Lauf (laut `wiki/known_bugs.md`, Einträge vom 10./11.12.): CA203–CA209, AG114–AG117.
+
+# Dritter Lauf (ab 2026-12-12): niedrige Intelligenz
+
+Charakter: **Brock**, männlich, 25. Kampfschwierigkeit: Normal.
+SPECIAL: ST 7 · PE 8 · EN 7 · CH 3 · **IN 2** · AG 10 (9 + Small Frame) · LK 4 — Traits: Small Frame, Skilled.
+Tag-Skills: Small Guns, Unarmed, Lockpick. HP 36, AP 10. Skillpunkte je Level: 5 + 2 × IN + 5 (Skilled) = 14
+(im Charakterbildschirm so vergeben, CE `editorUpdateLevel`). Absicht: die Dumm-Dialoge (`giq_option(-3, …)`,
+`get_critter_stat(dude_obj, STAT_iq) < 4`) und die anderen Questwege, die eine Figur mit INT ≤ 3 nehmen muss.
+
+Exportierte Stände heißen `r3_<nr>_<ort>` (in `<Hauptcheckout>/agent_saves/`), Helfer in `agent_saves/r3_helpers.js`
+des Worktrees (gitignored, aus Lauf 2 übernommen, plus `H.chat`, `H.kill`, `KILLALL`, `HUNT`). Dev-Server Port 8124.
+
+## 73. Tempel, Arroyo, Klamath und Den mit INT 2; AG118 (2026-12-12)
+
+**Tempel.** Ameisen und Skorpione mit den Fäusten (Unarmed 84 %), die Tür (108,55) mit Lockpick beim ersten Versuch,
+die versiegelte Tür gesprengt (Fallen-Wurf misslungen, früh gezündet, ich stand weit genug weg). Cameron (`actemvil`)
+bietet einem Dummen nur `giq_option(-3)`-Optionen und keinen Rede-Ausweg: Faustkampf, er gibt unter halben HP auf
+(`combat_p_proc`), geht skriptgemäß seine Wegpunkte ab und wird unsichtbar. +300 XP, Level 2.
+
+**Arroyo.** Gesehen und gegen die decompilierten Skripte geprüft, alles wie CE:
+- Ältester (`ahelder`): bei IQ < 4 der eigene Knoten Node002, nur die Flasche, kein Geld, nur „Uh.“ als Antwort.
+- Hakunin (`ahhakun`): Dumm-Zweig, „Uh-huh.“ setzt `GVAR_KILL_EVIL_PLANTS` direkt auf 4. Die zwei Sporenpflanzen am
+  Dorfrand (diesmal erreichbar) → Quest erledigt, Heilpulver als Lohn.
+- Nagor (`acnagor`): bei IQ < 4 nur Node012, er schickt einen weg. Der Hund-Auftrag ist gesperrt, Smoke bleibt
+  unsichtbar (`acdog` prüft die Sichtbarkeit).
+- Mynoc, Klint, Lucas, Krieger: eigene Dumm-Antworten. Mynoc bietet keinen Speer-Auftrag an.
+- Feargus, Morlis, Jordan reden nur per Schwebetext; Morlis' Dialog kommt erst nach 90 Tagen (Skript).
+
+**Klamath.** Aldo, Whiskey Bob, Ardin, Maida, Jenny, Sulik antworten mit eigenen Dumm-Zweigen und schicken einen weg;
+keiner nennt den Den. Der einzige Weg für Dumme zu Vic ist Torr (`kctorr`). Seine Sätze zeigen bei IQ < 4 die
+Übersetzung in Klammern (Msg 140 statt 141, Absicht des Skripts). Nur im ersten Gespräch gibt es „Traygu Oo?“
+(Node006 → Node031, `mark_area_known` Den). Beim ersten Versuch half ich zuerst bei den Brahmin und verlor die
+Option, also Klamath-Stand neu geladen. Die Weide: sieben Skorpione, mit Torr und den Duntons geschafft (+420 XP).
+Vics Haus: Pipe Rifle, 10mm JHP, Stimpak, Radio.
+
+Sulik fällt mit IQ 2 in Knoten, die nur IQ-4-Optionen haben. Zwei Fälle, beide wie CE `game_dialog.cc`:
+- Beim Gesprächsbeginn (Node054) fügt `_gdialogGo` eine Standardoption ein.
+- Mitten im Gespräch beendet `_gdProcessChoice` den Dialog, wenn keine Option übrig bleibt. Das passiert bei Vic:
+  „Dubba iba Brock.“ führt nach Node022, und das Gespräch endet.
+
+**Den.** Rebecca, Tubby („[Nod]“ öffnet den Handel), Aidan (`dcslvgrt`, fängt einen an der Gildentür ab) und Metzger
+haben Dumm-Zweige. Metzger: „Brock want to ill.“ (Name + Msg 263) führt zum Gildenbeitritt (abgelehnt). Die Frage
+nach Vic (Node020) und der Freikauf gibt es nur ab IQ 4. Für Dumme wird Vic nur frei, wenn Metzger stirbt
+(`destroy_p_proc` setzt das Freigabe-Bit). Die Zellenwache (`dcvicgrd`) öffnet Dummen ohne Sprachwurf
+(„Meko veek?“ → „Seve?“, Node016). Vic nimmt das Radio über „Spa pa?“.
+
+**AG118:** `agent/README.md` führt `activeBarter` als API-Aufruf, aber `dh2agent.activeBarter` war `undefined` (nur
+ein Modul-Export). Ein Agent im Handel konnte nicht anbieten und nicht beenden. Jetzt ein Getter auf der API, live
+geprüft (Kleinkram an Tubby verkauft, 93 $).
+
+Beobachtung ohne Fehler: Beim Plündern kam der Loot-Bildschirm einmal erst beim zweiten Benutzen einer geschlossenen
+Truhe. Nicht reproduziert; CE (`_action_use_an_item_on_object`) öffnet und plündert in einem Klick, weiter beobachten.

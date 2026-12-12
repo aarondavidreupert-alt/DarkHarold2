@@ -28,6 +28,7 @@ import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
+import { activeBarter } from './uiBarter.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
@@ -1897,6 +1898,11 @@ export function installAgentApi(): void {
         stats,
         settle,
         lastSettle: () => lastSettle,
+        // The open barter or companion-trade screen's control (uiBarter/screen.ts), null when none is
+        // open. agent/README.md lists it as an API entry; it was only reachable as a module import (AG118).
+        get activeBarter() {
+            return activeBarter
+        },
         walk,
         route,
         goto,
