@@ -117,3 +117,17 @@ Beim Gecko-Kampf auf Ebene 0 blieb der Kampf auf Vics Zug stehen: Er lief über 
 wartet nur auf das Ende der Animationen. Fix: `critter_dmg` gibt den Callback an die Treffer-Reaktion weiter; ein tödlicher
 Treffer lässt den Lauf stehen, damit `critterKill` den Zug nach dem Sturz beendet (`diedOnOwnWalk`, CA207). Ab
 r4_44_toxcv_e0 nachgespielt: Der Kampf läuft durch.
+
+## 6. Smiley zurückgestellt, Reise nach Modoc (2026-12-12)
+
+Toxic Caves Ebene 1: 9 Goldgeckos, ohne Heilmittel und Rüstung auf Stufe 3 zu stark (HP 11 nach zwei Kämpfen).
+Stimpak bei Maida 408 $ (Barter-Aufschlag), nicht bezahlbar. „Rescue Smiley“ (197 = 1) zurückgestellt; Stand
+r4_48_toxcv_e1_full (Ebene 1, volle HP).
+
+Klamath → Modoc direkt: Gebirge blockiert bei (737,221); unterwegs zweimal Räuber mit Jagdgewehren (8 Gegner,
+16–19 Schaden aus 17 Feldern), regulär. Die Enclave-Szene `gammovie` (ECBdyGrd: Farmerfamilie erschossen, Eingabe
+bis Sequenz 12 gesperrt) kommt nach jedem Neuladen wieder, weil der Save von davor ist; sie endet von selbst.
+Route über Den (r4_49_den_hop) → Modoc klappte. Save r4_50_modoc (modmain).
+
+Agent-Notizen: city.txt `world_pos` ist die linke obere Ecke des Ortskreises; die Stadtkarte braucht nach dem Klick
+manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im DOM (auf neue Labels warten).
