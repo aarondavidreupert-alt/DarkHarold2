@@ -1027,6 +1027,8 @@ nicht in NCR. Es bleiben der Vault-15-Computer (`bscomp1`: Wissenschaftswurf, be
 **NCR.** Buster: „Want gun.“ öffnet den Handel. Lederrüstung kostet 700 $, ich habe 93 $. Das Training mit
 Zufallsbegegnungen im Süden lohnt nicht: fast nur Nightkin, Radskorpione, Ranger-Trupps und 5–6 Maulwurfsratten,
 Höhlen-Begegnungen tödlich.
+Stanwell (`rcstanwl`): „Moo-moos?“ führt nach Node013 („schon genug Hinterwäldler“), das nur eine IQ-4-Option
+hat. Mitten im Gespräch endet der Dialog dann (CE `_gdProcessChoice`), also keine Karawanenarbeit für Dumme.
 
 **AG119:** Nach einem Tod speicherte meine Trainingsschleife während der Todesszene. Der Stand lud einen toten
 Spieler mit 0 HP auf der Karte, was CE nicht kennt (`main.cc mainLoop` beendet das Spiel). `save` lehnt jetzt
