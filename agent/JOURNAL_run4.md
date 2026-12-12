@@ -106,3 +106,14 @@ Downtown nur noch Schwebetexte (`Node016`). Auf diesem Spielstand verloren — S
 
 Agent-Notizen: `dh2agent.use(door)` blieb an der Mall-Tür ohne Wirkung (die Figur kam nicht an den Use-Punkt),
 `obj.use(player)` direkt öffnete sie. Ein Kampf gegen nicht feindliche Critter muss mit `key('a')` begonnen werden.
+
+## 5. Toxic Caves: Kampf hängt im Giftschleim (CA242, 2026-12-12)
+
+Die Toxic Caves liegen nicht bei city.txt `world_pos` 330,107 — das ist die linke obere Ecke des Kreises in
+Fensterkoordinaten (CE `wmMatchWorldPosToArea`); erreichbar mit Reiseziel (314,92). Kein Fehler.
+
+Beim Gecko-Kampf auf Ebene 0 blieb der Kampf auf Vics Zug stehen: Er lief über einen `KTGoo`-Spatial,
+`critter_dmg` rief `clearAnim()` auf und verwarf den Callback des Laufs, auf den der KI-Zug wartet. CE `_combat_turn`
+wartet nur auf das Ende der Animationen. Fix: `critter_dmg` gibt den Callback an die Treffer-Reaktion weiter; ein tödlicher
+Treffer lässt den Lauf stehen, damit `critterKill` den Zug nach dem Sturz beendet (`diedOnOwnWalk`, CA207). Ab
+r4_44_toxcv_e0 nachgespielt: Der Kampf läuft durch.
