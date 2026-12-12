@@ -324,3 +324,11 @@ AG143/AG144 aus der Bitte waren schon vergeben, daher **AG145** (Hinweise) und *
   3-Schuss-Stoß auf entferntes Ziel nur mit der Mittelkugel (Mitte = 3/3 = 1, davon eine fürs Hauptziel). Erst aus der
   Nähe laufen die Seitenlinien durchs Ziel (2,8 Treffer). Die 10 Schuss der SMG liefern dagegen 2,8 bzw. 9 Treffer.
   Gegen hohe DT dreht sich das: bei Kampfrüstung bringt 10mm JHP pro Treffer kaum noch Schaden.
+- `weapons(uid, {target})` rechnet gegen die DT/DR eines Ziels. Gegen die Tanker-Aliens (DT 6 / DR 40 normal, Feuer
+  DT 0 / DR 5): HK P90c mit 10mm JHP 11,9, FN FAL 5,6, H&K G11 5,5, 10mm SMG mit JHP 4,3, H&K CAWS 4,1,
+  Sturmgewehr mit 5mm JHP 3,7 (5mm JHP: DR-Modifikator +35, also nur ~4,5 Schaden pro Treffer), 10mm AP und 5mm AP 0.
+  Mai Da Chiang hat keine P90c. Gekauft: 10mm SMG + 8 Packungen 10mm JHP, dafür das Plasmagewehr (Energy Weapons 10 %)
+  in Zahlung gegeben (keine Verkaufswarnung). Spielstand r4_189_smg (sfchina, SMG in der Hand, 2218 $).
+- Fazit Tanker: Auch die beste hier kaufbare Waffe bringt nur ~16 % mehr Schaden gegen die Aliens. Die verlorenen
+  Versuche brachen nach ~260 von ~2500 Gegner-HP ab. Erst eine P90c, Bonus Rate of Fire oder deutlich mehr Stufen
+  ändern das Bild.

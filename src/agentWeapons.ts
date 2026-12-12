@@ -183,7 +183,7 @@ function burstHits(q: number, p: number, continuous: boolean, close: boolean): n
 }
 
 /** One weapon of `holder` described and scored as `holder` would fire it. */
-export function weaponInfo(w: Obj, holder: Critter): WeaponInfo {
+export function weaponInfo(w: Obj, holder: Critter, target?: Critter): WeaponInfo {
     const ex = w.pro?.extra ?? {}
     const weapon = (w as WeaponObj).weapon as Weapon | undefined
     const capacity = ammoGetCapacity(w)
@@ -236,7 +236,12 @@ export function weaponInfo(w: Obj, holder: Critter): WeaponInfo {
         const hits = (far + near) / 2
         const perHit = (DT: number, DR: number) => avgDamage(min, max, bonus, ammo.pro?.extra, DT, DR)
         const dmgBare = hits * perHit(0, 0)
-        const dmgArmored = (hits * REFS.reduce((a, r) => a + perHit(r.DT, r.DR), 0)) / REFS.length
+        // against a given target: its DT / DR for the weapon's damage type (Critter.damageThreshold /
+        // damageResistance, as attackComputeDamage reads them) instead of the two references
+        const dmgType: string = weapon?.getDamageType?.() ?? 'Normal'
+        const dmgArmored = target
+            ? hits * perHit(target.damageThreshold(dmgType), target.damageResistance(dmgType))
+            : (hits * REFS.reduce((a, r) => a + perHit(r.DT, r.DR), 0)) / REFS.length
         const r1 = (x: number) => Math.round(x * 10) / 10
         modes.push({
             mode: isBurst ? 'burst' : slot === 1 ? 'single' : 'secondary',
@@ -274,7 +279,7 @@ export function weaponInfo(w: Obj, holder: Critter): WeaponInfo {
 }
 
 /** every weapon `holder` carries (hands and pack), best first */
-export function weaponsOf(holder: Critter): WeaponInfo[] {
+export function weaponsOf(holder: Critter, target?: Critter): WeaponInfo[] {
     const seen = new Set<Obj>()
     const all: Obj[] = []
     for (const w of [holder.leftHand, holder.rightHand, ...holder.inventory] as (Obj | undefined)[]) {
@@ -283,7 +288,7 @@ export function weaponsOf(holder: Critter): WeaponInfo[] {
             all.push(w)
         }
     }
-    return all.map((w) => weaponInfo(w, holder)).sort((a, b) => b.score - a.score)
+    return all.map((w) => weaponInfo(w, holder, target)).sort((a, b) => b.score - a.score)
 }
 
 /** the weapon a critter fights with: the player's active hand, an NPC's right hand (Critter.ts) */

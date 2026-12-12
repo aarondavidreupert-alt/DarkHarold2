@@ -2029,16 +2029,21 @@ export function installAgentApi(): void {
         },
         /** every weapon of the player (or the party member `uid`), best first, with skill, damage,
          *  AP per mode, range, rounds and a rough damage-per-AP score (agentWeapons.ts, AG146) */
-        weapons: (uid?: number) => {
+        weapons: (uid?: number, opts: { target?: number } = {}) => {
             const p = globalState.player
             const c =
-                uid === undefined
+                uid === undefined || uid === null
                     ? p
                     : (globalState.gParty?.getPartyMembers() ?? []).find((m: Critter) => m.uid === uid)
-            return c ? weaponsOf(c) : { error: `no party member ${uid}` }
+            // target: score against that critter's DT / DR for each weapon's damage type
+            const t = opts.target === undefined ? undefined : (byUid(opts.target) as Critter | null)
+            if (opts.target !== undefined && (!t || t.type !== 'critter')) {
+                return { error: `no critter ${opts.target}` }
+            }
+            return c ? weaponsOf(c, t ?? undefined) : { error: `no party member ${uid}` }
         },
         help: () =>
-            'observe({radius,log}) — its notices come first; weapons(uid?) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) — its notices come first; weapons(uid?,{target}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
