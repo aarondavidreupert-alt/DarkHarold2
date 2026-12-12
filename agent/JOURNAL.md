@@ -1114,3 +1114,17 @@ Agent-Notizen: `goto` hält im Kampf an (`stopped: 'combat'`), dort bewegt `walk
 öffnen, dann `lootAll()` / `lootDone()`; `Worldmap.areaCenter` erwartet ein Gebiet, keine Nummer. Neuer Helfer
 `FOCUS(uids)` (agent_saves, nicht im Repo). Keine Spielfehler in diesem Abschnitt.
 Stand: Save `r3_51_geck` (Vault 13, Level 4, 9757 XP), danach Arroyo (`ardead`).
+
+## 77. Navarro mit INT 2, AG121 (2026-12-12)
+
+Hakunin hatte Navarro markiert; Reise ohne Begegnungen (Abkürzung wie in 76). Chris (`ccchris`) hat einen eigenen
+Dumm-Weg in die Basis: „You hear Enclave? They here?“ → „Me want join.“ → „Me serious. Me join Enclave.“ und ein
+einmaliger Sprache-Wurf −10 (`LVAR_Attempted_Lie`), bei Erfolg „Wait a minute, dummy…“ (`Node020`/`Node022` per
+`STAT_iq < 4`). Die erste Option erscheint aber erst mit `GVAR_SAN_FRAN_FLAGS` Bit 33554432; ohne sie zeigt er Brock
+nur „What this place?“, „Me look for Navarro…“, „You see metal bird…“ und „Me just look around.“ — wie im Skript.
+Das Bit setzt Matt von der Bruderschaft in San Francisco (`fcfmatt Node011`, Dumm-Zusage „What the hell. Me do.“).
+
+**AG121:** Beim ersten Versuch speicherte meine Schleife, während Chris' Begrüßung offen war. CE liest die
+Speichertasten nur in der Kartenschleife (`game.cc gameHandleKey`); im Dialog gibt es kein Speichern. Der Agent lehnt
+das Speichern jetzt bei jedem offenen Fenster ab. Im Browser geprüft (Chris' Dialog offen → Fehler). Den halben
+Spielstand habe ich gelöscht.

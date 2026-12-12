@@ -1670,6 +1670,12 @@ function save(name: string, slot = -1): Promise<number> {
     if (globalState.uiMode === UIMode.worldMap) {
         return Promise.reject(new Error('cannot save on the world map (CE)'))
     }
+    // CE game.cc gameHandleKey is the only place the save keys (F4, F6) are read: a dialogue, barter, loot,
+    // inventory or other window runs its own input loop without them. The agent saved in the middle of a
+    // dialogue with Chris in Navarro (AG121).
+    if (globalState.uiMode !== UIMode.none) {
+        return Promise.reject(new Error(`cannot save with a window open (${UIMode[globalState.uiMode]}) (CE)`))
+    }
     return new Promise((r) => gameSave(name, slot, r))
 }
 
