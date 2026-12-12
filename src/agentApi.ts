@@ -1658,6 +1658,11 @@ function save(name: string, slot = -1): Promise<number> {
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
+    // CE main.cc mainLoop: the dude's death ends the game (showDeath, back to the main menu) — there is
+    // no save after it. The agent saved during the death scene, and the save loaded a dead player (AG119).
+    if (globalState.player?.dead) {
+        return Promise.reject(new Error('cannot save: the player is dead (CE)'))
+    }
     // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
     // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {

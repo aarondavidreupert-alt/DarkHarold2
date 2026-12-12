@@ -987,3 +987,51 @@ geprüft (Kleinkram an Tubby verkauft, 93 $).
 
 Beobachtung ohne Fehler: Beim Plündern kam der Loot-Bildschirm einmal erst beim zweiten Benutzen einer geschlossenen
 Truhe. Nicht reproduziert; CE (`_action_use_an_item_on_object`) öffnet und plündert in einem Klick, weiter beobachten.
+
+## 74. Modoc, Vault City, Vault 15 und NCR mit INT 2; AG119 (2026-12-12)
+
+Saves `r3_19`–`r3_34` (r3_28 heißt wegen eines Helfer-Präfixfehlers `r3_r3_28_vaultcity`).
+
+**Modoc.** Jo versteht den Dummen: „GECK!“ → „Unh. GECK.“ → Nicken, dann der Geisterfarm-Auftrag. Geisterfarm über
+den Teppich (57,81) nach unten. Die Slag-Wache redet in Dumm-Sätzen und bringt einen zu Vegeir. Vegeirs Node035
+(„zu dumm“) gibt trotzdem die Botschaft für Modoc. Jo liest sie, „Mess-aj.“ → Node061: Modoc ist sofort gerettet
+(+2000 XP, Level 3). Der dumme Weg überspringt Karl und die falschen Leichen. Alles wie in den Skripten (`mcjo`,
+`mcvegeir`), CE-treu.
+
+**Weltkarte, Vault City.** Bei Ankunft heißt der Kreis „Unknown“, bis man den Ort betritt. CE macht das genauso:
+`wmAreaIsKnown` verlangt `visitedState != 0`. Ein Klick auf die Gruppe lädt dann die erste offene Karte
+(`wmWorldMapFunc`, `wmAreaFindFirstValidMap`). Die Liste „Main Street“ rechts war nur der versteckte Stadtplan von
+Modoc, kein Fehler. Im Hof: Cassidy kennt nur „Ug Nog?“ → „I don't speak imbecile.“ → „Bee-sil?“, also kein Begleiter.
+Andrew bietet unverletzt nur „Nup.“ an. Der Torwächter (`vcgatgrd`) lässt Dumme nicht ein (Node016 „ME NO GOH!“).
+Vault City ist für INT 2 zu.
+
+**Enclave-Szene.** Ab Tag 35 kam auf dem Weg nach Süden `gammovie` (CE `wmRndEncounterOccurred`,
+`didMeetFrankHorrigan`). Die Szene sperrt die Eingabe, danach normal weiter.
+
+**Vault 15.** Zeke, Rebecca, Dalia und Phil haben vollständige Dumm-Bäume, alle wie in den Skripten:
+- Zeke weist Fremde ab („Me got questions.“ → Node002).
+- Rebecca: Auftrag über „Ok, me seem be hero type lately.“, „Me try find Vault 13“ → „frag in NCR“.
+- Dalia: „Person go by here? In hurry?“ → „Girl life at stake…“ → sie gibt den Pfad frei (Node011).
+- Phil: Jeder Dumm-Zweig endet im Kampf. Die Überredung (Node005/008) gibt es nur ab IQ 4.
+
+Phil hat nur Schlagringe und Messer, Karla aber Scharfschützengewehr und Schrotflinte (bis 31 Schaden). Mit Level 3,
+46 HP, ohne Rüstung und mit der einschüssigen Rohrflinte bin ich dreimal gestorben. Die Türen zur Zelle haben Fallen
+und setzen bei jeder Benutzung `MVAR_Khans_Check`. Phil und Karla werden erst ab dem vierten solchen Ereignis
+misstrauisch (`checkVar >= 4` / `GVar27 >= 4`, dann ein PE-Wurf gegen Schleichen). Phil startet aber selbst den
+Dialog, sobald er einen sieht.
+
+**Vault 13 für Dumme.** `SIpaint` („Painting in NCR marks Vault13“) liegt nur auf der ungenutzten Karte `v15_orig`,
+nicht in NCR. Es bleiben der Vault-15-Computer (`bscomp1`: Wissenschaftswurf, beliebig oft wiederholbar; INT 2 =
+8 %) und die Todeskrallen-Spuren (`siexit`, Outdoorsman 100). Zum Computer braucht man Zekes Keycard, also Chrissy.
+
+**NCR.** Buster: „Want gun.“ öffnet den Handel. Lederrüstung kostet 700 $, ich habe 93 $. Das Training mit
+Zufallsbegegnungen im Süden lohnt nicht: fast nur Nightkin, Radskorpione, Ranger-Trupps und 5–6 Maulwurfsratten,
+Höhlen-Begegnungen tödlich.
+
+**AG119:** Nach einem Tod speicherte meine Trainingsschleife während der Todesszene. Der Stand lud einen toten
+Spieler mit 0 HP auf der Karte, was CE nicht kennt (`main.cc mainLoop` beendet das Spiel). `save` lehnt jetzt
+einen toten Spieler ab. Die Schnellspeichertaste F6 speicherte in der Todesszene nichts; das Spiel selbst war nicht
+betroffen.
+
+Stand: Level 3, Vault 15 blockiert (Phil/Karla). Nächste Idee: Geld und Rüstung im Norden (Den, Klamath) besorgen
+oder einen Begleiter (Vic über Metzgers Tod, Sulik), dann zurück nach Vault 15.
