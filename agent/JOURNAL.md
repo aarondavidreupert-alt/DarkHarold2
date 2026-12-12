@@ -1128,3 +1128,36 @@ Das Bit setzt Matt von der Bruderschaft in San Francisco (`fcfmatt Node011`, Dum
 Speichertasten nur in der Kartenschleife (`game.cc gameHandleKey`); im Dialog gibt es kein Speichern. Der Agent lehnt
 das Speichern jetzt bei jedem offenen Fenster ab. Im Browser geprüft (Chris' Dialog offen → Fehler). Den halben
 Spielstand habe ich gelöscht.
+
+## 78. San Francisco und Navarro mit INT 2: Bruderschaft, Rekrut, Pläne, FOB (2026-12-12)
+
+**San Francisco.** Die Küste vor Chinatown ist gesperrt; bei (518,1299) half nur erst Süden, dann Westen. Matt
+(`fcfmatt`) spricht Brock mit Namen an und hat einen vollständigen Dumm-Baum bis „What the hell. Me do.“
+(`Node011`: `GVAR_SAN_FRAN_BOS_QUEST` 3, Enklave-Bit in `GVAR_SAN_FRAN_FLAGS`). Mit den Plänen später „Me get
+plans.“ → +20 000 und +5000 XP, Level 9; die Bruderschaft macht den Tanker bereit.
+
+**Navarro (Chris).** Mit dem Bit zeigt Chris „You hear Enclave? They here?“ → „Me want join.“ → „Me serious. Me
+join Enclave.“, dann ein einmaliger Sprache-Wurf −10 (`LVAR_Attempted_Lie`). Beim 12. geladenen Versuch geschafft;
+die Antwort ist die IQ-<4-Zeile „Wait a minute, dummy…“ (`Node020`). `Node997`: „You conned Chris…“, +1500 XP,
+`MVAR_Replace` 1. Level 5 und 6 (Sprache 43).
+
+**Basis.** Die Torwache (`ccgguard`) zeigt „Me new. Me told you expect.“ nur mit `MVAR_Replace`; Passwort
+„Sheepshead.“, danach murmelt sie über „dumber jarheads“. Der Ausbilder (`ccdrill`) schickt zum Quartiermeister.
+Der sagt immer „I'm busy“: `ccqmstr Node007` setzt `LVAR_Suited_Up` 1 und prüft gleich danach auf 0. Das steht so
+im Original-Skript; die Unofficial-Patch-Fassung (`mods/upu/.../ccqmstr`) setzt es erst nach der Prüfung. DH2 ist
+hier Vanilla, kein DH2-Fehler. Die Advanced Power Armor liegt trotzdem frei im Spind (117,56).
+- Koch (`cccook`): „Where main base at?“ → `GVAR_NAVARRO_FOB` 1 und der Weg zum Kommandanten; „Where vertibird
+  plans?“ → Quincy.
+- Pläne: Techniker (`ccatech`) „Me look for vertibird plans“ (`MVAR_Plans`), Quincy (`ccquincy`) „Me told by tech…“
+  → „Uh, yeah.“ (`MVAR_Quincy_Allows_Plans`), Spind (73,68). Die +3500 XP kommen beim Verlassen der Basis.
+- Kommandant: Der Türwächter (`ccdrgrd`) hat für Dumme den Putztrupp („Shit. Me screw up…“ → `MVAR_Clean`), ganz
+  ohne Wurf; nur der IQ-4-Weg („call from base security“, Sprache −20) öffnet den Spind über `ccmandr Node003`.
+  Der Spind (`cicmdwch`) verlangt sonst Dietrich −75 und erwischt den Spieler, solange der Kommandant zusieht,
+  außer beim Schleichen mit Fertigkeit 60–129 und einem gelungenen Wurf −20; beim zweiten Erwischen Alarm.
+  Mit den Punkten aus Level 7–9 (Perk Thief, Schleichen 60, Dietrich 106) beim siebten Versuch offen (+25 XP),
+  Neuladen bei jedem Erwischen. Tanker-FOB im Gepäck.
+
+Agent-Notizen: Ein Perk-Fenster schluckt Klicks auf den Charakterbogen nicht, die Punkte werden beim Schließen aber
+verworfen, also erst das Perk wählen (zweiter Klick auf die gewählte Zeile = DONE). Schleichen per `key('1')`.
+Die Weltkarte zeigt nach der Ankunft noch die Eingänge der letzten Stadt, bis man `worldmapTarget` anklickt.
+Stand: Save `r3_70_fob` (Navarro, Level 9). Nächstes Ziel: NavCom-Teile aus Vault 13, dann der Tanker.
