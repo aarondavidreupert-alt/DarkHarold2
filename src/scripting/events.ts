@@ -294,6 +294,12 @@ export function pickup(obj: Obj, source: Critter, target: Obj | 0 = obj): boolea
     obj._script.cur_map_index = currentMapID
     obj._script._didOverride = false
     obj._script.pickup_p_proc()
+    // CE _obj_pickup: a script that destroys its own item (Modoc's well coin bags, miCoinBg: one cap
+    // to the dude, then destroy_object(self_obj)) takes the script away with it — scriptGetScript
+    // fails and _obj_pickup returns -1 without itemAttemptAdd; DH2 picked the bag up as well (CA244)
+    if (world.gMap?.isBeingRemoved(obj)) {
+        return true
+    }
     return obj._script._didOverride
 }
 

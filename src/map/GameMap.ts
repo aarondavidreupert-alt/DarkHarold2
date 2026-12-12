@@ -136,6 +136,11 @@ export class GameMap {
         this._removalQueue.push(obj)
     }
 
+    /** Destroyed this tick (destroy_object), still waiting in the removal queue. */
+    isBeingRemoved(obj: Obj): boolean {
+        return this._removalQueue.includes(obj)
+    }
+
     // Drain the deferred removal queue. Called once per heartbeat tick from main.ts
     // after all per-frame script/animation updates have run. Draining at the end of
     // the tick prevents index drift when a script removes objects during iteration.

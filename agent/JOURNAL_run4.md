@@ -146,3 +146,16 @@ manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im 
 - Agent-Notizen: `use()` weit weg tut nichts (CE-Pfadfinder bricht nach 2000 Knoten ab) → erst `goto`; `goto` im Kampf
   meldet „ok“ ohne Bewegung (im Kampf `walk` nutzen; Kandidat AG141); Räuber-/Wegelagerer-Begegnungen Den–Modoc
   sind auf Stufe 3 tödlich → bei Kampf neu laden.
+
+## 8. Modoc: Jonny, Agent-Fixes (2026-12-12)
+
+- AG141/AG142 (d44eb299): `goto` läuft im Kampf einen Zug weit (oder meldet Fehler), `use()` auf ein unerreichbares
+  Ziel meldet „goto(uid) first“.
+- Jonny (693 = 4, 128 = 2): Balthas → Laddie in die Party → bei Feld 17319 „Did Jonny fall down the well“ → Seil bei Jo
+  (70 $; Dynamit 1400 $ zu teuer) → Brunnen öffnen (`use`), Seil anbinden, hinab (`modwell`) → BB-Gewehr; Balthas NICHT
+  „Jonny ist tot“ sagen → Geisterfarm → `gstcav1` → `gstcav2`: Jonny (Vater = Balthas) → Vegeir in `gstcav1`
+  (Handel mit Modoc bestätigt: **Sturmgewehr**) → Geleit nach Modoc → Balthas: Kampflederjacke, 2500 XP, Stufe 5.
+- CA244 (behoben): die 13 Münzbeutel im Brunnen kamen doppelt ins Inventar (1 $ pro Beutel per Skript + der Beutel
+  selbst). Im Spielstand r4_76 habe ich die 13 überzähligen Beutel aus dem Inventar entfernt (CE-Stand: 79 $), dann
+  Balthas' Belohnung erneut abgeholt → r4_77/78.
+- Karma −13 durch die Münzbeutel (CE-Skript: Geld aus dem Wunschbrunnen nehmen kostet Karma) — CE-Verhalten.
