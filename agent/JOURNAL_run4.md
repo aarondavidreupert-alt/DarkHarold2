@@ -131,3 +131,18 @@ Route über Den (r4_49_den_hop) → Modoc klappte. Save r4_50_modoc (modmain).
 
 Agent-Notizen: city.txt `world_pos` ist die linke obere Ecke des Ortskreises; die Stadtkarte braucht nach dem Klick
 manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im DOM (auf neue Labels warten).
+
+## 7. Modoc: Farrel, Geisterfarm, Karl (2026-12-12)
+
+- Farrels Ratten (110 = 4): erledigt, Karma-Belohnung (Text „warm fuzzy feeling“). Elf Ratten in Wellen, nach jeder Welle
+  im Garten gerastet. Ein Tod durch Gift/Ratte vorher (neu geladen).
+- Cornelius' Uhr (Farrel-Auftrag angenommen): liegt in `modshit` hinter Geröll; `miShtRks`: „An explosive charge should
+  easily clear this passage“ — Sprengstoff nötig, zurückgestellt.
+- Geisterfarm (631): Jo → Farm (Reiseziel 974,233) → auf den Teppich (Spatial `mtRug`, Feld 16257) → Slag-Höhle →
+  Vegeir „Yes“ → Slag Message → Jo („What can I do to help?“, ein Monat Frist). Pfähle untersucht: Attrappen
+  (GVAR 120 = 1). Karl in Den Ost (GVAR 119 = 1). Nächster Schritt: Jo berichten.
+- CA243 (offen, Performance): Weltkartenreise direkt von der Geisterfarm kriecht, weil die Brahmin-Timer der weiter
+  geladenen Farm Dunghaufen (`zibrapoo`) stapeln — CE-Logik, aber in DH2 teuer. Umgehung: erst Modoc betreten.
+- Agent-Notizen: `use()` weit weg tut nichts (CE-Pfadfinder bricht nach 2000 Knoten ab) → erst `goto`; `goto` im Kampf
+  meldet „ok“ ohne Bewegung (im Kampf `walk` nutzen; Kandidat AG141); Räuber-/Wegelagerer-Begegnungen Den–Modoc
+  sind auf Stufe 3 tödlich → bei Kampf neu laden.
