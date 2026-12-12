@@ -24,7 +24,7 @@ limitations under the License.
 // Dead helpers (critterGetRawStat/critterSetRawSkill quartet) were dropped
 // during the split — they were only referenced internally with TODO warnings.
 
-export { Weapon } from './critter/Weapon.js'
+export { Weapon, getWeaponSkillFromPro } from './critter/Weapon.js'
 export {
     critterKill,
     critterDamage,

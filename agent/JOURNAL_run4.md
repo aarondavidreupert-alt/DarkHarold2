@@ -303,3 +303,24 @@ Ohne die Tanker-Aliens kein NavCom (363 Bit 4) und kein Treibstoff über Badger 
 setzt Shi-Zugang voraus) — damit keine Bohrinsel, kein Abspann. Möglichkeiten: (a) anderswo stärker werden (Gecko-Reaktor,
 New Reno, Stufen; Toughness, Bonus Rate of Fire ab Stufe 15; 5mm-AP-Munition, eine Small-Guns-Waffe mit mehr Schaden),
 (b) Begleiter (Sulik, Marcus, Cyberdog …) mitnehmen, (c) den Lauf hier beenden.
+
+## 16. Agent-API: Hinweise und Waffen-Rangfolge (2026-12-12)
+
+Auf Bitte der Elternsitzung (der User sah schlecht bewaffnete Testfiguren und spät verteilte Level-ups). Die Nummern
+AG143/AG144 aus der Bitte waren schon vergeben, daher **AG145** (Hinweise) und **AG146** (Waffen):
+- `observe()` beginnt jetzt mit `notices`: Level-up, offene Skillpunkte, Perk, bessere Waffe im Gepäck (Ada und
+  Begleiter, ab 25 % besser), Begleiter ohne Munition, Verkauf einer Waffe, die besser ist als die schwächste getragene.
+- `dh2agent.weapons(uid?)`: Waffenliste mit Skill und Wert, Schaden, AP je Modus, Reichweite, Munition und einer
+  Rangfolge nach erwartetem Schaden pro AP. Gerechnet wird mit dem Skillwert (≤ 95 %) als Trefferchance, dem
+  Feuerstoß-Anteil nach CE `_compute_spray` (Mitte, bei nahem Ziel auch die Seitenlinien; ein Getroffener nimmt Kugeln,
+  bis eine fehlgeht) und der Schadensformel des Spiels mit Munitionsmultiplikator, -divisor und DR-Modifikator,
+  gemittelt über Leder- und Kampfrüstung.
+- `activeBarter.put('player', Waffe)` gibt eine Warnung zurück, wenn die Waffe besser ist als die schwächste getragene
+  (Teil von AG146; das Verkaufen bleibt erlaubt). Regel für mich: keine Kampfschrotflinte, kein Scharfschützengewehr und
+  keine Waffe verkaufen, die besser ist als eine getragene. Lieber einem Begleiter geben.
+- Händische Prüfung (Skill 95, 10mm JHP / Schrot / .223 FMJ): 10mm SMG 6.0, Kampfschrotflinte 3.7, .223 Pistol 3.7,
+  Scharfschützengewehr 2.9, Jagdgewehr 1.9, Schrotflinte 1.8, 10mm-Pistole 1.2, 9mm Mauser 0.8. Die Kampfschrotflinte
+  liegt klar über Pistolen, Jagdgewehr und Schrotflinte, aber unter der 10mm SMG. Nach CE `_compute_spray` trifft ein
+  3-Schuss-Stoß auf entferntes Ziel nur mit der Mittelkugel (Mitte = 3/3 = 1, davon eine fürs Hauptziel). Erst aus der
+  Nähe laufen die Seitenlinien durchs Ziel (2,8 Treffer). Die 10 Schuss der SMG liefern dagegen 2,8 bzw. 9 Treffer.
+  Gegen hohe DT dreht sich das: bei Kampfrüstung bringt 10mm JHP pro Treffer kaum noch Schaden.

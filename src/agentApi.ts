@@ -36,6 +36,7 @@ import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedW
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
 import { activeBarter } from './uiBarter.js'
+import { agentNotices, sellWarning, weaponsOf } from './agentWeapons.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
 import { unarmedActions, unarmedSelectedAction, unarmedAPCost } from './unarmed.js'
@@ -241,7 +242,10 @@ function canSee(x?: number, y?: number, uid?: number): Record<string, unknown> {
 
 function observe(opts: { radius?: number; log?: number } = {}): Record<string, unknown> {
     const p = globalState.player
+    // notices first: the urgent hints (a level-up, a better or empty weapon, a sale of a good
+    // gun) an agent overlooked deep in the answer (AG145, AG146; agentWeapons.ts)
     const out: Record<string, unknown> = {
+        notices: p && globalState.gMap ? agentNotices() : [],
         mode: modeName(),
         loading: !!globalState.isLoading,
         inCombat: !!globalState.inCombat,
@@ -2009,10 +2013,32 @@ export function installAgentApi(): void {
         },
         /** the open barter or companion-trade screen's trade logic (uiBarter/screen.ts BarterControl), else null */
         get activeBarter() {
-            return activeBarter
+            const b = activeBarter
+            if (!b) {
+                return null
+            }
+            // put() of a weapon onto the player's table that beats one in use returns the warning
+            // (AG146): the sale stays allowed
+            return {
+                ...b,
+                put: (side: 'player' | 'merchant', item: Obj, amount: number) => {
+                    b.put(side, item, amount)
+                    return side === 'player' && b.quote() > 0 ? sellWarning(item) : null
+                },
+            }
+        },
+        /** every weapon of the player (or the party member `uid`), best first, with skill, damage,
+         *  AP per mode, range, rounds and a rough damage-per-AP score (agentWeapons.ts, AG146) */
+        weapons: (uid?: number) => {
+            const p = globalState.player
+            const c =
+                uid === undefined
+                    ? p
+                    : (globalState.gParty?.getPartyMembers() ?? []).find((m: Critter) => m.uid === uid)
+            return c ? weaponsOf(c) : { error: `no party member ${uid}` }
         },
         help: () =>
-            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) — its notices come first; weapons(uid?) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
