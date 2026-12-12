@@ -88,3 +88,21 @@ bewachter Tür (Lockpick 17 %) — zurückgestellt, bis Lockpick oder ein Werkze
 
 Stand Den: Fred, Buch, Smittys Essen, Vic, Lara (4), Anna DONE; Smittys Autoteil (Fuel Cell Controller) offen;
 Destille offen. Level 3, 4164 XP, $527, Vic in der Gruppe.
+
+## 4. Klamath-Reste: Schlüssel gestohlen, Torr verpasst, Rattengott offen (2026-12-12)
+
+Der Trapper-Town-Schlüssel fehlte nach Den. Eingegrenzt mit einem Inventar-Watcher (Save 38 → 39 nachgespielt):
+nicht Mom, Frankie, Joey oder Anna — die Den-Waisen stehlen zufällige Gegenstände (`dcorphan`, Z. 628ff.:
+`rm_mult_objs_from_inven(dude_obj, …)` auf ein zufälliges Inventarstück außer Händen und Rüstung). CE-Verhalten.
+Nachgespielter Stand mit Schlüssel: r4_39b_den_done_key.
+
+Der Schlüssel gehört zur Mall-Tür (`ksmalldr`, PID 298), nicht zu den Türen bei (142,104)/(145,109) (`zilckdor`:
+nur Dietriche). Hinter der Mall: 16 Ratten, nicht feindlich; die Rattenhöhle (Eingang 2 von Klamath) hat keinen
+Stadtkarten-Punkt (-1,-1). „Kill the rat god“ (390 = 1) bleibt offen.
+
+„Guard the brahmin“: die Weide (klagraz, Eingang 4, ebenfalls -1,-1) erreicht man nur über Torrs ersten Dialog
+(`kctorr Node007` → Option 404 → `Node020: load_map(14, 13)`). Ich hatte damals „später“ gewählt; danach gibt Torr in
+Downtown nur noch Schwebetexte (`Node016`). Auf diesem Spielstand verloren — Spielerfehler, CE-Verhalten.
+
+Agent-Notizen: `dh2agent.use(door)` blieb an der Mall-Tür ohne Wirkung (die Figur kam nicht an den Use-Punkt),
+`obj.use(player)` direkt öffnete sie. Ein Kampf gegen nicht feindliche Critter muss mit `key('a')` begonnen werden.
