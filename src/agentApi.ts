@@ -29,6 +29,8 @@ import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
 import { activeBarter } from './uiBarter.js'
+import { stealLists } from './uiSteal.js'
+import { getReplayControl } from './actionLog.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
@@ -1593,6 +1595,28 @@ function choose(i: number): Promise<Record<string, unknown>> {
     return act(() => opts[i].click())
 }
 
+/** In the steal window (uiSteal.ts): drag the target's item `name` to the thief, or with `plant` the thief's item
+ *  to the target, as the mouse does. This is the same attempt the action recorder replays: the amount box for a
+ *  stack (`popup`), then CE skillsPerformStealing. CE has no Take All while stealing (inventory.cc
+ *  _setup_inventory), so the agent had no way to steal (AG122). */
+function steal(name: string, plant = false): Promise<Record<string, unknown>> {
+    const lists = stealLists()
+    const control = getReplayControl('stMove')
+    if (!lists || !control) {
+        return Promise.resolve({ error: 'no steal window open' })
+    }
+    // the target's hand items and worn armor are not in the window (CE inventoryOpenLooting, _gIsSteal)
+    const item = (plant ? lists.thief : lists.target).find(
+        (o) => (o.name ?? '').toLowerCase() === name.toLowerCase() && (plant || ((o.flags ?? 0) & 0x7000000) === 0),
+    )
+    if (!item) {
+        return Promise.resolve({ error: `no ${name} to ${plant ? 'plant' : 'steal'}` })
+    }
+    return act(() => {
+        void control({ t: 'stMove', ip: item.pid, plant: plant || undefined })
+    })
+}
+
 function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
     const blocked = busy()
     if (blocked) {
@@ -1926,6 +1950,7 @@ export function installAgentApi(): void {
         examine,
         choose,
         useSkill,
+        steal,
         key,
         endTurn,
         listSaves,

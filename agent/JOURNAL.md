@@ -1161,3 +1161,50 @@ Agent-Notizen: Ein Perk-Fenster schluckt Klicks auf den Charakterbogen nicht, di
 verworfen, also erst das Perk wählen (zweiter Klick auf die gewählte Zeile = DONE). Schleichen per `key('1')`.
 Die Weltkarte zeigt nach der Ankunft noch die Eingänge der letzten Stadt, bis man `worldmapTarget` anklickt.
 Stand: Save `r3_70_fob` (Navarro, Level 9). Nächstes Ziel: NavCom-Teile aus Vault 13, dann der Tanker.
+
+## 79. Ölplattform mit INT 2: nur Sprechblasen, Mentats als Ausweg; AG122, CA210 (2026-12-12)
+
+**Plattform für Dumme (alle CE-treu, gegen die Lua-Skripte geprüft).** Die Enklave-Figuren haben je einen IQ<4-Zweig,
+und der zeigt nur eine Sprechblase:
+- Curling (`qccurlng`, APA, allein): `Node002`, Meldung 110 „Get out of my lab, trooper.“ aus 110–114.
+- Bird (`qcbird`): `Node025`, Meldung 189 aus 182–196.
+- Murray, Martin, Granite: ebenso, laut Skript nur Sprechblasen.
+- Frank (`qcfrank`): sperrt die Tür, zeigt `Node001` und wird feindlich.
+- Das Turmterminal (`qiturtrm use_p_proc`) zeigt unter `Needed_IQ` nur `Node002`. `Needed_IQ` ist 4 nur mit einem
+  Schleichen-Wurf −70 (`METARULE_SKILL_CHECK_TAG` bekommt hier den Objektzeiger und gibt bei CE wie bei DH2 0 zurück),
+  sonst 6.
+
+Präsident Richardson (`qhprzrch`, IQ ≤ 3) hat einen echten Dumm-Baum. In APA kommt „And who do you think you are
+barging into my office?“ → „Uh? / Nuh. / Bye-bye.“ (`giq_option(-3, …)`) → „Be a good mutant and stay put.
+Guards!“ → „OK. / Uh uh. Bye bye.“ → `NodeCallGuards` → leerer `Node999`, also kein Kampf (nur `NodeCombat` setzt
+`MVAR_Pres_Ordered`).
+
+**Mentats.** Eine Dosis gibt INT +2, PE +2, CH +1 für 24 Stunden (Proto pid 53), bis zu vier Dosen stapeln sich. Zwei
+Dosen stahl Brock: von einem Wissenschaftler in `encdet` und von einem Techniker in Navarro (Ebene 2, 105,79). Die
+Plattform ist eine Einbahnstraße (`encdock` hat nur den Ausgang nach `encfite`), also lud ich den Stand am Tanker
+neu, reiste nach Navarro und zurück. Mit INT 6 liefert `get_critter_stat(dude, STAT_iq)` 6: Frank spricht normal
+(`Node003`), das Terminal zeigt die Zeile für IQ < 7 (125) und den Passkey-Pfad (Hilfe → Liste → Presidential Passkey
+→ Counter Insurgency → `ENCLAVE_TURRET_HELP_PLAYER` 1).
+
+**Ablauf und Fallen.**
+- Die G.E.C.K.-Tür (`qigeckdr`) öffnet nur das G.E.C.K. selbst (`use_obj_on_p_proc`), nicht Sprengstoff. Sechs
+  Sprengversuche waren also vergeblich, einer mit kritischem Fallen-Fehlwurf (Verzögerung 0, 18 Schaden;
+  queue.cc `explosionFailureEventProcess`).
+- Den Schlüssel hält der Präsident laut Kartendaten in der Hand (`OBJECT_IN_LEFT_HAND`), das Steal-Fenster zeigt ihn
+  also nicht (CE `_gIsSteal`).
+- Ein Augenschuss plus Kick tötet ihn in der ersten Runde, aber zwei Sicherheitsroboter sahen den Angriff und griffen
+  an (HP 72 → 20). Lösung ohne Kampf: eine scharfe Ladung neben ihm, dann die Treppe nach `encrctr` (zündet beim
+  Verlassen, `_queue_explode_exit`), zurück und den Schlüssel von der Leiche nehmen.
+- Dabei fiel **CA210** auf: Der Kampf, den die Explosion anfordert, startete erst auf der neuen Karte. CE verwirft die
+  Anforderung beim Entladen der Skripte (`_scripts_clear_combat_requests`). Behoben und live geprüft.
+- Franks Dialog (`critter_p_proc`) verlangt `ENCLAVE_REACTOR` 1. Also erst das Terminal, dann der Reaktor. Vorher ist
+  der Weg `encpres` → `encgd` durch die Drucktür `QIBstDr2` zu (sie öffnet nach der Sprengung), es bleibt der Umweg
+  über `enctrp` und `encdet`.
+- Ladung bei (75,78), Treppe, Reaktor zerstört.
+
+**AG122.** Der Agent konnte nicht stehlen (`lootAll` = Take All, das es beim Stehlen nicht gibt); neu `steal(name)`.
+
+**Frank.** Die sieben Türme schaffen je nach Würfeln 600–750 Schaden, dann sind sie zerstört. Frank hat 999 HP und
+DT 20 / DR 70. Vom Türeingang (80,96) ist Brocks Schuss blockiert. Bisher drei Versuche: Frank 259 und 322 HP übrig,
+einmal schwenkte er früh auf Brock. Weitere Versuche mit anderen Schrittzahlen folgen.
+Stand: Save `r3_104_encgd_final` (encgd, Reaktor zerstört, Türme auf Brocks Seite, INT 6), exportiert `r3_103`.
