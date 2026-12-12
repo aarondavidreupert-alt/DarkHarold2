@@ -215,3 +215,41 @@ manchmal über 5 s, vorher stehen noch die Einstiegspunkte der letzten Stadt im 
   (293 | 1, bcdalia Node008 → Node011 → do_teleport). **AG143**: `talkTo(Chrissy)` erreichte die versteckte Chrissy der
   Siedlung (map_enter_p_proc blendet sie aus, bis sie entführt ist) und übersprang den Questanfang — behoben (onScreen,
   CE `_obj_intersects_with`). Richtiger Weg: Rebecca → „I'll try to help you“ (293 = 11) → Dalia „young girl's life“.
+- Vault 15, weiter: Im geheimen Eingang (v15sent) gibt der Räuber Phil per Überredung („if we fight, one of us will die“)
+  den Zellenschlüssel heraus; Chrissy befreit und zu Rebecca gebracht (293 = 671). Zeke gibt danach auf „Where is the vault
+  entrance?“ die geheime V15-Schlüsselkarte (PID 373, bczeke Node008); sie öffnet die gefallene Aufzugstür (BSelev, Falle
+  13 Schaden). Im Vault: Bluff „The name's… Pat“ beim Wächter. Der Aufzug bei (104,66) fährt zu Ebene 2; BSComp1 (130,105)
+  verrät Vault 13 (Science 90 %).
+- Agent-Notiz: Ausgangsfelder mit blockierender Szenerie (v15ent 64,99) sind nicht betretbar — ein freies Feld derselben
+  Ausgangsreihe nehmen. `route()` ignoriert Figuren (Dalia im Durchgang), der Wegfinder des Spiels nicht.
+
+## 13. Vault 13 (2026-12-12)
+
+- Gruthar (ocjoseph am Eingang, ohne Waffe): GECK-Frage → „not exactly sure“ → „You don't know me well enough…“ → Vertrauen;
+  Computerauftrag angenommen (487 = 1). +2000 XP fürs Finden. Achtung: ein Stichwort-Autopilot wählte „Sorry, I have no
+  idea how to fix such a thing“ — Gruthar schickt Ada dann hinaus (v13ent); per Index gewählt neu geladen.
+- Computer (OSComptr, Ebene 2 62,115) braucht das Sprachmodul (PID 356): Eldridge (New Reno) verkauft es für 3000 $, frei liegt
+  eins im Vault-City-Tresor (vctyvlt Ebene 1, Kiste 109,131) hinter der verklemmten Tresortür (vivltdor: ST ≥ 8, mit Brechstange
+  ST ≥ 7; Ada ST 5). Gruthar gibt das GECK erst nach der Reparatur (GVAR_GRUTHAR_DSTATUS 3 → ocgrutha Node018/Node999a).
+- Goris tritt der Gruppe bei (alle Fragen gestellt, dann „joining me?“). Vic fehlt seit dem Minenkampf in Broken Hills
+  (r4_119 hat ihn noch, r4_121 nicht; Kartenwechsel selbst verliert ihn nicht — vermutlich im Kampf gefallen).
+- Lagerraum Ebene 2: Schließfächer per Lockpick (35 %, mehrere Versuche) → Kampfrüstung (angezogen), 4 Stimpaks + Super-Stimpak,
+  Doktortasche, Wasserchip, **NavCom-Teile** (für den Tanker), Puls- und Plasmagranaten, Plastiksprengstoff. Das GECK-Fach
+  (117846) bleibt zu, damit Gruthar es übergeben kann.
+- New-Reno-Türskripte: nibishdr, nielddor, nimyrdor, nisaldor, niwridor rufen in `use_skill_on_p_proc` sich selbst auf
+  (alle Den-Türen rufen `def_use_skill_on_p_proc`) — gemeinsames Muster der Originalskripte, kein Dekompilierfehler;
+  Lockpick an diesen Türen wirkt in DH2 nicht (Lua: recursion_guard). Kein Bug-Eintrag.
+- New Reno (2. Besuch): Eldridge bietet das Sprachmodul nur im Dialog an („Three thousand bucks. Take it or leave it.“,
+  nur Bargeld; nceldrid), es steht nicht im Tauschbestand. Renesco: Kampfschrotflinte, Lederjacke, Flammenwerferbrennstoff
+  gegen 277 $ + 7 Stimpaks (Ada jetzt 444 $). Kein Buffout im Angebot.
+- **Entscheidung Vault 13:** 3000 $ fehlen, und der Vault-City-Tresor braucht ST 8 (Ada 5; Buffout + Brechstange nicht
+  greifbar). Darum nimmt Ada den GECK selbst aus dem Fach (Lockpick). Gruthar meldet ihn dann als fehlend (ocgrutha Node019,
+  keine Feindschaft). Computerauftrag 487 bleibt 1 (reicherer Zweig: Sprachmodul einbauen → 487 = 2, +10 Karma,
+  GECK von Gruthar). Nachholbar, falls später Geld da ist.
+- Agent-Notiz: Ein Klick auf `worldmapTarget` neben einer Stadt lädt eine Wüstenkarte (desert1); Stadtkarten mit mehreren
+  Eingängen über `ENTER(/Label/)` (Beschriftungen wie „Commercial Row“ = newr3). Eldridges Laden: von Westen (104,133) her,
+  nicht über die verschlossene Hintertür (route() wählt sie, weil sie kürzer ist).
+- GECK aus dem Fach 117846 genommen (Lockpick, 20 Versuche): +4000 XP (obj_dude, GVAR_GAVE_GECK_EXP), Stufe 7.
+  GVAR_VAULT13_FOUND_GECK (233) bleibt 0 — gesetzt wird sie nur von Gruthar (ocgrutha Node999a); CE-Skriptlogik.
+- Agent-Notiz: Ein Fallback-Save für SAFEHOP muss auf einer Karte mit Weltkarten-Ausgang liegen (vault13 hat keinen —
+  v13ent nehmen). Harmlose Begegnungen (Reisender) setzt SAFEHOP fort, nur Kampf lädt neu.

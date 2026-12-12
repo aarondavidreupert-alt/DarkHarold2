@@ -98,6 +98,9 @@ export class GameMap {
 
     mapObj: any = null
     mapID!: number
+    // CE map.cc mapLoad: the random encounter set up (wmSetupRandomEncounter) once the map
+    // script's map_enter_p_proc has run — doEnterNewMap runs it there, then clears it
+    encounterSetup: (() => void) | null = null
 
     // Cached isOutdoor() result for the current map+elevation.
     // Reset whenever we (re)load a map or change elevation.
@@ -594,6 +597,14 @@ export class GameMap {
                 )
             }
         }
+
+        // CE map.cc mapLoad: a random encounter is set up right after the map script's
+        // map_enter_p_proc (wmSetupRandomEncounter), before the dude is placed and before every
+        // other script's start and map_enter_p_proc (scriptsExecStartProc, scriptsExecMapEnterProc):
+        // the encounter's critters get theirs (team, AI packet) like the map's own (CA245)
+        const encounterSetup = this.encounterSetup
+        this.encounterSetup = null
+        encounterSetup?.()
 
         // place party again, so if the map script overrided the start position we're in the right place
         this.placeParty()

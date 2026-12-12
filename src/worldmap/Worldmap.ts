@@ -1548,7 +1548,10 @@ async function runEncounter(roll: EncounterRoll): Promise<void> {
     // DH2 (code_quality Q13): the encounter map's files first, so loadMap reads them prefetched
     // (travel is already stopped; the timer is not rescheduled while this waits)
     await prefetchMap(mapName)
-    world.gMap!.loadMap(mapName, undefined, undefined, roll.forced ? undefined : () => setupRandomEncounter())
+    // the encounter is set up inside the map load, after the map script's map_enter_p_proc
+    // (CE map.cc mapLoad → wmSetupRandomEncounter; GameMap.doEnterNewMap, CA245)
+    world.gMap!.encounterSetup = roll.forced ? null : setupRandomEncounter
+    world.gMap!.loadMap(mapName)
     uiPort.uiCloseWorldMap()
 }
 
