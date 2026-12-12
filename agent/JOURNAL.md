@@ -1037,3 +1037,34 @@ betroffen.
 
 Stand: Level 3, Vault 15 blockiert (Phil/Karla). Nächste Idee: Geld und Rüstung im Norden (Den, Klamath) besorgen
 oder einen Begleiter (Vic über Metzgers Tod, Sulik), dann zurück nach Vault 15.
+
+## 75. Klamath mit INT 2: Torr, Canyon-Roboter, Geckos; AG120 (2026-12-12)
+
+**Weg nach Norden.** Von NCR nach Klamath nur mit 25 % Begegnungsrate (`encounter_rate`, wie in den früheren
+Läufen); vorher warfen Todesfälle die Gruppe immer wieder auf den NCR-Checkpoint zurück. Das Training auf der
+Weltkarte bei Klamath bringt kaum etwas: fast nur Fallensteller-, Banditen- und Händlergruppen.
+
+**Klamath-Canyon (`klacanyn`).** Der Roboter (`KCRob`) startet laut Kartendaten mit `LVAR_Hostile = 2` und greift
+an, sobald er Brock sieht (`critter_p_proc` → `attack_complex`); 60 HP, mit der Rohrflinte 95 % Trefferchance,
++200 XP, kein Schaden. Danach steht `LVAR 0` auf -3: das ist CE (`_critter_set_who_hit_me` →
+`reactionSetValue(-3)`), kein Fehler. Torr ist im Canyon versteckt, solange `GVAR_QUEST_RESCUE_TORR` nicht 1 ist
+(`kctorr set_critter`). Der Auftrag kommt nur, wenn Torr nach dem Brahmin-Diebstahl verschwindet
+(`GVAR_TORR_MISSING`, dann Ardin).
+
+**AG120:** `dh2agent.talkTo` sprach trotzdem mit dem versteckten Torr; `observe` hatte ihn richtig weggelassen.
+CE `_obj_intersects_with` legt nie ein `OBJECT_HIDDEN`-Objekt unter die Maus. Die uid-Suche des Agenten überspringt
+jetzt versteckte Objekte. Was der Fehler vorher zeigte, stimmt trotzdem mit CE überein: Torrs `Node003` wählt per
+`STAT_iq < 4` die dumme Antwort (Meldung 130, „Squea Squea bad! Hep Torr!“), und die Option „Brock Torr Help.“
+setzt `obj_name(dude_obj)` vor die Meldung, wie im Skript.
+
+**Low-INT-Wege in Klamath (Skripte gelesen, Torr gespielt):**
+- Sulik (`kcsulik`): eigener Dumm-Beitritt („Uh-huh.“ → `Node800` → `party_add`), aber erst, wenn er frei ist. Brock
+  kann die 350 $ Schulden über Suliks eigenen Dialog zahlen (`Node920`, `item_caps_adjust(-350)`, +500 XP); Maidas
+  Weg dahin ist nur IQ 4. Brock hat 93 $.
+- Smiley (`kcsmiley`): voller Dumm-Zweig bis zum Gecko-Häuten („Teach?“ mit IQ 1), aber er sitzt in den
+  Giftmüllhöhlen, und die macht nur Ardins IQ-4-Option bekannt (`kcardin Node025`). Für Dumme also unerreichbar,
+  wie im Original.
+- Torr (`kctorr`): 35 Dumm-Optionen, die Brahmin-Wache läuft über „hep moo-moos hep Torr“.
+
+**Fallenstellerhöhlen (`klatrap`).** Kleine Geckos mit Tritten (Strong Kick 80 %), damit die Munition reicht (noch
+11 Patronen). Sie kosten viel HP; einmal starb Brock (HP 14 mitten im Kampf). Stand: Level 3, 4722–4952 XP.

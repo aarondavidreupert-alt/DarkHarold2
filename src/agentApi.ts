@@ -73,9 +73,11 @@ function dialogueOptions(): HTMLElement[] {
     return area ? (Array.from(area.children) as HTMLElement[]) : []
 }
 
+// CE object.cc _obj_intersects_with: a hidden object (OBJECT_HIDDEN, set_obj_visibility 1) is never under
+// the mouse, so the player can't talk to, use or attack it. The agent talked to a hidden Torr (AG120).
 function byUid(uid: number): Obj | null {
     const objs = globalState.gMap?.getObjects() ?? []
-    return objs.find((o: Obj) => o.uid === uid) ?? null
+    return objs.find((o: Obj) => o.uid === uid && o.visible !== false) ?? null
 }
 
 function healthWord(c: Critter): string | undefined {
