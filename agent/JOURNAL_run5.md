@@ -99,14 +99,33 @@ Erstellung: Editor per JS-Ereignissen auf seinen Knöpfen (Plus/Minus brauchen `
 - Danach ist ganz Gecko feindlich: zweimal auf dem Weg zum Ausgang von der Empfangswache getötet (Level 4,
   48 HP). Zurückgestellt bis zu besserer Ausrüstung; Stand `r5_048_robot_room` (Karten in der Tasche).
 
-### 8. New Reno — Salvatore (laufend)
+### 8. New Reno — Made Man der Salvatores
 - Reise Gecko → New Reno; der Reise-Helfer lud wegen einer Räuberbegegnung `r5_trav` (Vault City), die
   Gecko-Passkarten gingen dabei verloren (unwichtig, Gecko ist zurückgestellt).
 - Big Jesus Mordino nimmt nur mit CH > 5 (ncbigjes Node979/978) in die Familie auf — Varek hat CH 4.
   Daher Salvatore: Mason erst überzeugen (sonst Faustschlag 18 HP), dann Salvatore „I want to work for you".
-- Auftrag: Pretty Boy Lloyd töten **und** das Geld zurückbringen. Lloyd sitzt hinter einer verschlossenen Tür
-  (newr1, Ebene 1; Lockpick nach Neuladen beim Verklemmen). Im Gespräch „Show me" wurde Lloyd feindlich;
-  getötet (Karma **−250**, New Reno −5). Golgotha ist nach seinem Dialog als Gebiet bekannt (nclloyd
-  `mark_area_known(30)`), sein Geld liegt in `niLydGrv` — Graben braucht eine Schaufel (PID 289). Die einzige
-  Schaufel auf Golgotha liegt selbst in einem geschlossenen Grab (ziGenGrv, Status 1). Salvatore ohne Geld
-  angelogen → Alarm (CE-Skript). Stand `r5_054_golgotha`; nächste Schaufeln laut Kartendaten in Den / Modoc.
+- **Auftrag 1 – Lloyd:** töten *und* das Geld zurückbringen. Lloyd sitzt hinter einer verschlossenen Tür
+  (newr1, Ebene 1). Erster Versuch: Lloyd gleich getötet (Karma −250) — dann fehlt eine Schaufel für sein Grab
+  auf Golgotha (die einzige dort liegt in einem zugeschütteten Grab), und Salvatore ohne Geld = Alarm.
+  Richtiger böser Weg (nclloyd): „Show me" → „I'm right behind you" → Lloyd gräbt auf Golgotha selbst, öffnet den
+  Schacht, steigt hinab → **„HEY LLOYD, CATCH!" (Landmine in den Schacht, Node946, Karma −5)**. Lloyd stirbt
+  unten (Ebene 1), seine Leiche hat eine Schaufel, die Fußkiste $1000. Achtung: „Get a move on, Lloyd"
+  (Node940) lässt ihn mit dem Geld durch den Tunnel entkommen (ESCAPE = 6).
+  Salvatore: genau 1000 abgeben (weniger = Alarm), er lässt einem die Hälfte.
+- **Auftrag 2 – Tribut bei Renesco:** Renesco „kann nicht zahlen"; böse Variante: einschüchtern und ihm einen
+  Zwangs-„Rabatt" abpressen, den Tribut selbst zahlen (TRIBUTE = 5). Ihn zu töten lässt den Auftrag scheitern
+  (Mason: „You can't collect tribute from dead people"). Salvatore gibt 25 % zurück, +750 XP.
+- **Auftrag 3 – Wache bei der geheimen Übergabe** (newrvb, Enclave-Soldaten in Power Armor, Mr. Handy): läuft
+  nur über Schwebetexte (Timer-Kette in ncHSSal1/2 über die exportierten Kartenvariablen von newrvb); im Log
+  steht nichts, GVAR 313 = 3 danach. Kein DH2-Fehler (geprüft: die Exporte stehen auf dem Kartenskript).
+- **Made Man:** Salvatore nimmt Varek auf (Name „Whisper"; GVAR 230 NEW_RENO_MADE_MAN = 101, GVAR 591 = 1,
+  „You have become a made man of the Salvatore family", +2000 XP). Mason gibt eine Laserpistole und nennt
+  Rabatte bei Eldridge / Renesco / Cat's Paw.
+- Geprüft gegen CE: die „Rabatte" bei Renesco (Laden über Dialog-Option) und Eldridge (Sonderlager) öffnen
+  den Handel mit `gdialog_mod_barter(0)` — CE `game_dialog.cc gameDialogBarter` setzt den Modifikator dabei
+  ebenso auf 0; der −50-Rabatt Renescos wirkt nur über den Barter-Knopf. Kein DH2-Fehler.
+- Eldridges Sonderlager: Scharfschützengewehr ($6647) und Minigun — zu teuer. Gekauft: Leder-Rüstung (AC 25),
+  bezahlt mit Desert Eagle + Rohrgewehr. Varek war bis hierhin ohne Rüstung unterwegs.
+- Agenten-Werkzeug (kein Spielfehler): `goto` plant durch Eldridges verschlossene Hintertür (niEldDor bei
+  134,116), obwohl ein türfreier Umweg existiert; mit Zwischenpunkt (100,140) erreichbar.
+- Karma −240 (Titel „Betrayer"), New Reno +3. Stand `r5_063_made_man_armor` (Tag 62, Level 4).
