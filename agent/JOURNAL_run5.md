@@ -184,3 +184,11 @@ Erstellung: Editor per JS-Ereignissen auf seinen Knöpfen (Plus/Minus brauchen `
   liefen weiter; `location.reload()` nehmen. Der Reise-Stand muss vor dem ersten Schritt auf einer lokalen Karte
   gespeichert werden, sonst lädt die Schleife einen alten Stand mitten im Kampf. Gottesanbeterinnen haben kein
   hostile-Flag: der Kampf läuft, bis man sie angreift — Gegner über `combatants` statt `hostile` wählen.
+- Der direkte Weg nach Arroyo führt durch die tödliche Südwüste; über den Bogen nach Norden (NCR → Mitte → Den)
+  kam Varek durch. Eine gelungene Outdoorsman-Probe fragt „Do you wish to encounter: …" — mit NO umgangen
+  (CE worldmap.cc, das Popup blockierte die Reiseschleife, bis es beantwortet war).
+- **Arroyo (ardead, Tag 132):** zerstört, Hakunin erzählt vom Überfall der Enclave; die Leute sind nach Süden
+  verschleppt. Das GECK kommt zu spät — wie in CE, unabhängig vom Karma. Stand `r5_084_arroyo_dead`
+  (Level 6, 58 HP, XP 18494, Karma −220, Vic dabei).
+- Arroyo-Ruf 35 (Start 50, zwischendurch 65): die −5/−8-Abzüge der Dorfbewohner-Skripte (acvillgr u. a.) kommen
+  nur mit Karma −10 beim Töten durch den Spieler; das Karma blieb −220, die Ursache ist also eine andere. Offen.
