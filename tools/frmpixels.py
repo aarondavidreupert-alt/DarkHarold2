@@ -92,7 +92,10 @@ def readFRMInfo(f: BufferedReader, exportImage=True):
 	        'frameOffsets': frameOffset,
 	        'framePixels': framePixels}
 
-def exportFRM(frmFile, outFile, palette, exportImage=True):
+# opaque: a full-screen picture with its own palette (ending slides, death screen, help screen).
+# CE draws those with blitBufferToBuffer, index 0 included (it is a colour of their palette,
+# near-white in the eg_*.pal slides), not with the transparent blit sprites get.
+def exportFRM(frmFile, outFile, palette, exportImage=True, opaque=False):
 	with open(frmFile, "rb") as f:
 		frmInfo = readFRMInfo(f, exportImage)
 		framePixels = frmInfo['framePixels']
@@ -127,7 +130,10 @@ def exportFRM(frmFile, outFile, palette, exportImage=True):
 					img = Image.fromarray(pixels, "P")
 					finalImg.paste(img, cellOrigin(nDir, frameNum, maxW, maxH, columns, rowsPerDir))
 
-			finalImg.save(outFile, transparency=0)
+			if opaque:
+				finalImg.save(outFile)
+			else:
+				finalImg.save(outFile, transparency=0)
 
 		# build an image map
 		for nDir, direction in enumerate(frmInfo['frameOffsets']):
