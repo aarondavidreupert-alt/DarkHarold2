@@ -492,3 +492,50 @@ Ausschlüsse (gewählt / verworfen): Guard vs. Rustle the brahmin (bewachen); Br
   schlechten Begegnung geht deshalb bis zum letzten Speicherplatz auf einer Begegnungskarte zurück, oft bis
   Chinatown. Die Reiseschleife (agent_saves/r4_travel2.js, nicht im Repo) flieht inzwischen von gefährlichen
   Begegnungen ohne Kampf, rastet bei wenig HP (`rest('healed')`) und speichert nur ohne verbliebene Gegner.
+
+## 24. Nebenquest-Runde: Klamath, Den, Modoc, Vault City, Gecko, Redding (2026-12-13)
+
+Ab r4_265_sq_start (Chinatown, vor dem Tanker). Die Spielstände dieser Runde heißen `r4_r4_266…r4_r4_302`
+(`H.save` setzt selbst „r4_“ davor).
+
+Erledigt:
+- **Woody** (Den, Ananias' Keller in denbus1): befreit, +1000 XP, GVAR 616 = 3. Percy (Gecko-Schrottplatz) dankt
+  dafür (Anti-Strahlungs-Kiste).
+- **Smiley** (klatoxcv Ebene 1): gerettet, +1000 XP; Ardin dankt (Antwort „No thanks is necessary“).
+- **Rattengott** (klaratcv, Luke in klamall bei 90,53, Leiter auf Ebene 2): getötet, GVAR 390 = 2. Mit den Fäusten
+  (rechte Hand leer, `key('b')`), um Munition zu sparen.
+- **Cornelius' Uhr / Fehde** (Modoc): Sprengstoff am Geröll im Plumpsklo-Schacht scharf gemacht, über die Leiter
+  (miladder setzt Bit 16777216) hinaus. Die Explosion beim Verlassen der Karte (queue.cc `_queue_explode_exit`, DH2
+  Obj.ts scheduleExplosion) räumt das Geröll, +500 XP. Uhr (PID 257) Farrel gegeben → Fehde friedlich gelöst,
+  +1500 XP.
+- **Gecko-Kraftwerk** (GVAR 82 = 9, +4250 XP, Stufe 14): Die Reihenfolge ist fest: zuerst McClure (vcmclure Node045,
+  82 = 6), sonst gibt Randal das Teil nicht (vcrandal Node023/024). Festus (gcfestus) braucht drei Speech-Würfe
+  hintereinander (Node950/954/956). Ein Fehlwurf (Node026 → LVAR_Festus 4) **beendet den Weg für immer**
+  (Node027 setzt 5, danach fehlt die Teil-Option). Also vor Festus speichern (r4_292) und bei Fehlwurf neu laden.
+- **Bürgerschaft Vault City** (GVAR 79 = 4, 81 = 1): McClure Node046 nach dem Kraftwerk. Danach handelt Randal.
+- **Valeries Werkzeug** (+250 XP): Schraubenschlüssel (PID 384) + Multitool (PID 75) → nach zwei Tagen
+  Super-Werkzeugkasten (308). Multitool gekauft bei Darrow (549 $, bezahlt mit 3 Rad-X). Den Schraubenschlüssel gibt es
+  in Vault City nicht mehr: Curtis (vccurtis) verrät das Versteck unter den Felsen nur per Float, und er ist mit seiner
+  Familie fort (Joshua 459 = 3 → `map_enter_p_proc` blendet ihn aus). Der Schraubenschlüssel im Vault (vctyvlt Ebene 1)
+  liegt hinter der Tür 160528 mit Lockpick −50 (vivltdr2 Unlock_Lock); bei Lockpick 35 aussichtslos. Gefunden in
+  Redding: Spind 168906 im Mineneingang (redment, 113,75, ohne Skript).
+- **Skeeters Teil** (Gecko-Schrottplatz): Super-Werkzeugkasten → Brennstoffzellen-Regler (PID 253).
+
+Offen und warum:
+- **Auto** (Smitty, Den): kennt den Regler, verlangt aber fest 2000 $ (dcsmitty `item_caps_total >= 2000`). Ada hat
+  151 $. Selbst alle Stimpaks und RadAway verkauft ergäben weniger, und vor der Bohrinsel will ich die Heilmittel behalten.
+- Pflug (Harry 600–800 $), Vault-13-Rechner (3000 $): ebenfalls Geld.
+- **Smoke**: verloren. Arroyo ist schon zerstört (Karte ardead), Nagor und sein Garten sind weg.
+- Becky: Auftrag schon erledigt (371 = 3); Maggies Brennerei (101 = 1) nicht verfolgt.
+- Brahmin bewachen (182): nur über Torrs ersten Dialog, verpasst.
+
+Beobachtungen (keine Bugs, CE-treu):
+- Nach Einbruch der Dunkelheit lässt der Wächter Fremde nicht in die Innenstadt; tagsüber durchsucht er sie
+  (Tagespass). In der Stadt kann man nicht rasten („You cannot rest at this location!“), auf der Weltkarte schon.
+- Die Flucht vor sechs Maulwurfsratten scheiterte. Die Reiseschleife lud darauf den alten Reisespielstand `r4_trav`
+  aus einer früheren Phase. Merke: `H.save('trav')` vor jeder Reise erneuern.
+- Ada brauchte für 13 Felder einmal 33 s, weil eine vorige Hintergrundschleife (`H.bg`) noch `goto` aufrief. Zwei
+  Schleifen nicht überlappen lassen.
+
+Werkzeug: **AG150** `dh2agent.loadout()` / `prices()` (Abschnitt-übergreifend nützlich: Darrows und Randals Preise
+standen sofort im Katalog).
