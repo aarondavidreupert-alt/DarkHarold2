@@ -476,3 +476,18 @@ Ausschlüsse (gewählt / verworfen): Guard vs. Rustle the brahmin (bewachen); Br
   80,96 (qcfrank `talk_p_proc`, `obj_lock` auf 19280) und ohne Terminal stehen die Türme auf Franks Seite),
   r4_261 (Türme + Speech 122), **r4_262_encgd_turrets_speech** (Start des Siegs), r4_263_frank_1hp,
   **r4_264_frank_dead_legit**.
+
+## 23. Nebenquests vor dem Tanker: Start und Hindernisse (2026-12-13)
+
+- Ausgangsstand **r4_218_china2** (Chinatown, vor dem Tanker; r4_265_sq_start ist derselbe Stand): Stufe ~14,
+  323 $, P90c mit 24 + 96 Schuss 10mm AP, 4 Stimpaks, 1 Plastiksprengstoff (für Cornelius' Geröll). r4_219 hatte
+  stattdessen 5 Schachteln JHP und keinen Sprengstoff.
+- **Ada trägt seit Spielbeginn keine Rüstung** (kein Spielstand von r4_170 bis r4_218 hat eine). Auf der Reise SF →
+  Den starb sie zweimal: einmal gegen fünf Söldner, einmal gegen sechs Geckos, jeweils ohne Stimpaks.
+- Kaufen geht kaum: Bei Mai Da Chiang (Red 888 Guns, fcgunmer) kostet ein Plastiksprengstoff 2802 $, eine Schachtel
+  10mm AP 329 $. Die Rüstungen auf dem Tisch bei (60,132) gehören nicht zu seinem Handelsbestand (fcgunmer tauscht nur
+  mit seinem Spind, `i_table_swap`). Lao Chou hat Power Armor, Tesla Armor und Metal Armor Mk II, redete aber nicht.
+- Auf der Weltkarte speichert DH2 wie CE nicht („cannot save on the world map (CE)“). Ein Neuladen nach einer
+  schlechten Begegnung geht deshalb bis zum letzten Speicherplatz auf einer Begegnungskarte zurück, oft bis
+  Chinatown. Die Reiseschleife (agent_saves/r4_travel2.js, nicht im Repo) flieht inzwischen von gefährlichen
+  Begegnungen ohne Kampf, rastet bei wenig HP (`rest('healed')`) und speichert nur ohne verbliebene Gegner.
