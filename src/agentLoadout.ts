@@ -175,7 +175,10 @@ export function partyLoadout(): Record<string, unknown>[] {
     if (!p) {
         return []
     }
-    const members = (globalState.gParty?.getPartyMembers() ?? []).filter((m: Critter) => !m.dead)
+    // the car's trunk is a party member too (CE party_member.cc), not a critter (AG152)
+    const members = (globalState.gParty?.getPartyMembers() ?? []).filter(
+        (m: Critter) => m.type === 'critter' && !m.dead,
+    )
     return [p, ...members].map((c) => loadoutOf(c))
 }
 

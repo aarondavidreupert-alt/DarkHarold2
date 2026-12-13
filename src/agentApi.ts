@@ -35,6 +35,7 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
+import { restHealableParty } from './rest.js'
 import { activeBarter, barterMerchantNow } from './uiBarter.js'
 import { loadoutOf, partyLoadout, priceCatalog, recordPrices } from './agentLoadout.js'
 import { agentNotices, sellWarning, weaponsOf } from './agentWeapons.js'
@@ -304,18 +305,22 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
             null,
     }
     // the party members: a companion out of rounds fights with its fists (CE ai: no reload
-    // without ammo), and its health decides when to rest
+    // without ammo), and its health decides when to rest. The car's trunk travels in the
+    // party too (CE party_member.cc: the members are any objects; the critter ones are
+    // checked by PID_TYPE == OBJ_TYPE_CRITTER) — it has no stats, so it is left out (AG152)
     const onMap = globalState.gMap.getObjects() as Obj[]
-    out.party = (globalState.gParty?.getPartyMembers() ?? []).map((m: Critter) => ({
-        uid: m.uid,
-        name: m.name,
-        hp: m.getStat('HP'),
-        maxHp: m.getStat('Max HP'),
-        dead: !!m.dead,
-        weapon: m.equippedWeapon?.name ?? 'unarmed',
-        ammo: weaponAmmoInfo(m, m.equippedWeapon),
-        here: onMap.includes(m),
-    }))
+    out.party = (globalState.gParty?.getPartyMembers() ?? [])
+        .filter((m: Obj) => m.type === 'critter')
+        .map((m: Critter) => ({
+            uid: m.uid,
+            name: m.name,
+            hp: m.getStat('HP'),
+            maxHp: m.getStat('Max HP'),
+            dead: !!m.dead,
+            weapon: m.equippedWeapon?.name ?? 'unarmed',
+            ammo: weaponAmmoInfo(m, m.equippedWeapon),
+            here: onMap.includes(m),
+        }))
     if (globalState.inCombat && globalState.combat) {
         const c = globalState.combat
         out.combat = {
@@ -1474,12 +1479,7 @@ async function rest(until: string | number = 'party'): Promise<Record<string, un
     }
     let option = typeof until === 'number' ? (until >= 1 && until <= 6 ? until + 1 : -1) : (REST_OPTIONS[until] ?? -1)
     // the alarm clock lists "until the party is healed" only with a hurt party member
-    if (
-        option === 13 &&
-        !(globalState.gParty?.getPartyMembers() ?? []).some(
-            (m: Critter) => !m.dead && m.getStat('HP') < m.getStat('Max HP'),
-        )
-    ) {
+    if (option === 13 && !restHealableParty().some((m: Critter) => m.getStat('HP') < m.getStat('Max HP'))) {
         option = 12
     }
     if (option < 0) {
