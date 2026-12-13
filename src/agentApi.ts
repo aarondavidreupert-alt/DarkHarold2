@@ -595,6 +595,30 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     return { ...observe(), settled: { why, ms: lastSettle.ms, ...(stalled ? { stalled } : {}) } }
 }
 
+/** Drag the `slot`-th item image of the loot / steal window (`observe().loot` order) to the other side, as the
+ *  mouse does (uiInventory/dragdrop.ts makeDraggable). In the steal window (uiSteal.ts, CE inventory.cc
+ *  inventoryOpenStealing: no 'Take All', drag only) a drag from the target is a steal attempt, `plant` drags one of
+ *  the thief's items to the target; both roll Steal (CE skill.cc skillsPerformStealing). AG148. */
+function lootDrag(slot: number, plant = false): Promise<Record<string, unknown>> {
+    const from = document.getElementById(plant ? 'lootBoxLeft' : 'lootBoxRight')
+    const to = document.getElementById(plant ? 'lootBoxRight' : 'lootBoxLeft')
+    const img = from?.querySelectorAll('img')[slot]
+    if (globalState.uiMode !== UIMode.loot || !img || !to) {
+        return Promise.resolve({ error: `no loot slot ${slot}`, ...observe() })
+    }
+    return act(() => {
+        const a = img.getBoundingClientRect()
+        const b = to.getBoundingClientRect()
+        const x0 = a.left + a.width / 2
+        const y0 = a.top + a.height / 2
+        const x1 = b.left + b.width / 2
+        const y1 = b.top + b.height / 2
+        img.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: x0, clientY: y0, bubbles: true }))
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x1, clientY: y1, bubbles: true }))
+        window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: x1, clientY: y1, bubbles: true }))
+    })
+}
+
 function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown>> {
     try {
         fn()
@@ -1968,6 +1992,9 @@ export function installAgentApi(): void {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'),
         lootDone: () => clickId('lootBoxDoneButton'),
+        steal: (slot: number) => lootDrag(slot),
+        plant: (slot: number) => lootDrag(slot, true),
+        lootTake: (slot: number) => lootDrag(slot),
         clickId,
         popup,
         useItem,

@@ -346,3 +346,48 @@ AG143/AG144 aus der Bitte waren schon vergeben, daher **AG145** (Hinweise) und *
 - **AG147** (behoben): `save()` speicherte mitten im Handel (r4_191 ist so ein kaputter Stand, nicht benutzen).
 - Gekauft: HK P90c für Geld, Sturmgewehr, 17 Packungen 5mm JHP und 2 Plastiksprengstoff. Rangfolge jetzt
   P90c 15,7, SMG 6,0. Spielstand r4_192_p90c (sfchina, 469 $).
+
+## 18. Tanker: Suze, Badger, Fob, NavCom (2026-12-12/13)
+
+- **Suzes Tod ist kein Bug.** Die Aliens im Laderaum (Skript fcmonst, `critter_p_proc`) greifen `i_suze_obj` per
+  `attack_complex` an, sobald einer sie sieht. DH2s `aiDangerSource` stimmt mit CE `_ai_danger_source`
+  (combat_ai.cc) überein. Abhilfe: schnell zu Suze laufen und nur mit Einzelschüssen feuern, solange sie hinter dem
+  Ziel steht (Feuerstöße trafen sie). Spielstände r4_200–209.
+- 10mm-AP-Munition (Divisor 2) richtet gegen Aliens (DT 6) praktisch nichts aus, nur JHP taugt. Mehrmals ging die
+  Munition aus. Dagegen halfen Käufe bei Mai Da Chiang (r4_201–205), dazu verkauften Sprengstoff, AP und Kleinkram.
+- Badger hackt die Shi-Rechner (Treibstoff, 363 Bit 8). Fob am Terminal 155690 (Bit 2, +2000 XP). Die Tür 155663
+  öffnet nur ein Timer, und der läuft im Kampf nicht. Ada flieht deshalb über die Treppe nach Ebene 0, der Kampf endet,
+  und die Tür geht auf. NavCom eingebaut (Bit 4, +2000 XP) → **363 = 15**. Rechner auf der Brücke „Go“ → encdock.
+- Spielstände r4_210–222 (Stufe 14 auf encdock).
+
+## 19. Bohrinsel: Reaktor, Türme, Frank (2026-12-13)
+
+- Weg: encdock → encfite (Frank, Granite und die Patrouille unsichtbar, solange der Reaktor läuft) → encgd (+15000 XP
+  beim Betreten; die Treppe nach encpres ist bis zur Reaktorabschaltung zu) → zurück nach encfite → Treppe 159921 →
+  encdet (die Ältesten: „zerstöre die Maschine“) → Treppe 165073 → enctrp (Elektroboden qipzltrm, Rechteck
+  x 90–120 / y 87–117, alle 10 Ticks 20–40 Schaden; rennend 0–8 Schaden; die Tür 166860 sprengt der G.E.C.K., Skript
+  qigeckdr) → Treppe 166938 → encpres → Reaktortreppe 167290 → encrctr.
+- **Ausschluss Curling ↔ Murray.** Dr. Curlings Toxin-Pfad (qccurlng Node045, +5000 XP) setzt ALARM = 2. Danach
+  redet Murray nicht mehr (qcmurray: ALARM > 0 → nur Float), und den Reaktor zerstört dann nur Explosionsschaden
+  (qireactr). Ada hatte keinen Sprengstoff mehr. Gewählt ist darum der Murray-Weg: Reaktor abschalten (qcmurray
+  Node006→008→008a→009→009a→011→013, zwei Speech-Würfe ohne Abzug; Speech 82 brauchte je 1–2 Versuche, +12500 XP).
+  Der Toxin-Zweig (r4_232–237) ist eine Sackgasse ohne Sprengstoff, verworfen.
+- **Granite** (qcgranit) schließt sich nur nach einem Speech-Wurf mit −75 an (Node011a; ein zweiter mit −100). Bei Speech
+  82 sind das etwa 7 %. Der Versuch scheiterte, und ich habe ihn nicht wiederholt.
+- **Presidential Access Key.** Richardson (encpres) trägt ihn in der Hand. Der erste Weg zum Abspann (r4_239–247) hat
+  ihn **gestohlen**, über ein gefälschtes Drop-Ereignis „r0“ auf das Stehlfenster. Das ist **kein CE-Weg**: CE nimmt
+  Hand- und Rüstungsgegenstände des Opfers für das ganze Stehlen aus dem Inventar (inventory.cc inventoryOpenLooting,
+  `_gIsSteal`), DH2 zeichnete sie nur nicht. → **CA249** (behoben: der Drop verweigert sie). Dazu **AG148**: Die
+  Agent-API konnte gar nicht stehlen (kein „Take All“ beim Stehlen, wie CE), daher jetzt `dh2agent.steal(slot)` /
+  `plant(slot)` / `lootTake(slot)`, die per Mausereignis ziehen wie die Maus.
+- Erster Abspann (mit gestohlenem Schlüssel): Turm-Terminal qiturtrm bei (119,105) auf encfite → Log On → List users →
+  Presidential Passkey → Counter Insurgency → Activate (578 TURRET_HELP_PLAYER = 1). Danach Murray, Flucht über
+  encpres/encgd aufs Deck. Die sieben Türme (schwere Doppel-Miniguns, qcturret) töteten Frank in vier Runden.
+  Ausgang (Karte 136) → encfite `map_exit_p_proc`: FRANK_DEAD 1 → 2, ARROYO_RETURN_GECK = 1, Film 11,
+  `endgame_slideshow` → Dias (Arroyo, Vault City, Den …) → Abspann. sfdock setzte FRANK_DEAD = 3. **Der Abspann
+  lief.**
+- **Legitimer Weg** (ab r4_238): Ada tötet Richardson mit einem Feuerstoß (55 HP, kritisch 116) und nimmt den Schlüssel
+  aus der Leiche. Die Roboter im Raum feuerten in zwei Runden nicht. Über die Reaktortreppe nach encrctr (r4_248),
+  Terminal (r4_251/252), Murray (r4_253/254), Deck (r4_255). Die Türme verloren aber die nächsten vier Kämpfe gegen
+  Frank (er blieb bei 392–786 HP, danach starb Ada). Der Sieg im ersten Abspann war also Glück. Ada (P90c, 10mm JHP)
+  macht gegen Frank (DT 20 / DR 70) 0 Schaden.
