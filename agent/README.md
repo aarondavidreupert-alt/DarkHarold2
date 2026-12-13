@@ -53,7 +53,7 @@ frames it missed, up to the clock.
 | `hitChances(uid)` | in combat: to-hit and crit chance of every mode against that critter, aimed modes per location with the target's own location names (CE `calledShotSelectHitLocation`); `bad` is why the attack would be refused now (`outOfRange`, `notEnoughAp`, `noAmmo` …) |
 | `attack(uid, {hand, mode, region})` | swap to the hand (hand button), cycle the item button to the mode, click the critter, pick the location in the called-shot window; omitted = current hand / mode, region `torso` |
 | `rest(until)` | the Pip-Boy's rest: `'healed'`, `'party'`, `'morning'`, `'noon'`, `'evening'`, `'midnight'`, `'10m'`, `'30m'` or 1–6 hours; refused where CE refuses (enemies near, combat); `interrupted` when an encounter or event stops it |
-| `talkTo(uid)` | walk to a critter and talk (`goto` + `use`), stops at the dialogue |
+| `talkTo(uid)` | talk to a critter: from where you stand under 9 hexes with a free line (CE `actionTalk`), else `goto` + `use`; stops at the dialogue |
 | `leaveMap(toMap?)` | walk to the nearest exit grid (to the world map, or the one leading to map `toMap`) |
 | `screenshot(name)` | write the current view to `agent/shots/<name>.jpg` |
 | `errors(all?)` | the game's error log (`src/errorLog.ts`, kept in each save): the kinds new or more frequent since the last call, worst first (`all`: every kind); check it after each stretch of play. Errors thrown by code you evaluate yourself (innermost frame `<anonymous>`) are not logged |

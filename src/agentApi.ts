@@ -1614,8 +1614,20 @@ async function leaveMap(toMap?: number): Promise<Record<string, unknown>> {
 /** Walk up to a critter and talk to it; refuses when combat starts on the way (use() would then
  *  attack). */
 async function talkTo(uid: number): Promise<Record<string, unknown>> {
-    if (!onScreen(uid)) {
+    const o = onScreen(uid)
+    if (!o) {
         return { error: `no object ${uid} on screen` }
+    }
+    // CE actions.cc actionTalk: out of combat the dude talks from where he stands when the critter is
+    // under 9 hexes and the line to it is free (else he runs up first). The game's own click does that
+    // (playerUse → approachToTalk), so try it before the agent's goto: a walk-up first loses that
+    // time (AG151: Granite on the oil rig's deck, the turret countdown started the fight on the way)
+    const p = globalState.player
+    if (!globalState.inCombat && p && o.position && hexDistance(p.position, o.position) < 9) {
+        const r = await use(uid)
+        if (globalState.uiMode === UIMode.dialogue || globalState.inCombat) {
+            return r
+        }
     }
     const g = await goto(uid)
     if (globalState.inCombat) {
