@@ -40,6 +40,7 @@ frames it missed, up to the clock.
 | `examine(uid)` | the action menu's Look: the description goes to the log (scripts may roll Perception or advance a quest there) |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
 | `steal(slot)`, `plant(slot)`, `lootTake(slot)` | drag the `slot`-th item (`observe().loot` order) to the other side, as the mouse does: in the steal window (no Take All, as CE) a steal or plant attempt with its Steal roll; in a loot window one item |
+| `pickPerk(name)` | pick a perk in the perk dialog, which covers the character screen when it opens with a free perk (`observe().perkDialog` lists the names); skill points can be spent only after the pick |
 | `elevator(level, mapID?)` | ride the elevator on this elevation: walks onto its spatial (through its door), presses the button of that elevation (or another map's floor); `error` lists the `floors` when there is none |
 | `push(uid)` | the action menu's Push: the critter steps one hex aside (companions, most NPCs). `goto` pushes whoever blocks its way |
 | `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |

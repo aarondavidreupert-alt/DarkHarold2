@@ -457,17 +457,21 @@ Ausschlüsse (gewählt / verworfen): Guard vs. Rustle the brahmin (bewachen); Br
   endete mit Frank bei ≤ 148 HP und Adas Tod. Die Schleife `ENDLOOP` (agent_saves/r4_endfight.js, nicht im Repo)
   variiert den ersten Schritt, bis alle vier in Team 0 sind (Versuch 2: Speech-Wurf gescheitert; Versuch 3: alle vier
   in Team 0). Ada weicht Frank aus (Fluchtfelder am Eingang), die Türme und der Trupp schießen.
-- **Ergebnis:** Die Türme fielen, Granites Trupp brachte Frank auf **1 HP**, danach endete der Kampf ohne Franks Tod
-  (zu prüfen: ob Frank in CE bei so wenig HP ebenso den Kampf verlässt). Ada begann mit `a` einen neuen Kampf, ihr
-  P90c-Feuerstoß tötete ihn (r4_264_frank_dead_legit): FRANK_DEAD 499 = 1, GRANITE_JOINED 432 = 1, TURRET_HELP 578 = 1,
-  REACTOR 435 = 1. Ausgang (Karte 136) → sfdock, FRANK_DEAD = 3, ARROYO_RETURN_GECK 480 = 1, Enddias laufen.
-  **Der Abspann ist damit auf einem CE-Weg erreicht** (Schlüssel aus Richardsons Leiche, Reaktor durch Murray, Türme
-  per Terminal, Granite per Speech).
+- **Ergebnis:** Die Türme fielen, Granites Trupp tötete Frank (FRANK_DEAD 499 = 1). Sein `destroy_p_proc` (qcfrank)
+  blendet ihn aus und setzt seine Leiche hin: Oberkörper PID 0x10001E3 (`mabos2aa`, 1 HP, Skript qcfrank) und Beine
+  (`bosslegs`). Mein Kampfskript suchte „Frank Horrigan“ per Name und fand die Leiche, daher „Frank bei 1 HP, Kampf
+  vorbei“. Ich habe die Leiche mit einem Feuerstoß getötet und damit ihre Szene abgeschnitten. Nachgeprüft ab
+  r4_263: Geht Ada in Sichtweite, startet die Leiche ihre Sterberede (Node002, „You (cough) …“), nimmt danach 2
+  Schaden (`critter_dmg`) und fällt (ANIM_FALL_BACK, `mabos2ba`), wie im CE-Skript. **Kein Bug.** Ausgang (Karte 136)
+  → sfdock, FRANK_DEAD = 3, ARROYO_RETURN_GECK 480 = 1, Enddias. GRANITE_JOINED 432 = 1, TURRET_HELP 578 = 1,
+  REACTOR 435 = 1. **Der Abspann ist damit auf einem CE-Weg erreicht** (Schlüssel aus Richardsons Leiche, Reaktor
+  durch Murray, Türme per Terminal, Granite per Speech).
 - Granite (+1500 XP, Karma +25) zählt als weitere erledigte Bohrinsel-Aufgabe.
-- **Beobachtung Charakterbildschirm (nicht untersucht):** Beim ersten Öffnen nach dem Level-up lehnte der Bildschirm
-  das Erhöhen von Speech mit „Not enough skill points available“ ab, obwohl 20 Punkte da waren. Nach Abbrechen und
-  erneutem Öffnen kam die Perk-Liste. Nach der Perk-Wahl gingen die Punkte. Ob CE hier die Perk-Wahl zuerst erzwingt,
-  habe ich nicht geprüft.
+- **Charakterbildschirm, nachgeprüft:** Mit einem offenen Perk öffnet DH2 den Perk-Dialog sofort, wie CE
+  (character_editor.cc `characterEditorUpdateLevel` → `perkDialogShow`). Sein Overlay deckt den ganzen Bildschirm
+  ab. Mein Helfer klickte die Skill-Knöpfe per Skript darunter an, daher „Not enough skill points available“. Ein
+  Spieler kommt da nicht hin, also **kein Spielfehler**. Die Agent-API zeigte den Dialog aber nicht an. → **AG149**:
+  `observe().perkDialog` listet die Perks, `dh2agent.pickPerk(name)` wählt einen.
 - Spielstände: r4_256/257/258/259/260 (Zweig ohne Türme: Granite tritt bei, aber Franks Dialog verriegelt die Tür
   80,96 (qcfrank `talk_p_proc`, `obj_lock` auf 19280) und ohne Terminal stehen die Türme auf Franks Seite),
   r4_261 (Türme + Speech 122), **r4_262_encgd_turrets_speech** (Start des Siegs), r4_263_frank_1hp,

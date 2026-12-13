@@ -250,6 +250,12 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         loading: !!globalState.isLoading,
         inCombat: !!globalState.inCombat,
     }
+    // the perk dialog covers the character screen (CE characterEditorShow runs perkDialogShow at once when the
+    // screen opens with a free perk): skill points wait for the pick — pickPerk(name) (AG149)
+    const perkRows = document.querySelectorAll<HTMLElement>('#perk-modal-overlay [data-perk]')
+    if (perkRows.length) {
+        out.perkDialog = [...perkRows].map((r) => r.dataset.perk)
+    }
     if (!p || !globalState.gMap) {
         return out
     }
@@ -593,6 +599,21 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     // every action reports how its wait ended: 'still' (the player stands), 'screen' (a
     // screen or box waits for input) or 'timeout' (something still runs)
     return { ...observe(), settled: { why, ms: lastSettle.ms, ...(stalled ? { stalled } : {}) } }
+}
+
+/** Pick a perk in the open perk dialog: a click on the line, then on the selected line again, which is DONE
+ *  (CE character_editor.cc perkDialogHandleInput; uiCharacter/perkModal.ts). AG149. */
+function pickPerk(name: string): Promise<Record<string, unknown>> {
+    const row = [...document.querySelectorAll<HTMLElement>('#perk-modal-overlay [data-perk]')].find(
+        (r) => r.dataset.perk === name,
+    )
+    if (!row) {
+        return Promise.resolve({ error: `no perk ${name} in the perk dialog`, ...observe() })
+    }
+    return act(() => {
+        row.click()
+        row.click()
+    })
 }
 
 /** Drag the `slot`-th item image of the loot / steal window (`observe().loot` order) to the other side, as the
@@ -1995,6 +2016,7 @@ export function installAgentApi(): void {
         steal: (slot: number) => lootDrag(slot),
         plant: (slot: number) => lootDrag(slot, true),
         lootTake: (slot: number) => lootDrag(slot),
+        pickPerk: (name: string) => pickPerk(name),
         clickId,
         popup,
         useItem,
