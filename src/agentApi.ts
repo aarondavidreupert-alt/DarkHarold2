@@ -35,7 +35,8 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
-import { activeBarter } from './uiBarter.js'
+import { activeBarter, barterMerchantNow } from './uiBarter.js'
+import { loadoutOf, partyLoadout, priceCatalog, recordPrices } from './agentLoadout.js'
 import { agentNotices, sellWarning, weaponsOf } from './agentWeapons.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
@@ -2073,6 +2074,11 @@ export function installAgentApi(): void {
             if (!b) {
                 return null
             }
+            // the merchant's prices go into the catalog each time an agent looks at the trade (AG150)
+            const merchant = barterMerchantNow()
+            if (merchant) {
+                recordPrices(merchant, b.merchantInventory())
+            }
             // put() of a weapon onto the player's table that beats one in use returns the warning
             // (AG146): the sale stays allowed
             return {
@@ -2083,6 +2089,22 @@ export function installAgentApi(): void {
                 },
             }
         },
+        /** the equipment of the player (or the party member `uid`; 'party' = everyone): armour with
+         *  DT / DR, both hands, weapons, ammo per type, healing, money, weight and warnings
+         *  (agentLoadout.ts, AG150) */
+        loadout: (uid?: number | 'party') => {
+            if (uid === 'party') {
+                return partyLoadout()
+            }
+            const p = globalState.player
+            const c =
+                uid === undefined || uid === null
+                    ? p
+                    : (globalState.gParty?.getPartyMembers() ?? []).find((m: Critter) => m.uid === uid)
+            return c ? loadoutOf(c) : { error: `no party member ${uid}` }
+        },
+        /** the merchants' prices seen in trades so far (a regex filters item names), cheapest first */
+        prices: (re?: RegExp | string) => priceCatalog(typeof re === 'string' ? new RegExp(re, 'i') : re),
         /** every weapon of the player (or the party member `uid`), best first, with skill, damage,
          *  AP per mode, range, rounds and a rough damage-per-AP score (agentWeapons.ts, AG146) */
         weapons: (uid?: number, opts: { target?: number } = {}) => {
