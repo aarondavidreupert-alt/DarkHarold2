@@ -127,9 +127,14 @@ export function makeDraggable($el: HTMLElement, data: string, endCallback?: () =
             e.preventDefault()
             ghost.remove()
             document.body.classList.remove('dh2ItemDrag')
-            // the click that follows the release is not a click on the item
-            window.addEventListener('click', (c) => c.stopPropagation(), { capture: true, once: true })
+            // the click that follows the release is not a click on the item. The browser sends it
+            // right after this mouseup, before any timer: a release with no click after it (outside
+            // the window, or the agent's synthetic drag) must not leave the blocker to eat the
+            // player's next click — the Move Items box's ALL was lost that way (CA253)
+            const swallow = (c: MouseEvent): void => c.stopPropagation()
+            window.addEventListener('click', swallow, { capture: true, once: true })
             setTimeout(() => {
+                window.removeEventListener('click', swallow, { capture: true })
                 dragInProgress = false
             }, 0)
             const target = dropTargetAt(e.clientX, e.clientY)
