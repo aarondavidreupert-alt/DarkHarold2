@@ -98,3 +98,15 @@ Erstellung: Editor per JS-Ereignissen auf seinen Knöpfen (Plus/Minus brauchen `
   GECKO_MELTDOWN = 1, ENEMY_GECKO = 1.
 - Danach ist ganz Gecko feindlich: zweimal auf dem Weg zum Ausgang von der Empfangswache getötet (Level 4,
   48 HP). Zurückgestellt bis zu besserer Ausrüstung; Stand `r5_048_robot_room` (Karten in der Tasche).
+
+### 8. New Reno — Salvatore (laufend)
+- Reise Gecko → New Reno; der Reise-Helfer lud wegen einer Räuberbegegnung `r5_trav` (Vault City), die
+  Gecko-Passkarten gingen dabei verloren (unwichtig, Gecko ist zurückgestellt).
+- Big Jesus Mordino nimmt nur mit CH > 5 (ncbigjes Node979/978) in die Familie auf — Varek hat CH 4.
+  Daher Salvatore: Mason erst überzeugen (sonst Faustschlag 18 HP), dann Salvatore „I want to work for you".
+- Auftrag: Pretty Boy Lloyd töten **und** das Geld zurückbringen. Lloyd sitzt hinter einer verschlossenen Tür
+  (newr1, Ebene 1; Lockpick nach Neuladen beim Verklemmen). Im Gespräch „Show me" wurde Lloyd feindlich;
+  getötet (Karma **−250**, New Reno −5). Golgotha ist nach seinem Dialog als Gebiet bekannt (nclloyd
+  `mark_area_known(30)`), sein Geld liegt in `niLydGrv` — Graben braucht eine Schaufel (PID 289). Die einzige
+  Schaufel auf Golgotha liegt selbst in einem geschlossenen Grab (ziGenGrv, Status 1). Salvatore ohne Geld
+  angelogen → Alarm (CE-Skript). Stand `r5_054_golgotha`; nächste Schaufeln laut Kartendaten in Den / Modoc.
