@@ -539,3 +539,48 @@ Beobachtungen (keine Bugs, CE-treu):
 
 Werkzeug: **AG150** `dh2agent.loadout()` / `prices()` (Abschnitt-übergreifend nützlich: Darrows und Randals Preise
 standen sofort im Katalog).
+
+## 25. Bohrinsel nach der Nebenquest-Runde: Abspann erneut erreicht (2026-12-13)
+
+Weg (alles CE-Wege, Spielstände r4_r4_313 … 321):
+- **Richardson** (encpres): von (85,70) zwei Feuerstöße im ersten Zug, damit fällt er, bevor die Wachroboter zum Zug
+  kommen (von 87,70 überlebte er mit 2 HP und floh). Schlüssel aus der Leiche (im Kampf, 2 AP übrig). Danach
+  rundenweise zur Reaktortreppe (32 Schritte über die Tür 92,76). Die Treppe braucht mehr als 2 AP, also im nächsten
+  Zug benutzen.
+- **Murray** (encrctr): beide Speech-Würfe gelungen, Reaktor aus (435 = 1), 10-Minuten-Countdown.
+- **Türme**: Das Terminal auf encrctr und das auf encgd melden „Security link offline on this level“. Nur das Terminal
+  auf dem Deck (encfite 119,105) schaltet sie um (578 = 1). Vor der Reaktor-Abschaltung bleibt die Druckschotttür in
+  encpres (qibstdr2, 111,125) zu („You see no way in which to open the door“), deshalb führt der Weg zum Deck dann
+  über enctrp → encdet → encfite und zurück.
+- **Granite** (encfite): 50 Versuche mit der Schleife aus §22 brachten nur selten alle vier Soldaten in Team 0. Die
+  Ursachen, gemessen:
+  1. Die Türme schießen bei ihrem zehnten eigenen `critter_p_proc` (qcturret `countdown`, eine Skriptvariable, die bei
+     jedem Kartenbetreten neu bei 0 beginnt, wie CE die Programme neu lädt). Das ist rund eine Sekunde nach der Ankunft.
+  2. `dh2agent.talkTo` lief erst per `goto` zu Granite. CE redet unter 9 Feldern mit freier Linie ohne Laufen
+     (actions.cc `actionTalk`), so auch DH2s Klick (`approachToTalk`). → **AG151** behoben.
+  3. Frank sieht die Zeile y = 98 ab x = 68 (gemessen mit `obj_can_see_obj` für jedes Feld). Steht Ada nach Granites
+     Dialog dort, spricht Frank sie an (qcfrank `talk_p_proc`), **verriegelt die Tür 80,96** und wird feindlich. Dann
+     kommt der Trupp nicht zu ihm: Patt, Frank bei 171 HP hinter der Tür, und der Countdown läuft ab.
+- **Lösung, deterministisch:** Ada läuft über (69,96) (für Frank unsichtbar) und redet mit Granite (`use`), sodass Frank
+  sie nicht sieht. Granite tritt bei (432 = 1). Fangen die Türme den Kampf an, bevor alle Soldaten ihren
+  `critter_p_proc` hatten, flieht Ada über das Ausgangsgitter nach encgd (51–52,99, zwei Kampfzüge) und kommt zurück:
+  Die Turm-Zähler beginnen wieder bei 0, die Soldaten wechseln bei ihrem ersten Lauf auf Team 0 (qcepsqad), Frank sieht
+  Ada am Eingang (67,97) nicht. Ergebnis beim ersten Betreten: Team 0,0,0,0, Tür offen, Türme beginnen den Kampf.
+- **Kampf:** Frank 999 → 839 → 398 → 270 → 166 → 65 → tot. Ada wich aus (HP 52 → 72 mit einem Stimpak), ein Soldat
+  fiel. FRANK_DEAD 499 = 1. Ausgang (Karte 136) → sfdock, FRANK_DEAD = 3, ARROYO_RETURN_GECK 480 = 1, Enddias.
+- Merke: Granite und die Türme lassen kaum Zeit. Vor dem Deck speichern (r4_r4_319), nach Granites Beitritt außerhalb
+  des Kampfs noch einmal (r4_r4_320).
+
+Quest-Bilanz (QSTAT gegen quests.txt, nach diesem Abspann): **39 von 110 erledigt** (§20: 31). Neu: Smiley 197 = 3,
+Rattengott 390 = 2, Cornelius' Uhr für Farrel 106 = 8, Gecko-Kraftwerk 82 = 9 (Vault City und Gecko), Valeries Werkzeug
+493 = 2, Skeeters Super-Werkzeugkasten 393 = 2, Woody 616 = 4. Offen: Smoke (191, verloren), Smittys Autoteil (550,
+2000 $), Brahmin bewachen (182, nur über Torrs ersten Dialog), Pflug (80, 600–800 $), Vault-13-Rechner (487, 3000 $).
+Nie angenommen: New Reno, NCR, Redding, Vault 13 und der größte Teil von San Francisco (Hauptquest zuerst gespielt).
+
+Fehler in diesem Abschnitt:
+- **CA250** (§24): Badgers Hinrichtungsszene sperrte die Eingabe; reg_anim mit einem Sterbe-Ende ist nicht mehr busy.
+- **CA251**: Charakterbildschirm zeigte AC und DR ohne die Rüstung (15 / 0 % statt 45 / 55 %).
+- **AG151**: `talkTo` läuft unter 9 Feldern nicht mehr erst hin.
+- Die Seite wurde dreimal von außen neu geladen (nicht von mir). Hintergrundschleifen gehen dabei verloren. Merke: alles
+  Wichtige in localStorage protokollieren; eine Schleife nur zwischen zwei Versuchen anhalten und auf ihr Ende warten,
+  bevor man selbst steuert (einmal lief eine angehaltene Schleife weiter und lud einen Spielstand unter mir).
