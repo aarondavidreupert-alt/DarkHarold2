@@ -129,3 +129,58 @@ Erstellung: Editor per JS-Ereignissen auf seinen Knöpfen (Plus/Minus brauchen `
 - Agenten-Werkzeug (kein Spielfehler): `goto` plant durch Eldridges verschlossene Hintertür (niEldDor bei
   134,116), obwohl ein türfreier Umweg existiert; mit Zwischenpunkt (100,140) erreichbar.
 - Karma −240 (Titel „Betrayer"), New Reno +3. Stand `r5_063_made_man_armor` (Tag 62, Level 4).
+
+### 9. Broken Hills — Verschwörung angenommen, Ausbruch ausgelassen
+- Jacob (hcjacob) gibt den bösen Auftrag: Manson und Franc aus dem Gefängnis holen (Verschwörung gegen die
+  Mutanten). Angenommen.
+- Die Befreiung (hscrldr) verlangt, dass die Wache Varek nicht sieht (`obj_can_see_obj(Guard_Ptr)`), oder
+  BH_JAIL = 6 — das gibt nur das Gespräch mit der Gefängniswache hcBnkGrd, und das braucht CH ≥ 7 (Varek: 4).
+- Die Wachen (100 HP, Minigun, 88 Schaden pro Salve) greifen nachts (vor 6:00 / ab 18:00) oder mit Waffe in der
+  Hand an (hcBnkGrd Node011/Node012 → LVAR_Hostile 2) — dreimal daran gestorben. CE-Skriptlogik, wie in Lauf 4.
+  Den Zellenschlüssel zu stehlen misslang („caught").
+- **Ausgelassen:** der Ausbruch und damit die Mutanten-Seite von Broken Hills. Begründung: Varek fehlt CH und
+  Sneak, die Wachen töten in einer Runde.
+- Agent-Notiz: Begleiter blockieren Wege wie in CE (Vic stand in einer Einfeld-Lücke bei 95,102).
+
+### 10. NCR, Vault 15 — Weg in die Vault
+- NCR: Ankunft nach Tod durch vier Marauders (neu geladen). Die Torwache hatte keinen Dialog zum Sklaven-Tattoo;
+  NCR-Ruf bleibt 0 (kein Besuch bei den Sklavenhändlern in NCR).
+- Vault 15: Die Vault-Tür im Squat (BIEntDr) hat Lockpick −200 (`roll_vs_skill(.., -220 + 20)`) — mit 36 % nicht
+  zu knacken. Richtiger Weg wie in Lauf 4: Rebecca („I'll try to help you", 293 = 11) → Dalia („young girl's
+  life") geht aus dem Durchgang → geheimer Eingang (v15sent): Phil per Rede („if we fight, one of us will die")
+  gibt den Hüttenschlüssel → Chrissy befreit und zurückgebracht (293 = 671, **Karma +20**, unvermeidbar auf diesem
+  Weg) → Zeke gibt die Schlüsselkarte (PID 373) → BSelev-Tür (Falle 15 Schaden, +2500 XP) → Aufzug → Vault 15.
+  Bit 256 von GVAR 293 entriegelt danach auch BIEntDr im Squat.
+- Vault 15, Ebene 2: Wache per Bluff „The name's… Pat" umgangen; BSComp1 nach dem zweiten Science-Wurf (30 %):
+  Vault 13 auf der Karte.
+- Agent-Notiz: `elevator(level)` nimmt den nächsten Aufzug; im Squat führt BIEntDr zu einer Leiter, nicht zu einem
+  Ausgangsfeld. Ein Ausgangsfeld unter Szenerie ist nicht betretbar (v15ent 64,99) — Nachbarfeld derselben Reihe.
+
+### 11. Vault 13 — Gruthar spürt das Böse, GECK per Sneak und Lockpick
+- **Karma-Konsequenz:** Gruthar verweigert den Zutritt: „I can sense the evil in you" (ocgrutha Node008:
+  `GVAR_PLAYER_REPUTATION < 0` oder Kinderm. ≥ 2 usw. → Text 140, nur „bullet lobotomy" / gehen). Danach
+  teleportiert er Varek zum Eingang (Node030 NodeTeleport). Ein guter Charakter bekäme stattdessen den
+  Computer-Auftrag (Lauf 4). CE-Skriptverhalten, korrekt umgesetzt.
+- **Böser Weg:** ocgrutha `critter_p_proc` → `checkFunction`: mit Sneak gibt es 49 Prüfungen frei, erst dann einen
+  Sneak-Wurf (−30). Sneak endet beim Kartenwechsel (CE `_critter_sneak_clear`), daher direkt nach dem Betreten
+  von vault13 Taste 1 → am Gruthar vorbei zum Aufzug (106,68) → Ebene 2 ohne Gespräch.
+- Lagerraum Ebene 2 (keine Alarmskripte an den Schließfächern): GECK (101,102), **Kampfrüstung** (AC 30 mit
+  AG 10), Kampfschrotflinte, Wasserchip, 4 Stimpaks + Super-Stimpak, Doktortasche, Puls-/Plasmagranaten,
+  Plastiksprengstoff, **NavCom-Teile** (das Fach klemmte einmal; CE entklemmt einmal pro Spieltag —
+  `objectUnjamAll`, DH2 gameTick — also bis zum Morgen gerastet). GECK genommen: +4000 XP, Level 6.
+  GVAR 233 (VAULT13_FOUND_GECK) bleibt 0 — wie in Lauf 4, setzt nur Gruthar.
+- Arroyo-Ruf fiel zwischen Tag ~62 und ~85 von 65 auf 35 (noch nicht untersucht).
+
+### 12. Reise Vault 13 → Arroyo (Level 6, 58 HP)
+- Die Gegend um Vault 13 ist für Level 6 tödlich: Todeskrallen-Rudel, Feuergeckos (Name im Spiel „Gecko"),
+  Nachtwandler/Zentauren („Remnants of the Master's army"), Aliens. Vier Tode, bevor ein Reise-Wächter half
+  (prüft alle 100 ms die Begegnungskarte und lädt `r5_trav` sofort; Feuergeckos greifen an, ehe eine Schleife
+  mit 2,5 s Wartezeit reagiert). Auf der Weltkarte lässt sich nicht speichern — wie in CE (worldmap.cc kennt
+  keine Speichertaste).
+- Vic fehlte einmal nach einer Reise: er war in einer Begegnung gefallen, die Varek überlebte, und der danach
+  gespeicherte Reise-Stand hielt das fest. Mit einem Beobachter (Gruppe bei jedem Kartenwechsel) nachgeprüft:
+  kein Verlust beim Kartenwechsel selbst, kein DH2-Fehler.
+- Agent-Notizen: Ein `navigate` zur selben URL lädt die Seite nicht neu (nur der Hash) — alte Hintergrundschleifen
+  liefen weiter; `location.reload()` nehmen. Der Reise-Stand muss vor dem ersten Schritt auf einer lokalen Karte
+  gespeichert werden, sonst lädt die Schleife einen alten Stand mitten im Kampf. Gottesanbeterinnen haben kein
+  hostile-Flag: der Kampf läuft, bis man sie angreift — Gegner über `combatants` statt `hostile` wählen.
