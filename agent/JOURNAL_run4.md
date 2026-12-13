@@ -482,8 +482,9 @@ Ausschlüsse (gewählt / verworfen): Guard vs. Rustle the brahmin (bewachen); Br
 - Ausgangsstand **r4_218_china2** (Chinatown, vor dem Tanker; r4_265_sq_start ist derselbe Stand): Stufe ~14,
   323 $, P90c mit 24 + 96 Schuss 10mm AP, 4 Stimpaks, 1 Plastiksprengstoff (für Cornelius' Geröll). r4_219 hatte
   stattdessen 5 Schachteln JHP und keinen Sprengstoff.
-- **Ada trägt seit Spielbeginn keine Rüstung** (kein Spielstand von r4_170 bis r4_218 hat eine). Auf der Reise SF →
-  Den starb sie zweimal: einmal gegen fünf Söldner, einmal gegen sechs Geckos, jeweils ohne Stimpaks.
+- Ada trägt **Advanced Power Armor** (AC 45; r4_190, r4_218 und r4_255 geprüft über `player.armor`; eine erste
+  Abfrage über eine falsche Eigenschaft hatte „keine Rüstung“ ergeben). Auf der Reise SF → Den starb sie trotzdem
+  zweimal: einmal gegen fünf Söldner, einmal gegen sechs Geckos, jeweils mit leeren Stimpaks.
 - Kaufen geht kaum: Bei Mai Da Chiang (Red 888 Guns, fcgunmer) kostet ein Plastiksprengstoff 2802 $, eine Schachtel
   10mm AP 329 $. Die Rüstungen auf dem Tisch bei (60,132) gehören nicht zu seinem Handelsbestand (fcgunmer tauscht nur
   mit seinem Spind, `i_table_swap`). Lao Chou hat Power Armor, Tesla Armor und Metal Armor Mk II, redete aber nicht.
