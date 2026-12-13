@@ -192,3 +192,46 @@ Erstellung: Editor per JS-Ereignissen auf seinen Knöpfen (Plus/Minus brauchen `
   (Level 6, 58 HP, XP 18494, Karma −220, Vic dabei).
 - Arroyo-Ruf 35 (Start 50, zwischendurch 65): die −5/−8-Abzüge der Dorfbewohner-Skripte (acvillgr u. a.) kommen
   nur mit Karma −10 beim Töten durch den Spieler; das Karma blieb −220, die Ursache ist also eine andere. Offen.
+
+### 13. San Francisco, Navarro, Tanker (Tage 132–188)
+
+- **Reise Arroyo → SF** mit GUARD/MYTRAV (Gecko-, Merc-/Hubologen-Begegnungen neu geladen). Matt (fcfmatt) gibt den
+  Navarro-Auftrag (565 = 3). Vic wartet in Chinatown, weil die Navarro-Wachen bei einem Begleiter Alarm schlagen.
+- **Navarro, ganz ohne Kampf:** Chris über „Ich will zur Enclave“ angelogen (ccchris Node018 → 019a, Speech −10,
+  +1500 XP; mein erster Versuch über „Navarro? Du lügst“ endete im Funkspruch, neu geladen). Torwache: „Sheepshead“.
+  Drill Sergeant (ccdrill Node009 → Node011, INT-Antwort) → MVAR_Get_Armor. Der Quartiermeister sagt nur „busy“: Das
+  ist das Originalskript (ccqmstr Node007 setzt `LVAR_Suited_Up` = 1 unmittelbar vor der Prüfung auf 0), kein DH2-Bug.
+  Die **Fortgeschrittene Powerrüstung** liegt im Spind (117,56) hinter dem Quartiermeister, erreichbar von (117,57); zu
+  schwer (90 lb bei 103/175), erst Ballast abgelegt → AC 40, ST 10.
+  Techniker (CcATech) → MVAR_Plans, Quincy („von Raul geschickt“) gibt den Spind frei → **Vertibird-Pläne** (+3500 XP).
+  Rechnerpasswort „Snookie“ vom Analysten (cccomp2 Node005, Speech −10, zweiter Versuch) → Computer → GVAR_NAVARRO_FOB = 1
+  (Hacken wäre Science −50 → Alarm). Türwächter des Kommandanten (ccdrgrd Node007, Speech −20, zweiter Versuch) schließt
+  den Spind auf → **Tanker-FOB**. Dazu aus unbewachten Spinden: 10mm SMG, Kampfschrotflinte, Plasmagewehr/-pistole,
+  Granaten, Plastiksprengstoff, Guns and Bullets (bei Small Guns > 91 „nichts Neues“, wie CE), Big Book of Science.
+  Keine Alarmauslösung, kein Toter in Navarro.
+- Navarro hat mehrere getrennte Aufzüge: der vom Kasernenraum (80,117) führt nur in einen abgeschlossenen Raum
+  auf Ebene 1; zum Quartiermeister geht der nördliche (104,51 ↔ 108,51).
+- **Matt** nimmt die Pläne (Node020, INT ≥ 4): +20000 XP, Karma −220 → **−190** (+30 Quest, Node028-Variante für
+  INT ≤ 3 hätte zusätzlich NavCom und Treibstoff erledigt). Stufe 10, Small Guns 145, Speech 102.
+  Das Stufe-9-Perk wählte mein Level-up-Helfer automatisch (Awareness) — mein Fehler, kein Spielfehler.
+- Verkauf bei Mai Da Chiang (Barter 6: Preise sehr hoch) → 8841 $, 10mm JHP. Lao Chous P90c liegt auf einem Tisch; CE
+  handelt dessen Inhalt nur, wenn man **den Tisch benutzt** (filaotbl `use_p_proc` → `i_lao_table_swap`), nicht beim
+  Ansprechen. HK P90c für 12021 $ (mit Granaten/Wasserchip), Rangfolge P90c 15,7 / SMG 6.
+- **Tanker:** Statusabfrage (363 = 1), Badgers Auftrag (Suze). Laderaum Ebene 1: 16 Aliens/Zentauren/Floater
+  (~2500 HP). Mit Powerrüstung meist „hit for no damage“, aber Kritiker gehen durch; die SMG schafft gegen Tough Aliens
+  nur ~2,2 Schaden/AP (`weapons(…, {target})`). Ein Durchbruch zur Leiter (124,83) endete eingekesselt bei (117,79) mit
+  Varek tot (Spielstand davor `r5_104_badger`). Der NavCom-Rechner auf Ebene 0 ist nur über diese Leiter erreichbar
+  (wie CE, geprüft per Route).
+- **Treibstoff ohne Suze:** fsempter (Emperor-Rechner der Shi) „::hack::“ = Science-Probe ohne Abzug (44 %), bei
+  Science < 115 mit `SAN_FRAN_SHIHACKED` und −10 Karma, dann „Direct fuel to Poseidon tanker“. Der Rechner (Shi-Tempel
+  Ebene 1, 74,100) liegt hinter einem Kraftfeld; noch nicht gelöst. AHS-9 (fcoz9) gibt NavCom + Treibstoff nur im
+  Dumm-Dialog (INT ≤ 3); der normale Weg (Emperor töten) endet mit seinem Verrat (Node020).
+- **CA301** (behoben): Untergrund von Navarro nachts zu dunkel (User-Meldung) — siehe known_bugs.
+
+### Stand (Tag 188)
+Varek Stufe 10, 78 HP, Fortgeschrittene Powerrüstung, HK P90c, 0 $, 4 Stimpaks + 1 Super. Karma **−190**,
+Sklavenhalter-Ruf 1, Made Man. GVAR 363 = 1 (Status), Navarro-FOB 512 = 2, BoS 565 = 4. Vic wartet auf dem Tanker
+(Ebene 0). Spielstände: `r5_106_p90c` (Chinatown, P90c), `r5_104_badger` (Tanker vor dem Laderaum),
+`r5_108_shi_forcefield` (Shi-Tempel Ebene 1).
+Offen bis zum Abspann: Kraftfeld zum Emperor-Rechner (Treibstoff) oder Suze, NavCom durch den Alien-Laderaum,
+Bohrinsel, Frank Horrigan.
