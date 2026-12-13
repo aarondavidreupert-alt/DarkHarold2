@@ -438,3 +438,37 @@ Ausschlüsse (gewählt / verworfen): Guard vs. Rustle the brahmin (bewachen); Br
 - Spielstände: r4_238 (vor Richardson), r4_248_key_legit, r4_249/253 (bei Murray), r4_250/254 (Reaktor aus),
   r4_251/252 (Terminal), **r4_255_encgd_legit** (Start des Endkampfs). r4_239–247 sind der Zweig mit dem gestohlenen
   Schlüssel.
+
+## 22. Legitimer Sieg über Frank: Granite + Türme (2026-12-13)
+
+- **Stärker werden:** Ada hatte ab Stufe 15 einen offenen Level-up (20 Skillpunkte, ein Perk). Perk **Speaker**
+  (+20 % Speech), alle 20 Punkte in Speech (getaggt): Speech 82 → **122**. Granites Würfe (qcgranit Node011a −75,
+  Node013a −100) gelingen damit zu ~47 % bzw. ~22 % statt ~7 % / 0 %.
+- **Warum die 15 Kämpfe verloren gingen:** Granite und seine drei Soldaten (qcepsqad: Turbo-Plasmagewehr,
+  Gauss-Pistole, Gatling-Laser; Granite: Pulsgewehr) werden sichtbar, sobald der Reaktor aus ist, und stehen ohne
+  Granites Beitritt in Team 192. Sie haben die Türme zerstört, nicht Frank.
+- **Reihenfolge, die funktioniert:** r4_254 (Türme aktiviert, Reaktor aus) → Level-up → encpres → encgd (r4_262) →
+  Deck. Die Türme greifen erst beim zehnten eigenen `critter_p_proc` an (qcturret, `countdown == 10`), und CE führt pro
+  Schleifendurchlauf nur **ein** Critter-Skript aus (scripts.cc `_script_chk_critters`; DH2 gameTick.ts ebenso). In
+  diesem Fenster spricht Ada Granite an (er steht 5 Felder vom Eingang). Im Kampf ginge das nicht: CE
+  game_dialog.cc `gameDialogEnter` bricht bei `isInCombat()` ab, DH2 ebenso.
+- **Haken:** Granites Soldaten wechseln erst bei ihrem nächsten `critter_p_proc` auf Team 0 (qcepsqad), und im
+  Kampf läuft der nicht. Beginnt der Kampf zu früh, bleibt ein Soldat in Team 192. Ein Versuch mit 3 von 4 in Team 0
+  endete mit Frank bei ≤ 148 HP und Adas Tod. Die Schleife `ENDLOOP` (agent_saves/r4_endfight.js, nicht im Repo)
+  variiert den ersten Schritt, bis alle vier in Team 0 sind (Versuch 2: Speech-Wurf gescheitert; Versuch 3: alle vier
+  in Team 0). Ada weicht Frank aus (Fluchtfelder am Eingang), die Türme und der Trupp schießen.
+- **Ergebnis:** Die Türme fielen, Granites Trupp brachte Frank auf **1 HP**, danach endete der Kampf ohne Franks Tod
+  (zu prüfen: ob Frank in CE bei so wenig HP ebenso den Kampf verlässt). Ada begann mit `a` einen neuen Kampf, ihr
+  P90c-Feuerstoß tötete ihn (r4_264_frank_dead_legit): FRANK_DEAD 499 = 1, GRANITE_JOINED 432 = 1, TURRET_HELP 578 = 1,
+  REACTOR 435 = 1. Ausgang (Karte 136) → sfdock, FRANK_DEAD = 3, ARROYO_RETURN_GECK 480 = 1, Enddias laufen.
+  **Der Abspann ist damit auf einem CE-Weg erreicht** (Schlüssel aus Richardsons Leiche, Reaktor durch Murray, Türme
+  per Terminal, Granite per Speech).
+- Granite (+1500 XP, Karma +25) zählt als weitere erledigte Bohrinsel-Aufgabe.
+- **Beobachtung Charakterbildschirm (nicht untersucht):** Beim ersten Öffnen nach dem Level-up lehnte der Bildschirm
+  das Erhöhen von Speech mit „Not enough skill points available“ ab, obwohl 20 Punkte da waren. Nach Abbrechen und
+  erneutem Öffnen kam die Perk-Liste. Nach der Perk-Wahl gingen die Punkte. Ob CE hier die Perk-Wahl zuerst erzwingt,
+  habe ich nicht geprüft.
+- Spielstände: r4_256/257/258/259/260 (Zweig ohne Türme: Granite tritt bei, aber Franks Dialog verriegelt die Tür
+  80,96 (qcfrank `talk_p_proc`, `obj_lock` auf 19280) und ohne Terminal stehen die Türme auf Franks Seite),
+  r4_261 (Türme + Speech 122), **r4_262_encgd_turrets_speech** (Start des Siegs), r4_263_frank_1hp,
+  **r4_264_frank_dead_legit**.
