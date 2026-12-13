@@ -391,3 +391,50 @@ AG143/AG144 aus der Bitte waren schon vergeben, daher **AG145** (Hinweise) und *
   Terminal (r4_251/252), Murray (r4_253/254), Deck (r4_255). Die Türme verloren aber die nächsten vier Kämpfe gegen
   Frank (er blieb bei 392–786 HP, danach starb Ada). Der Sieg im ersten Abspann war also Glück. Ada (P90c, 10mm JHP)
   macht gegen Frank (DT 20 / DR 70) 0 Schaden.
+
+## 20. Quest-Bilanz (Abgleich mit data/data/quests.txt über QSTAT, Stand nach dem ersten Abspann)
+
+110 Einträge in quests.txt: **31 erledigt**, 12 offen, 67 nie angenommen (Orte nicht oder nur kurz besucht: Redding,
+New Reno größtenteils, Sierra-Depot, Militärbasis, Gecko-Rest, San-Francisco-Nebenquests, Raiders, Ghost Farm-Rest …).
+
+Erledigt (GVAR = Wert): Arroyo — Pflanzen 9 = 7, Flint 183 = 3, **G.E.C.K. 480 = 1**, Vic finden 619 = 2.
+Den — Vic freikaufen 100 = 2, Annas Medaillon 551 = 2, Fred / Dereks Buch 371 = 3, Moms Essen 450 = 4, Laras vier
+Bandenkrieg-Schritte 454 = 11. Klamath — Destille 198 = 5. Modoc — Jonny (beide) 693 = 4, Farrels Nager 110 = 8,
+Geisterfarm / Slags / Jo (drei) 631 = 5. Vault City — Joshua 459 = 3. Broken Hills — Luftreiniger repariert 302 = 9,
+Vermisste 305 = 9, „Sprengen“ 304 = 8 (durch die Reparatur geschlossen). Vault 15 — Chrissy 473 = 2.
+San Francisco — Treibstoff 532, NavCom 533, Fob 534, Suze 536 (je 2), Vertibird-Pläne 565 = 4. Navarro — Fob 512 = 2.
+
+Offen und warum:
+- Smoke (191 = 1): im Jagdgebiet zwei Gegner zu stark für Stufe 2, danach nicht zurückgekehrt.
+- Smittys Autoteil (550 = 1): den Fuel Cell Controller gibt Skeeter nur gegen den Super-Werkzeugkasten (393 = 1), und
+  den hat Valerie in Vault City nicht herausgegeben (Abschnitt 10). Ohne Auto zu Fuß gereist.
+- Smiley (197 = 1), Rattengott (390 = 1), Brahmin bewachen (182 = 1): Klamath zurückgestellt; die Weide erreicht man
+  nur über Torrs ersten Dialog (Abschnitt 4).
+- Cornelius' Uhr (106 = 4): liegt hinter Geröll, das nur Sprengstoff räumt (miShtRks).
+- Pflug für Mr. Smith (80 = 4): Harry wollte 800 $.
+- Gecko-Kraftwerk (82 = 5, Vault City und Gecko): Regler gefunden, aber die Reparatur nicht abgeschlossen.
+- Super-Werkzeugkasten (393 = 1), Woody (616 = 1): nicht weiterverfolgt.
+- Vault-13-Rechner (487 = 1): 3000 $ fehlten, der Tresor in Vault City braucht ST 8 (Abschnitt 13).
+
+Ausschlüsse (gewählt / verworfen): Guard vs. Rustle the brahmin (bewachen); Broken Hills reparieren vs. sprengen
+(reparieren); Lynettes Kraftwerk-Sabotage vs. Reparatur (Reparatur geplant); Murray-Abschaltung vs. Curlings Toxin
+(Murray, weil ohne Sprengstoff nur dieser Weg den Reaktor stoppt).
+
+## 21. Legitimer Endkampf: 15 Versuche, kein Sieg (2026-12-13)
+
+- Ab r4_255_encgd_legit (Schlüssel aus Richardsons Leiche, Türme auf Adas Seite, Reaktor aus) liefen 15 Kämpfe auf
+  encfite. Ada wartete jeweils ab, die Türme schossen auf Frank. In allen 15 waren am Ende die Türme zerstört, Frank
+  hatte noch 240–786 HP (Median ~600, drei knappe: 343, 257, 240). Ada kann Frank nicht verletzen (P90c mit 10mm JHP
+  gegen DT 20 / DR 70; gezielt auf die Augen auf 43 Felder außer Reichweite).
+- **Beobachtung zum Zufall:** Zwei Versuche mit gleichen Aktionen endeten identisch (Frank 498 HP). Ursache ist
+  `[dh2] record_actions=1`: Der Rekorder setzt den Zufallsgenerator bei jeder Aktion neu, und Laden plus gleiche
+  Aktionen ergibt denselben Kampf. In CE läuft der Generator nach dem Laden weiter. Für Spieler, die neu laden, ist das
+  eine spürbare Abweichung (dokumentierte DH2-Entscheidung; `record_actions=0` = CE). Danach habe ich die Schritte
+  vor dem Ausgang variiert.
+- Ergebnis: Der Abspann (Abschnitt 19) wurde **einmal erreicht, mit einem gestohlenen Schlüssel**, also über einen
+  Schritt, den es in CE nicht gibt (CA249). Auf dem legitimen Weg sind Reaktor (Murray) und Türme (Terminal) erledigt,
+  Frank aber noch nicht besiegt. Stärker machen würde Ada nur eine Waffe gegen DT 20: Energiewaffen (Plasma, Gauss)
+  mit Skillpunkten in Energy Weapons, Granite per Speech (−75), oder weitere Würfelversuche ab r4_255.
+- Spielstände: r4_238 (vor Richardson), r4_248_key_legit, r4_249/253 (bei Murray), r4_250/254 (Reaktor aus),
+  r4_251/252 (Terminal), **r4_255_encgd_legit** (Start des Endkampfs). r4_239–247 sind der Zweig mit dem gestohlenen
+  Schlüssel.
