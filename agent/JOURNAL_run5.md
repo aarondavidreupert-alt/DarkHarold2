@@ -62,3 +62,39 @@ Erstellung: Editor per JS-Ereignissen auf seinen Knöpfen (Plus/Minus brauchen `
   Dialogknopf `dialogueBarterButton`).
 - Stand: Level 3, Karma **−225** (Titel Wanderer → bei −250 Betrayer), Sklavenhändler 1, Den +1,
   Klamath −10, Arroyo 65. Save `r5_036_gangwar_done`.
+
+### 5. Unterwegs, Modoc — die Slags
+- Reise Den → Modoc: Höhlenbegegnung (Radskorpione, Sporenpflanze), Level 4 (+16 Punkte → Speech 82).
+  Ein nicht feindlicher Radskorpion hielt den Kampf offen, bis ich ihn erschoss (Helfer greift nur Feindliche an).
+- **Helferfehler:** der Reise-Helfer lud bei einer gefährlichen Begegnung ein veraltetes `r5_trav` (Klamath,
+  Level 2). Behoben: `GO()` speichert `r5_trav` jetzt vor jeder Reise (nur auf einer lokalen Karte, CE erlaubt
+  auf der Weltkarte kein Speichern).
+- Kleine Gebiete betreten: der Reisepunkt muss im Kreis-Rechteck des Gebiets liegen (CE `wmMatchWorldPosToArea`,
+  `withinArea` = world_pos .. world_pos + Größe); 990,248 (world_pos der Geisterfarm) liegt außerhalb → Wüste.
+  Helfer `AREAPT` sucht die Mitte. Kein Fehler.
+- Jo, Auftrag Geisterfarm: böser Zweig „Cut off your right pinky finger" → „[Letting him cut his finger off]"
+  (mcjo Node992): **Karma −10 → −235**.
+- Geisterfarm: Falltür (miTrpDor) erst nach einem Besuch der Höhle sichtbar; die Beschützer erscheinen nur
+  0–5 Uhr (mcprotec). Nachts „I surrender" → Vegeir, Botschaft angenommen.
+- Jo: Botschaft übergeben, dann „Let's attack now. The Slags have shown they can't be trusted." (Node991:
+  SLAG_ATTACK = 1, Modoc +1, Kampf auf der Farm um 1:00). Zweimal versucht: 15 Slags / Beschützer mit je ~50 HP
+  gegen die Modoc-Bauern, nachts (Trefferchance teils negativ), ich mit 48 HP und ohne Stimpaks → tot bzw. die
+  Bauern fielen schneller. **Neu geladen vor dem Angriff.** Laut mcjo `talk_p_proc` gilt der Überfall auch als
+  geschehen, wenn Jos Frist (GVAR 403 SLAUGHTER_SLAG_TIME, Tag 68) abläuft („We killed everyone. Even the
+  children") — der böse Ausgang ohne eigenen Kampf. Prüfung bei der Rückkehr nach Tag 68.
+
+### 6. Vault City — Sklavenhändler-Ruf
+- Cassidy (vccasidy Node015): „Naw, I don't travel with slavers…" — verweigert den Beitritt wegen
+  GVAR 11 = 1, wie im Skript. Grobe Antwort gewählt: Vault-City-Ruf −5. Allgemein senkt der Sklavenhändler-Ruf
+  die Reaktion aller VC-Bürger um 25–50 (Reaktions-Include, `Slavery_Tolerant`).
+
+### 7. Gecko — Kernschmelze (verschoben)
+- Kraftwerk: Empfangswache beklaut (Thief): gelbe + rote Passkarte, Stimpak. Verschlossene Türen öffnen nur mit
+  der Karte auf der Tür (`useItemOn`), wie in CE.
+- Roboterterminal (gsterm): Codes A1546761 → 5B576005 → 35C76863, „Coolant Maintenance", dann fünf Befehle und
+  „Turn Main Coolant Valve-Off". **Originalskript-Eigenheit:** `gcrobot checkerr` verlangt die Reihenfolge
+  2-4-1-3-5 (sonst „Core Dumped"), `analyze_prog` im selben Skript prüft 2-4-1-5-3 — die Kernschmelze (Befehl 7)
+  läuft mit der `checkerr`-Reihenfolge. Der Roboterweg kostet **kein Karma** (nur Hanks Weg −20), +550 XP,
+  GECKO_MELTDOWN = 1, ENEMY_GECKO = 1.
+- Danach ist ganz Gecko feindlich: zweimal auf dem Weg zum Ausgang von der Empfangswache getötet (Level 4,
+  48 HP). Zurückgestellt bis zu besserer Ausrüstung; Stand `r5_048_robot_room` (Karten in der Tasche).
