@@ -35,6 +35,7 @@ import {
 import { loadPRO } from './pro.js'
 import { activeBarter } from './uiBarter.js'
 import globalState from './globalState.js'
+import { currentUnarmed, unarmedActions, unarmedAPCost, type UnarmedMode } from './unarmed.js'
 
 /** the ranking's reference targets (normal damage, no stat bonus): leather armour (proto 74,
  *  DT 2 / DR 25) and combat armour (proto 17, DT 5 / DR 40) */
@@ -297,9 +298,41 @@ function heldWeapon(c: Critter): Obj | null {
     return w && objectIsWeapon(w) ? w : null
 }
 
+/** The best unarmed move of an empty hand, scored as weaponInfo scores a weapon (AG190): damage as
+ *  combatAttack rolls it (the move's bonus on both ends, Melee Damage on the top, Bonus HtH Damage
+ *  on the bottom: Combat.ts rollWeaponDamage), a penetrating move's DT at 20 %, Unarmed as the
+ *  chance. The player may use either hand's moves (aimed ones left out); NPCs punch (unarmed.ts). */
+function unarmedScore(c: Critter): { name: string; score: number } {
+    const moves: UnarmedMode[] = c.isPlayer
+        ? (['leftHand', 'rightHand'] as const).flatMap((h) =>
+              unarmedActions(c, h)
+                  .filter((a) => !a.aiming)
+                  .map((a) => a.mode),
+          )
+        : [currentUnarmed(c).mode]
+    const p = Math.max(0, Math.min(95, c.getSkill('Unarmed'))) / 100
+    const hth = c.isPlayer ? 2 * c.perks.filter((x) => x === 'Bonus HtH Damage').length : 0
+    let best = { name: 'unarmed', score: 0 }
+    for (const m of moves) {
+        const min = m.minDmg + m.bonusDamage + hth
+        const max = m.maxDmg + m.bonusDamage + c.getStat('Melee')
+        const dmg =
+            REFS.reduce(
+                (a, r) => a + avgDamage(min, max, 0, undefined, m.penetrate ? Math.trunc(r.DT / 5) : r.DT, r.DR),
+                0,
+            ) / REFS.length
+        const ap = unarmedAPCost(c, m, false)
+        const score = Math.round(((p * dmg) / ap) * 10) / 10
+        if (score > best.score) {
+            best = { name: `unarmed (${m.name})`, score }
+        }
+    }
+    return best
+}
+
 function scoreHeld(c: Critter): { name: string; score: number } {
     const w = heldWeapon(c)
-    return w ? { name: w.name, score: weaponInfo(w, c).score } : { name: 'unarmed', score: 0 }
+    return w ? { name: w.name, score: weaponInfo(w, c).score } : unarmedScore(c)
 }
 
 /** The weapon notices of one fighter: out of rounds, or a better weapon in the pack. */
