@@ -77,3 +77,33 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
   verborgen stehen) — Helfer filtert jetzt sichtbare Hotspots. Stufenaufstieg: Enter im Perk-Dialog wählt den ersten
   Eintrag (Awareness) — so gewollt, kein Fehler.
 - Skills Stufe 3: Sneak 69, Lockpick 58, Steal 60.
+
+### 4. Vault 15, Vault 13 (Level 3 → 5)
+
+- **Chrissy befreit, ohne Kampf.** Phil (PE 7, „Vault 15 Shack Key“) erzwingt das Gespräch, sobald er mich sieht
+  (`bcphil` `canSeeDude`); von vorn sah er mich auf 7 Felder (Sichtkegel PE×5 = 35, schleichend ÷4 ≈ 8) — CE-korrekt.
+  Bestehlen geht nicht: daneben hört er immer (PE 7 ÷ 4 ≥ 1), das Gespräch startet. Die Überredung ist ein
+  Speech-Wurf (15 %), sonst feindlich. **Der Weg:** Die Türen (`bssdor1`) setzen bei jeder Benutzung
+  `MVAR_Khans_Check`; Phil würfelt nach 4 Prüfungen `do_check(PE, −(Schleichen×Sneak)+50)` = −19 → schleichend
+  scheitert er immer. Nördlich über (90,84)…(74,86) zur Hütte, Hüttentür und Zellentür geknackt (je +25 XP),
+  Chrissy folgt; nördlich zurück zum Ausgang. Rebecca +2500 XP, Zeke gibt die Schlüsselkarte.
+- Aufzugstür (`BSelev`) mit der Karte: +2500 XP, Stufe 4. Unten der Wächter: „The name's… Pat“ ist ein Speech-Wurf
+  ohne Bonus; RNG neu pro Laden (Aktionsrekorder, Seed = Uhrzeit) → nach 11 Ladevorgängen gelungen. Ebene 2:
+  Computer (`BSComp1`) beim zweiten Versuch → Vault 13 auf der Karte. Die Wachen sind durch den Bluff friedlich.
+- **Gestorben, Spielerfehler (kein DH2-Fehler):** Der Rückweg mit dem Aufzug nach v15sent beendet das Schleichen —
+  CE `mapLoad` → `_map_save_in_game(true)` → `_queue_leaving_map` → `_critter_sneak_clear`, DH2 gleich
+  (`queueLeavingMap`, im Spiel für Ausgangsgitter *und* Aufzug zwischen Karten geprüft). Phil (seit Chrissys Flucht
+  feindlich, GVAR 293 | 4096) sah mich ungeschleicht im Kegel → Kampf, Flucht, tot. Lösung: nach jedem Kartenwechsel
+  sofort Sneak (und neu würfeln, bis `sneakWorking`); so unbemerkt hinaus. Ein Schleichwurf scheitert bei Sneak 85 zu
+  15 % und gilt dann 400 Ticks (`sneakEventProcess`) — DH2 = CE.
+- **Vault 13:** Gruthar spricht beim *ersten* Treffen jeden an, der ihm auf < 9 Felder in Sicht kommt — Schleichen
+  zählt da nicht (`ocgrutha critter_p_proc`, `LVAR_Talked_Gruthar == 0`). „I'll respect your wish for privacy“ →
+  er bringt mich hinaus (v13ent). Danach greift `checkFunction`: schleichend erst nach `checkThresh` Prüfungen ein
+  Sneak-Wurf (−30). Wieder hinein, sofort schleichen → unbemerkt zum Aufzug (104,68), Ebene 2.
+- Lager Ebene 2: sieben Schließfächer geknackt (je +25 XP), **GECK**, **NavCom-Teile**, Kampfrüstung (angelegt),
+  Kampfschrotflinte, Wasserchip, Stimpaks, Doktortasche, Granaten, Plastiksprengstoff. Stufe 5, kein Kampf.
+- DH2-Fehler **CA341** (behoben, f6c1b045): Steal auf einen Behälter meldete „There is nothing to steal.“ — CE kennt
+  den Text nicht: `inventoryOpenStealing` → `inventoryOpenLooting` öffnet bei einem geschlossenen Behälter stumm
+  nichts, bei jedem anderen Gegenstand das normale Plündern-Fenster; Szenerie lehnt `_action_use_skill_on` stumm ab.
+  Im Spiel geprüft (verschlossenes Schließfach: keine Meldung).
+- Skills Stufe 5: Sneak 85, Lockpick 66, Steal 68.
