@@ -189,7 +189,8 @@ export function uiWorldMapShowArea(area: Area) {
 /** A town map's entrance (the hotspot's click; also the action recorder's replay). */
 export function enterAreaEntrance(area: Area, index: number): void {
     const entrance = area.entrances[index]
-    if (!entrance) {
+    // an encounter under way loads its own map first (CE wmWorldMapFunc, known_bugs CA340)
+    if (!entrance || Worldmap.isEncounterRunning()) {
         return
     }
     recordAction({ t: 'wmEnter', id: area.id, en: index })

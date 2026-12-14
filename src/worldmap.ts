@@ -29,6 +29,7 @@ export const getPlayerWorldPos = _WorldmapMod.getPlayerWorldPos
 export const updateAreaMarkerPos = _WorldmapMod.updateAreaMarkerPos
 export const withinArea = _WorldmapMod.withinArea
 export const getWorldmapPlayer = _WorldmapMod.getWorldmapPlayer
+export const isEncounterRunning = _WorldmapMod.isEncounterRunning
 
 // Car system accessors (worldmap/Worldmap.ts).
 // CE ref: worldmap.cc wmCarGiveToParty / wmCarUseGas / wmCarFillGas / wmCarIsOutOfGas.
