@@ -120,3 +120,18 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
 - Agent-Helfer (keine Spielfehler): `STRAV` speicherte nach dem Wegschleichen nie (der Modus war da schon
   „Weltkarte“) — jetzt wird in der Begegnungskarte vor dem Wegschleichen gespeichert; Schleichen ist dort die erste
   Aktion. Ein Wegpunkt weiter westlich (450,960) umgeht den Engpass bei (591,931) zum Teil.
+
+### 6. San Francisco, Navarro (Level 5 → 6)
+
+- SF (sfchina): Matt (BoS) über die Fragenkette → Auftrag Vertibird-Pläne (GVAR 565 = 3, Navarro bekannt).
+  Agent-Notiz: Von sfchina führt `leaveMap` nach sfchina2; zur Weltkarte nur der Ausgang -2 von sfchina.
+- Reise SF → Navarro: Enclave-Patrouille bei (212,907), Geckos, Aliens — neu geladen; über die Küste (coast8,
+  Hubologen, weggeschlichen) angekommen.
+- Navarro: Chris' Rekrutenlüge ist ein Speech-Wurf −10, einmal pro Spielstand (`LVAR_Attempted_Lie`) → beim 11. Laden
+  gelungen, +1500 XP, Passwort. Torwache: „new recruit“ + Passwort → eingelassen, ohne Kampf.
+- **DH2-Fehler CA342** (behoben, 2542e703): Die Minen im Wald (`cimine`) rufen `game_ui_disable()` und `explosion()`,
+  aber nie `game_ui_enable()`. In DH2 blieb die Eingabe danach für immer gesperrt (HP 12, festgefroren). CE
+  `actionExplode` sperrt selbst und gibt am Ende von `_report_explosion` wieder frei (`gameUiDisable`/`gameUiEnable`
+  sind ein einfacher Schalter). `Obj.explode` macht das jetzt auch. Im Spiel geprüft: Explosion → gesperrt → frei.
+  Danach über Wegpunkte durch eine minenfreie Schneise (x≈103) gegangen; die Spielroute wurde vor jedem Stück gegen
+  die 20 Minenfelder geprüft.
