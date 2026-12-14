@@ -642,3 +642,63 @@ Fehler in diesem Abschnitt:
   `m.getStat is not a function`; Party-Liste, Party-Loadout, Waffenhinweise und die Rast-Prüfung nehmen jetzt nur Critter.
 - Kein Weltkarten-Speichern (CE): Die Reise in Etappen ohne Zwischenstand. Zwischen Redding und San Francisco (um
   610,847) zwei Mal Zentauren-/Floater-Rudel; die Westroute über x = 475 lief ohne Kampf.
+
+## 27. Weitere Nebenquests: San Francisco, Navarro, Vault City, Gecko, Broken Hills (2026-12-14)
+
+Vom Stand `r4_r4_352_ahs9` (vor dem Tanker-Start, Stufe 15). Spielstände `r4_r4_357` … `r4_r4_379`.
+
+**Korrektur zu §26:** Die Basis sfelronb ist erreichbar, auch wenn city.txt den Eingang „Off“ führt: über das Objekt
+bei (106,132) im Shuttle-Bereich sfshutl1 (destinationMap 140); zurück über (163,117).
+
+**San Francisco:**
+- Brief an AHS-9 (485 = 2), Ada tritt den Hubologen bei (366 = 8), Pläne an Rocketman/Harry (561 = 2, +5000 XP).
+- Chips Milz (367 = 8): Lao Chou → Dr. Wong („He needs it to survive“) → Chip → Dr. Fung (umsonst dank Doc
+  Holliday) → Chip. Eine Dialogschleife setzte 367 von 7 auf 1 zurück; Chips CheckLoad setzt nach einem Tag 367 = 8,
+  also 30 h rasten und den Tanker neu betreten.
+- Ausschlüsse (vanilla): Dr. Fung behandelt keine Hubologen (fcdrfung Node033 bei 366 ≥ 8), deshalb die Milz **vor**
+  dem Beitritt. Hubologen-Treibstoff (535) nur, solange der Tanker nicht betankt ist (GVAR_SAN_FRAN_TANKER & 8).
+  AHS-7 gibt „Kill the Shi Emperor“ (559) statt Badgers Auftrag, wenn BADGER (447) gesetzt ist (fcoz7 Node2026);
+  559 nicht verfolgt (macht Shi und Chinatown feindlich). Lo Pan/Dragon (537/538, Unarmed 58) und Crockett (539,
+  braucht einfache Power Armor PID 3) ausgelassen.
+
+**Navarro:** Basis zu: Chris bietet keine Rekrutierung mehr (Hauptquest schon weiter), Tür 126114 (101,117) mit
+Lockpick 35 nicht zu öffnen. Xarn (554) und K9 (513) offen. Goris steht in Navarro auf Ebene 2.
+
+**Vault City:**
+- Pflug (80 = 6): bei Harry für 800 $ gekauft, Mr. Smith gibt eine Desert Eagle.
+- Stark (529 = 4): die acht Weltkartenpunkte um Gecko abgefahren (+350 XP, 300 $), „NCR schon erledigt“ (+750 XP,
+  500 $, Bewegungsmelder).
+- Moore (321 = 1): Koffer angenommen. Thomas Moore ist zwischen 2 und 7 Uhr unsichtbar (vcmoore `map_enter_p_proc`),
+  beim Betreten wird das geprüft, und die Spielzeit steht still, solange Ada nichts tut: eine kurze Weltkartenfahrt
+  bringt den Tag. **Ausgeschlossen:** Bishop greift jeden Made Man einer anderen Familie an (ncbishop Node001,
+  NEW_RENO_MADE_MAN 230 = 101), und Lynettes Enttarnung braucht die Lieferung (321 == 2). Neu geladen vor New Reno.
+- Lydia (497 = 1): angenommen, aber 10 Bier + 10 Schnaps sind kaum zu kaufen (jeder Händler 1–6 Flaschen, die großen
+  Vorräte liegen in Spinden der Familien), Belohnung 250 XP + 300 $. Nicht verfolgt.
+
+**Gecko:** Festus gibt „Optimize the powerplant“ (397 = 1), aber die Daten-Diskette erzeugt er nur bei
+GECKO_PLANT 82 = 12 (Vault-City-Weg); dieser Stand hat 9 (Gecko-Weg). Nicht abschließbar.
+
+**Broken Hills:** Eric (542 = 6): Auftrag angenommen (Node009 → Node010, 542 = 3), am Kraftwerkspult (broken1
+142,73) Science −30 gelungen (+1000 XP), Belohnung Buffout. Francis' Armdrücken (306): ST×EN 90 gegen Adas höchstens
+~85 auch mit Buffout, ausgelassen.
+
+**Vault 13 (487):** Das Sprachmodul (PID 356) verkauft nur Eldridge (New Reno, newr3): 3000 $, Feilschen auf 1500 $ nur
+mit CH > 8 oder kritischem Barter-Erfolg, sonst 2500 $ (nceldrid Node980). Eldridge hat kein Bargeld zum Ankauf;
+Renesco zahlte 362 $ für RadAway und Buffout (1632 $ gesamt). Zu teuer, ausgelassen.
+
+**Bohrinsel, dritter Anlauf (abgebrochen):** Stufe 17, 20 Punkte in Speech (82 → 112). Reihenfolge, die nötig ist:
+Turm-Terminal (encfite 119,105) braucht den **Presidential Access Key** (qiturtrm Node021a) und muss **vor** der
+Reaktorabschaltung bedient werden: Nach der Abschaltung schließt qibstdr1 (encpres → enctrp) und Frank spricht Ada an,
+sobald er sie sieht (qcfrank `critter_p_proc`, REACTOR == 1); vom Eingang aus führt jeder Weg zum Terminal durch
+Franks Blickfeld (Tür 80,96). Richardson fiel in zwei Zügen (P90c-Feuerstöße von 87,72), der Schlüssel liegt in seiner
+Leiche (mit `use` öffnen; `lootAll` drückt nur „Alle nehmen“). Danach töteten die Wachen Ada zweimal (rund 70 Schaden
+pro Runde): einmal beim Abwarten der Runden, einmal, weil `goto` im Kampf zu einem Feld außer Reichweite stehen bleibt.
+Den Abspann hat dieser Lauf schon zweimal erreicht (§19, §25), daher abgebrochen. Stand: `r4_r4_371_encdock`.
+
+Werkzeug-Notizen: `route(uid)` und `goto(x, y)` nehmen keine Objekte `{x, y}`; der „no route“-Befund aus sfelronb war ein
+Aufruffehler, kein Bug. `canSee(x, y, uid)` prüft Felder vorab (Franks Blickfeld). Die SKILLUP-Hilfe trifft den
+Done-Knopf bei schmalem Fenster nicht (Done bei 456,453 relativ zum Charakterbild).
+
+Quest-Bilanz (QSTAT auf `r4_r4_371_encdock`): **54 von 110 erledigt** (§26: 47). Offen angenommen: Smoke (191),
+GECK (480, Hauptquest), Brahmin (182), Moore (321), Lydia (497), Gecko optimieren (397), Salvatore töten (356),
+Mutagen-Serum (237), Vault-13-Rechner (487), Frog Morton (385), Shi-Kaiser (559), Hubologen-Treibstoff (535).
