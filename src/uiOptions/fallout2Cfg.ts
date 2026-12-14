@@ -22,6 +22,7 @@ limitations under the License.
 // this and so takes precedence.
 
 import { applyProfile } from './ceProfile.js'
+import { applyDh1Rules } from '../rules/ruleSet.js'
 import { Config, DRAG_WINDOWS } from '../config.js'
 import { services } from '../state/services.js'
 import { dbg } from '../logger.js'
@@ -185,6 +186,11 @@ export function applyCfg(cfg: CfgSections): void {
     const badKeys = applyKeysSection(cfg['keys'])
     if (badKeys.length > 0) {
         dbg('load', `[fallout2.cfg] [keys] ignored: ${badKeys.join(', ')}`)
+    }
+    // [dh1] (DH1's fallout.cfg): rules=fo1|fo2 and rules_<system>= (src/rules/ruleSet.ts)
+    if (cfg['dh1']) {
+        const rules = applyDh1Rules(cfg['dh1'])
+        dbg('load', `[fallout.cfg] [dh1] rules: ${JSON.stringify(rules)}`)
     }
     //   profile=ce  every switch below that has a CE setting takes it; a key set here still wins
     //               (ceProfile.ts CE_PROFILE; default: none)

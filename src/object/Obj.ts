@@ -22,6 +22,7 @@ import * as GameTime from '../gametime.js'
 import { playOpenSfx, SCENERY_SOUND_EFFECT } from '../sfxNames.js'
 import { ammoFromRounds, ammoGetCapacity, ammoGetQuantity, ammoMergeInto, initWeaponAmmo } from '../weaponAmmo.js'
 import type { Proto } from '../protoTypes.js'
+import { skillMaxValue } from '../skills.js'
 
 // Object kinds as getPROTypeName() names them (plus map-object kinds that carry no proto).
 export type ObjType = 'item' | 'critter' | 'scenery' | 'wall' | 'tile' | 'misc' | 'spatial'
@@ -412,7 +413,7 @@ export function useBook(book: Obj): void {
             increase = Math.trunc((150 * increase) / 100)
         }
         for (let i = 0; i < increase; i++) {
-            if (dude.getSkill(skill) >= 300) {
+            if (dude.getSkill(skill) >= skillMaxValue()) {
                 break
             } // skillAddForce: −3 at the cap
             dude.skills.baseSkills[skill] = dude.skills.getBase(skill) + 1

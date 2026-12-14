@@ -300,6 +300,19 @@ function buildMessageRanges(raw: Record<string, string>): Partial<Record<string,
         'hit_eyes',
         'hit_groin',
     ]
+    // Fallout 1's ai.txt (fallout1-ce combatai.cc ai_load / ai_print_msg) has no *_end keys: a line
+    // range runs from its start to the next one's start (both rolled, roll_random), groin to last_msg
+    // (hit_start[8] reads the last_msg after the array); none when that end is below the start.
+    if (raw['run_start'] !== undefined && raw['run_end'] === undefined) {
+        const starts = keys.map((key) => parseIntField(raw[key + '_start'], 0))
+        starts.push(parseIntField(raw['last_msg'], 0))
+        keys.forEach((key, i) => {
+            if (starts[i + 1] >= starts[i]) {
+                ranges[key] = [starts[i], starts[i + 1]]
+            }
+        })
+        return ranges
+    }
     for (const key of keys) {
         const start = parseIntField(raw[key + '_start'], 0)
         // (CE aiInit: hit_groin_end++ after reading it — one more line for groin hits)

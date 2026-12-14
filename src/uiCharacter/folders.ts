@@ -7,7 +7,8 @@
 // The karma folder reads data/karmavar.txt and data/genrep.txt (karmaInit,
 // genericReputationInit) and the town reputations of gTownReputationEntries.
 
-import { CE_PERK_REQS, perkNameById, PERK_COUNT } from '../perks/cePerks.js'
+import { isDh1 } from '../gameProfile.js'
+import { CE_PERK_REQS, perkDescriptionById, perkNameById, PERK_COUNT } from '../perks/cePerks.js'
 import { getPerkRank } from '../perks.js'
 import { killCounts } from '../critter.js'
 import { ADDICTION_KARMA_GVARS } from '../drugs.js'
@@ -125,15 +126,39 @@ function perksFolder(player: any): { lines: Line[]; fallback: Card } {
             lines.push({
                 kind: 'string',
                 text: rank === 1 ? name : `${name} (${rank})`,
-                card: { frmId: CE_PERK_REQS[id][6], title: name, description: getMessage('perk', 1101 + id) ?? '' },
+                card: { frmId: CE_PERK_REQS[id][6], title: name, description: perkDescriptionById(id) },
             })
         }
     }
     return { lines, fallback: { frmId: 71, title: editorMsg(124), description: editorMsg(127) } }
 }
 
+// DH1: fallout1-ce editor.cc ListKarma — "Karma: <GVAR 155>" (editor.msg 1000), then each of
+// karma_var_table's nine GVARs that is set (Berserker, Champion, Childkiller, the six addictions;
+// msg 1001 + i); the cards are karma_pic_table[k], msg 1000 + k / 1100 + k; none: 47, 125 / 128.
+const F1_KARMA_GVARS = [156, 157, 158, 189, 190, 191, 192, 193, 194]
+const F1_KARMA_PICS = [48, 49, 51, 50, 52, 53, 53, 53, 53, 52]
+function f1KarmaFolder(): { lines: Line[]; fallback: Card } {
+    const gvar = (n: number) => Number(Scripting.getGlobalVar(n)) || 0
+    const card = (k: number): Card => ({
+        frmId: F1_KARMA_PICS[k],
+        title: editorMsg(1000 + k),
+        description: editorMsg(1100 + k),
+    })
+    const lines: Line[] = [{ kind: 'string', text: `${editorMsg(1000)}${gvar(155)}`, card: card(0) }]
+    F1_KARMA_GVARS.forEach((g, i) => {
+        if (gvar(g) !== 0) {
+            lines.push({ kind: 'string', text: editorMsg(1001 + i), card: card(i + 1) })
+        }
+    })
+    return { lines, fallback: { frmId: 47, title: editorMsg(125), description: editorMsg(128) } }
+}
+
 // CE characterEditorDrawKarmaFolder
 export function karmaFolder(): { lines: Line[]; fallback: Card } {
+    if (isDh1()) {
+        return f1KarmaFolder()
+    }
     karmaEntries ??= readTable('data/data/karmavar.txt').sort((a, b) => a[0] - b[0])
     genericReputation ??= readTable('data/data/genrep.txt').sort((a, b) => b[0] - a[0])
     const gvar = (n: number) => Number(Scripting.getGlobalVar(n)) || 0

@@ -26,6 +26,7 @@ limitations under the License.
 // Critters other than the player always use the plain punch (CE _ai_pick_hit_mode
 // returns HIT_MODE_PUNCH without a weapon; the move tables read gDude's stats only).
 
+import { fo1Rules } from './rules/ruleSet.js'
 import { uiState } from './state/uiState.js'
 import type { Critter } from './object.js'
 
@@ -108,7 +109,8 @@ export const ADVANCED_KICKS: UnarmedMode[] = [
 // (Unarmed skill, level, ST, AG) with the wanted secondary flag; else punch / kick.
 export function unarmedHitMode(critter: Critter, family: 'punch' | 'kick', secondary: boolean): UnarmedMode {
     const basic = family === 'punch' ? PUNCH : KICK
-    if (!critter.isPlayer) {
+    // rules_combat=fo1: fallout1-ce has punch and kick only (item.cc item_w_damage / item_w_mp_cost)
+    if (!critter.isPlayer || fo1Rules('combat')) {
         return basic
     }
     const skill = critter.getSkill('Unarmed')

@@ -141,7 +141,8 @@ export const CE_PERKS: CePerk[] = [
     { id: 118, maxRank: -1, stat: -1, statMod: 0, stats: [0, 0, 0, 0, 0, 0, 0] }, // PERK_JINXED
 ]
 
-export const PERK_COUNT = 119
+// (let: rules_perks=fo1 puts Fallout 1's 64 perks in place, useF1Perks)
+export let PERK_COUNT = 119
 
 // CE perk.cc gPerkDescriptions — the requirements perkCanAdd checks, per perk id:
 // [minLevel, param1, value1, paramMode, param2, value2, frmId (art/skilldex)]. param = skill id, or a GVAR
@@ -268,6 +269,23 @@ export const CE_PERK_REQS: number[][] = [
     [1, -1, 0, 0, -1, 0, 154], // 117
     [1, -1, 0, 0, -1, 0, 64], // 118
 ]
+
+let descriptionBase = 1101
+
+/** rules_perks=fo1 (src/rules/ruleSet.ts): Fallout 1's perk table (fallout1-ce perk.cc perk_data,
+ *  src/rules/fo1/perks.ts) in place of Fallout 2's, in the same arrays, so every reader takes it. */
+export function useF1Perks(perks: CePerk[], reqs: number[][], descBase: number): void {
+    CE_PERKS.splice(0, CE_PERKS.length, ...perks)
+    CE_PERK_REQS.splice(0, CE_PERK_REQS.length, ...reqs)
+    PERK_COUNT = perks.length
+    descriptionBase = descBase
+    nameToId = null
+}
+
+/** CE perk.cc perkGetDescription: perk.msg 1101 + id; fallout1-ce perk_description: 201 + id. */
+export function perkDescriptionById(id: number): string {
+    return getMessage('perk', descriptionBase + id) ?? ''
+}
 
 // CE perk.cc perkGetName — perk.msg 101 + id.
 export function perkNameById(id: number): string | null {

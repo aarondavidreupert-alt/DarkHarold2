@@ -35,6 +35,7 @@ import { objUseItemOn } from './useItemOn.js'
 import { assetUrl, initModAssets, mergeModJSON, overrideStylesheets, setArtVersion } from './modAssets.js'
 import { gamePath, isDh1 } from './gameProfile.js'
 import { loadFallout2Cfg, loadModsOrder, loadPreferences, parseModList } from './uiOptions.js'
+import { installRuleTables } from './rules/install.js'
 import { showSplash } from './splash.js'
 import { isMainMenuReturn } from './mainMenuReturn.js'
 import { skipOpeningMoviesLevel } from './init.js'
@@ -328,6 +329,7 @@ window.onload = async function () {
     await prefetchAssets(['mods/mods_order.txt', cfgFile])
     loadModsOrder()
     loadFallout2Cfg(cfgFile)
+    installRuleTables() // the [dh1] rule sets' tables (src/rules/install.ts)
     loadPreferences()
     // play.html#script_backend=lua (or =vm) overrides fallout2.cfg for this page load; the
     // query string is taken by the ?mapname shortcut (init.ts)

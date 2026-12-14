@@ -21,6 +21,7 @@ import { Critter, deserializeObj, SerializedObj } from './object.js'
 import { arrayIncludes, arrayRemove, getFileText, getMessage, getRandomInt, parseIni } from './util.js'
 import { SkillSet } from './char.js'
 import { loadPRO } from './pro.js'
+import { fo1Rules } from './rules/ruleSet.js'
 import { uiLog } from './messageLog.js'
 import * as Scripting from './scripting.js'
 import * as Events from './events.js'
@@ -66,6 +67,11 @@ function loadPartyDescs(): PartyMemberLevelDesc[] {
         return partyDescs
     }
     partyDescs = []
+    // rules_party=fo1: Fallout 1 has no party.txt (fallout1-ce party.cc: no level-up info, no
+    // combat-control options) — none read, nothing missing
+    if (fo1Rules('party')) {
+        return partyDescs
+    }
     try {
         const ini = parseIni(getFileText('data/data/party.txt'))
         for (const section of Object.keys(ini)) {
@@ -163,7 +169,8 @@ export class Party {
     // until the cycle completes).
     incLevels(): void {
         const player = world.player as Critter | null
-        if (!player) {
+        // rules_party=fo1: fallout1-ce stat_pc_add_experience levels no companion up
+        if (!player || fo1Rules('party')) {
             return
         }
         const pcLevel = player.getStat('Level')

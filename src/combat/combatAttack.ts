@@ -20,6 +20,7 @@ import {
     DAM_EXPLODE,
     DAM_HIT,
     DAM_HIT_SELF,
+    DAM_HURT_SELF,
     DAM_KNOCKED_DOWN,
     DAM_KNOCKED_OUT,
     DAM_LOSE_AMMO,
@@ -42,7 +43,9 @@ import {
     weaponAttackType,
 } from './hitChance.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoSetQuantity, weaponGetBurstRounds } from '../weaponAmmo.js'
-import { computeDamage } from './damage.js'
+import { computeDamage, computeDamageVanilla } from './damage.js'
+import { fo1Rules } from '../rules/ruleSet.js'
+import { F1_INVULNERABLE_PID, f1DamageThresholds } from '../rules/fo1/combat.js'
 import { critterSetWhoHitMe, noteHit } from './whoHitMe.js'
 import { dbg, eventLogPush } from '../logger.js'
 import { drawHP, uiDrawWeapon } from '../hudRefresh.js'
@@ -309,10 +312,13 @@ export const combatAttackMethods = {
     computeCriticalFailure(this: Combat, a: Attack): void {
         const attacker = a.attacker
         a.attackerFlags &= ~DAM_HIT
-        if ((attacker.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+        // rules_combat=fo1: fallout1-ce combat.cc attack_crit_failure — invulnerable by pid 0x1000008
+        // (no proto flag), no grace for the first 6 days, no invalid-flag strip, DAM_HURT_SELF +1d5
+        const f1 = fo1Rules('combat')
+        if (f1 ? attacker.pid === F1_INVULNERABLE_PID : (attacker.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
             return
         }
-        if (attacker.isPlayer && Math.floor((world.gameTickTime ?? 0) / GameTime.TICKS_PER_DAY) < 6) {
+        if (!f1 && attacker.isPlayer && Math.floor((world.gameTickTime ?? 0) / GameTime.TICKS_PER_DAY) < 6) {
             return
         }
         const attackType = attackTypeOf(a.weapon)
@@ -326,12 +332,17 @@ export const combatAttackMethods = {
         }
 
         a.attackerFlags |= DAM_CRITICAL | flags
-        a.attackerFlags &= ~attackFindInvalidFlags(attacker, a.weapon)
+        if (!f1) {
+            a.attackerFlags &= ~attackFindInvalidFlags(attacker, a.weapon)
+        }
 
         if ((a.attackerFlags & DAM_HIT_SELF) !== 0) {
             this.attackComputeDamage(a, attackType === 'ranged' ? a.ammoQuantity : 1, 2)
         } else if ((a.attackerFlags & DAM_EXPLODE) !== 0) {
             this.attackComputeDamage(a, 1, 2)
+        }
+        if (f1 && (a.attackerFlags & DAM_HURT_SELF) !== 0) {
+            a.attackerDamage += randomBetween(1, 5)
         }
         if ((a.attackerFlags & DAM_LOSE_TURN) !== 0 && attacker.AP) {
             attacker.AP.combat = 0
@@ -397,7 +408,20 @@ export const combatAttackMethods = {
         const damageType = unarmed ? unarmedDamageType(attacker) : (wep?.getDamageType?.() ?? 'Normal')
         let DT = target.damageThreshold(damageType)
         let DR = target.damageResistance(damageType)
-        if ((flags & DAM_BYPASS) !== 0 && damageType !== 'EMP') {
+        // rules_combat=fo1: fallout1-ce combat.cc compute_damage — no ammo modifiers, a bypass drops
+        // DT and DR, the vanilla formula whatever [dh2] damage_formula says (wiki/fallout1.md "Damage")
+        const f1 = fo1Rules('combat')
+        if (f1) {
+            const penetrate = unarmed ? !!mode?.penetrate : weaponObj?.pro?.extra?.perk === PERK_WEAPON_PENETRATE
+            ;({ dt: DT, dr: DR } = f1DamageThresholds(
+                DT,
+                DR,
+                (flags & DAM_BYPASS) !== 0,
+                damageType === 'EMP',
+                penetrate,
+                attacker.isPlayer && (attacker.traits ?? []).includes('Finesse'),
+            ))
+        } else if ((flags & DAM_BYPASS) !== 0 && damageType !== 'EMP') {
             DT = Math.trunc((20 * DT) / 100)
             DR = Math.trunc((20 * DR) / 100)
         } else {
@@ -414,7 +438,7 @@ export const combatAttackMethods = {
             attacker.isPlayer && attackType === 'ranged'
                 ? 2 * attacker.perks.filter((p) => p === 'Bonus Ranged Damage').length
                 : 0
-        const ammo = unarmed ? { X: 1, Y: 1, RM: 0, ACmod: 0 } : this.getAmmoStats(weaponObj!)
+        const ammo = unarmed || f1 ? { X: 1, Y: 1, RM: 0, ACmod: 0 } : this.getAmmoStats(weaponObj!)
         // (DR without the ammo modifier: each ruleset applies it its own way, damage.ts)
         const CD = combatDifficultyDamageModifier(attacker)
         const melee = attackType === 'melee' || attackType === 'unarmed'
@@ -424,7 +448,7 @@ export const combatAttackMethods = {
             const RD = unarmed
                 ? rollWeaponDamage(attacker, mode!.bonusDamage + mode!.minDmg, mode!.bonusDamage + mode!.maxDmg, true)
                 : rollWeaponDamage(attacker, wep.minDmg, wep.maxDmg, melee)
-            damage += computeDamage({
+            damage += (f1 ? computeDamageVanilla : computeDamage)({
                 RD,
                 bonus: damageBonus,
                 critMult: multiplier,
@@ -457,7 +481,7 @@ export const combatAttackMethods = {
                 weaponObj === null ||
                 weaponObj.pid === undefined ||
                 attackType === 'melee') &&
-            !((target.pro?.extra?.flags ?? 0) & CRITTER_NO_KNOCKBACK)
+            (f1 || !((target.pro?.extra?.flags ?? 0) & CRITTER_NO_KNOCKBACK))
         ) {
             let should = true
             let stonewall = false

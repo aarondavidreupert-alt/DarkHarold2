@@ -29,7 +29,7 @@ import { UIMode } from '../uiMode.js'
 import { dbg } from '../logger.js'
 import { Widget } from '../uiWidget.js'
 import { font1, font2, font3, makeFontLabel, setBignum } from '../uiFont.js'
-import { skillDependencies } from '../skills.js'
+import { skillDependencies, skillMaxValue } from '../skills.js'
 
 // CE characterEditorDrawCardWithOptions: the title in font 102, and the attributes line (a
 // skill's "Base: 5% + (4 x AG)") in font 101 8 px after it, on the title's baseline
@@ -767,7 +767,7 @@ export function showCharacterScreen() {
         if (inc) {
             const changed = newSkillSet.incBase(selectedSkill, newStatSet, playerSkillOpts)
             if (!changed) {
-                if (newSkillSet.get(selectedSkill, newStatSet, playerSkillOpts) >= 300) {
+                if (newSkillSet.get(selectedSkill, newStatSet, playerSkillOpts) >= skillMaxValue()) {
                     void editorRefuse(132, 133)
                 } else {
                     void editorRefuse(136)

@@ -18,6 +18,7 @@ import { uiLog } from './messageLog.js'
 import * as GameTime from './gametime.js'
 import * as Scripting from './scripting.js'
 import { SKILL_NAMES } from './skills.js'
+import { fo1Rules } from './rules/ruleSet.js'
 
 function emitSkillRoll(skillName: string, user: Critter, chance: number, roll: RollResult, d100: number): void {
     const actorName: string = user.name ?? (user.isPlayer ? 'you' : 'critter')
@@ -138,7 +139,10 @@ function showSkillUseMessages(obj: Critter, skill: string, successCount: number,
 // ---------------------------------------------------------------------------
 // `out.howMuch` receives the margin (CE `*howMuch`, the script's how_much).
 export function skillRoll(critter: Critter, skill: string, modifier: number, out?: { howMuch: number }): RollResult {
-    if (critter.isPlayer && skill !== 'Steal') {
+    // rules_skills=fo1: fallout1-ce skill_result rolls the critter's own skill (no best party member,
+    // no Steal +30 while sneaking)
+    const f1 = fo1Rules('skills')
+    if (critter.isPlayer && skill !== 'Steal' && !f1) {
         let best: Critter | null = null
         let bestValue = 0
         for (const c of world.gParty?.getPartyMembersAndPlayer() ?? []) {
@@ -167,7 +171,7 @@ export function skillRoll(critter: Critter, skill: string, modifier: number, out
         }
     }
     let skillValue = critter.getSkill(skill)
-    if (critter.isPlayer && skill === 'Steal' && critter.isSneaking && critter.sneakWorking) {
+    if (!f1 && critter.isPlayer && skill === 'Steal' && critter.isSneaking && critter.sneakWorking) {
         skillValue += 30
     }
     const chance = skillValue + modifier
@@ -256,8 +260,9 @@ export function skillUse(
     let maximumHpToHeal = 0
     if (obj.isPlayer && (skill === 'First Aid' || skill === 'Doctor')) {
         const healerRank = (obj.perks as string[] | undefined)?.filter((p) => p === 'Healer').length ?? 0
-        minimumHpToHeal = 4 * healerRank
-        maximumHpToHeal = 10 * healerRank
+        // CE skillUse 4 / 10 per rank; rules_skills=fo1: fallout1-ce skill_use 2 / 5
+        minimumHpToHeal = (fo1Rules('skills') ? 2 : 4) * healerRank
+        maximumHpToHeal = (fo1Rules('skills') ? 5 : 10) * healerRank
     }
 
     const criticalChance = obj.getStat('Critical Chance') + criticalChanceModifier
@@ -416,7 +421,8 @@ export function skillUse(
             return { rc: -1, hpHealed: 0 }
 
         case 'Repair':
-            if (!isRobotic(target)) {
+            // rules_skills=fo1: fallout1-ce skill_use repairs nothing (msg 553 always)
+            if (fo1Rules('skills') || !isRobotic(target)) {
                 uiLog(skillMsg(553))
                 return { rc: -1, hpHealed: 0 }
             } // You cannot repair that.

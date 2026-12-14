@@ -4,6 +4,9 @@
 import { world } from '../state/world.js'
 import { Critter, Obj } from '../object.js'
 import * as Scripting from '../scripting.js'
+import { getGlobalVar } from '../globalVars.js'
+import { fo1Rules } from '../rules/ruleSet.js'
+import { f1BarterReactionModifier, f1BarterValue, f1ReactionGet } from '../rules/fo1/barter.js'
 
 /** reactionTranslateValue (reaction.cc) → inventoryOpenTrade's modifier: good −15, neutral 0, bad +25.
  *  reactionGetValue is the merchant's LVAR 0 (-1 without a script: neutral). */
@@ -21,6 +24,29 @@ export function barterQuote(merchant: Critter, table: Obj[]): number {
     }
     const caps = Scripting.itemGetTotalCaps({ inventory: table } as unknown as Obj) // itemGetTotalCaps(_btable)
     const costWithoutCaps = totalCost - caps
+
+    // rules_barter=fo1: fallout1-ce inventry.cc barter_compute_value — the dude's own Barter, the
+    // reaction (reaction_get, which sets the merchant's LVARs 0–2 the first time) good +50 / bad −25
+    if (fo1Rules('barter') && player) {
+        const lvars = (merchant as unknown as { _script?: { lvars?: number[] } })._script?.lvars ?? null
+        const reaction = f1ReactionGet(
+            lvars,
+            {
+                charisma: player.getStat('CHA'),
+                presenceRanks: player.perks.filter((p) => p === 'Presence').length,
+                cultOfPersonality: player.hasPerk('Cult of Personality'),
+            },
+            (n) => Number(getGlobalVar(n)),
+        )
+        return f1BarterValue(
+            totalCost,
+            caps,
+            player.getSkill('Barter'),
+            merchant.getSkill?.('Barter') ?? 0,
+            Scripting.getDialogueBarterMod() + f1BarterReactionModifier(reaction),
+            player.hasPerk('Master Trader'),
+        )
+    }
 
     // CE partyGetBestSkillValue(SKILL_BARTER): the best Barter in the party (the dude
     // included, hidden members not); skillGetValue already holds the difficulty bonus.

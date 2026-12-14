@@ -30,6 +30,14 @@ import { drawHP, updateIndicatorBar } from './hudRefresh.js'
 import { uiWorldMap } from './ui.js'
 import { uiLog } from './messageLog.js'
 import { isDh1 } from './gameProfile.js'
+import { fo1Rules } from './rules/ruleSet.js'
+import { F1_LEVEL_MAX, F1_PERKS_MAX, f1NightPersonModifier, f1SkillPointsAfterLevel } from './rules/fo1/character.js'
+import { getHourMilitary } from './gametime.js'
+
+/** The level cap: CE 99; rules_character=fo1: fallout1-ce PC_LEVEL_MAX 21. */
+export function levelMax(): number {
+    return fo1Rules('character') ? F1_LEVEL_MAX : 99
+}
 
 // Contains the Player class and relevant initialization logic
 
@@ -210,8 +218,14 @@ export class Player extends Critter {
         }
         const withTrait = (mod: number) => this.stats.clampStat(stat, this.stats.getUnclamped(stat) + mod)
         switch (stat) {
+            // rules_character=fo1: fallout1-ce trait_adjust_stat, Night Person (live, by the hour)
+            case 'PER':
+            case 'INT':
+                return fo1Rules('character') && t.includes('Night Person')
+                    ? withTrait(f1NightPersonModifier(getHourMilitary()))
+                    : value
             case 'AP':
-                return Math.max(1, t.includes('Bruiser') ? value - 2 : value) // clamped like CE critterGetStat
+                return Math.max(fo1Rules('character') ? 0 : 1, t.includes('Bruiser') ? value - 2 : value) // clamped like CE critterGetStat (fallout1-ce stat_data: from 0)
             case 'AC':
                 // CE trait.cc: Kamikaze −critterGetBaseStat(AC) — the AG part; Dodger's bonus stays
                 return t.includes('Kamikaze')
@@ -336,10 +350,13 @@ export class Player extends Critter {
     setExperienceLower(xp: number): void {
         const oldLevel = this.stats.get('Level')
         this.stats.setBase('Experience', xp)
+        if (fo1Rules('character')) {
+            return // fallout1-ce stat.cc stat_pc_set: the experience only, the level stays
+        }
         let level = 1
         do {
             level += 1
-        } while (xp >= Player.xpForLevel(level) && level < 99)
+        } while (xp >= Player.xpForLevel(level) && level < levelMax())
         const newLevel = level - 1
         this.stats.setBase('Level', newLevel)
         this.levelUpAvailable = false
@@ -361,7 +378,8 @@ export class Player extends Critter {
         const totalXP = this.stats.get('Experience')
         let currentLevel = this.stats.get('Level')
 
-        while (currentLevel < 99) {
+        // fallout1-ce stat_pc_add_experience: up to PC_LEVEL_MAX (levelMax)
+        while (currentLevel < levelMax()) {
             const xpForNextLevel = Player.xpForLevel(currentLevel + 1)
             if (totalXP < xpForNextLevel) {
                 break
@@ -407,8 +425,24 @@ export class Player extends Critter {
     // True when the level changed.
     editorUpdateLevel(): boolean {
         const level = this.stats.getBase('Level')
-        if (level === this.editorLastLevel || level > 99) {
+        if (level === this.editorLastLevel || level > levelMax()) {
             return false
+        }
+        if (fo1Rules('character')) {
+            // fallout1-ce editor.cc UpdateLevel
+            for (let next = this.editorLastLevel + 1; next <= level; next++) {
+                this.skills.skillPoints = f1SkillPointsAfterLevel(
+                    this.skills.skillPoints,
+                    this.stats.getBase('INT'),
+                    this.perks.filter((p) => p === 'Educated').length,
+                    this.traits.includes('Gifted'),
+                )
+                if (new Set(this.perks).size < F1_PERKS_MAX && next % (this.traits.includes('Skilled') ? 4 : 3) === 0) {
+                    this.pendingPerkPick = true
+                }
+            }
+            this.editorLastLevel = level
+            return true
         }
         for (let next = this.editorLastLevel + 1; next <= level; next++) {
             let sp = this.skills.skillPoints + 5 + 2 * this.stats.getBase('INT')

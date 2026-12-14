@@ -13,8 +13,9 @@ rules by default, and a `[dh1]` setting swaps them, as a whole or per system, fo
 Status (2026-12-14): Phase 0 done — fallout1-ce vendored as `raw/fallout1-ce`, the differences checked in
 [fallout1.md](fallout1.md). Phase 1 done — `tools/setup.py --game dh1` converts a Fallout 1 install
 into `games/dh1/`. Phase 2 (engine boot) done: `play.html#game=dh1` starts Fallout 1 from `games/dh1/`, main
-menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting kit, still with F2 rules; no world
-map yet (Phase 4).
+menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting kit; no world map yet (Phase 4).
+Phase 3 (F1 rules) done for skills, character, perks, traits, combat formulas, barter, drugs, party and
+the karma panel; open parts listed under Phase 3.
 
 ## Findings (2026-12-14)
 
@@ -45,17 +46,24 @@ key written per system still wins.
 [dh1]
 rules=fo1            ; fo1 (default) | fo2 — every system below at once
 rules_skills=fo2     ; per system, wins over rules=
-rules_perks=...
-rules_party=...      ; F2: companions level up, armour, party size by CH
-rules_worldmap=...   ; encounter / travel rules (the F1 map and towns stay)
+rules_character=...  ; level cap, skill points per level, perk rate, stat limits, traits (Night Person)
+rules_perks=...      ; the perk table (64 F1 perks / 119 F2)
+rules_combat=...     ; hit chance, damage, criticals, Fast Shot, unarmed moves
+rules_barter=...     ; the price formula
+rules_items=...      ; drugs (dose limit)
+rules_party=...      ; F2: companions level up (party.txt)
+rules_worldmap=...   ; encounter / travel rules (the F1 map and towns stay) — Phase 4
 ```
 
 The DH2 comfort switches (`autosave_minutes`, `inventory_drag_drop`, ...) apply to DH1 with the
 same defaults, and `profile=ce` sets them to CE's as in DH2.
 
-In code: a `GameRules` interface with one implementation per rule set
-(`src/rules/fo1/`, `src/rules/fo2/`); the current F2 code moves behind `fo2` unchanged. Systems
-read the rule set through the interface, never `if (game === 'dh1')`.
+In code (as built in Phase 3): `src/rules/ruleSet.ts` `rulesFor(system)` / `fo1Rules(system)` (DH2:
+always `fo2`); the F1 rules are pure functions and tables in `src/rules/fo1/` (Node-safe, unit-tested);
+each system asks once at its entry point and calls them, the F2 code stays where it was, unchanged. Tables
+other code indexes (perks, traits, critical tables) are put in place once at boot (`src/rules/install.ts`,
+after `fallout.cfg`). Content facts that are not rules (Fallout 1's GVAR numbers, `karmavar.txt` missing)
+follow the game (`isDh1()`), not the rule set.
 
 ## Phases
 
@@ -133,6 +141,39 @@ Open in DH1 after Phase 2:
   days compiled in; no car.
 - "Tell me about" in dialogue (F1 only).
 - One unit test per difference, expected values from fallout1-ce (cited).
+
+Done 2026-12-14 (`test/rulesFo1.test.mjs`, 13 tests):
+- Skills (`rules/fo1/skills.ts`, `skill.cc skill_data` / `skill_level` / `skill_inc_point`): table, `(s1+s2)·mod/2`,
+  cap 200, cost 1, +20 on all four tags; `trait_adjust_skill` (Skilled +10, Gifted −10, Good Natured),
+  `perk_adjust_skill` (Medic / Mr. Fixit / Speaker +20, Master Thief +10, Ghost ≤ 45875); `skill_result`
+  rolls the own skill (no best party member, no Steal +30); Healer 2 / 5 per rank; Repair always msg 553.
+- Character (`rules/fo1/character.ts`): level cap 21, `UpdateLevel` skill points (no Skilled +5) and perks
+  while fewer than 7; `stat_pc_set` lowers no level; `stat_data` limits; Night Person on PE / IN
+  (`trait_adjust_stat`, by `game_time_hour`); trait 13 is Night Person.
+- Perks (`rules/fo1/perks.ts`, generated from `perk.cc perk_data`): 64 perks with F1 ranks, levels, the
+  one skill requirement; descriptions `perk.msg` 201 + id.
+- Combat (`rules/fo1/combat.ts`): `determine_to_hit_func` range (`mult·PE` for all, no Scope Range,
+  Sharpshooter −2 per rank, the line-of-fire count without the range too), AC without ammo modifier or
+  floor; `compute_damage` without ammo modifiers (the open conflict, CE as CLAUDE.md asks), bypass DT =
+  DR = 0, the vanilla formula whatever `damage_formula` says, no no-knockback flag; criticals without the
+  sfall patches; `attack_crit_failure` (no 6-day grace, invulnerable by pid, DAM_HURT_SELF +1d5, no
+  invalid-flag strip); Fast Shot −1 AP on every weapon attack; punch and kick only.
+- AI packets: F1 `ai.txt` taunt ranges (start to the next start, groin to `last_msg`).
+- Barter (`rules/fo1/barter.ts`): `barter_compute_value`, the reaction modifier −25 / 0 / +50 and
+  `reaction_get` (sets the merchant's LVARs 0–2 the first time).
+- Drugs: no dose limit (`rules_items`); Fallout 1's addiction GVARs 189–194 (content). Party: no
+  `party.txt`, no level-ups. Karma panel: `editor.cc ListKarma` (DH1 content).
+- Checked in the browser: DH1 skills match the F1 formula for the premade, 64 perks from `perk.msg`,
+  trait 13 Night Person, hit chance and barter quote run.
+
+Open after Phase 3:
+- AI behaviour (`combatai.cc`): drugs only Stimpaks below half HP, no armour search, no friendly-fire
+  retarget, no `aiAttemptWeaponReload`, the F2-only `ai.txt` keys left at DH2's defaults.
+- Pip-Boy quests (`sthreads`), holodisks and water days compiled in; "Tell me about" in dialogue; no car
+  (comes with the world map, Phase 4).
+- Smaller combat differences: reload always 2 AP, `pick_death` pids, F2 critter proto flags.
+- The ammo-modifier conflict (fallout1.md "Damage") still needs the F1 1.2 exe checked.
+- Perk effects outside the skill / stat tables (Survivalist, Ranger, Mysterious Stranger, …): unverified.
 
 **4 — F1 world map** (the largest piece)
 - `src/worldmap/fo1/`, a port of fallout1-ce's world map (towns and encounter tables are, as far
