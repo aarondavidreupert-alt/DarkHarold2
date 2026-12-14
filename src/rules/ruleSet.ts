@@ -19,7 +19,8 @@ export type RuleSet = 'fo1' | 'fo2'
  *  and perk skill modifiers. character: levels, skill points per level, perk rate, derived-stat
  *  limits. perks: the perk table and its requirements. combat: hit chance, damage, criticals, AP.
  *  barter: the price formula. items: drugs. party: companions (level-ups, party.txt). worldmap:
- *  travel and encounters (DH1's world map: Phase 4). */
+ *  travel and encounters — no effect in DH1, which always has Fallout 1's world map (src/worldmap/fo1/,
+ *  F2's reads worldmap.txt / city.txt). */
 export const RULE_SYSTEMS = ['skills', 'character', 'perks', 'combat', 'barter', 'items', 'party', 'worldmap'] as const
 export type RuleSystem = (typeof RULE_SYSTEMS)[number]
 

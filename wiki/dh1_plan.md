@@ -13,13 +13,16 @@ rules by default, and a `[dh1]` setting swaps them, as a whole or per system, fo
 Status (2026-12-14): Phase 0 done — fallout1-ce vendored as `raw/fallout1-ce`, the differences checked in
 [fallout1.md](fallout1.md). Phase 1 done — `tools/setup.py --game dh1` converts a Fallout 1 install
 into `games/dh1/`. Phase 2 (engine boot) done: `play.html#game=dh1` starts Fallout 1 from `games/dh1/`, main
-menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting kit; no world map yet (Phase 4).
+menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting kit.
 Phase 3 (F1 rules) done: skills, character, perks, traits, combat, AI, barter, drugs, party, the karma
 panel, the Pip-Boy quests / holodisks / water clock and "Tell me about"; what is left is listed under Phase 3.
+Phase 4 (F1 world map) done: travel, encounters, the town maps and the world-map events (water, Vats,
+Master), listed under Phase 4.
 
 ## Findings (2026-12-14)
 
 The Steam install (`steamapps/common/Fallout`):
+
 - `MASTER.DAT`, `CRITTER.DAT` — **DAT1** (big-endian directory tree, LZSS). The pipeline reads only
   DAT2 (`tools/dat2.py`).
 - The loose `DATA/` folder is broken (files of 13–14 Mar 2026 hold DAT directory text, fallout1.md
@@ -28,6 +31,7 @@ The Steam install (`steamapps/common/Fallout`):
 - The hi-res patch (`f1_res.dll`, `falloutwHR.exe`) is installed: ignored, DH2 scales the view itself.
 
 Already in the code:
+
 - `tools/fomap.py` reads map version 19 (FO1) "partially"; `tools/proto.py` has an `FO1` switch
   (critter protos without `damageType`); `int2lua.py` knows some F1 leftovers.
 - Every asset load goes through `assetUrl()` (`src/modAssets.ts`): one place to put a per-game data
@@ -52,7 +56,8 @@ rules_combat=...     ; hit chance, damage, criticals, Fast Shot, unarmed moves
 rules_barter=...     ; the price formula
 rules_items=...      ; drugs (dose limit)
 rules_party=...      ; F2: companions level up (party.txt)
-rules_worldmap=...   ; encounter / travel rules (the F1 map and towns stay) — Phase 4
+rules_worldmap=...   ; no effect: DH1 always has Fallout 1's world map (Phase 4; F2's world map
+                     ; reads worldmap.txt / city.txt, which F1 has no counterpart of)
 ```
 
 The DH2 comfort switches (`autosave_minutes`, `inventory_drag_drop`, ...) apply to DH1 with the
@@ -68,11 +73,13 @@ follow the game (`isDh1()`), not the rule set.
 ## Phases
 
 **0 — Reference and diff doc**
+
 - Vendor fallout1-ce `src/` as `raw/fallout1-ce` (as `raw/fallout2-ce`, VENDORED.md).
 - `wiki/fallout1.md`: per system, what F1 does differently, with fallout1-ce file + function
   (pattern of `CE_PARITY_AUDIT.md`). Every later phase works from it.
 
 **1 — Pipeline** — done 2026-12-14
+
 - `pipenv run python tools/setup.py "<Fallout 1 install>" --game dh1` writes `games/dh1/` (`data/`,
   `art/`, `proto/`, `maps/`, `lut/`, `audio/`; git-ignored). setup_check tells a DAT1 from a DAT2
   `master.dat` and stops on the wrong `--game`.
@@ -96,6 +103,7 @@ follow the game (`isDh1()`), not the rule set.
   `tools/pipeline_gui.py`.
 
 **2 — Engine boot with profile**
+
 - `play.html?game=dh1` (later: a choice in the launcher). Game id in `globalState`; `assetUrl()`
   prefixes `games/dh1/`.
 - Saves, IndexedDB, localStorage namespaced per game; `fallout.cfg` + `[dh1]`; F1 main menu (no
@@ -107,6 +115,7 @@ follow the game (`isDh1()`), not the rule set.
 
 Done 2026-12-14 (`play.html#game=dh1`; the query string stays the `?<map>` shortcut, e.g.
 `play.html?v13ent#game=dh1`):
+
 - `src/gameProfile.ts` (Node-safe): the game of the page, `gamePath()` — game data (`art/`, `proto/`,
   `maps/`, `data/`, `audio/`, `mods/`, `lut/lst/`, `fallout.cfg`) under `games/dh1/`, engine files
   (`js/`, `shaders/`, `lib/`, `ui.css`, `lut/color*.json`) shared; `assetUrl()` applies it.
@@ -128,13 +137,15 @@ Done 2026-12-14 (`play.html#game=dh1`; the query string stays the `?<map>` short
   second visit (`METARULE_FIRST_RUN`); `override_map_start` in `map_enter_p_proc` centres the view.
 
 Open in DH1 after Phase 2:
-- No world map (`town_map` logs; `worldmap.txt` / `city.txt` are F2's) — Phase 4.
+
+- No world map (`town_map` logs; `worldmap.txt` / `city.txt` are F2's) — Phase 4 (done).
 - The interpreter-library `say*` dialogue (0x804D, 0x804E, 0x8052–0x8054) for the 10 scripts left as `.int`.
 - The F2 rules everywhere (skills, perks, party, …) — Phase 3. Interface art F1 lacks (`invmaup.png`, …)
   404s; DH1 does not fall back to F2's files.
 - The view on wide windows stops at the scroll blockers (`wiki/scroll_clamping.md`), as in DH2.
 
 **3 — `GameRules` layer, F1 rules** (fallout1.md "Character rules", "Combat", "Items")
+
 - Skills (table, formula, cap 200, 1 SP), level cap 21, perks (64, cap 7) and traits (Night Person,
   Skilled), karma panel, party (no level-ups, no `party.txt`), hit chance, damage (ammo: open conflict),
   criticals without the sfall patches, AI packets, barter, drugs; Pip-Boy quests / holodisks / water
@@ -143,6 +154,7 @@ Open in DH1 after Phase 2:
 - One unit test per difference, expected values from fallout1-ce (cited).
 
 Done 2026-12-14 (`test/rulesFo1.test.mjs`, 13 tests):
+
 - Skills (`rules/fo1/skills.ts`, `skill.cc skill_data` / `skill_level` / `skill_inc_point`): table, `(s1+s2)·mod/2`,
   cap 200, cost 1, +20 on all four tags; `trait_adjust_skill` (Skilled +10, Gifted −10, Good Natured),
   `perk_adjust_skill` (Medic / Mr. Fixit / Speaker +20, Master Thief +10, Ghost ≤ 45875); `skill_result`
@@ -167,6 +179,7 @@ Done 2026-12-14 (`test/rulesFo1.test.mjs`, 13 tests):
   trait 13 Night Person, hit chance and barter quote run.
 
 Done 2026-12-14, Phase 3 finished (`test/fo1Content.test.mjs`, 5 tests; 400 tests in all):
+
 - Combat: reload 2 AP (`item_w_mp_cost`); `pick_death` with F1's explode pids (`deathAnim.ts f1PickDeath`);
   invulnerable by pid only (`results.ts critterIsInvulnerable`: `F1_INVULNERABLE_PID`, the F2 proto flag
   is not read — Fallout 1's protos set only CRITTER_BARTER).
@@ -196,25 +209,62 @@ Done 2026-12-14, Phase 3 finished (`test/fo1Content.test.mjs`, 5 tests; 400 test
   random 980–999, Escape restores the reply), a fight in Shady Sands with the F1 AI.
 
 Open after Phase 3:
-- No car (comes with the world map, Phase 4); the world map's "water ran out" check (`worldmap.cc
-  CheckEvents`) and the Vats countdown, Phase 4 / 5.
+
+- (Done in Phase 4: the world map's "water ran out" check, the Vats / Master countdowns; F1 has no car.)
 - The ammo-modifier conflict (fallout1.md "Damage") still needs the F1 1.2 exe checked.
 - Not copied: `ListStatLines` reads GVAR 0 for a location without quests (a location with none shows
   when the reputation is above 0) — a vanilla slip, the empty locations stay hidden.
 
-**4 — F1 world map** (the largest piece)
-- `src/worldmap/fo1/`, a port of fallout1-ce's world map (towns and encounter tables are, as far
-  as known, compiled into the exe rather than read from text files — Phase 0 confirms).
+**4 — F1 world map** — done 2026-12-14
+
+- `src/worldmap/fo1/tables.ts`: worldmap.cc's compiled-in tables (WorldTerraTable, the encounter tables,
+  city_location, cityXgvar, ElevXgvar, xlate_town_table, TownHotSpots, RandEnctNames, spcl_map_name, ...)
+  and worldmap_walkmask.cc's walk mask (run-length coded), generated from the vendored source.
+- `rules.ts` (Node-safe): CalcTimeAdder (Outdoorsman, Pathfinder), the travel line (world_move_step, with
+  its quirk: a shallow line never reaches the target's row), the walk mask, the encounter roll (3d6 by
+  the square's level, every travelled day), the special encounters (3d6 − 5 + LK + 2 · Explorer, once
+  each), UpdVisualArea (Scout: two rings; the coast), UpdateTownStatus, LoadTownMap's crater maps.
+- `travel.ts`: the saved state (WorldGrid, TwnSelKnwFlag, first_visit_flag, encounter_specials, our_town
+  / section, position — saves keep it as `f1World`), worldmap_script_jump (after an exit grid, a ladder
+  or `load_map`, the party walks to the new map's town: time and healing, no encounters),
+  partyMemberRestingHeal (a travelled day).
+- `F1Worldmap.ts`: world_map and town_map in a 640 × 480 window (DOM, as DH2's world map): the town
+  buttons, the town / world toggle, the travel at 24 frames a second (mountains half speed, towns faster
+  and without time), the queue's events on the way (one that stops it drops the party into the town or
+  terrain), the drop button (hover over the party: a terrain map, or the town), the encounter's
+  blinking marker, the hover texts (map.msg 500 +, worldmap.msg 1000 +), the date, the town map's
+  entrances (worldmap.msg 200 + 10 · town + entrance).
+- CheckEvents: the vault's water at 0 (BOIL3, the end — shared with the midnight check, gameTick.ts
+  `f1WaterDeath`); GVAR_VATS_COUNTDOWN / GVAR_COUNTDOWN_TO_DESTRUCTION after 240 s (VEXPLD / CATHEXP,
+  10000 experience, reputation +5 / +10, both blown: back to Vault 13).
+- Callers: exit grids -1 (town map, then world map) and -2 (world map), `world_map` (scripts.cc
+  SCRIPT_REQUEST_WORLD_MAP: town map, then world map), `town_map` (SCRIPT_REQUEST_TOWN_MAP: the world
+  map). Fixed on the way: `load_map` wrote F2's GVAR_LOAD_MAP_INDEX (27) in DH1 (F1: 32); the Modoc /
+  Squat exceptions of the dude's placement are F2's only.
+- Perks: Explorer, Scout and Pathfinder work as in fallout1-ce; Ranger, Fortune Finder and Mysterious
+  Stranger have no world-map effect in DH1 (F1's engine reads them nowhere; F2's world map does not run).
+  No car in F1 (USEDCAR.MAP is a special encounter).
+- Checked in the browser: travel from Vault 13 (time, fog, line), the drop into DESERT1 (map index 1),
+  the Vault 15 button, arrival, its town map and entrance (VAULTENT, index 0), the script jump after a
+  map change (9 days back to Vault 13), the Vats countdown, save and load of the state.
+- Tests: `test/fo1Worldmap.test.mjs` (the walk mask against the source, the tables, CalcTimeAdder, the
+  line, the encounter rolls, UpdVisualArea, UpdateTownStatus, the crater maps).
+- Open: the hover and section texts use a browser font (F1's font 101 is not drawn); the world map's
+  mouse cursors at the screen edges (mouse_table2 / 3) are not shown; F1's gamma keys (+ / −) and the
+  pause / quit keys there are not wired.
 
 **5 — Story and endings**
+
 - Water-chip time limit and invasion timers where the engine takes part (mostly scripts), F1
   endgame and movies; an opcode scan over all F1 scripts (as the 1288-script scan for F2).
 
 **6 — Checks**
+
 - `smoke`, `storycrawl`, `luadiff` take `--game dh1`; DH1 checks join `npm run checks`.
 - CI runs the unit tests only (no game data there), as today.
 
 ## Open questions
+
 - Launcher: URL parameter first; a game choice screen later?
 - Which further rule sets beyond `fo1` / `fo2` (e.g. a mix as Fallout Fixt or a mod defines it)?
 - F1 damage ignores the ammo modifiers in fallout1-ce: check against the F1 1.2 exe (fallout1.md "Damage").

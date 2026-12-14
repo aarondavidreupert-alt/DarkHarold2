@@ -30,7 +30,7 @@ import { setWorldmapEntryPending } from '../map/worldmapEntry.js'
 import { showConfirm } from '../uiDialog.js'
 import { clamp, getFileBinarySync, getFileText, getMessage } from '../util.js'
 import { Config } from '../config.js'
-import { dbg, dbgWarn } from '../logger.js'
+import { dbg } from '../logger.js'
 import { prefetchMap } from '../map/prefetch.js'
 import { Worldmap as WorldmapData, WorldmapPlayer } from './types.js'
 import { parseWorldmap } from './parser.js'
@@ -45,6 +45,7 @@ import { wmDebug } from './debugStats.js'
 import { drawHP } from '../hudRefresh.js'
 import { assetUrl } from '../modAssets.js'
 import { isDh1 } from '../gameProfile.js'
+import { f1MapTown, f1ScriptJump, f1WorldReset } from './fo1/travel.js'
 
 export const WORLDMAP_UNDISCOVERED = 0
 export const WORLDMAP_DISCOVERED = 1
@@ -834,7 +835,8 @@ export function deserializeAreaStates(data: { [id: string]: SavedArea } | undefi
 // parking area) and the subtile fog of worldmap.txt.
 export function resetWorldmap(): void {
     if (isDh1()) {
-        return // no world map yet (init)
+        f1WorldReset() // fallout1-ce game.cc game_reset → init_world_map
+        return
     }
     gameTimeIncRemainder = 0 // CE wmWorldMap_reset: gGameTimeIncRemainder = 0
     _isInCar = false
@@ -987,9 +989,10 @@ export function markMapEntranceState(mapName: string, elevation: number, state: 
 
 export function init(): void {
     // DH1: Fallout 1's world map is compiled into fallout1-ce worldmap.cc (no worldmap.txt /
-    // city.txt); its port is wiki/dh1_plan.md Phase 4. Until then DH1 has no world map.
+    // city.txt): src/worldmap/fo1/. fallout1-ce map.cc map_check_state: after a map change by
+    // exit grid, ladder or load_map the party walks to the new map's town (worldmap_script_jump)
     if (isDh1()) {
-        dbgWarn('worldmap', '[Worldmap] DH1: the Fallout 1 world map is not ported yet (wiki/dh1_plan.md Phase 4)')
+        Events.on('mapTransition', (mapID: number) => f1ScriptJump(f1MapTown(mapID)))
         return
     }
     // map.cc mapLoad → wmMapMarkVisited(gMapHeader.index) and

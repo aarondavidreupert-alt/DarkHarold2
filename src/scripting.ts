@@ -1358,7 +1358,7 @@ export function processMapTransition(waitForPrefetch = false): boolean {
 // CE scripts.cc gScriptsRequests / scriptsHandleRequests: what a script asks for — a
 // fight, the world map, an explosion, the endgame — happens from the game loop after the
 // script returned (with the dialogue over), in CE's order; the dialogue request between.
-type ScriptRequestKind = 'combat' | 'worldMap' | 'explosion' | 'endgame'
+type ScriptRequestKind = 'combat' | 'townMap' | 'worldMap' | 'explosion' | 'endgame'
 const scriptRequests = new Map<ScriptRequestKind, () => void>()
 export function requestScript(kind: ScriptRequestKind, run: () => void): void {
     scriptRequests.set(kind, run) // CE keeps one of each (the last request's data)
@@ -1396,6 +1396,7 @@ export function processScriptRequests(): void {
     } else {
         scriptRequests.delete('combat')
     } // in combat attack_setup / attack_complex only engage
+    runScriptRequest('townMap') // DH1: fallout1-ce scripts.cc, SCRIPT_REQUEST_TOWN_MAP first
     runScriptRequest('worldMap')
     runScriptRequest('explosion')
 }

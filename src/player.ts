@@ -592,8 +592,9 @@ export class Player extends Critter {
         if (plan.action === 'townmap' || plan.action === 'worldmap') {
             // CE map.cc mapHandleTransition: -1 → wmTownMap(), -2 → wmWorldMap(); both call
             // worldmap.cc wmWorldMapFunc, which ignores its argument — the world view in both
-            // cases, not the town map (CA187)
-            uiWorldMap()
+            // cases, not the town map (CA187). DH1: fallout1-ce map.cc map_check_state opens the town
+            // map first for -1 (town_map, then world_map)
+            uiWorldMap(isDh1() && plan.action === 'townmap')
         } else if (plan.action === 'load') {
             const position = plan.place ? fromTileNum(t.tile) : undefined
             gMap.loadMapByID(

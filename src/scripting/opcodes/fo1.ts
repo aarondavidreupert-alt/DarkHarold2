@@ -20,6 +20,8 @@
 
 import type { Script } from '../../scripting.js'
 import { dbgWarn } from '../../logger.js'
+import { requestScript } from '../../scripting.js'
+import { uiPort } from '../../uiPort.js'
 import { world } from '../../state/world.js'
 import { Config } from '../../config.js'
 import * as Lightmap from '../../lightmap.js'
@@ -43,10 +45,14 @@ export const fo1Opcodes = {
     turn_on_objs_in_area(this: Script, elevFrom: number, elevTo: number, tileFrom: number, tileTo: number): void {
         objsAreaTurnOnOff(elevFrom, elevTo, tileFrom, tileTo, true)
     },
-    // fallout1-ce intextra.cc op_town_map → scripts_request_townmap: the town map of the
-    // current town (worldmap.cc). DH1 has no world map yet (wiki/dh1_plan.md Phase 4).
+    // fallout1-ce intextra.cc op_town_map → scripts_request_townmap: in combat the fight ends
+    // (game_user_wants_to_quit); scripts.cc handles SCRIPT_REQUEST_TOWN_MAP with world_map (state 0),
+    // the world view — despite the name — before SCRIPT_REQUEST_WORLD_MAP
     town_map(this: Script): void {
-        dbgWarn('script', `${this.scriptName}: town_map: the Fallout 1 world map is not ported yet (dh1_plan Phase 4)`)
+        if (world.inCombat) {
+            world.combat?.end()
+        }
+        requestScript('townMap', () => uiPort.uiWorldMap(false))
     },
 }
 

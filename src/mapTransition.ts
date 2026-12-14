@@ -4,6 +4,8 @@
 // (Player.runTransition) carries a transition out, objUse.ts and the exit grids make them;
 // tools/portalcheck.mjs checks them against CE.
 
+import { isDh1 } from './gameProfile.js'
+
 export const MAP_MODOC_BEDNBREAKFAST = 19 // map_defs.h
 export const MAP_THE_SQUAT_A = 37
 
@@ -62,8 +64,8 @@ export function transitionPlan(t: MapTransition, currentMap: number, currentElev
     const place =
         t.tile !== -1 &&
         t.tile !== 0 &&
-        map !== MAP_MODOC_BEDNBREAKFAST &&
-        map !== MAP_THE_SQUAT_A &&
+        // (fallout1-ce map.cc map_check_state places the dude on every map)
+        (isDh1() || (map !== MAP_MODOC_BEDNBREAKFAST && map !== MAP_THE_SQUAT_A)) &&
         t.elevation >= 0 &&
         t.elevation <= 2
     return { action, place }

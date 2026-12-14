@@ -702,23 +702,29 @@ function f1WaterEvents(): void {
     }
     const movie = r.movie === 'boil1' ? F1_MOVIE_BOIL1 : r.movie === 'boil2' ? F1_MOVIE_BOIL2 : F1_MOVIE_BOIL3
     if (movie === F1_MOVIE_BOIL3) {
-        if (gameEndingTriggered) {
-            return
-        }
-        gameEndingTriggered = true
-    } else if (world.seenMovies.has(movie)) {
+        Events.emit('queueBail') // a movie stops queue processing (gtime_q_process returns 1)
+        void f1WaterDeath(GAME_MOVIE_FADE_IN | GAME_MOVIE_STOP_MUSIC)
+        return
+    }
+    if (world.seenMovies.has(movie)) {
         return
     }
     dbg('map', `VAULT WATER: ${r.water} days left, movie ${r.movie}`)
     Events.emit('queueBail') // a movie stops queue processing (gtime_q_process returns 1)
-    const flags =
-        movie === F1_MOVIE_BOIL3
-            ? GAME_MOVIE_FADE_IN | GAME_MOVIE_STOP_MUSIC
-            : GAME_MOVIE_FADE_IN | GAME_MOVIE_FADE_OUT | GAME_MOVIE_STOP_MUSIC
-    const done = gameMoviePlay(movie, flags)
-    if (movie === F1_MOVIE_BOIL3) {
-        void done.then(() => returnToMainMenu())
+    void gameMoviePlay(movie, GAME_MOVIE_FADE_IN | GAME_MOVIE_FADE_OUT | GAME_MOVIE_STOP_MUSIC)
+}
+
+/** DH1: the vault's water ran out — BOIL3, then the main menu (game_user_wants_to_quit), once:
+ *  the midnight event (scripts.cc script_chk_timed_events) and the world map's CheckEvents
+ *  (worldmap.cc, with its own movie flags) both end the game this way. */
+export async function f1WaterDeath(flags: number): Promise<void> {
+    if (gameEndingTriggered) {
+        return
     }
+    gameEndingTriggered = true
+    dbg('map', 'VAULT WATER: the water ran out')
+    await gameMoviePlay(F1_MOVIE_BOIL3, flags)
+    returnToMainMenu()
 }
 
 // FO2-CE ref: radiation.cc radiationGetLevel

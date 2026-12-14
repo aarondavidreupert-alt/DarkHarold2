@@ -52,6 +52,9 @@ import { uiLog } from './messageLog.js'
 import { scriptSetupDifferences, scriptSetupOf, type ScriptSetup } from './scriptSetup.js'
 import { gameReset } from './gameReset.js'
 import * as Worldmap from './worldmap.js'
+import { isDh1 } from './gameProfile.js'
+import type { F1WorldState } from './worldmap/fo1/rules.js'
+import { f1WorldLoad, f1WorldSave } from './worldmap/fo1/travel.js'
 import { beginMapFade, endMapFade } from './mapFade.js'
 import { deserializeSfallGlobals, serializeSfallGlobals } from './sfallGlobalScripts.js'
 import {
@@ -141,6 +144,8 @@ export interface SaveGame {
     // Discovered worldmap areas (persists Set<number> across save/load).
     knownAreas?: number[]
     areaStates?: ReturnType<typeof Worldmap.serializeAreaStates>
+    // DH1: fallout1-ce worldmap.cc save_world_map (WorldGrid, TwnSelKnwFlag, first_visit_flag, ...)
+    f1World?: F1WorldState
 
     // CE ref: game_movie.cc gameMoviesSave — bitmask of triggered story movies.
     // Optional so older saves (without the field) load cleanly.
@@ -294,6 +299,7 @@ export function gatherSaveData(name: string): SaveGame {
         sfallGlobals: serializeSfallGlobals(), // CE loadsave.cc sfall_gl_vars_save
         knownAreas: [...world.knownAreas],
         areaStates: Worldmap.serializeAreaStates(),
+        f1World: isDh1() ? f1WorldSave() : undefined,
         seenMovies: [...world.seenMovies],
         automap: serializeAutomap(),
         kills: [...killCounts.entries()],
@@ -653,6 +659,9 @@ export function load(id: number): void {
                     world.knownAreas = new Set(save.knownAreas)
                 }
                 Worldmap.deserializeAreaStates(save.areaStates)
+                if (isDh1()) {
+                    f1WorldLoad(save.f1World) // fallout1-ce worldmap.cc load_world_map
+                }
 
                 // Restore car state. CE ref: worldmap.h wmGenData.isInCar / wmGenData.carFuel /
                 // wmGenData.currentCarAreaId. Older saves lack these fields; default to no car.

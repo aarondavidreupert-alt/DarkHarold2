@@ -173,8 +173,8 @@ export function areaContainingMap(mapName: string) {
 }
 
 export function loadAreas() {
-    // DH1: Fallout 1 has no city.txt (its towns are compiled into fallout1-ce worldmap.cc,
-    // wiki/dh1_plan.md Phase 4): no areas yet
+    // DH1: Fallout 1 has no city.txt (its towns are compiled into fallout1-ce worldmap.cc): no
+    // areas — DH1's world map is src/worldmap/fo1/
     if (isDh1()) {
         return {}
     }

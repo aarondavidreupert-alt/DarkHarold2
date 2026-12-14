@@ -31,6 +31,8 @@ import { prefetchMap } from './map/prefetch.js'
 import { fromTileNum } from './tile.js'
 import { assetUrl } from './modAssets.js'
 import { setWorldmapEntryPending } from './map/worldmapEntry.js'
+import { isDh1 } from './gameProfile.js'
+import { f1OpenTownThenWorld, f1OpenWorld } from './worldmap/fo1/F1Worldmap.js'
 
 // CE ref: worldmap.cc — label list visible height ~182px, each tab 27px.
 // tabsBackgroundFrmImage.getHeight()=480, max scroll = 480-230=250, but we
@@ -67,6 +69,12 @@ export function uiCloseWorldMap() {
 }
 
 export function uiWorldMap(onAreaMap = false) {
+    // DH1: Fallout 1's world map (src/worldmap/fo1/F1Worldmap.ts); `onAreaMap` there: the town map
+    // of our_town first (scripts.cc SCRIPT_REQUEST_WORLD_MAP, map.cc map_check_state -1)
+    if (isDh1()) {
+        void (onAreaMap ? f1OpenTownThenWorld() : f1OpenWorld())
+        return
+    }
     uiState.uiMode = UIMode.worldMap
     show($id('worldMapContainer'))
     // CE worldmap.cc wmInterfaceInit: _gsound_background_play_level_music(isInCar ? "20car" : "23world")

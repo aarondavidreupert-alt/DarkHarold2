@@ -17,6 +17,8 @@ import { hexDirectionTo, hexDistance, hexInDirection } from '../../geometry.js'
 import { lookupMapName, setMapMusicOverride } from '../../data.js'
 
 import { uiPort } from '../../uiPort.js'
+import { isDh1 } from '../../gameProfile.js'
+import { F1_GVAR_LOAD_MAP_INDEX } from '../../worldmap/fo1/rules.js'
 import {
     currentMapID,
     inMapEnter,
@@ -221,12 +223,14 @@ export const mapOpcodes = {
         // CE mapSetTransition only records it: the main loop changes maps after the
         // script returns and any dialogue has closed (processMapTransition), not
         // in the middle of the running script
+        // (DH1: fallout1-ce intextra.cc op_load_map — Fallout 1's GVAR_LOAD_MAP_INDEX is 32)
+        const loadMapIndex = isDh1() ? F1_GVAR_LOAD_MAP_INDEX : 27
         if (typeof map === 'string') {
-            setGlobalVar(27, startLocation)
+            setGlobalVar(loadMapIndex, startLocation)
             scriptingState.pendingMapTransition = map.split('.')[0].toLowerCase()
             startTransitionPrefetch(scriptingState.pendingMapTransition)
         } else if (map >= 0) {
-            setGlobalVar(27, startLocation)
+            setGlobalVar(loadMapIndex, startLocation)
             scriptingState.pendingMapTransition = map
             startTransitionPrefetch(lookupMapName(map))
         }
@@ -277,7 +281,9 @@ export const mapOpcodes = {
         if (world.inCombat) {
             world.combat?.end()
         }
-        requestScript('worldMap', () => uiPort.uiWorldMap()) // CE scriptsRequestWorldMap
+        // CE scriptsRequestWorldMap. DH1: fallout1-ce scripts.cc SCRIPT_REQUEST_WORLD_MAP — the town map
+        // of our_town, then the world map
+        requestScript('worldMap', () => uiPort.uiWorldMap(isDh1()))
     },
     // CE opSetMapMusic (0x80E2) — worldmap.cc wmSetMapMusic: override maps.txt music.
     set_map_music(this: Script, mapIndex: number, music: string) {
