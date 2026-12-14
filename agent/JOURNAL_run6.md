@@ -150,3 +150,27 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
 - Schließfach des Kommandanten (cicmdwch): Lockpick −75 im Skript (Lockpick 78 → 3 %), jede Benutzung würfelt
   zusätzlich Sneak −20 gegen den Blick des Kommandanten (erster Fang Warnung, zweiter Alarm + Angriff).
   Ladeschleife direkt am Schließfach.
+- Schließfach nach 161 Versuchen offen (2,2 % je Versuch: Lockpick −75 und nicht beim Sneak −20 erwischt; die Würfe
+  per Hook geprüft, gleichverteilt). Beim Öffnen nicht erwischt → **Tanker-FOB**. Hinaus durch die Minenschneise.
+- Rückreise nach SF: Enclave-Patrouillen (mountn1/2 um 200–290 / 880–980) beginnen fast immer im Kampf; einmal beim
+  Wegschleichen gestorben. Über die Küste (230,980 → 300,1050 → 380,1150) angekommen.
+
+### 7. Tanker (Level 6 → 7)
+
+- Aufbau (aus den Objekt-Zielen gelesen): Ebene 0 Deck, Ebene 1 Laderaum mit 16 Aliens, Ebene 2 Brücke. Die Treppe
+  auf Deck (58,106) führt direkt auf die Brücke, nicht durch den Laderaum. NavCom-Rechner (Ebene 0, 116,69) nur über
+  die Leiter (124,83) — deren Südseite liegt hinter der FOB-Tür.
+- Status am Brückenrechner (363 Bit 1). Ron Meyers redet erst ab Reaktionsstufe 2 (CH 5 reicht nicht).
+- **Laderaum, kein DH2-Fehler:** `fcmonst` greift jeden an, den es sieht — auch Suze (`i_suze_obj`, gesetzt in Suzes
+  `map_enter_p_proc`, das auch beim Laden läuft). Sieht ein Alien Suze, beginnt der Kampf für die ganze Ebene (CE
+  `attack_complex` → `_combat`). CE `_combat_should_end` endet nur, wenn alle Kämpfer im Team des Spielers sind;
+  der Spieler beendet mit Enter (`combatAttemptEnd`). Die Aliens haben Suze getötet — ich nicht; der Badger-Weg zum
+  Treibstoff ist damit zu.
+- **Vergiftete Spielstände (CE-gleich):** `see_time` in `fcmonst` ist eine Skriptvariable, nach dem Laden 0 → jedes
+  Alien schaut sofort. Steht beim Speichern eines in Sichtweite, beginnt jedes Laden im Kampf. Agent-Helfer
+  `SAFESAVE` (speichern, zurückladen, prüfen) und `HOPS3` (Etappen à 3 Felder, Rückfall auf den letzten sauberen Stand).
+- FOB am Terminal (Bit 2, +2000 XP, die Tür öffnet), Leiter → NavCom eingebaut (Bit 4, +2000 XP, Stufe 7).
+  Perk Silent Running, 32 Punkte in Science (22 → 54) für das Turm-Terminal der Bohrinsel (qiturtrm: Science ≥ 100
+  oder Glück ≥ 8 oder der Präsidentenschlüssel).
+- Treibstoff: Shi-Chemierechner (fschesta): Hacken = erst Science −110, sonst Science +100 (sicher) → „Direct fuel to
+  Poseidon tanker“ (Bit 8).
