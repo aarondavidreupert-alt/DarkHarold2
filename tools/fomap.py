@@ -394,14 +394,20 @@ def parseObject(f, lstFiles: dict[str, list[bytes]]):
             extra["level"] = readU32(f)
         elif subtype == 1: # stairs
             extra["subtype"] = "stairs"
-            extra["destination"] = read32(f)
-            extra["destinationMap"] = read32(f)
+            if not FO1_MODE: # FO2 — CE proto.cc objectDataRead: destinationBuiltTile, then destinationMap
+                extra["destination"] = read32(f)
+                extra["destinationMap"] = read32(f)
+            else: # FO1 — fallout1-ce proto.cc proto_read_protoUpdateData: the map first
+                extra["destinationMap"] = read32(f)
+                extra["destination"] = read32(f)
         elif subtype in (3, 4): # ladder up/down
             if not FO1_MODE: # FO2 — CE proto.cc: ladder.destinationMap, then destinationBuiltTile
                 extra["destinationMap"] = read32(f)
                 extra["destination"] = read32(f)
             else: # FO1
-                extra["destination"] = read32(f) # XXX / TODO: verify
+                # the built tile only (fallout1-ce proto.cc proto_read_protoUpdateData; CE
+                # objectDataRead reads one int for a version-19 map too)
+                extra["destination"] = read32(f)
         else: # generic scenery
             extra["subtype"] = "generic"
 

@@ -93,7 +93,7 @@ a map, **not as a source**: the repository has no licence, so nothing of it is c
 - Premade `.gcd`: 428 bytes (no `damageType`); **`src/premade.ts` skips 4·4 bytes, F1 needs 3·4**. `.bio` plain text.
 
 ### Pipeline changes
-`tools/dat1.py` (reader by format), `setup.py --game dh1` (`extract_dats`, `copy_music`, `export_pros` with FO1, `stitch_worldmap` skipped), `fomap.py` stairs / ladder fields, F1 config file name. `parse_gam.py`, `exportFonts.py`, `exportImagesPar.py`, `convertAudio.py`, `convertSpeech.py`, `convertMovies.py`: unchanged.
+Done 2026-12-14 (dh1_plan.md Phase 1): `tools/dat1.py`, `setup.py --game dh1` (`extract_dats`, `copy_music` from `fallout.cfg`, `export_pros` with FO1, the world map from `worldmap.frm`), `fomap.py` stairs order, `int2lua.py` `F1_INTRINSICS`. `parse_gam.py`, `exportFonts.py`, `exportImagesPar.py`, `convertLST.py`, `convertAudio.py`, `convertSpeech.py`, `convertMovies.py`: unchanged.
 
 ## Character rules
 

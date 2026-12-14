@@ -341,6 +341,19 @@ INTRINSICS = {
     0x814E: ("gdialog_set_barter_mod", 1, False),
 }
 
+# DH1 (Fallout 1, wiki/dh1_plan.md): the opcodes fallout1-ce registers with another
+# handler than fallout2-ce (int/support/intextra.cc initIntExtra; wiki/fallout1.md
+# "Scripting"). decompile_file(game="dh1") reads them over INTRINSICS; the rest is the same.
+F1_INTRINSICS = {
+    0x80B2: ("reaction_roll", 3, True),            # op_reaction_roll (reaction.cc: always 0)
+    0x80CF: ("animate_jump", 0, False),            # op_animate_jump ("INVALID ACTION")
+    0x80E1: ("turn_off_objs_in_area", 4, False),   # op_turn_off_objs_in_area
+    0x80E2: ("turn_on_objs_in_area", 4, False),    # op_turn_on_objs_in_area
+    0x80E5: ("barter_offer", 3, False),            # op_barter_offer (pops 3, does nothing)
+    0x80E6: ("barter_asking", 3, False),           # op_barter_asking (pops 3, does nothing)
+    0x8109: ("town_map", 0, False),                # op_town_map -> scripts_request_townmap
+}
+
 # The opcodes above that take no arguments read an engine value: in SSL they are
 # written without parentheses (`self_obj`), and the Lua runtime exposes them the
 # same way, as variables resolved on every read.
@@ -1558,8 +1571,8 @@ class ProcDecompiler:
                 # it does nothing
                 pass
 
-            elif op in INTRINSICS:
-                name, argc, pushes = INTRINSICS[op]
+            elif op in self.s.intrinsics:
+                name, argc, pushes = self.s.intrinsics[op]
                 args = [self.pop(stack, pc) for _ in range(argc)][::-1]
                 if name in ("gsay_option", "giq_option"):
                     args[-2] = self.proc_target(args[-2], pc)
@@ -1756,6 +1769,7 @@ class ScriptDecompiler:
         # the per-script repairs of the vanilla .int; decompile_file clears them for a
         # script taken from a mod (recompiled from fixed sources, wiki/upu_support.md)
         self.script_fixes = SCRIPT_FIXES
+        self.intrinsics = INTRINSICS  # decompile_file(game="dh1"): with F1_INTRINSICS over it
         self.added_procs = ADDED_PROCS
         self.missing_operands = MISSING_OPERANDS
         self.fixed_operands = set()  # pcs MISSING_OPERANDS supplied a value for
@@ -2135,7 +2149,7 @@ class ScriptDecompiler:
             self.block(s.orelse, depth + 1, w)
 
 
-def decompile_file(path, report=None, base=None, mod=False, warnings=None):
+def decompile_file(path, report=None, base=None, mod=False, warnings=None, game="dh2"):
     """data/scripts/<name>.int -> Lua text. Variable names come from the
     install's data/data/vault13.gam, for a map's own script data/maps/<name>.gam,
     and SSL sources in data/scripts_src/ when present (SslNames); without them
@@ -2146,7 +2160,10 @@ def decompile_file(path, report=None, base=None, mod=False, warnings=None):
     vanilla data/), for the files the mod does not have; `mod` reads the UPU sources
     first (UPU_SSL) and switches the vanilla .int's repairs off (SCRIPT_FIXES,
     MISSING_OPERANDS): a mod's .int is recompiled from fixed sources.
-    `warnings` collects the vanilla repairs that did not match (unapplied_fixes)."""
+    `warnings` collects the vanilla repairs that did not match (unapplied_fixes).
+    `game="dh1"`: a Fallout 1 script (wiki/dh1_plan.md) — fallout1-ce's meanings of the
+    opcodes in F1_INTRINSICS, and none of the Fallout 2 scripts' repairs (SCRIPT_FIXES,
+    MISSING_OPERANDS name F2 scripts; F1 has scripts of the same names)."""
     name = os.path.splitext(os.path.basename(path))[0].lower()
     with open(path, "rb") as fh:
         data = fh.read()
@@ -2160,10 +2177,13 @@ def decompile_file(path, report=None, base=None, mod=False, warnings=None):
     trees = ssl_sources(roots[-1])
     upu = ssl_names(UPU_SSL) if mod else None
     sd = ScriptDecompiler(data, name, gvars, mvars, [upu] + trees if upu is not None else trees, msg_texts(roots))
-    if mod:
+    if mod or game == "dh1":
         sd.script_fixes, sd.missing_operands = {}, {}
+    if game == "dh1":
+        sd.intrinsics = {**INTRINSICS, **F1_INTRINSICS}
+        sd.added_procs = {}
     text = sd.emit()
-    missing = [] if mod else sd.unapplied_fixes()
+    missing = [] if mod or game == "dh1" else sd.unapplied_fixes()
     if missing:
         # a repair listed for this script that did not match: either the install's .int
         # is already fixed (a patch000.dat / patched install: nothing to repair), or the

@@ -40,6 +40,7 @@ DarkHarold2/
 │   ├── pal.py             PAL palette loading
 │   ├── proto.py           PRO binary parser
 │   ├── dat2.py            DAT2 archive extractor
+│   ├── dat1.py            DAT1 (Fallout 1) archive extractor, for setup.py --game dh1 (wiki/dh1_plan.md)
 │   ├── convertAudio.py    ACM → WAV (acmDecoder.py: CE sound_decoder.cc port, no ffmpeg)
 │   ├── stitchWorldmap.py  World map tiles → art/worldmap.png (stitch_worldmap stage)
 │   ├── makeCutouts.py     Pieces of window backgrounds → art/intrface/cutout/ (make_cutouts stage)
@@ -247,12 +248,13 @@ All UI files render to DOM elements over the WebGL canvas.
 
 ## Asset Pipeline
 
-Run `pipenv run python tools/setup.py /path/to/Fallout2/` once to extract all assets.
+Run `pipenv run python tools/setup.py /path/to/Fallout2/` once to extract all assets
+(`--game dh1` with a Fallout 1 install writes DH1's to `games/dh1/`, wiki/dh1_plan.md).
 The engine consumes only pre-baked JSON/PNG — no runtime DAT parsing.
 
 | Stage | Script | Output |
 |-------|--------|--------|
-| DAT extraction | `tools/dat2.py` | raw files |
+| DAT extraction | `tools/dat2.py` (DH1: `tools/dat1.py`) | raw files |
 | FRM → PNG | `tools/exportImagesPar.py` / `exportImagesPar_updated.py` | `art/**/*.png` |
 | PRO → JSON | `tools/exportPRO.py` | `proto/**/*.json` |
 | MAP → JSON | `tools/fomap.py` | `maps/*.json`, `maps/*.images.json` |

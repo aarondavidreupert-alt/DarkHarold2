@@ -10,8 +10,9 @@ cites fallout2-ce.
 rules by default, and a `[dh1]` setting swaps them, as a whole or per system, for Fallout 2's
 (or for other rule sets later). The content (maps, scripts, protos, art) always stays Fallout 1's.
 
-Status: Phase 0 done (2026-12-14): fallout1-ce vendored as `raw/fallout1-ce`, the differences checked in
-[fallout1.md](fallout1.md). Nothing else is implemented yet.
+Status (2026-12-14): Phase 0 done — fallout1-ce vendored as `raw/fallout1-ce`, the differences checked in
+[fallout1.md](fallout1.md). Phase 1 done — `tools/setup.py --game dh1` converts a Fallout 1 install
+into `games/dh1/`. The engine does not load it yet (Phase 2).
 
 ## Findings (2026-12-14)
 
@@ -61,14 +62,28 @@ read the rule set through the interface, never `if (game === 'dh1')`.
 - `wiki/fallout1.md`: per system, what F1 does differently, with fallout1-ce file + function
   (pattern of `CE_PARITY_AUDIT.md`). Every later phase works from it.
 
-**1 — Pipeline** (Python changes: need the user's OK per file)
-- `tools/dat1.py` (DAT1 + LZSS, fallout1.md "DAT1"); from `DATA/` only the music.
-- Optional: convert only files that differ from DH2's already converted ones (56 % are identical).
-- `setup.py --game dh1` writes to `games/dh1/` (same layout: `art/`, `maps/`, `proto/`, `lut/`,
-  `data/`); `proto.py` FO1 flag (reads all 4306 F1 protos), `fomap.py` ladder / stairs fields (all 72
-  maps parse), world map as one FRM, `decompile_scripts` with F1 meanings for 0x80E5 / 0x80E6 / 0x8109
-  (937 / 952 scripts decompile today), `fallout.cfg`. Fonts, audio, movies, `.gam`: unchanged.
-- Condition: DH2's output stays byte-identical (run before / after).
+**1 — Pipeline** — done 2026-12-14
+- `pipenv run python tools/setup.py "<Fallout 1 install>" --game dh1` writes `games/dh1/` (`data/`,
+  `art/`, `proto/`, `maps/`, `lut/`, `audio/`; git-ignored). setup_check tells a DAT1 from a DAT2
+  `master.dat` and stops on the wrong `--game`.
+- `tools/dat1.py`: DAT1 reader (fallout1-ce `db.cc`, `lzss.cc`), one process per CPU — both archives
+  (25 243 files) in about 45 s. From the install's loose `DATA\` only the music (`copy_music`, `fallout.cfg`).
+- `export_pros` sets `proto.FO1` (critter PROs without `damageType`); `fomap.py` reads F1 stairs as map,
+  then tile; the world map is `intrface.lst` entry 135 (`worldmap.frm`) copied to `art/worldmap.png`.
+- `int2lua.py decompile_file(game="dh1")`: `F1_INTRINSICS` (0x80B2, 0x80CF, 0x80E1, 0x80E2, 0x80E5,
+  0x80E6, 0x8109 as fallout1-ce `intextra.cc` registers them), no F2 script fixes / added procedures.
+- Skipped for DH1, said in the log: `crit_table`, `make_cutouts`, `convert_endgame`, `write_config`
+  (Phase 2), `build_mods`. `compile_ts` runs in the project root.
+- First run on the Steam install: 72 maps, 4306 protos, 7924 PNGs, 883 WAV, 1646 speech MP3, 13 movies
+  (`raekills.mve` is not in the DATs), 23 LSTs, 10 fonts, `gvars.json`; **938 of 952 scripts decompile**.
+  The 14 left as `.int`: 10 use the interpreter-library `say*` dialogue (barstow, barter, dumar, guard,
+  guardemo, initiate, lorrian, ration, sammy2, surf — Phase 2 runtime), 2 underflow in old
+  `do_dialogue` code (gatedemo, sammy), 2 call `critter_damage` with 2 arguments (prison, glow4w~1; not
+  in scripts.lst). No warnings, no failed map. 1.7 GB.
+- DH2 unchanged: old and new `int2lua.py` give the same Lua for all 1443 F2 scripts, old and new
+  `fomap.py` the same JSON for all 155 F2 maps.
+- Not done: converting only what differs from DH2's assets (56 % are identical); a game choice in
+  `tools/pipeline_gui.py`.
 
 **2 — Engine boot with profile**
 - `play.html?game=dh1` (later: a choice in the launcher). Game id in `globalState`; `assetUrl()`
