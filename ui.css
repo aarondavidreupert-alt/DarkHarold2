@@ -1571,6 +1571,22 @@ html, body {
   background-image: url("art/intrface/invmadn.png");
 }
 
+/* DH1: Fallout 1's loot.frm (fallout1-ce inventry.cc): the lists outside —
+   INVENTORY_LOOT_LEFT / RIGHT_SCROLLER_X 46 / 424 (Y 35; DH2's +3 as above) —, the body views
+   inside (uiLoot.ts F1_LOOT_*_SCREEN); Done the little red button (lilredup / lilreddn, FRM 8 / 9)
+   at (288, 328); no Take All button (the A key only) */
+#lootBox.fo1 #lootBoxLeft { left: 46px; top: 38px; }
+#lootBox.fo1 #lootBoxRight { left: 427px; top: 38px; }
+#lootBox.fo1 #lootBoxTakeAllButton { display: none; }
+#lootBox.fo1 #lootBoxDoneButton {
+  left: 288px;
+  top: 328px;
+  width: 15px;
+  height: 16px;
+  background-image: url("art/intrface/lilredup.png");
+}
+#lootBox.fo1 #lootBoxDoneButton:active { background-image: url("art/intrface/lilreddn.png"); }
+
 #worldMapContainer {
   position: absolute;
   left: 0px;
