@@ -135,3 +135,18 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
   sind ein einfacher Schalter). `Obj.explode` macht das jetzt auch. Im Spiel geprüft: Explosion → gesperrt → frei.
   Danach über Wegpunkte durch eine minenfreie Schneise (x≈103) gegangen; die Spielroute wurde vor jedem Stück gegen
   die 20 Minenfelder geprüft.
+- **Basisalarm (GVAR 511) — kein DH2-Fehler.** Beim ersten Versuch stand der Kommandant mit „This base is on alert“
+  da. Nachverfolgt mit einem Hook auf `set_global_var(511)`: Der Alarm kommt vom Skript der Kommandantentür
+  (`csopen` `use_p_proc` → `signal_critter`: Alarm, solange `MVAR_Pass` = 0). Die Wegsuche öffnete die Tür beim
+  Vorbeischleichen. CE-gleich; Chris' Funkgerät (`TriggerRadio`) ruft im Skript niemand auf.
+- Quartiermeister sagt immer „I'm busy“: `ccqmstr` Node007 setzt `LVAR_Suited_Up = 1` und prüft danach auf 0 —
+  Fehler im Originalskript, VM und Lua gleich. Die Fortgeschrittene Powerrüstung (90 lb) liegt im Waffenkammer-Spind
+  (117,56); alles abgelegt, Rüstung angezogen (ST 5 → 9), alles wieder aufgehoben.
+- Computer (ccNComp): Hacken ist Science −50 (Science 22 → unmöglich, Fehlschlag = Alarm). Passwort „Snookie“ vom
+  Koch (Klatsch über die Grunts) → `NAVARRO_FOB = 1`.
+- Türwache (ccDrGrd): die Speech-Option (−20) ist mit Speech 15 unmöglich. Stattdessen der Putzkolonnen-Weg:
+  „Hi, I'm new here“ → „Nobody sees him?“ (`Secure_Clean`), außer Sicht gehen (`Left_Perception_Range`, nur in
+  `critter_p_proc`, also nicht während der Rast), 2 h rasten, „I'm here to clean“ → `MVAR_Pass = 1`, „Go on in“.
+- Schließfach des Kommandanten (cicmdwch): Lockpick −75 im Skript (Lockpick 78 → 3 %), jede Benutzung würfelt
+  zusätzlich Sneak −20 gegen den Blick des Kommandanten (erster Fang Warnung, zweiter Alarm + Angriff).
+  Ladeschleife direkt am Schließfach.
