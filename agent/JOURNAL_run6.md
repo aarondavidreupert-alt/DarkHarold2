@@ -42,3 +42,38 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
   `METARULE_SKILL_CHECK_TAG 14`). Die Nordtür (`AITemDor`) hat Lockpick −90 und `map_update_p_proc` verriegelt sie
   neu, solange `MVAR_Passed_Fighting` ≠ 2. Zweimal verloren (11 bzw. 19 HP, mit Punch 3 AP). Mit **Strong Kick**
   (CE `combat.cc`: Unarmed 40, AG 6, +5 Schaden, 4 AP) in drei Runden gewonnen, +300 XP.
+
+### 2. Arroyo, Klamath, Den (Level 1)
+
+- Taschendiebstahl: erster Versuch von vorn erwischt (das Ziel hatte sich umgedreht). CE `skill.cc
+  skillsPerformStealing`: −25 % von vorn (`_is_hit_from_front`, Drehungsunterschied nicht 0/1/5), −4 × Größe,
+  +20 bei Bewusstlosen; Steal nutzt den rohen Skill (der Sneak-Bonus +30 gilt nur in `skillRoll`). Der Dieb dreht
+  sich nicht zum Ziel (`actions.cc actionUseSkill`). Danach Helfer `PICK`: hinter das Ziel schleichen, einen Schritt
+  in seiner Blickrichtung — Junkie im Den bestohlen (+9 $, +10 XP, Steal-XP steigt je Erfolg um 10). DH2 = CE.
+- Obst bei einem Arroyo-Dorfbewohner hineingelegt: erwischt, keine Reaktion (sein Skript hat kein `pickup_p_proc`-
+  Verhalten). Randnotiz: DH2 `uiSteal.ts` ruft `pickup_p_proc` vor dem Schließen des Fensters, CE danach — kein
+  sichtbarer Unterschied, kein Eintrag.
+- Den, Vics Haus: Inhalt geplündert (Flaschen, Radio, Karten). **Nicht schleichbar** (CE-Skriptdesign): Vics Zellentür
+  (`divicdor`, Wache 3 Felder daneben hört PE 6), Beckys Tür (`direbdor`: das einzige erreichbare Feld (62,85) liegt neben
+  der Türwache) und die Kirchentür (`dichcdor`: `obj_can_see_obj(Wache, Tür)` — die Wache sieht die *Tür*, Schleichen
+  zählt da nicht; der Versuch setzt die Gang feindlich, neu geladen).
+- Weltkarte: Räuber-Begegnung durch Schleichen zum Kartenrand verlassen; eine Wegelagerer-Höhle begann mit Kampf beim
+  Betreten (neu geladen). Outdoorsman-Frage „Do you wish to encounter it?“ → NEIN (Helfer `STRAV`).
+
+### 3. Modoc, Geisterfarm (Level 1 → 3)
+
+- Jos Auftrag (Geisterfarm). Der Höhleneingang ist kein Objekt, sondern ein Spatial-Skript unter dem Teppich im
+  Farmhaus (`mtrug`, Tile 16257, `load_map(25)`); die Falltüren (`mitrpdor`) werden erst nach dem ersten Höhlenbesuch
+  sichtbar (GVAR 402 | 32). Sturz in die Höhle 3 Schaden.
+- Slags: friedlich zu Vegeir gebracht, Brief für Jo. Pfähle untersucht (PE-Wurf: Attrappen, GVAR 120). Vegeir: Karl
+  wurde nur verjagt → Karl betrunken im Den (denbus2), erzählt seine Geschichte. Jo: Karl + Attrappen → Frieden,
+  **+3500 XP ohne Kampf**, Stufe 3. Jo kennt das GECK nicht, verweist auf Gecko.
+- Unterwegs die Horrigan-Szene (gammovie, nach Tag 35) — läuft über `ecbdygrd`-Zeitereignisse, endet von selbst.
+- Gefundener DH2-Fehler **CA340** (behoben, 7dba4cf4): Während das Begegnungssymbol blinkt (1,4 s) bzw. die
+  Begegnungskarte vorgeladen wird, nahm die Weltkarte noch Klicks an; ein Klick auf das Gebiet lud dessen Karte und
+  die Begegnung wurde darin aufgebaut (6 Gottesanbeterinnen auf der Geisterfarm). CE `wmWorldMapFunc` liest bis zum
+  `mapLoadById` keine Eingabe. Im Spiel geprüft: erzwungene Begegnung + Klick während des Blinkens → Begegnungskarte.
+- Agent-Notiz: Mein `ENTER`-Helfer griff versteckte Eingangs-Hotspots des zuletzt gezeigten Stadtplans (DOM bleibt
+  verborgen stehen) — Helfer filtert jetzt sichtbare Hotspots. Stufenaufstieg: Enter im Perk-Dialog wählt den ersten
+  Eintrag (Awareness) — so gewollt, kein Fehler.
+- Skills Stufe 3: Sneak 69, Lockpick 58, Steal 60.
