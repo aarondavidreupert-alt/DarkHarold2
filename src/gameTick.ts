@@ -474,8 +474,9 @@ export function tickGame(): void {
     // CE ref: scripts.cc:368 gameTimeAddTicks — after 13 years endgameSetupDeathEnding(
     // TIMEOUT), which plays MOVIE_TIMEOUT (fade in / out, music paused), and
     // _game_user_wants_to_quit = 2: back to the main menu (no death scene). Checked every
-    // frame, so a jump (rest, world-map travel) is caught at once too.
-    if (world.gameTickTime >= 13 * GameTime.TICKS_PER_YEAR && !gameEndingTriggered) {
+    // frame, so a jump (rest, world-map travel) is caught at once too. DH1: Fallout 1 has no time
+    // limit (fallout1-ce scripts.cc inc_game_time only adds).
+    if (world.gameTickTime >= 13 * GameTime.TICKS_PER_YEAR && !gameEndingTriggered && !isDh1()) {
         gameEndingTriggered = true
         Endgame.setupDeathEnding(Endgame.DEATH_REASON_TIMEOUT)
         void gameMoviePlay(MOVIE_TIMEOUT, GAME_MOVIE_FADE_IN | GAME_MOVIE_FADE_OUT | GAME_MOVIE_PAUSE_MUSIC).then(() =>

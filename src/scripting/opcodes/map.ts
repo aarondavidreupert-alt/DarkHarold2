@@ -18,6 +18,7 @@ import { lookupMapName, setMapMusicOverride } from '../../data.js'
 
 import { uiPort } from '../../uiPort.js'
 import { isDh1 } from '../../gameProfile.js'
+import { trackScene } from '../../sceneWait.js'
 import { F1_GVAR_LOAD_MAP_INDEX } from '../../worldmap/fo1/rules.js'
 import {
     currentMapID,
@@ -299,13 +300,14 @@ export const mapOpcodes = {
         // modal uiMode, which pauses tickGame). CE blocks the script until the movie
         // ends; DH2's VM can't block, so the script continues behind the modal overlay.
         info('play_gmovie: movie ' + movieID)
-        void gameMoviePlay(movieID, scriptMovieFlags(movieID))
+        // (tracked: a METARULE_SIGNAL_END_GAME after it waits for it, sceneWait.ts)
+        void trackScene(gameMoviePlay(movieID, scriptMovieFlags(movieID)))
     },
     endgame_slideshow(this: Script) {
         // CE: interpreter_extra.cc:opEndgameSlideshow (0x8146) → scriptsRequestEndgame
         info('endgame_slideshow: requested')
         requestScript('endgame', () => {
-            Endgame.playSlideshow().catch((e: unknown) => {
+            trackScene(Endgame.playSlideshow()).catch((e: unknown) => {
                 info('endgame_slideshow error: ' + String(e))
             })
         })
@@ -313,7 +315,7 @@ export const mapOpcodes = {
     endgame_movie(this: Script) {
         // CE: interpreter_extra.cc:opEndgameMovie (0x8148)
         info('endgame_movie: starting')
-        Endgame.playMovie().catch((e: unknown) => {
+        trackScene(Endgame.playMovie()).catch((e: unknown) => {
             info('endgame_movie error: ' + String(e))
         })
     },

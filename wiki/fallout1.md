@@ -287,11 +287,11 @@ Same four sections (`pipboy.cc` 2492 lines). Always available (no vault-suit gat
 
 - Start 5 Dec 2161 07:21 (`scripts.cc GAME_TIME_START_*`). No 13-year limit (F1 `inc_game_time` only adds; F2 `gameTimeAddTicks` ends the game).
 - Water (engine): `scripts.cc gtime_q_process` at midnight decrements `GVAR_VAULT_WATER` while `FIND_WATER_CHIP != 2`: ≤ 100 BOIL1, ≤ 50 BOIL2, 0 BOIL3 and quit = 2; `worldmap.cc CheckEvents` repeats the BOIL3 check. Start value from scripts / vault13.gam (unverified, 150 known).
-- Army: script-driven (OVRRUN via `op_play_gmovie`, `*_INVADED` GVARs; unverified which script).
+- Army: script-driven — the `*_INVADED_DATE` days (vault13.gam 148–154) counted down by childmem / jchidmem / vconcomp / mstmerch, the `*_INVADED` flags set by the map scripts (v13cave `Invasion`), DIPEDV + OVRRUN from master / lt with `play_gmovie`, then METARULE_SIGNAL_END_GAME (checked 2026-12-15, dh1_plan.md Phase 5).
 - `worldmap.cc CheckEvents`: `(game_time − GVAR_VATS_COUNTDOWN) / 10 > 240` (likewise `COUNTDOWN_TO_DESTRUCTION`) → VEXPLD / CATHEXP, +10000 XP, reputation, `VATS_BLOWN` / `MASTER_BLOWN`; both blown → `worldmap_script_jump(0)` to Vault 13.
 - Ending: `endgame.cc` (900 lines), no endgame.txt / enddeath.txt. `endgame_slideshow` (op 0x8146): a GVAR decision tree, narration nar_10 … nar_40, FRMs 311–326 (Necropolis, Followers, Shady Sands, Junktown, Brotherhood, Hub, Raiders). `endgame_movie` (op 0x8148): WALKM / WALKW, credits.txt, quit.
 - Death: `main.cc main_death_scene` — FRM 309, death.pal, random nar_3 … nar_6. No death endings (F2 `endgameSetupDeathEnding`).
-- DH2: `src/gameTick.ts:603 scriptsCheckGameEvents` (Arroyo timer), `src/endgame.ts`, `src/endgame/deathEndings.ts`.
+- DH2: `src/gameTick.ts:603 scriptsCheckGameEvents` (Arroyo timer), `src/endgame.ts`, `src/endgame/deathEndings.ts`. DH1: `src/fo1/endgame.ts` (the slides' tree, the death narrators), the F1 branches of `src/endgame.ts`.
 
 ## Game start
 

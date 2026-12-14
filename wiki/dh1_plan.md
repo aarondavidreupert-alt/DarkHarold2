@@ -17,7 +17,8 @@ menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting ki
 Phase 3 (F1 rules) done: skills, character, perks, traits, combat, AI, barter, drugs, party, the karma
 panel, the Pip-Boy quests / holodisks / water clock and "Tell me about"; what is left is listed under Phase 3.
 Phase 4 (F1 world map) done: travel, encounters, the town maps and the world-map events (water, Vats,
-Master), listed under Phase 4.
+Master), listed under Phase 4. Phase 5 (story and endings) done: F1's end slides, ending movie and death
+scene, no time limit, the opcode scan of all 952 F1 scripts.
 
 ## Findings (2026-12-14)
 
@@ -139,7 +140,8 @@ Done 2026-12-14 (`play.html#game=dh1`; the query string stays the `?<map>` short
 Open in DH1 after Phase 2:
 
 - No world map (`town_map` logs; `worldmap.txt` / `city.txt` are F2's) — Phase 4 (done).
-- The interpreter-library `say*` dialogue (0x804D, 0x804E, 0x8052–0x8054) for the 10 scripts left as `.int`.
+- The interpreter-library `say*` dialogue (0x804D, 0x804E, 0x8052–0x8054) for the 10 scripts left as `.int`
+  (Phase 5: no map, proto or script reaches them).
 - The F2 rules everywhere (skills, perks, party, …) — Phase 3. Interface art F1 lacks (`invmaup.png`, …)
   404s; DH1 does not fall back to F2's files.
 - The view on wide windows stops at the scroll blockers (`wiki/scroll_clamping.md`), as in DH2.
@@ -253,10 +255,34 @@ Open after Phase 3:
   mouse cursors at the screen edges (mouse_table2 / 3) are not shown; F1's gamma keys (+ / −) and the
   pause / quit keys there are not wired.
 
-**5 — Story and endings**
-
-- Water-chip time limit and invasion timers where the engine takes part (mostly scripts), F1
-  endgame and movies; an opcode scan over all F1 scripts (as the 1288-script scan for F2).
+**5 — Story and endings** — done 2026-12-15
+- The water and the Vats / Master events: Phase 3 / 4. The invasions are the scripts' alone (fallout1-ce
+  reads no `*_INVADED` variable outside the ending): vault13.gam's `*_INVADED_DATE` days, counted down
+  by childmem / jchidmem / vconcomp / mstmerch, checked by the map scripts (v13cave `Invasion`); the
+  Master's army movies (DIPEDV, OVRRUN) are `play_gmovie` in master / lt.
+- The end slides (`src/fo1/endgame.ts`, Node-safe, `test/fo1Endgame.test.mjs`): endgame.cc
+  endgame_slideshow's decision tree over 21 GVARs — the desert pan (nar_10 / 11), Necropolis, the
+  Followers, Shady Sands, Junktown, the Brotherhood, the Hub, the Raiders, the pan back (nar_40); art
+  311–327 by intrface.lst, each with its own palette (the pipeline exports them so). It ends with
+  GVAR_CALM_REBELS_2 = 0, which v13cave waits for before the Overseer's scene; F2's movie does not follow.
+- endgame_movie (obj_dude after the Overseer): the "maybe" music, after 3 s WALKM / WALKW by gender,
+  the credits, then the main menu — no "Continue playing?" (F1 sets quit = 2).
+- The death scene (main.cc main_death_scene): DEATH.FRM, one of nar_3 … nar_6 at random, no text, no death
+  endings. No 13-year limit (F2's `gameTimeAddTicks` ending is off in DH1).
+- Fixed for both games: METARULE_SIGNAL_END_GAME (metarule 13) right after `play_gmovie` or
+  `endgame_movie` reloaded the page before the movie played — CE blocks the script in those opcodes;
+  `src/sceneWait.ts` now lets metarule 13 wait (F1: master / lt after DIPEDV + OVRRUN, childrn after
+  CATHEXP / BOIL3, obj_dude after the ending).
+- Opcode scan: all 952 F1 `.int` files use 200 opcodes; each has a handler in DH1's VM but the five intlib
+  `say*` ops of 10 scripts, which no map object, proto or `create_object_sid` (the random encounters'
+  `Critter_script` included) uses.
+- Checked in the browser: the slides (pan, SEQ2B for the fixed pump, the rest skipped by key), CALM_REBELS_2
+  back to 0, the death scene, the ending with a metarule 13 right after it (the credits ran, then the main
+  menu), 14 years without an ending.
+- Also (2026-12-15): F1's loot window has the lists outside and the body views inside (inventry.cc
+  INVENTORY_LOOT_*), Done on the art's own button, no Take All button (the A key).
+- Open: the Overseer's scene and the whole run to the ending need a save at the end of the game (not
+  played through); the music under a movie in a tab without a user gesture is the browser's autoplay rule.
 
 **6 — Checks**
 

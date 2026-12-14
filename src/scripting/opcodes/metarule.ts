@@ -19,6 +19,7 @@ import { world } from '../../state/world.js'
 import { itemDropAll, killCounts } from '../../critter.js'
 import { loadPRO, lookupArt, makePID } from '../../pro.js'
 import { returnToMainMenu } from '../../mainMenuReturn.js'
+import { scenesIdle } from '../../sceneWait.js'
 import { uiDrawWeapon } from '../../hudRefresh.js'
 import { uiLog } from '../../messageLog.js'
 
@@ -42,8 +43,9 @@ export const metaruleOpcodes = {
                 // Sets _game_user_wants_to_quit = 2 → triggers endgame sequence
                 dbg('script', 'metarule(13): signal end game')
                 // CE: _game_user_wants_to_quit = 2 — the game loop ends and returns to the main
-                // menu once the script has finished (as after the end slides, endgame.ts)
-                setTimeout(() => returnToMainMenu(), 0)
+                // menu once the script has finished (as after the end slides, endgame.ts). A movie
+                // or the ending the script started first blocked it in CE: wait for them
+                void scenesIdle().then(() => setTimeout(() => returnToMainMenu(), 0))
                 return 0
             }
             case 14:
