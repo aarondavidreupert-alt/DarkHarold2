@@ -123,6 +123,7 @@ Pre-audited summaries of CE behaviour with DH2 gaps already identified. Trust th
 | 56 | [`wiki/planning_archive.md`](wiki/planning_archive.md) | The early (spring 2026) planning documents, formerly `docs/planning/*.docx`, as text; superseded |
 | 57 | [`wiki/action_recorder.md`](wiki/action_recorder.md) | Action recorder (on by default), replays, save history, save sizes, save files, bug reports: user guide and file formats |
 | 58 | [`agent/README.md`](agent/README.md) | Agent interface (`window.dh2agent`): play the game from a script or an LLM agent, saves exported to disk |
+| 59 | [`wiki/dh1_plan.md`](wiki/dh1_plan.md) / [`wiki/fallout1.md`](wiki/fallout1.md) | DH1 (Fallout 1 on the DH2 engine, switchable rule sets): the plan, and every F1-vs-F2 difference checked against fallout1-ce (`raw/fallout1-ce`) |
 
 ### 🐛 Known issues & roadmap
 
