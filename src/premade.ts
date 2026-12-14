@@ -20,6 +20,7 @@ limitations under the License.
 
 import { SKILLS, STATS, TRAITS_BY_ID } from './uiCharacter.js'
 import { getFileBinarySync, getFileText } from './util.js'
+import { isDh1 } from './gameProfile.js'
 
 // CE character_selector.cc:97 — file stem and face FRM (intrface.lst index).
 export const PREMADE_CHARACTERS: ReadonlyArray<{ file: string; face: string }> = [
@@ -62,7 +63,9 @@ export function parseGcd(view: DataView): PremadeCharacter {
     }
     o += SAVEABLE_STAT_COUNT * 4 // bonusStats
     o += SKILL_COUNT * 4 // skills (no invested points in premades)
-    o += 4 * 4 // bodyType, experience, killType, damageType
+    // bodyType, experience, killType, damageType — DH1: Fallout 1's critter data ends before
+    // damageType (fallout1-ce critter.cc critter_read_data, pc_load_data: a 428-byte .gcd)
+    o += (isDh1() ? 3 : 4) * 4
 
     let name = ''
     for (let i = 0; i < DUDE_NAME_MAX_LENGTH; i++) {

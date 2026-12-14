@@ -18,6 +18,7 @@
 // See wiki/upu_support.md → "Mod folders".
 
 import { dbg, dbgWarn } from './logger.js'
+import { gamePath, game } from './gameProfile.js'
 
 /** mods/<name>/manifest.json */
 interface ModManifest {
@@ -52,7 +53,7 @@ export async function initModAssets(mods: string[]): Promise<void> {
     const manifests = await Promise.all(
         mods.map(async (name): Promise<ModManifest | null> => {
             try {
-                const response = await fetch(`mods/${name}/manifest.json`)
+                const response = await fetch(gamePath(`mods/${name}/manifest.json`))
                 return response.status === 200 ? JSON.parse(await response.text()) : null
             } catch (e) {
                 dbgWarn('load', `mods/${name}/manifest.json: ${e}`)
@@ -121,12 +122,13 @@ export function setArtVersion(stamp: string): void {
 
 /** The URL to load for a project asset path: mods/<mod>/<path> when an active mod
  *  overrides it, else `path` unchanged (also for data:, blob: and empty URLs). A query
- *  string is kept; an art/ file without one gets the art version (setArtVersion). */
+ *  string is kept; an art/ file without one gets the art version (setArtVersion). DH1
+ *  (gameProfile.ts): a game-data path, the mod's too, is in games/dh1/. */
 export function assetUrl(path: string): string {
     if (!path || /^[a-z]+:/i.test(path)) {
         return path
     }
-    const url = modUrl(path)
+    const url = gamePath(modUrl(path))
     return artVersion && /^art\//i.test(path) && !path.includes('?') ? `${url}?v=${artVersion}` : url
 }
 
@@ -146,7 +148,7 @@ function modUrl(path: string): string {
 /** The mod copies of a merged file (MERGED_FILES), lowest priority first. */
 export function modMergeUrls(path: string): string[] {
     const key = normalize(path)
-    return layers.filter((l) => l.merge.has(key)).map((l) => `mods/${l.name}/${l.merge.get(key)}`)
+    return layers.filter((l) => l.merge.has(key)).map((l) => gamePath(`mods/${l.name}/${l.merge.get(key)}`))
 }
 
 /** Merges the active mods' copies of a merged file into the vanilla value: for
@@ -181,8 +183,8 @@ export function mergeModJSON(path: string, value: any, load: (url: string) => an
  *  an active mod overrides (ui.css's and play.html's interface art), so those pieces use
  *  the mod's image too, and adds the art version. Same-origin sheets only. */
 export function overrideStylesheets(): void {
-    if (layers.length === 0 && !artVersion) {
-        return // nothing to rewrite: no mod copies, no art version
+    if (layers.length === 0 && !artVersion && game() === 'dh2') {
+        return // nothing to rewrite: no mod copies, no art version, DH2's own art
     }
     let changed = 0
     const fix = (rules: CSSRuleList) => {

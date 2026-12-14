@@ -710,12 +710,32 @@ def convert_lsts(overwrite=True):
 	try:
 		if GAME == "dh1":
 			convertLST.convert_lsts("data", os.path.join("lut", "lst"))
+			sfx_list_dh1()
 		else:
 			convertLST.convert_lsts()
 	except Exception:
 		traceback.print_exc()
 		warn("Error converting LST files (see traceback above). Will continue setup.")
 	return True
+
+def sfx_list_dh1():
+	"""lut/lst/sound_sfx_sndlist.json for DH1. Fallout 1 ships no sound/sfx/sndlist.lst: the
+	game writes it on first start from the sound/sfx/*.acm it finds (fallout1-ce sfxlist.cc
+	sfxl_init, sfxl_get_names / sfxl_get_sizes). The same list, from the ACMs or, when
+	--delete-originals removed them, the converted audio/sfx/*.wav. The engine reads its keys
+	(audio.ts hasSfx / playSfxByName); `samples` is not read and stays 0."""
+	out = os.path.join("lut", "lst", "sound_sfx_sndlist.json")
+	if os.path.exists(os.path.join("data", "sound", "sfx", "sndlist.lst")):
+		return  # an install that has one: convertLST converted it
+	files = sorted(glob.glob(os.path.join("data", "sound", "sfx", "*.acm"))) or \
+		sorted(glob.glob(os.path.join("audio", "sfx", "*.wav")))
+	lookup = {}
+	for f in files:
+		stem = os.path.splitext(os.path.basename(f))[0].upper()
+		lookup[stem] = {"file": stem + ".ACM", "filesize": os.path.getsize(f), "samples": 0}
+	with open(out, "w", encoding="utf-8") as fh:
+		json.dump(lookup, fh)
+	info("Wrote %s (%d sound effects)" % (out, len(lookup)))
 
 def convert_endgame_data(overwrite=True):
 	if dh1_skips("convert_endgame", "Fallout 1 has no endgame.txt / enddeath.txt (fallout1-ce endgame.cc)"):

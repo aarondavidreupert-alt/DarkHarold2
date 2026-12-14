@@ -12,7 +12,9 @@ rules by default, and a `[dh1]` setting swaps them, as a whole or per system, fo
 
 Status (2026-12-14): Phase 0 done — fallout1-ce vendored as `raw/fallout1-ce`, the differences checked in
 [fallout1.md](fallout1.md). Phase 1 done — `tools/setup.py --game dh1` converts a Fallout 1 install
-into `games/dh1/`. The engine does not load it yet (Phase 2).
+into `games/dh1/`. Phase 2 (engine boot) done: `play.html#game=dh1` starts Fallout 1 from `games/dh1/`, main
+menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting kit, still with F2 rules; no world
+map yet (Phase 4).
 
 ## Findings (2026-12-14)
 
@@ -94,6 +96,35 @@ read the rule set through the interface, never `if (game === 'dh1')`.
 - Scripting per profile: the bridge maps 0x80E5 / 0x80E6 (barter no-ops) and 0x8109 (`town_map`) to F1's
   handlers; F1 `metarule` cases; the old intlib `say*` dialogue; F1 elevator table.
 - Milestone: walk Vault 13 and Shady Sands, talk, fight — still with F2 rules (`rules=fo2`).
+
+Done 2026-12-14 (`play.html#game=dh1`; the query string stays the `?<map>` shortcut, e.g.
+`play.html?v13ent#game=dh1`):
+- `src/gameProfile.ts` (Node-safe): the game of the page, `gamePath()` — game data (`art/`, `proto/`,
+  `maps/`, `data/`, `audio/`, `mods/`, `lut/lst/`, `fallout.cfg`) under `games/dh1/`, engine files
+  (`js/`, `shaders/`, `lib/`, `ui.css`, `lut/color*.json`) shared; `assetUrl()` applies it.
+  `gameStorageName()`: IndexedDB (`darkfo`, `darkfo-cache`, `darkfo-automap`) and localStorage
+  (preferences, premade edits, splash) get a `-dh1` name. `fallout.cfg` read with fallout2.cfg's loader.
+- Start: map `v13ent` (`main.cc main_load_new`), 5 Dec 2161 07:21 (`scripts.cc GAME_TIME_START_*`),
+  `.gcd` premades without `damageType`, the vault suit from the start (`proto_dude_update_gender`), no
+  Pip-Boy gate, F1 movie list and flags (`gmovie.cc`, `op_play_gmovie`): IPLOGO + INTRO at boot,
+  OVRINTRO before the start map; F1 main menu (5 buttons on the right, `mainmenu.cc`); 5 splash screens.
+- Map table from `map.msg` + compiled `CityMusic` (`src/fo1/mapTable.ts`; F1 has no `maps.txt`: every map
+  saved, bodies age); F1 elevator table (`src/fo1/elevators.ts`, `elevator.cc retvals`, `elevator_select`).
+- Scripting: `src/scripting/opcodes/fo1.ts` — `reaction_roll`, `animate_jump`, `turn_on/off_objs_in_area`,
+  `barter_offer`, `barter_asking`, `town_map`; the VM bridge maps 0x80B2 / 0x80CF / 0x80E1 / 0x80E2 /
+  0x80E5 / 0x80E6 / 0x8109 to them in DH1 (`vmBridge.ts F1_BRIDGE_OPS`), Lua calls them by name.
+  `metarule` cases 13–16 / 22 have F2's numbers and meanings.
+- Pipeline: `lut/lst/sound_sfx_sndlist.json` built from `sound/sfx/*.acm` (F1 ships no `sndlist.lst`:
+  `sfxlist.cc` writes it on first start).
+- Engine fixes found on the way (known_bugs M13, M14): a new game no longer enters its start map as a
+  second visit (`METARULE_FIRST_RUN`); `override_map_start` in `map_enter_p_proc` centres the view.
+
+Open in DH1 after Phase 2:
+- No world map (`town_map` logs; `worldmap.txt` / `city.txt` are F2's) — Phase 4.
+- The interpreter-library `say*` dialogue (0x804D, 0x804E, 0x8052–0x8054) for the 10 scripts left as `.int`.
+- The F2 rules everywhere (skills, perks, party, …) — Phase 3. Interface art F1 lacks (`invmaup.png`, …)
+  404s; DH1 does not fall back to F2's files.
+- The view on wide windows stops at the scroll blockers (`wiki/scroll_clamping.md`), as in DH2.
 
 **3 — `GameRules` layer, F1 rules** (fallout1.md "Character rules", "Combat", "Items")
 - Skills (table, formula, cap 200, 1 SP), level cap 21, perks (64, cap 7) and traits (Night Person,

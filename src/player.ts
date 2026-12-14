@@ -29,6 +29,7 @@ import { MapTransition, transitionPlan } from './mapTransition.js'
 import { drawHP, updateIndicatorBar } from './hudRefresh.js'
 import { uiWorldMap } from './ui.js'
 import { uiLog } from './messageLog.js'
+import { isDh1 } from './gameProfile.js'
 
 // Contains the Player class and relevant initialization logic
 
@@ -113,7 +114,10 @@ export class Player extends Critter {
     updateNativeLook(): void {
         const MOVIE_VSUIT = 3 // gameMovie.ts
         const female = this.gender === 'female'
-        const look = world.seenMovies?.has(MOVIE_VSUIT) ? (female ? 'hfjmps' : 'hmjmps') : female ? 'hfprim' : 'hmwarr'
+        // DH1: fallout1-ce proto.cc proto_dude_update_gender — always the vault jumpsuit
+        // (art_vault_person_nums)
+        const vaultSuit = isDh1() || world.seenMovies?.has(MOVIE_VSUIT)
+        const look = vaultSuit ? (female ? 'hfjmps' : 'hmjmps') : female ? 'hfprim' : 'hmwarr'
         const art = 'art/critters/' + look + 'aa'
         const self = this as any
         if (this.armor) {
@@ -261,51 +265,55 @@ export class Player extends Critter {
     position = { x: 94, y: 109 }
     orientation = 3
     gender = 'male'
-    leftHand?: WeaponObj = <WeaponObj>createObjectWithPID(9) // 10mm SMG
+    // the ?<map> shortcut's test kit (a new game resets it: resetInventoryForNewGame). F2 item
+    // numbers — DH1 (Fallout 1's item list) starts the shortcut with none.
+    leftHand?: WeaponObj = isDh1() ? undefined : <WeaponObj>createObjectWithPID(9) // 10mm SMG
     armor: Obj | null = null
     activeHand: 'leftHand' | 'rightHand' = 'leftHand'
 
-    inventory = [
-        // Money
-        createObjectWithPID(41).setAmount(5000),
+    inventory = isDh1()
+        ? []
+        : [
+              // Money
+              createObjectWithPID(41).setAmount(5000),
 
-        // Armor
-        createObjectWithPID(2), // Leather Jacket
-        createObjectWithPID(3), // Leather Armor
-        createObjectWithPID(28), // Combat Armor
+              // Armor
+              createObjectWithPID(2), // Leather Jacket
+              createObjectWithPID(3), // Leather Armor
+              createObjectWithPID(28), // Combat Armor
 
-        // Weapons
-        createObjectWithPID(9), // 10mm SMG       (ammo: 10mm JHP/AP)
-        createObjectWithPID(15), // Hunting Rifle  (ammo: .223 FMJ)
-        createObjectWithPID(23), // Laser Rifle    (ammo: Micro Fusion Cell)
+              // Weapons
+              createObjectWithPID(9), // 10mm SMG       (ammo: 10mm JHP/AP)
+              createObjectWithPID(15), // Hunting Rifle  (ammo: .223 FMJ)
+              createObjectWithPID(23), // Laser Rifle    (ammo: Micro Fusion Cell)
 
-        // Ammo
-        createObjectWithPID(29).setAmount(10), // 10mm JHP (boxes)
-        createObjectWithPID(34).setAmount(10), // .223 FMJ (boxes)
-        createObjectWithPID(39).setAmount(10), // Micro Fusion Cell (PROTO_ID_MICRO_FUSION_CELL, boxes)
+              // Ammo
+              createObjectWithPID(29).setAmount(10), // 10mm JHP (boxes)
+              createObjectWithPID(34).setAmount(10), // .223 FMJ (boxes)
+              createObjectWithPID(39).setAmount(10), // Micro Fusion Cell (PROTO_ID_MICRO_FUSION_CELL, boxes)
 
-        // Drugs & chems
-        createObjectWithPID(40).setAmount(5), // Stimpak
-        createObjectWithPID(144).setAmount(2), // Super Stimpak
-        createObjectWithPID(110).setAmount(3), // Psycho
-        createObjectWithPID(87).setAmount(3), // Buffout
-        createObjectWithPID(53).setAmount(3), // Mentats
-        createObjectWithPID(259).setAmount(3), // Jet
-        createObjectWithPID(48).setAmount(3), // Rad-Away
-        createObjectWithPID(260), // Jet Antidote
+              // Drugs & chems
+              createObjectWithPID(40).setAmount(5), // Stimpak
+              createObjectWithPID(144).setAmount(2), // Super Stimpak
+              createObjectWithPID(110).setAmount(3), // Psycho
+              createObjectWithPID(87).setAmount(3), // Buffout
+              createObjectWithPID(53).setAmount(3), // Mentats
+              createObjectWithPID(259).setAmount(3), // Jet
+              createObjectWithPID(48).setAmount(3), // Rad-Away
+              createObjectWithPID(260), // Jet Antidote
 
-        // Misc items
-        (() => {
-            const o = createObjectWithPID(52)
-            o.miscCharges = 200
-            return o
-        })(), // Geiger Counter I
-        (() => {
-            const o = createObjectWithPID(54)
-            o.miscCharges = 50
-            return o
-        })(), // Stealth Boy I
-    ]
+              // Misc items
+              (() => {
+                  const o = createObjectWithPID(52)
+                  o.miscCharges = 200
+                  return o
+              })(), // Geiger Counter I
+              (() => {
+                  const o = createObjectWithPID(54)
+                  o.miscCharges = 50
+                  return o
+              })(), // Stealth Boy I
+          ]
 
     lightRadius = 4
     lightIntensity = 65536

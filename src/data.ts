@@ -21,6 +21,9 @@ import { dbg } from './logger.js'
 import { Point } from './geometry.js'
 import { lookupInterfaceArt } from './pro.js'
 import { CE_ELEVATORS, Elevator } from './ceElevators.js'
+import { isDh1 } from './gameProfile.js'
+import { F1_CITY_MUSIC, F1_MAP_COUNT } from './fo1/mapTable.js'
+import { F1_ELEVATORS } from './fo1/elevators.js'
 
 let lstFiles: { [lsgFile: string]: string[] } = {}
 let lstJsonFiles: { [lstFile: string]: any[] | null } = {}
@@ -74,9 +77,10 @@ export interface MapInfo {
 
 export type { Elevator } from './ceElevators.js'
 
-/** An elevator type's floors and art (CE elevator.cc tables, compiled in: ceElevators.ts). */
+/** An elevator type's floors and art (CE elevator.cc tables, compiled in: ceElevators.ts;
+ *  DH1: fallout1-ce's, fo1/elevators.ts). */
 export function getElevator(type: number): Elevator {
-    return CE_ELEVATORS[type]
+    return (isDh1() ? F1_ELEVATORS : CE_ELEVATORS)[type]
 }
 
 function parseAreas(data: string): AreaMap {
@@ -169,6 +173,11 @@ export function areaContainingMap(mapName: string) {
 }
 
 export function loadAreas() {
+    // DH1: Fallout 1 has no city.txt (its towns are compiled into fallout1-ce worldmap.cc,
+    // wiki/dh1_plan.md Phase 4): no areas yet
+    if (isDh1()) {
+        return {}
+    }
     return parseAreas(getFileText('data/data/city.txt'))
 }
 
@@ -333,6 +342,11 @@ function parseMapInfo() {
         return
     }
 
+    if (isDh1()) {
+        mapInfo = f1MapInfo()
+        return
+    }
+
     // parse map info from data/data/maps.txt
     mapInfo = {}
     const text = getFileText('data/data/maps.txt')
@@ -387,6 +401,31 @@ function parseMapInfo() {
             ),
         }
     }
+}
+
+/** DH1: the map table from map.msg and the compiled music list (fo1/mapTable.ts). The map's
+ *  name is its lookup name: Fallout 1 scripts and the world map name maps by file. */
+function f1MapInfo(): { [mapID: number]: MapInfo } {
+    const out: { [mapID: number]: MapInfo } = {}
+    const entries = new Map(parseMsgFile(getFileText('data/text/english/game/map.msg'), 'map').map((e) => [e.num, e]))
+    for (let id = 0; id < F1_MAP_COUNT; id++) {
+        const file = entries.get(id)?.text.trim() ?? ''
+        const name = file.replace(/\.map$/i, '').toLowerCase()
+        if (name === '') {
+            continue
+        }
+        out[id] = {
+            name,
+            lookupName: name.toUpperCase(),
+            ambientSfx: [],
+            music: F1_CITY_MUSIC[id] ?? '',
+            randomStartPoints: [],
+            saved: true,
+            deadBodiesAge: true,
+            canRestHere: [true, true, true],
+        }
+    }
+    return out
 }
 
 export function lookupMapFromLookup(lookupName: string) {

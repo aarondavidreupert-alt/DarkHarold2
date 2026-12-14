@@ -28,6 +28,7 @@ import { animOpcodes } from './scripting/opcodes/anim.js'
 import { dialogueOpcodes } from './scripting/opcodes/dialogue.js'
 import { combatOpcodes } from './scripting/opcodes/combat.js'
 import { sfallOpcodes } from './scripting/opcodes/sfall.js'
+import { fo1Opcodes } from './scripting/opcodes/fo1.js'
 import { Combat } from './combat/Combat.js'
 import { combatAttackMethods } from './combat/combatAttack.js'
 import { combatDisplayMethods } from './combat/combatDisplay.js'
@@ -49,6 +50,7 @@ installMethods(
     dialogueOpcodes,
     combatOpcodes,
     sfallOpcodes,
+    fo1Opcodes,
 )
 installMethods(
     Combat.prototype,

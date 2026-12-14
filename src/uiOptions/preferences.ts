@@ -20,6 +20,7 @@ limitations under the License.
 
 import { Config } from '../config.js'
 import { services } from '../state/services.js'
+import { gameStorageName } from '../gameProfile.js'
 
 export interface SavedPreferences {
     gameDifficultyModifier?: 75 | 100 | 125
@@ -44,7 +45,8 @@ export interface SavedPreferences {
     mouseSensitivity?: number
 }
 
-export const PREFS_KEY = 'dh2_preferences'
+// DH1 has its own (gameProfile.ts gameStorageName)
+export const PREFS_KEY = gameStorageName('dh2_preferences')
 
 /** Read persisted preferences from localStorage and apply them to Config + audioEngine. */
 export function loadPreferences(): void {

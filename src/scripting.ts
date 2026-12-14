@@ -44,6 +44,7 @@ import type { animOpcodes } from './scripting/opcodes/anim.js'
 import type { dialogueOpcodes } from './scripting/opcodes/dialogue.js'
 import type { combatOpcodes } from './scripting/opcodes/combat.js'
 import type { sfallOpcodes } from './scripting/opcodes/sfall.js'
+import type { fo1Opcodes } from './scripting/opcodes/fo1.js'
 import { dialogueExit, talk } from './scripting/events.js'
 export {
     getScriptMessage,
@@ -1638,6 +1639,7 @@ type ScriptMethods = typeof coreOpcodes &
     typeof animOpcodes &
     typeof dialogueOpcodes &
     typeof combatOpcodes &
-    typeof sfallOpcodes
+    typeof sfallOpcodes &
+    typeof fo1Opcodes
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging
 export interface Script extends ScriptMethods {}

@@ -26,6 +26,8 @@ import { Elevator } from './data.js'
 import { hexDistance } from './geometry.js'
 import type { Point } from './geometry.js'
 import { ceElevatorStartLevel } from './ceElevators.js'
+import { f1ElevatorStartLevel } from './fo1/elevators.js'
+import { isDh1 } from './gameProfile.js'
 import { lookupInterfaceArt } from './pro.js'
 import { fromTileNum } from './tile.js'
 import { UIMode } from './uiMode.js'
@@ -155,7 +157,7 @@ export function uiElevator(elevator: Elevator, type: number, level: number) {
     $elevatorBox.style.backgroundImage = `url('${assetUrl(art + '.png')}')`
 
     // the floor the gauge starts on (CE's, not clamped: see ceElevatorStartLevel)
-    const currentFloorIdx = ceElevatorStartLevel(type, world.gMap!.mapID, level)
+    const currentFloorIdx = (isDh1() ? f1ElevatorStartLevel : ceElevatorStartLevel)(type, world.gMap!.mapID, level)
     lastElevatorStart = currentFloorIdx
     setGaugeFrame(gaugeFrameForFloor(currentFloorIdx, elevator.buttonCount))
 

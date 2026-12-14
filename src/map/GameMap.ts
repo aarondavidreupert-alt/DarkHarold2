@@ -595,6 +595,11 @@ export class GameMap {
         // the player and the party moved after changeElevation's sort (override_map_start,
         // placeParty): draw order at their new tiles, else the walls between drew over them (CA65)
         zsortMap(this.objects)
+        if (overridenStartPos) {
+            // CE interpreter_extra.cc opOverrideMapStart: tileSetCenter(tile) — the view follows
+            // the moved dude (changeElevation centred it on the header's start)
+            centerCamera(world.player!.position)
+        }
 
         Scripting.startMapScripts(this.mapScript, this.spatials!.flat(), this.objects!.flat()!)
 

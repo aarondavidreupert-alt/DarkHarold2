@@ -28,6 +28,7 @@ import { uiState } from './state/uiState.js'
 import { getMapInfoById, mapIndexOf } from './data.js'
 import { services } from './state/services.js'
 import { assets } from './state/assets.js'
+import { gameStorageName } from './gameProfile.js'
 import { heart } from './heart.js'
 import { dbg, dbgWarn } from './logger.js'
 import type { EventLogEntry } from './eventlog.types.js'
@@ -946,7 +947,7 @@ export function load(id: number): void {
 
 export function saveLoadInit(): void {
     // version 2 (2026-11-21): the save index store (saveMetaList)
-    const request = indexedDB.open('darkfo', 2)
+    const request = indexedDB.open(gameStorageName('darkfo'), 2)
 
     request.onupgradeneeded = function () {
         const db = request.result

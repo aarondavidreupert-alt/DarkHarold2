@@ -32,6 +32,7 @@ import { showAlert } from '../uiDialog.js'
 import { mapCanRestHere } from '../data.js'
 import { setIndicatorBarHidden } from '../uiHud.js'
 import { gameMovieIsSeen, MOVIE_VSUIT } from '../gameMovie.js'
+import { isDh1 } from '../gameProfile.js'
 import type { Critter } from '../object.js'
 import {
     REST_UNTIL_HEALED,
@@ -544,7 +545,8 @@ export function renderTab(tab: PipBoyTab): void {
 export function openPipBoy(): void {
     // CE pipboy.cc pipboyOpen: not before the Vault Suit movie (wmMapPipboyActive) —
     // "You aren't wearing the pipboy!" (misc.msg 7000).
-    if (!gameMovieIsSeen(MOVIE_VSUIT) && !Config.engine.pipboyAvailableAtStart) {
+    // DH1: Fallout 1 has no such gate (fallout1-ce pipboy.cc pipboy_open)
+    if (!isDh1() && !gameMovieIsSeen(MOVIE_VSUIT) && !Config.engine.pipboyAvailableAtStart) {
         void showAlert(getMessage('misc', 7000) ?? "You aren't wearing the pipboy!")
         return
     }

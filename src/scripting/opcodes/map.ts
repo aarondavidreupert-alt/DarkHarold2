@@ -5,7 +5,7 @@
 import type { Script } from '../../scripting.js'
 import { Critter, Obj, zsortObject } from '../../object.js'
 import * as Endgame from '../../endgame.js'
-import { SCRIPT_MOVIE_FLAGS, gameMoviePlay } from '../../gameMovie.js'
+import { scriptMovieFlags, gameMoviePlay } from '../../gameMovie.js'
 import * as Worldmap from '../../worldmap.js'
 import { arrayRemove } from '../../util.js'
 import { centerCamera } from '../../renderer.js'
@@ -293,7 +293,7 @@ export const mapOpcodes = {
         // modal uiMode, which pauses tickGame). CE blocks the script until the movie
         // ends; DH2's VM can't block, so the script continues behind the modal overlay.
         info('play_gmovie: movie ' + movieID)
-        void gameMoviePlay(movieID, SCRIPT_MOVIE_FLAGS[movieID] ?? 0)
+        void gameMoviePlay(movieID, scriptMovieFlags(movieID))
     },
     endgame_slideshow(this: Script) {
         // CE: interpreter_extra.cc:opEndgameSlideshow (0x8146) → scriptsRequestEndgame

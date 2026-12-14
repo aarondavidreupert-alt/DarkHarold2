@@ -20,9 +20,12 @@ limitations under the License.
 // writes splash + 1 back to fallout2.cfg; DH2 keeps it in localStorage).
 
 import { getFileBinarySync } from './util.js'
+import { gameStorageName, isDh1 } from './gameProfile.js'
 
-const SPLASH_COUNT = 7
-const STORAGE_KEY = 'dh2.splash'
+// fallout2-ce 7. DH1: fallout1-ce game.cc SPLASH_COUNT is 10, but master.dat holds splash0..4 and
+// CE skips a missing file to the next: the same rotation as 5, without requests for files not there
+const SPLASH_COUNT = isDh1() ? 5 : 7
+const STORAGE_KEY = gameStorageName('dh2.splash') // DH1: its own (gameProfile.ts)
 
 function loadSplash(index: number): { canvas: HTMLCanvasElement; next: number } | null {
     let n = index

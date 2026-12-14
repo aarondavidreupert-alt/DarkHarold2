@@ -20,6 +20,7 @@ You may obtain a copy of the License at
 import { world } from './state/world.js'
 import { Config } from './config.js'
 import { dbg } from './logger.js'
+import { isDh1 } from './gameProfile.js'
 
 // --- Tick constants (all match fallout2-ce) ---
 export const TICKS_PER_SECOND = 10
@@ -31,10 +32,12 @@ export const TICKS_PER_YEAR = 315360000 // 365 * 864000
 // --- Starting date ---
 // Fallout 2 starts 302400 ticks in (= 8 hours 24 minutes), on July 25, 2241.
 // CE ref: sfall_config.cc:31 gStartMonth = 6 (0-indexed = July).
-export const START_TICKS = 302400 // 8:24 AM
-export const START_DAY = 25
-export const START_MONTH = 6 // 0-indexed (July); CE sfall_config.cc:31
-export const START_YEAR = 2241
+// DH1 (gameProfile.ts, fixed for the page): fallout1-ce scripts.cc GAME_TIME_START_* —
+// December 5, 2161, 7:21 (fallout_game_time = (7 * 3600 + 21 * 60) * 10).
+export const START_TICKS = isDh1() ? 264600 : 302400 // 7:21 / 8:24 AM
+export const START_DAY = isDh1() ? 5 : 25
+export const START_MONTH = isDh1() ? 11 : 6 // 0-indexed (December / July); CE sfall_config.cc:31
+export const START_YEAR = isDh1() ? 2161 : 2241
 
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

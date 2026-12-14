@@ -25,6 +25,9 @@ import {
     MOVIE_ELDER,
     MOVIE_INTRO,
     MOVIE_IPLOGO,
+    F1_MOVIE_INTRO,
+    F1_MOVIE_IPLOGO,
+    F1_MOVIE_OVRINTRO,
     setGameMovieSkipAll,
 } from './gameMovie.js'
 import { Config } from './config.js'
@@ -45,6 +48,7 @@ import { initMainMenu, showMainMenu } from './uiMainMenu.js'
 import { takeMainMenuReturn } from './mainMenuReturn.js'
 import { hideSplash, waitForSplashClick } from './splash.js'
 import { sfallIniGetString } from './sfallIni.js'
+import { isDh1, startMapName } from './gameProfile.js'
 
 // sfall ddraw.ini [Misc] SkipOpeningMovies (0 / 1 / 2), else Config.ui.skipOpeningMovies
 /** play.html#novid (or #...&novid, e.g. #dev&novid): no movies at all — the opening logos,
@@ -68,7 +72,7 @@ import { requestGlobalScriptsStart } from './sfallGlobalScripts.js'
 /** The map initGame loads first: ?<map> (not with ?crawl=), else artemple behind the menu. */
 export function initialMapName(): string {
     const qs = new URLSearchParams(location.search)
-    return !qs.get('crawl') && location.search ? location.search.slice(1) : 'artemple'
+    return !qs.get('crawl') && location.search ? location.search.slice(1) : startMapName()
 }
 
 export function initGame() {
@@ -147,11 +151,18 @@ export function initGame() {
         drawHP(player.getStat('HP'))
         drawAC(player.armorClass())
         globalState.backgroundMapLoad = false
-        void gameMoviePlay(MOVIE_ELDER, GAME_MOVIE_STOP_MUSIC).then(() => {
+        // DH1: fallout1-ce main.cc main_load_new — OVRINTRO before V13Ent.map
+        void gameMoviePlay(isDh1() ? F1_MOVIE_OVRINTRO : MOVIE_ELDER, GAME_MOVIE_STOP_MUSIC).then(() => {
             randomSeedPrerandom(-1)
             requestGlobalScriptsStart() // sfall: after the new game's map has loaded
             notifyNewGame() // the action recorder starts from the first map ([dh2] record_actions)
-            world.gMap!.loadMap('artemple')
+            // The map behind the main menu is DH2's (CE shows none): not part of the new game, so
+            // loadMap must not run its map_exit procs or keep it as visited — the start map would
+            // come back from that copy, and METARULE_FIRST_RUN (CE map.cc MAP_SAVED, fresh from the
+            // file in main_load_new) be 0: Fallout 1's v13cave.ssl gives the start position and
+            // the starting inventory only on the first run.
+            world.gMap!.name = null
+            world.gMap!.loadMap(startMapName())
         })
     }
     // CE main.cc:113 — NEW GAME opens the premade character selector first.
@@ -172,7 +183,7 @@ export function initGame() {
         // overlay covers the canvas so the player never sees it during menu).
         // This avoids potential game-loop crashes from a completely unloaded map.
         globalState.backgroundMapLoad = true // silent: no map music under the intro / menu
-        world.gMap.loadMap('artemple')
+        world.gMap.loadMap(startMapName())
         // CE main.cc:86-91 — IPLOGO (fade in), INTRO, CREDITS before the main menu,
         // unless sfall's SkipOpeningMovies is set (Config.ui.skipOpeningMovies).
         // AutoCrawler (?crawl=): neither — the crawl plays on the background map, and the
@@ -187,10 +198,11 @@ export function initGame() {
         } else {
             // the movie screen covers the splash; it goes with the main menu. Before the first
             // user gesture the splash waits for a click, so the logo plays with its sound.
+            // DH1: fallout1-ce main.cc main_init_system — IPLOGO, INTRO, no CREDITS
             void waitForSplashClick()
-                .then(() => gameMoviePlay(MOVIE_IPLOGO, GAME_MOVIE_FADE_IN))
-                .then(() => gameMoviePlay(MOVIE_INTRO, 0))
-                .then(() => gameMoviePlay(MOVIE_CREDITS, 0))
+                .then(() => gameMoviePlay(isDh1() ? F1_MOVIE_IPLOGO : MOVIE_IPLOGO, GAME_MOVIE_FADE_IN))
+                .then(() => gameMoviePlay(isDh1() ? F1_MOVIE_INTRO : MOVIE_INTRO, 0))
+                .then(() => (isDh1() ? undefined : gameMoviePlay(MOVIE_CREDITS, 0)))
                 .then(() => {
                     hideSplash()
                     showMainMenu()

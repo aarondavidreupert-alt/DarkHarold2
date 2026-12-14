@@ -24,7 +24,15 @@
 
 import { createOverlay, removeOverlay, showCredits } from './endgame/slideRender.js'
 import { changeBrightness, openPrefsPanel } from './uiOptions.js'
-import { gameMovieFadeOut, gameMoviePlay, GAME_MOVIE_STOP_MUSIC, MOVIE_CREDITS, MOVIE_INTRO } from './gameMovie.js'
+import {
+    gameMovieFadeOut,
+    gameMoviePlay,
+    GAME_MOVIE_STOP_MUSIC,
+    MOVIE_CREDITS,
+    MOVIE_INTRO,
+    F1_MOVIE_INTRO,
+    GAME_MOVIE_PAUSE_MUSIC,
+} from './gameMovie.js'
 import { font0, font4 } from './uiFont.js'
 import { getMessage } from './util.js'
 
@@ -43,6 +51,7 @@ import { UIMode } from './uiMode.js'
 import { Config } from './config.js'
 import { assetUrl } from './modAssets.js'
 import { describeScriptSetup, scriptSetupOf } from './scriptSetup.js'
+import { isDh1 } from './gameProfile.js'
 
 // Enum mirrors fallout2-ce MainMenuButton order exactly.
 const enum MainMenuButton {
@@ -61,6 +70,16 @@ const BUTTON_DEFS: { label: string; key: string }[] = [
     { label: 'OPTIONS', key: 'o' },
     { label: 'CREDITS', key: 'c' },
     { label: 'EXIT', key: 'e' },
+]
+
+// DH1: fallout1-ce mainmenu.cc — five buttons (no Options), at x 425, y 45 + index * 41, the
+// labels (misc.msg 9 + index) centred on x 520; the version is "FALLOUT 1.1" (version.cc getverstr)
+const F1_BUTTONS = [
+    MainMenuButton.INTRO,
+    MainMenuButton.NEW_GAME,
+    MainMenuButton.LOAD_GAME,
+    MainMenuButton.CREDITS,
+    MainMenuButton.EXIT,
 ]
 
 // Pixel offset of the 640×480 menu frame inside the viewport-filling overlay.
@@ -104,16 +123,20 @@ export function initMainMenu(newGameCb: () => void): void {
     })
     overlayElem.appendChild(frameElem)
 
-    // Build 6 buttons.
-    for (let i = 0; i < BUTTON_DEFS.length; i++) {
-        const { label } = BUTTON_DEFS[i]
-        const y = 19 + i * 41 // matches mainmenu.cc: 19 + index * 42 - index
+    // Build 6 buttons (DH1: 5).
+    const buttonIds = isDh1() ? F1_BUTTONS : BUTTON_DEFS.map((_, i) => i as MainMenuButton)
+    for (let i = 0; i < buttonIds.length; i++) {
+        const { label } = BUTTON_DEFS[buttonIds[i]]
+        // matches mainmenu.cc: 19 + index * 42 - index (fallout1-ce: 45 + index * 42 - index)
+        const y = (isDh1() ? 45 : 19) + i * 41
+        const buttonX = isDh1() ? 425 : 30
+        const labelCentre = isDh1() ? 520 : 126
 
         // Circular FRM indicator (26×26 hit area).
         const btn = document.createElement('div')
         Object.assign(btn.style, {
             position: 'absolute',
-            left: '30px',
+            left: `${buttonX}px`,
             top: `${y}px`,
             width: '26px',
             height: '26px',
@@ -123,7 +146,7 @@ export function initMainMenu(newGameCb: () => void): void {
             zIndex: '1',
         })
 
-        const idx = i
+        const idx = buttonIds[i]
         btn.onmousedown = () => {
             btn.style.backgroundImage = "url('" + assetUrl('art/intrface/menudown.png') + "')"
             menuSound('nmselec0')
@@ -136,7 +159,7 @@ export function initMainMenu(newGameCb: () => void): void {
         }
         btn.onclick = () => {
             menuSound('nmselec1')
-            handleButton(idx as MainMenuButton)
+            handleButton(idx)
         }
         frameElem.appendChild(btn)
 
@@ -144,7 +167,7 @@ export function initMainMenu(newGameCb: () => void): void {
         const labelDiv = document.createElement('div')
         Object.assign(labelDiv.style, {
             position: 'absolute',
-            left: '26px',
+            left: `${labelCentre - 100}px`,
             width: '200px',
             display: 'flex',
             justifyContent: 'center',
@@ -176,7 +199,7 @@ export function initMainMenu(newGameCb: () => void): void {
     font0.onLoad(() => {
         footerLeft.appendChild(font0.renderText(`DarkHarold2 - ${DH2_VERSION}`, MENU_TEXT))
         setupLine.appendChild(font0.renderText(describeScriptSetup(scriptSetupOf(Config.scripting)), MENU_TEXT))
-        footerRight.appendChild(font0.renderText('FALLOUT II 1.02', MENU_TEXT))
+        footerRight.appendChild(font0.renderText(isDh1() ? 'FALLOUT 1.1' : 'FALLOUT II 1.02', MENU_TEXT))
     })
     frameElem.appendChild(setupLine)
     frameElem.appendChild(footerLeft)
@@ -234,6 +257,9 @@ function handleKey(e: KeyboardEvent): void {
             e.preventDefault()
             break
         case 'o':
+            if (isDh1()) {
+                break // fallout1-ce mainmenu.cc: no Options button
+            }
             handleButton(MainMenuButton.OPTIONS)
             e.preventDefault()
             break
@@ -252,8 +278,13 @@ function handleKey(e: KeyboardEvent): void {
 function handleButton(btn: MainMenuButton): void {
     switch (btn) {
         case MainMenuButton.INTRO:
-            // CE main.cc:105 — gameMoviePlay(MOVIE_INTRO, STOP_MUSIC) then MOVIE_CREDITS.
             hideMainMenu()
+            if (isDh1()) {
+                // fallout1-ce main.cc main_menu_loop: gmovie_play(MOVIE_INTRO, PAUSE_MUSIC) only
+                void gameMoviePlay(F1_MOVIE_INTRO, GAME_MOVIE_PAUSE_MUSIC).then(() => showMainMenu())
+                break
+            }
+            // CE main.cc:105 — gameMoviePlay(MOVIE_INTRO, STOP_MUSIC) then MOVIE_CREDITS.
             void gameMoviePlay(MOVIE_INTRO, GAME_MOVIE_STOP_MUSIC)
                 .then(() => gameMoviePlay(MOVIE_CREDITS, 0))
                 .then(() => showMainMenu())

@@ -23,6 +23,7 @@ import { scriptProcNumber, STOPS_PROC_ON_SELF } from './scriptProcs.js'
 import { opMap, ScriptVM } from './vm.js'
 import * as GameTime from './gametime.js'
 import { BuiltinVarReader, setBuiltinVarReader, sslValue } from './lua/luaRuntime.js'
+import { isDh1 } from './gameProfile.js'
 
 // Bridge between Scripting API and the Scripting VM
 
@@ -472,8 +473,20 @@ let bridgeOpMap: { [opcode: number]: (this: GameScriptVM) => void } = {
     },
 }
 
-// update VM opMap with our bridgeOpMap
-Object.assign(opMap, bridgeOpMap)
+// DH1: the opcodes whose number means another function in Fallout 1 (fallout1-ce intextra.cc;
+// wiki/fallout1.md "Scripting"; the decompiler's F1_INTRINSICS in tools/int2lua.py)
+const F1_BRIDGE_OPS: { [opcode: number]: (this: GameScriptVM) => void } = {
+    0x80b2: bridged('reaction_roll', 3),
+    0x80cf: bridged('animate_jump', 0, false),
+    0x80e1: bridged('turn_off_objs_in_area', 4, false),
+    0x80e2: bridged('turn_on_objs_in_area', 4, false),
+    0x80e5: bridged('barter_offer', 3, false),
+    0x80e6: bridged('barter_asking', 3, false),
+    0x8109: bridged('town_map', 0, false),
+}
+
+// update VM opMap with our bridgeOpMap (the game is fixed for the page: gameProfile.ts)
+Object.assign(opMap, bridgeOpMap, isDh1() ? F1_BRIDGE_OPS : {})
 
 // define a game-oriented Script VM that has a ScriptProto instance (the caller makes it: this
 // module only imports the Script type, wiki/code_quality.md Q14)
