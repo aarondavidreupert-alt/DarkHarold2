@@ -311,6 +311,8 @@ Zehn Dias, genau die Einträge aus `lut/endgame.json`, deren GVAR passt:
 Die Werte folgen aus den Skriptbedingungen, die ich nachgerechnet habe (Den, Vault City, Broken Hills). Die Engine
 zeigt nur die Tabelle an. Abweichungen von CE habe ich nicht gefunden. Abspann und „Continue playing?“ liefen. Im
 ersten Durchgang beendete Escape die Dias, den Abspann und den Dialog (Nein → Hauptmenü, wie CE).
+Im zweiten liefen alle zehn Dias und der ganze Abspann (~11 Minuten), danach „Continue playing?“ → Ja → Varek steht
+auf sfdock (`r5_154_after_credits`).
 
 ## Bilanz (Ende, Tag 206)
 - **Karma −140** → Titel **Wanderer** (GVAR 41; Grenze zu Betrayer bei −250). Verlauf: Start 0, Sklaverei und
