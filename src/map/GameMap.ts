@@ -1040,6 +1040,13 @@ export class GameMap {
         this.mapID = byName >= 0 ? byName : obj.mapID
         this.numLevels = obj.numLevels
         this.mapObj = obj.mapObj
+        // No map script is current while the saved one loads, so it is its own map script
+        // (Scripting.loadScript) and its startup code's exports land on it, not on the map
+        // script current before the load: CE frees the old programs and their exported
+        // variables first (scripts.cc _scr_remove_all_force → _exportClearAllVariables), and
+        // the new map program's opExportVariable (interpreter.cc, export.cc
+        // externalVariableCreate) makes each one again, 0 (CA254).
+        Scripting.setMapScript(null)
         this.mapScript = obj.mapScript ? Scripting.deserializeScript(obj.mapScript) : null
         // The restored map script is the current one before the objects' scripts load: they (and
         // the map script itself) took the map script current at that moment — the map just left —
