@@ -107,3 +107,16 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
   nichts, bei jedem anderen Gegenstand das normale Plündern-Fenster; Szenerie lehnt `_action_use_skill_on` stumm ab.
   Im Spiel geprüft (verschlossenes Schließfach: keine Meldung).
 - Skills Stufe 5: Sneak 85, Lockpick 66, Steal 68.
+
+### 5. Arroyo zerstört, Reise nach San Francisco (Level 5)
+
+- Vault 13 → New Reno → Redding → Den → Arroyo in Etappen, in jeder Stadt gespeichert. Arroyo zerstört (ardead):
+  Hakunins Traumgespräch, Navarro und San Francisco auf der Karte.
+- Redding → SF war die zäheste Strecke des Laufs: zwischen (590,840) und (600,1070) begannen fast alle Begegnungen
+  im Kampf (Feuergeckos, Zentauren + Floater, Aliens, Todeskrallen) — alle neu geladen, nichts ausgefochten.
+  Geprüft, kein DH2-Fehler: CE `wmSetupRandomEncounter` startet beim Laden nur dann einen Kampf, wenn genau zwei
+  Gruppen sich bekämpfen; den Hinterhalt auf den Spieler lösen die Skripte der Kreaturen aus, die ihn sehen. Da
+  jeder Kartenwechsel das Schleichen beendet (CE `_queue_leaving_map`), sehen sie ihn auf der Begegnungskarte sofort.
+- Agent-Helfer (keine Spielfehler): `STRAV` speicherte nach dem Wegschleichen nie (der Modus war da schon
+  „Weltkarte“) — jetzt wird in der Begegnungskarte vor dem Wegschleichen gespeichert; Schleichen ist dort die erste
+  Aktion. Ein Wegpunkt weiter westlich (450,960) umgeht den Engpass bei (591,931) zum Teil.
