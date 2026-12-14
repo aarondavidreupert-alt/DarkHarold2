@@ -584,3 +584,61 @@ Fehler in diesem Abschnitt:
 - Die Seite wurde dreimal von außen neu geladen (nicht von mir). Hintergrundschleifen gehen dabei verloren. Merke: alles
   Wichtige in localStorage protokollieren; eine Schleife nur zwischen zwei Versuchen anhalten und auf ihr Ende warten,
   bevor man selbst steuert (einmal lief eine angehaltene Schleife weiter und lud einen Spielstand unter mir).
+
+## 26. Nach dem Abspann: New Reno, Redding, NCR vom Stand vor dem Tanker (2026-12-13/14)
+
+Nach dem Ende (§25) bieten die NPCs nur noch Sonderdialoge an (z. B. das Filmangebot der Corsicans). Die Nebenquests
+sind daher vom Stand vor dem Tanker gespielt: `r4_r4_304_sfdock` (FALLOUT_2 494 = 7, Level 14).
+
+**New Reno** (Mordino, dann Salvatore):
+- Mordino: Ramirez' Lieferung (354 = 3), Tribut der Corsicans (355 = 3).
+- Salvatore: Lloyd gestellt und seine 1000 $ abgeliefert (312 = 4); Lloyds Geld lag im Fußschrank auf Ebene 1 (Leiter
+  bei 36,68). Renescos Tribut über den Rabatt-Weg (316 = 7) und das Wachen-Geschäft bei newrvb (313 = 3). Ada wird
+  Salvatores Made Man („Whisper“) und bekommt von Mason eine Laserpistole.
+- Ausgeschlossen: Salvatore töten für Big Jesus (356, widerspricht dem Salvatore-Weg); Eldridges Laserpistolen-Auftrag
+  (549, nur für Nicht-Salvatore-Made-Men); die Familie Wright. Orville greift Made Men anderer Familien an (ncOrvill
+  `critter_p_proc`), auch nach Keiths Erlaubnis. Die Made-Man-Angebote der Familien schließen sich gegenseitig aus.
+- Vanilla-Eigenheit: Masons „komm später wieder“ endet immer mit „zu spät“, weil das Skript LVAR_Guard_Counter nur
+  setzt, wenn er schon ≠ 0 ist. Also gleich „sofort bereit“ wählen.
+
+**Redding:**
+- Witwe Rooney: Ada zahlt ihr die 120 $ Miete.
+- Kneipenschlägerei (380 = 3): Bette und Caminetto ins Gefängnis.
+- Hakeswill wegen des zerschnittenen Mädchens zum Sheriff gebracht (292 = 3).
+- Frog Morton (385) bleibt offen. In Redding gibt es kein 10mm (Lou, Doc Johnson). Seine zehn Schläger bleiben im
+  Bergwerk stehen, und die Schusslinie ist meist blockiert. Mit 92 Schuss ist der Kampf nicht zu gewinnen.
+- Excavator-Chip (332) nicht begonnen.
+
+**NCR:**
+- Munition bei Duppo gekauft (4 × 10mm AP, 1230 $; Barter 22 %).
+- Brahmin-Treck nach Redding (481 = 2): 2000 $ plus 1000 $ Bonus, weil kein Rind verloren ging. Der Treck hatte zwei
+  Kämpfe; Marodeure, Todeskrallen. Gezielte Augenschüsse (`attack(uid, {mode:'called', region:'eyes'})`) knacken die
+  Rüstung, Feuerstöße machen 1 Schaden.
+- In einer verworfenen Fassung des Trecks traf ein Feuerstoß die Wachen einer fremden Karawane; Ada starb.
+- Dr. Henrys Serum angenommen (237 = 1). In der verworfenen Fassung an einem Nightkin gespritzt (237 = 2), danach
+  offen; der nächste Supermutant ist in Broken Hills.
+- Hubologen-Brief für AHS-9 (485 = 1) über Speech 65 + INT 8. AHS-9 steht nur auf sfelronb. Dessen Eingang
+  (city.txt Area 14 entrance_5) ist „Off“, und ich finde kein Skript (METARULE3_MARK_MAP_ENTRANCE 104) und kein
+  Ausgangsgitter, das ihn öffnet. Offen; prüfen, ob das in CE genauso ist.
+- Ausgelassen: Merk (482/486) ist nur nachts da; Gunthers und Tandis Tür (169) bleibt verschlossen; Vortis / die
+  Sklaven (195/502) und Westin (500/483) nicht begonnen.
+- **Auffälligkeit, nicht geklärt:** Im Stand `r4_r4_347_ncr2` greift die NCR-Polizei (Team 80, sccop LVAR_Hostile = 2)
+  an, sobald Ada von Dr. Henry nach Norden geht, auch ohne Waffe in der Hand. GVAR_NCR_GEN_FLAGS 438 ist 0, und
+  `i_locker_tamper` ist auf dem Kartenskript nicht gesetzt (Export bei `map_enter`, nach dem Laden leer?). Der
+  Torwächter (scgtegrd) schießt dagegen nach Vanilla-Regel auf jeden, der bewaffnet durchs Tor geht (Waffe vorher
+  wegstecken: `unwield('both')`). → Folgeaufgabe.
+
+**Den:** Smitty verkauft den Highwayman für 2000 $ mit dem Fuel Cell Controller (550 = 2).
+
+**Level 15:** Bonus Rate of Fire (gezielter Schuss 4 AP); Small Guns Basis 65.
+
+Quest-Bilanz (QSTAT, Stand `r4_r4_350_sf_after`): **47 von 110 erledigt** (§25: 39; dieser Strang hat das Ende noch
+nicht wieder erreicht). Offen: 191, 480 (GECK für Arroyo, nach der Bohrinsel), 182, 80, 356, 237, 485, 487, 385.
+
+Fehler in diesem Abschnitt:
+- **CA253**: Der Klick-Blocker nach dem Ziehen eines Gegenstands blieb liegen und schluckte im
+  Wie-viele-Kasten das „Alle“ (es wurde nur 1 bewegt).
+- **AG152**: Nach dem Autokauf reist der Kofferraum als Party-Mitglied mit (wie in CE). `observe()` warf
+  `m.getStat is not a function`; Party-Liste, Party-Loadout, Waffenhinweise und die Rast-Prüfung nehmen jetzt nur Critter.
+- Kein Weltkarten-Speichern (CE): Die Reise in Etappen ohne Zwischenstand. Zwischen Redding und San Francisco (um
+  610,847) zwei Mal Zentauren-/Floater-Rudel; die Westroute über x = 475 lief ohne Kampf.
