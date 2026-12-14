@@ -3,6 +3,7 @@
 // Methods of the Combat class, moved here verbatim and installed on its prototype by Combat.ts
 // (wiki/code_quality.md Q16).
 
+import { fo1Rules } from '../rules/ruleSet.js'
 import { Combat } from './Combat.js'
 import { Config } from '../config.js'
 import { Critter, Obj } from '../object.js'
@@ -454,7 +455,8 @@ export const combatAiTurnMethods = {
                 if (!st.target || st.target.dead) {
                     st.target = this.aiDangerSource(obj)
                 }
-                if (this.aiDistancePrefs(obj, st.target, again)) {
+                // (rules_combat=fo1: Fallout 1's packets have no distance preference)
+                if (!fo1Rules('combat') && this.aiDistancePrefs(obj, st.target, again)) {
                     return
                 }
             }
@@ -491,6 +493,9 @@ export const combatAiTurnMethods = {
         const player = world.player
         if (!obj.ai) {
             return null
+        }
+        if (fo1Rules('combat')) {
+            return this.f1AiDangerSource(obj)
         }
         const party = !!world.gParty?.isPartyMember(obj)
         const packet = obj.ai!.packet
@@ -604,6 +609,44 @@ export const combatAiTurnMethods = {
         // when he shot the radscorpion (known_bugs CA73). Hostility comes from whoHitMe (a hit,
         // the attack opcode, an encounter's team combat) and the attackers found above.
         return null
+    },
+    // rules_combat=fo1: fallout1-ce combatai.cc ai_danger_source — whoever hit it while alive (seen
+    // or not); else, by distance, the nearest of a dead attacker's team (ai_find_nearest_team), the
+    // one that hit it, the attacker of a team-mate, the one its team hit (ai_find_attackers: one
+    // critter may fill more than one slot), the first it perceives. No attack_who, no path check.
+    f1AiDangerSource(this: Combat, obj: Critter): Critter | null {
+        const whoHitMe: Critter | null = obj.whoHitMe ?? null
+        const targets: (Critter | null)[] = [null, null, null, null]
+        if (whoHitMe && whoHitMe !== obj) {
+            if (!whoHitMe.dead) {
+                return whoHitMe
+            }
+            if (whoHitMe.teamNum !== obj.teamNum) {
+                targets[0] = this.nearestOfTeam(obj, whoHitMe.teamNum)
+            }
+        }
+        const byDistance = this.combatants
+            .slice()
+            .sort((a, b) => hexDistance(obj.position, a.position) - hexDistance(obj.position, b.position))
+        const team = obj.teamNum
+        for (const c of byDistance) {
+            if (c === obj) {
+                continue
+            }
+            const hit: Critter | null = c.whoHitMe ?? null
+            if (!targets[1] && !c.dead && hit === obj) {
+                targets[1] = c
+            }
+            if (!targets[2] && c.teamNum === team && hit && hit !== obj && hit.teamNum !== team && !hit.dead) {
+                targets[2] = hit
+            }
+            if (!targets[3] && c.teamNum !== team && !c.dead && hit && hit.teamNum === team) {
+                targets[3] = c
+            }
+        }
+        const list = targets.filter((t): t is Critter => !!t)
+        list.sort((a, b) => hexDistance(obj.position, a.position) - hexDistance(obj.position, b.position))
+        return list.find((c) => this.isWithinPerception(obj, c)) ?? null
     },
     // CE combat_ai.cc _combatai_want_to_join — a non-combatant joins when it took damage,
     // its combat_p_proc (fixed param 5) or an onlooker / friend notice made it ENGAGING,
@@ -794,6 +837,33 @@ export const combatAiTurnMethods = {
         const a = obj as any
         const player = world.player
         const party = !!world.gParty?.isPartyMember(obj)
+        // rules_combat=fo1: fallout1-ce combatai.cc combat_ai's tail — a live target beyond max_dist:
+        // disengage; no target: a non-member hit this turn by someone alive runs (from the dude), a
+        // party member more than 5 hexes from the dude goes to him with all its AP
+        if (fo1Rules('combat')) {
+            if (st.endStep++ > 0) {
+                return false
+            }
+            if (target) {
+                if (
+                    !target.dead &&
+                    AP.getAvailableCombatAP() !== 0 &&
+                    hexDistance(obj.position, target.position) > packet.maxDist
+                ) {
+                    a.disengaging = true
+                }
+                return false
+            }
+            if (!party) {
+                const who: Critter | null = a.whoHitMe ?? null
+                return !!who && !who.dead && a.damageLastTurn > 0 && this.aiRunAway(obj, null, then)
+            }
+            return (
+                !!player &&
+                hexDistance(obj.position, player.position) > 5 &&
+                this.aiMoveStepsCloser(obj, player, AP.getAvailableMoveAP(), false, then)
+            )
+        }
         const steps: (() => boolean)[] = [
             () => {
                 if (

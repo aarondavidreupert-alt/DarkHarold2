@@ -38,6 +38,8 @@ import { getProtoMsg } from './util.js'
 import { uiShowDialogueReview } from './uiDialogueReview.js'
 import { assetUrl } from './modAssets.js'
 import { heart } from './heart.js'
+import { isDh1 } from './gameProfile.js'
+import { uiTellMeAbout } from './uiTellMeAbout.js'
 
 // Smoothly transition an element's top property from an origin to a target
 // position over a duration. Used for the dialogue / barter slide-up animation.
@@ -97,7 +99,8 @@ function setupDialogueActionButtons(target: Critter | undefined): void {
 
     if (!target) {
         $barterBtn.style.display = 'none'
-        $controlBtn.style.display = 'none'
+        $controlBtn.style.display = isDh1() ? 'block' : 'none'
+        $controlBtn.onclick = null
         $id('dialogueBox').style.backgroundImage = "url('" + assetUrl('art/intrface/di_talk.png') + "')"
         return
     }
@@ -108,7 +111,7 @@ function setupDialogueActionButtons(target: Critter | undefined): void {
     const canBarter = (proFlags & 0x02) !== 0
 
     $id('dialogueBox').style.backgroundImage =
-        `url('${assetUrl(`art/intrface/${isPartyMember ? 'di_talkp' : 'di_talk'}.png`)}')`
+        `url('${assetUrl(`art/intrface/${isPartyMember && !isDh1() ? 'di_talkp' : 'di_talk'}.png`)}')`
 
     $barterBtn.style.display = ''
     $barterBtn.onclick = () => {
@@ -134,6 +137,12 @@ function setupDialogueActionButtons(target: Critter | undefined): void {
     $controlBtn.style.display = isPartyMember ? 'block' : 'none'
     if (isPartyMember) {
         $controlBtn.onclick = () => uiCompanionControl(target)
+    }
+    // DH1: Fallout 1 has no Combat Control; its red button there is ASK ABOUT (gdialog.cc
+    // talk_to_create_dialogue_win dialogue_bids[1], talk_to_pressed_about), for every speaker
+    if (isDh1()) {
+        $controlBtn.style.display = 'block'
+        $controlBtn.onclick = () => uiTellMeAbout(target)
     }
 }
 
@@ -353,6 +362,8 @@ function installDialogueKeys(): void {
             const options = $id('dialogueBoxTextArea').children
             const option = options[Number(k) - 1] as HTMLElement | undefined
             option?.click()
+        } else if (k === 'a' && isDh1()) {
+            uiTellMeAbout(dialogueSpeaker) // fallout1-ce gdialog.cc: KEY_LOWERCASE_A
         } else if (k === 'b') {
             const $barter = $id('dialogueBarterButton')
             if ($barter.style.display !== 'none') {

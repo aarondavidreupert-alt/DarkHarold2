@@ -398,6 +398,10 @@ export class Weapon {
 
     // CE ref: item.cc:1640 weaponGetActionPointCost HIT_MODE_*_WEAPON_RELOAD branch
     getReloadAPCost(): number {
+        // rules_combat=fo1: fallout1-ce item.cc item_w_mp_cost — reloading always costs 2
+        if (fo1Rules('combat')) {
+            return 2
+        }
         if (this.weapon && this.weapon.pro && this.weapon.pro.extra) {
             if (this.weapon.pro.extra.perk === 65) {
                 return 1

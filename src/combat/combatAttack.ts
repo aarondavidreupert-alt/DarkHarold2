@@ -28,6 +28,7 @@ import {
     DAM_RANDOM_HIT,
     attackFindInvalidFlags,
     combatStandup,
+    critterIsInvulnerable,
     doRandomCripple,
 } from './results.js'
 import * as GameTime from '../gametime.js'
@@ -45,7 +46,7 @@ import {
 import { ammoGetCapacity, ammoGetQuantity, ammoSetQuantity, weaponGetBurstRounds } from '../weaponAmmo.js'
 import { computeDamage, computeDamageVanilla } from './damage.js'
 import { fo1Rules } from '../rules/ruleSet.js'
-import { F1_INVULNERABLE_PID, f1DamageThresholds } from '../rules/fo1/combat.js'
+import { f1DamageThresholds } from '../rules/fo1/combat.js'
 import { critterSetWhoHitMe, noteHit } from './whoHitMe.js'
 import { dbg, eventLogPush } from '../logger.js'
 import { drawHP, uiDrawWeapon } from '../hudRefresh.js'
@@ -281,7 +282,7 @@ export const combatAttackMethods = {
     // player) gives the multiplier and flags; a failed stat roll adds the massive flags.
     computeCriticalHit(this: Combat, a: Attack): number {
         const defender = a.defender
-        if ((defender.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+        if (critterIsInvulnerable(defender)) {
             return 2
         }
         a.attackerFlags |= DAM_CRITICAL
@@ -315,7 +316,7 @@ export const combatAttackMethods = {
         // rules_combat=fo1: fallout1-ce combat.cc attack_crit_failure — invulnerable by pid 0x1000008
         // (no proto flag), no grace for the first 6 days, no invalid-flag strip, DAM_HURT_SELF +1d5
         const f1 = fo1Rules('combat')
-        if (f1 ? attacker.pid === F1_INVULNERABLE_PID : (attacker.pro?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+        if (critterIsInvulnerable(attacker)) {
             return
         }
         if (!f1 && attacker.isPlayer && Math.floor((world.gameTickTime ?? 0) / GameTime.TICKS_PER_DAY) < 6) {

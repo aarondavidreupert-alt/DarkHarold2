@@ -26,6 +26,7 @@ import { world } from '../state/world.js'
 import type { Critter } from '../object/Critter.js'
 import type { Obj } from '../object/Obj.js'
 import { currentUnarmed } from '../unarmed.js'
+import { fo1Rules } from '../rules/ruleSet.js'
 
 // CE animation.h
 export const ANIM_STAND = 0
@@ -167,8 +168,54 @@ export interface DeathContext {
     hitFromFront: boolean
 }
 
+// rules_combat=fo1: fallout1-ce actions.cc pick_death — "exploded to nothing" by pid (0x1000017,
+// 0x1000032, 0x1000031; no proto flag); any punch, kick, thrust, swing or throw is a melee death; no
+// Molotov / Pyromaniac / Flameboy thresholds: 15 and 45.
+const F1_EXPLODE_PIDS = [16777239, 16777266, 16777265]
+function f1PickDeath(defender: Critter, ctx: DeathContext): number {
+    if (F1_EXPLODE_PIDS.includes(defender.pid ?? -1)) {
+        return checkDeath(defender, ANIM_EXPLODED_TO_NOTHING, VIOLENCE_LEVEL_NORMAL, ctx.hitFromFront)
+    }
+    const violence = violenceLevel()
+    const attackerIsDude = ctx.attacker !== undefined && ctx.attacker === (world.player as unknown as Critter)
+    const bloodyMess = attackerIsDude && (ctx.attacker!.traits ?? []).includes('Bloody Mess')
+    const damageType = damageTypeIndex(ctx.damageType)
+    const anim = ctx.attackerAnim
+    let deathAnim: number
+    if (
+        anim === ANIM_THROW_PUNCH ||
+        anim === ANIM_KICK_LEG ||
+        anim === ANIM_THRUST_ANIM ||
+        anim === ANIM_SWING_ANIM ||
+        anim === ANIM_THROW_ANIM
+    ) {
+        deathAnim = violence === VIOLENCE_LEVEL_MAXIMUM_BLOOD && bloodyMess ? ANIM_BIG_HOLE : ANIM_FALL_BACK
+    } else if (anim === ANIM_FIRE_SINGLE && damageType === DAMAGE_TYPE_INDEX.Normal) {
+        deathAnim =
+            violence === VIOLENCE_LEVEL_MAXIMUM_BLOOD && (bloodyMess || ctx.damage >= 45)
+                ? ANIM_BIG_HOLE
+                : ANIM_FALL_BACK
+    } else if (violence > VIOLENCE_LEVEL_NORMAL && (bloodyMess || ctx.damage >= 45)) {
+        deathAnim = MAXIMUM_BLOOD_DEATH_ANIMATIONS[damageType]
+        if (checkDeath(defender, deathAnim, VIOLENCE_LEVEL_MAXIMUM_BLOOD, ctx.hitFromFront) !== deathAnim) {
+            deathAnim = NORMAL_DEATH_ANIMATIONS[damageType]
+        }
+    } else if (violence > VIOLENCE_LEVEL_MINIMAL && (bloodyMess || ctx.damage >= 15)) {
+        deathAnim = NORMAL_DEATH_ANIMATIONS[damageType]
+    } else {
+        deathAnim = ANIM_FALL_BACK
+    }
+    if (!ctx.hitFromFront && deathAnim === ANIM_FALL_BACK) {
+        deathAnim = ANIM_FALL_FRONT
+    }
+    return checkDeath(defender, deathAnim, VIOLENCE_LEVEL_NONE, ctx.hitFromFront)
+}
+
 // actions.cc _pick_death
 export function pickDeath(defender: Critter, ctx: DeathContext): number {
+    if (fo1Rules('combat')) {
+        return f1PickDeath(defender, ctx)
+    }
     let normalThreshold = 15
     let maximumBloodThreshold = 45
     let damageType = damageTypeIndex(ctx.damageType)

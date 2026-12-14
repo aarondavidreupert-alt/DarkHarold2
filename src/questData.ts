@@ -5,6 +5,8 @@
 // (gvar, title, text), the title and text lines in pipboy.msg.
 
 import { getFileText, getMessage } from './util.js'
+import { isDh1 } from './gameProfile.js'
+import { f1HolodiskRows, f1QuestRows } from './fo1/pipboy.js'
 
 export interface QuestDef {
     location: string
@@ -52,6 +54,19 @@ export function getQuestDefs(): QuestDef[] {
     if (quests) {
         return quests
     }
+    if (isDh1()) {
+        // Fallout 1: no quests.txt — fallout1-ce pipboy.cc sthreads (src/fo1/pipboy.ts), texts in pipboy.msg
+        quests = f1QuestRows().map((r) => ({
+            location: getMessage('pipboy', r.nameMsgId) ?? `Location ${r.locationId}`,
+            locationId: r.locationId,
+            descMsgId: r.descMsgId,
+            description: getMessage('pipboy', r.descMsgId) ?? `Quest ${r.descMsgId}`,
+            gvarIndex: r.gvarIndex,
+            displayThreshold: r.displayThreshold,
+            completedThreshold: r.completedThreshold,
+        }))
+        return quests
+    }
     quests = readNumberTable('data/data/quests.txt', 5)
         .map(([locationId, descMsgId, gvarIndex, displayThreshold, completedThreshold]) => ({
             location: getMessage('map', locationId) ?? `Location ${locationId}`,
@@ -68,11 +83,14 @@ export function getQuestDefs(): QuestDef[] {
 
 export function getHolodiskDefs(): HolodiskDef[] {
     if (!holodisks) {
-        holodisks = readNumberTable('data/data/holodisk.txt', 3).map(([gvar, name, description]) => ({
-            gvar,
-            name,
-            description,
-        }))
+        // Fallout 1: no holodisk.txt — fallout1-ce pipboy.cc holodisks (src/fo1/pipboy.ts)
+        holodisks = isDh1()
+            ? f1HolodiskRows()
+            : readNumberTable('data/data/holodisk.txt', 3).map(([gvar, name, description]) => ({
+                  gvar,
+                  name,
+                  description,
+              }))
     }
     return holodisks
 }

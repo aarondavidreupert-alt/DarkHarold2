@@ -14,8 +14,8 @@ Status (2026-12-14): Phase 0 done — fallout1-ce vendored as `raw/fallout1-ce`,
 [fallout1.md](fallout1.md). Phase 1 done — `tools/setup.py --game dh1` converts a Fallout 1 install
 into `games/dh1/`. Phase 2 (engine boot) done: `play.html#game=dh1` starts Fallout 1 from `games/dh1/`, main
 menu → premade → OVRINTRO → V13ENT at the vault door with F1's starting kit; no world map yet (Phase 4).
-Phase 3 (F1 rules) done for skills, character, perks, traits, combat formulas, barter, drugs, party and
-the karma panel; open parts listed under Phase 3.
+Phase 3 (F1 rules) done: skills, character, perks, traits, combat, AI, barter, drugs, party, the karma
+panel, the Pip-Boy quests / holodisks / water clock and "Tell me about"; what is left is listed under Phase 3.
 
 ## Findings (2026-12-14)
 
@@ -166,14 +166,41 @@ Done 2026-12-14 (`test/rulesFo1.test.mjs`, 13 tests):
 - Checked in the browser: DH1 skills match the F1 formula for the premade, 64 perks from `perk.msg`,
   trait 13 Night Person, hit chance and barter quote run.
 
+Done 2026-12-14, Phase 3 finished (`test/fo1Content.test.mjs`, 5 tests; 400 tests in all):
+- Combat: reload 2 AP (`item_w_mp_cost`); `pick_death` with F1's explode pids (`deathAnim.ts f1PickDeath`);
+  invulnerable by pid only (`results.ts critterIsInvulnerable`: `F1_INVULNERABLE_PID`, the F2 proto flag
+  is not read — Fallout 1's protos set only CRITTER_BARTER).
+- AI (`combatai.cc`, behind `rules_combat=fo1`): `ai_danger_source` (whoever hit it while alive, then the
+  nearest attacker it perceives — no `attack_who`, no path check); `ai_check_drugs` (biped, below half
+  the max HP, 2 AP, a carried Stimpak / Super Stimpak, nothing from the floor, never a reason to run);
+  `ai_try_attack` (no wield of the best weapon first, no team-safety check, too low a chance: all AP
+  toward the target or run away); no distance preferences; `combat_ai`'s tail (disengage beyond
+  max_dist; no target: run when hit this turn, a party member goes within 5 hexes of the dude).
+- Pip-Boy (`src/fo1/pipboy.ts`): `sthreads` (33 quests, pipboy.msg 700 + 10 × location), `holodisks`
+  (18, title 400 + i, text 1000 × (i + 1)) in `questData.ts`; the water note `pip_note` / `pip_days_left`
+  (pip2.frm, notenums.frm, `uiPipBoy/shell.ts`); midnight `gtime_q_process`: GVAR_VAULT_WATER − 1 until the
+  chip is home, BOIL1 ≤ 100, BOIL2 ≤ 50, BOIL3 at 0 and back to the main menu (`gameTick.ts f1WaterEvents`).
+  Fixed on the way: DH1 ran Fallout 2's midnight checks — F1's GVAR 7 (FOLLOWERS_INVADED) would have
+  ended the game as "Arroyo destroyed", and from day 90 the ARTIMER movie ids would have played F1's
+  BOIL movies.
+- "Tell me about" (`src/fo1/tellMeAbout.ts`, `src/uiTellMeAbout.ts`): the ASK ABOUT button (593,116,
+  key A), `talk_to_pressed_about` (reaction not bad; map 35: proto.msg 904), the lsgbox window,
+  `about_lookup_word` / `about_lookup_name` / the random 980–999, the old reply back on close.
+- Perk effects outside the tables checked against fallout1-ce: Survivalist, Ranger, Mysterious Stranger
+  and Fortune Finder are read nowhere in F1's engine (Explorer, Scout, Pathfinder only by the world map);
+  Smooth Talker raises IN for `giQ_Option` as in F2; Lifegiver, Educated, Tag!, Mutate and the addiction
+  perks (53–57) as in F2. The F2 world-map effects (Ranger, Fortune Finder, Mysterious Stranger) wait for
+  Phase 4.
+- Checked in the browser: STATUS with the quests and a holodisk, the note "150 days left", the water
+  clock and BOIL1 at 100 days, "Tell me about" with Curtis (Khans → obj_dude.msg 16100, other words a
+  random 980–999, Escape restores the reply), a fight in Shady Sands with the F1 AI.
+
 Open after Phase 3:
-- AI behaviour (`combatai.cc`): drugs only Stimpaks below half HP, no armour search, no friendly-fire
-  retarget, no `aiAttemptWeaponReload`, the F2-only `ai.txt` keys left at DH2's defaults.
-- Pip-Boy quests (`sthreads`), holodisks and water days compiled in; "Tell me about" in dialogue; no car
-  (comes with the world map, Phase 4).
-- Smaller combat differences: reload always 2 AP, `pick_death` pids, F2 critter proto flags.
+- No car (comes with the world map, Phase 4); the world map's "water ran out" check (`worldmap.cc
+  CheckEvents`) and the Vats countdown, Phase 4 / 5.
 - The ammo-modifier conflict (fallout1.md "Damage") still needs the F1 1.2 exe checked.
-- Perk effects outside the skill / stat tables (Survivalist, Ranger, Mysterious Stranger, …): unverified.
+- Not copied: `ListStatLines` reads GVAR 0 for a location without quests (a location with none shows
+  when the reputation is above 0) — a vanilla slip, the empty locations stay hidden.
 
 **4 — F1 world map** (the largest piece)
 - `src/worldmap/fo1/`, a port of fallout1-ce's world map (towns and encounter tables are, as far

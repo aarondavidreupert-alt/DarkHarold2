@@ -25,6 +25,9 @@ import {
     GAME_MOVIE_PAUSE_MUSIC,
     GAME_MOVIE_STOP_MUSIC,
     MOVIE_TIMEOUT,
+    F1_MOVIE_BOIL1,
+    F1_MOVIE_BOIL2,
+    F1_MOVIE_BOIL3,
 } from './gameMovie.js'
 import { checkRads } from './radiation.js'
 import { heart } from './heart.js'
@@ -48,6 +51,8 @@ import * as GameTime from './gametime.js'
 import { notifyMapReady } from './actionLog.js'
 import { Config } from './config.js'
 import { pollGameMode } from './sfallHooks.js'
+import { isDh1 } from './gameProfile.js'
+import { F1_GVAR_FIND_WATER_CHIP, F1_GVAR_VAULT_WATER, f1WaterMidnight } from './fo1/pipboy.js'
 import {
     globalScriptsProcessInput,
     globalScriptsProcessMain,
@@ -612,6 +617,10 @@ export function tickGame(): void {
 // GVAR indices (0-based, game_vars.h): ENEMY_ARROYO=7, TOWN_REP_ARROYO=47, FALLOUT_2=494
 // City indices (worldmap.h City enum): CITY_ARROYO=0, CITY_DESTROYED_ARROYO=22
 export function scriptsCheckGameEvents(day: number): void {
+    if (isDh1()) {
+        f1WaterEvents()
+        return
+    }
     const gvars = Scripting.getGlobalVars()
     const MOVIE_AFAILED = 4
     const ARTIMER_MOVIE_BASE = 12 // MOVIE_ARTIMER1
@@ -671,6 +680,44 @@ export function scriptsCheckGameEvents(day: number): void {
         Worldmap.setAreaVisible(0, false)
         Worldmap.setAreaVisible(22, true)
         dbg('map', 'ARTIMER4: Arroyo → Destroyed Arroyo on worldmap')
+    }
+}
+
+// DH1: fallout1-ce scripts.cc gtime_q_process — Fallout 1's midnight has no ARTIMER, only the Vault 13
+// water: a day less (src/fo1/pipboy.ts f1WaterMidnight), the boiling-vault movies at 100 and 50 days,
+// and at 0 BOIL3 and back to the main menu (game_user_wants_to_quit = 2). Called outside dialogue.
+function f1WaterEvents(): void {
+    const gvars = Scripting.getGlobalVars()
+    const r = f1WaterMidnight(
+        Number(gvars[F1_GVAR_VAULT_WATER] ?? 0),
+        Number(gvars[F1_GVAR_FIND_WATER_CHIP] ?? 0),
+        false,
+        world.seenMovies.has(F1_MOVIE_BOIL1),
+        world.seenMovies.has(F1_MOVIE_BOIL2),
+    )
+    gvars[F1_GVAR_VAULT_WATER] = r.water
+    Scripting.setGlobalVars(gvars)
+    if (!r.movie) {
+        return
+    }
+    const movie = r.movie === 'boil1' ? F1_MOVIE_BOIL1 : r.movie === 'boil2' ? F1_MOVIE_BOIL2 : F1_MOVIE_BOIL3
+    if (movie === F1_MOVIE_BOIL3) {
+        if (gameEndingTriggered) {
+            return
+        }
+        gameEndingTriggered = true
+    } else if (world.seenMovies.has(movie)) {
+        return
+    }
+    dbg('map', `VAULT WATER: ${r.water} days left, movie ${r.movie}`)
+    Events.emit('queueBail') // a movie stops queue processing (gtime_q_process returns 1)
+    const flags =
+        movie === F1_MOVIE_BOIL3
+            ? GAME_MOVIE_FADE_IN | GAME_MOVIE_STOP_MUSIC
+            : GAME_MOVIE_FADE_IN | GAME_MOVIE_FADE_OUT | GAME_MOVIE_STOP_MUSIC
+    const done = gameMoviePlay(movie, flags)
+    if (movie === F1_MOVIE_BOIL3) {
+        void done.then(() => returnToMainMenu())
     }
 }
 
