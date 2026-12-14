@@ -235,3 +235,107 @@ Sklavenhalter-Ruf 1, Made Man. GVAR 363 = 1 (Status), Navarro-FOB 512 = 2, BoS 5
 `r5_108_shi_forcefield` (Shi-Tempel Ebene 1).
 Offen bis zum Abspann: Kraftfeld zum Emperor-Rechner (Treibstoff) oder Suze, NavCom durch den Alien-Laderaum,
 Bohrinsel, Frank Horrigan.
+
+### 14. Tanker zu Ende (Tage 188–206)
+- **Vorräte:** Lao Chous Geld zweimal gestohlen (12111 $ / 8547 $, Speicherstand-Wiederholung). Dabei **AG170**
+  gefunden und behoben: `steal()` eines Stapels nahm nur ein Stück, weil `lootDrag` nach dem Loslassen keinen
+  Klick schickte und dragdrop.ts deshalb den nächsten echten Klick (ALL im Mengenfenster) schluckte.
+  Barter 6: 10mm-JHP-Packung ~338 $, Super-Stimpak 1634 $. Die Waffentische füllen sich in `map_enter_p_proc`
+  nach 2–4 Tagen wieder auf (figuntbl, wie CE).
+- **10mm AP ist gegen Tough Aliens nutzlos** (DT 12 / DR 40: „hit for no damage“), **10mm JHP-Feuerstöße** machen
+  ~60. Die 16 Kreaturen im Laderaum fielen vom Treppenabsatz aus (Feuerstoß, Nachladen, Heilen auf Ebene 0). Die
+  letzten vier hat Varek gesucht. Ein Kampf blieb mit fernen Aliens hängen, die Varek nicht sahen; Enter beendete ihn
+  (CE `combatAttemptEnd`), +2200 XP.
+- **Auf dem Tanker kann man nicht rasten** („You cannot rest at this location!“, wie CE). Wer die Karte verlässt,
+  findet die Aliens wieder geheilt (CE-Kartenalterung).
+- Suze gerettet (BADGER = 32). FOB-Terminal (Bit 2, +2000 XP) → Leiter → NavCom (Bit 4, +2000 XP) →
+  Treibstoff-Hack durch Badger, einen Tag Rast am Dock (Bit 8). **363 = 15.** Brückenrechner „Go“ → Bohrinsel.
+- Stufen 11 und 12: Science 44 → 76. Das Stufe-12-Perk wählte wieder mein Helfer per Enter (Action Boy), kein
+  Spielfehler. **Charakterbildschirm** (wie in Lauf 4 beobachtet): solange ein Perk offen ist, lassen sich die
+  Skillpunkte erst nach Schließen und erneutem Öffnen verteilen. Nicht gegen CE geprüft; notiert, nicht geändert.
+
+### 15. Bohrinsel (Tag 206)
+- encdock → encfite → **encgd** (+15000 XP, Stufe 13, Speech 118) → encdet → **enctrp** (Elektroboden-Rätsel). Mein
+  erster Versuch starb auf dem Boden, weil der Helfer nach einem Terminal ohne Weg weiterlief. Gelöst per
+  Breitensuche über die Wirkung der neun Terminals (qipzltrm Term1–9: welche Tür sie öffnen und schließen).
+  Reihenfolge T2, T3, T1, T7, T8, T9 → Ausgang. G.E.C.K. auf die Tür (qigeckdr), +2500 XP.
+- **encpres:** Präsident Richardson mit einem Feuerstoß getötet (175 Schaden), **Presidential Access Key** aus der
+  Leiche (CE-Weg, keine Diebstahl-Abkürzung). Der ganze Stab griff an (Wachen mit Gauss/Puls, ~47 Schaden pro Runde).
+  Flucht im Kampf über die zwei vorher geöffneten Türen zur Reaktortreppe (3 Runden, Super-Stimpaks).
+- **Turm-Terminal (qiturtrm) braucht Science ≥ 100** (oder Glück ≥ 8) für die Benutzerliste. Varek hatte 76. Der
+  Schlüssel aktiviert „Counter Insurgency“ nur am Terminal vor dem Deck (encfite, 119,105), nicht im Reaktor.
+- **Countdown:** Murrays Abschaltung (qcmurray Node013, +12500 XP) und Sprengstoff am Reaktor (qireactr
+  `damage_p_proc`, +10000 XP, unabhängig von Murray, weil es an `MVAR_Reactor_Off` hängt) starten zehn Spielminuten
+  (encretr `map_update_p_proc`, GVAR 498). Das Big Book of Science (einem Wissenschaftler gestohlen) danach zu lesen
+  kostet 11 − IN = 3 Stunden → Explosion, Spielende, Hauptmenü. **Wie CE**, kein Fehler. Bei Science 92 hätte es
+  ohnehin nichts gebracht ((100 − 92) / 10 = 0).
+- **Weg, der trug:**
+  1. Murray: Reaktor ab, Stufe 14, Science 92.
+  2. Plastiksprengstoff am Reaktor: +10000 XP, Stufe 15. Gegen „inept handling“ zündete er früh, Varek war schon weg.
+  3. Perk **Mr. Fixit** (+10) → Science 102. Die 16 Punkte gingen in Energy Weapons (62).
+  4. Treppe nach encpres, dann encgd, dann encfite.
+- **Frank-Mechanik (qcfrank, CE-gleich):**
+  - Frank (PE 10) spricht den Spieler an, sobald er ihn sieht, auf bis zu 50 Felder durch die offene Tür (CE
+    `isWithinPerception`: PE × 5 im Sichtkegel).
+  - Danach schließt und verriegelt er die Tür (80,96) (Kachel 19280) und greift nur noch an, wenn er den Spieler sieht.
+  - Steht Varek dabei im Eingangsraum, beginnt nie ein Kampf, und das Turm-Terminal liegt unerreichbar dahinter.
+  - Die Tür lässt sich nicht knacken: QIEndDor hat kein `use_skill_on_p_proc`, und CE `skillUse` hat für Lockpick
+    keine Engine-Wirkung.
+  - Ein Versuch ohne Türme: Kampf vor dem Gespräch begonnen, Varek im Raum, Franks Gespräch kam beim nächsten
+    Kampfende. Granites Trupp und die feindlichen Türme brachten Frank auf 516 HP, dann war der Trupp tot.
+- **Sieg:**
+  1. Granite per Speech: zweiter Versuch, alle vier in Team 0.
+  2. **Schleichen** auf dem Deck: Wer die Karte verlässt, hört auf zu schleichen (CE `_critter_sneak_clear`). An- und
+     Ausschalten würfelt sofort neu, bis `sneakWorking` gilt; Franks Sicht sinkt damit auf 50 / 4 = 12 Felder.
+  3. Über Wegpunkte mit ≥ 18 Feldern Abstand unbemerkt zum Terminal (119,105): Log On → Benutzerliste →
+     Presidential Passkey → Counter Insurgency → Activate (**578 = 1**).
+  4. Die sechs Türme (Team 0) und Granites Trupp töten Frank in sieben Runden (809 → 0 HP). Varek wich nur aus,
+     99 HP am Ende.
+  5. FRANK_DEAD 499 = 1 → Ausgang (Karte 136) → sfdock, Enddias, Abspann.
+
+### 16. Enddias (Abgleich mit qcfrank `Endgame_Info`, CE `endgamePlaySlideshow`)
+Zehn Dias, genau die Einträge aus `lut/endgame.json`, deren GVAR passt:
+
+| Ort | GVAR = Wert | Ende |
+| --- | --- | --- |
+| Arroyo | 408 = 1 | Neuanfang mit dem G.E.C.K. |
+| Modoc | 409 = 2 | |
+| Den | 410 = 4 | DEN_FLAG_1 Bit 1 nicht gesetzt, Mordino-Bedingung nicht erfüllt: Metzgers Sklavenhandel wächst (das böse Den-Ende) |
+| Vault City | 411 = 2 | Gecko-Kraftwerk nie repariert (GVAR 9 < 9): Strahlung und Umzug in die NCR als Bürger zweiter Klasse |
+| New Reno | 412 = 6 | Mordino-Herrschaft durch Jet |
+| Broken Hills | 419 = 3 | Rassenkrieg |
+| NCR | 420 = 2 | |
+| Vault 15 | 421 = 2 | |
+| San Francisco | 423 = 3, 425 = 1 | |
+
+Die Werte folgen aus den Skriptbedingungen, die ich nachgerechnet habe (Den, Vault City, Broken Hills). Die Engine
+zeigt nur die Tabelle an. Abweichungen von CE habe ich nicht gefunden. Abspann und „Continue playing?“ liefen. Im
+ersten Durchgang beendete Escape die Dias, den Abspann und den Dialog (Nein → Hauptmenü, wie CE).
+
+## Bilanz (Ende, Tag 206)
+- **Karma −140** → Titel **Wanderer** (GVAR 41; Grenze zu Betrayer bei −250). Verlauf: Start 0, Sklaverei und
+  Verrat in Den/Modoc bis ~−200, Navarro-Pläne −220 → −190, nach dem Tanker −170, Richardson/Granite/Frank → −140.
+  Trotz böser Wege blieb Varek über −250. Positives Karma aus erledigten Hauptquests (Pläne, Suze, Granite +25)
+  gleicht es aus, wie in CE (jede Quelle über `GVAR_PLAYER_REPUTATION`).
+- Rufe: Sklavenhändler (11) = 1, Bad Monster = 1, Childkiller 0, Berserker 0, Champion 0, Made Man (Salvatore).
+- Stadtruf (GVAR 47–62):
+
+  | Ort | Ruf |
+  | --- | --- |
+  | Arroyo | 35 |
+  | Klamath | −10 |
+  | Den | 1 |
+  | Vault City | −5 |
+  | New Reno | 3 |
+  | San Francisco | 2 |
+  | Enclave | 2 |
+  | übrige | 0 |
+
+- Begleiter: Vic blieb auf dem Tanker. Kein Begleiter verließ Varek wegen Karma (geprüft habe ich das Verlassen
+  nicht gezielt; Vic war der einzige Begleiter).
+- Endkampf-Bauplan, der Frank schlug: Small Guns 145 für alles bis zum Tanker. Für Frank selbst zählten
+  **Science ≥ 100 (Türme)**, **Speech ~120 (Granite)** und **Schleichen** am Deck. Mit 10mm JHP macht Varek gegen
+  Frank (DT 20 / DR 70) keinen Schaden. Seine Schwachstelle ist Elektrizität (DT 15 / DR 20: Pulswaffen).
+- Gefundene und behobene Fehler: **CA301** (Navarro-Untergrund zu dunkel), **AG170** (Agent-Diebstahl eines
+  Stapels). Spielstände: `r5_141` (Reaktor-Ebene mit Schlüssel), `r5_143` (Stufe 14), `r5_149` (Mr. Fixit),
+  `r5_151_granite_sneak`, `r5_152_turrets_on`, `r5_153_frank_dead`.
