@@ -35,6 +35,7 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
+import { activeBarter } from './uiBarter.js'
 import { uiPort } from './uiPort.js'
 import { isDh1 } from './gameProfile.js'
 import { f1AgentInput, f1AgentWorld } from './worldmap/fo1/F1Worldmap.js'
@@ -2069,6 +2070,181 @@ function errors(all = false): { level: string; count: number; added: number; tex
     return rows
 }
 
+// ---- Trading, looting, fleeing, checkpoints, aimed shots (the per-map routine's tools) ----
+
+function barterRow(o: Obj): Record<string, unknown> {
+    return { uid: o.uid, name: o.name, amount: o.amount ?? 1, value: o.stackCost() }
+}
+
+/** The open barter screen as the player sees it: both inventories, both tables, the merchant's
+ *  price for their table (CE _barter_compute_value) and the value of the player's offer. */
+function barterState(): Record<string, unknown> {
+    const b = activeBarter
+    if (!b || globalState.uiMode !== UIMode.barter) {
+        return { error: 'no barter screen: in a dialogue with a trader, barter() opens it' }
+    }
+    return {
+        mine: b.playerInventory().map(barterRow),
+        theirs: b.merchantInventory().map(barterRow),
+        myTable: b.list('l').map(barterRow),
+        theirTable: b.list('r').map(barterRow),
+        price: b.quote(),
+        offered: b.offerValue(),
+    }
+}
+
+/** The dialogue window's Barter button (CE gameDialogBarterButtonUpMouseUp). */
+async function barter(): Promise<Record<string, unknown>> {
+    if (globalState.uiMode !== UIMode.dialogue) {
+        return { error: 'no dialogue open: talkTo(trader) first' }
+    }
+    await clickId('dialogueBarterButton')
+    await settle(3000)
+    return barterState()
+}
+
+/** Move `amount` (default all) of an item onto its owner's table, or from a table back into the
+ *  inventory — what a drag in the barter screen does. */
+function barterPut(uid: number, amount?: number): Record<string, unknown> {
+    const b = activeBarter
+    if (!b) {
+        return barterState()
+    }
+    const find = (l: Obj[]) => l.find((o) => o.uid === uid)
+    const mine = find(b.playerInventory())
+    const theirs = find(b.merchantInventory())
+    if (mine || theirs) {
+        const o = (mine ?? theirs)!
+        b.put(mine ? 'player' : 'merchant', o, Math.min(amount ?? o.amount ?? 1, o.amount ?? 1))
+        return barterState()
+    }
+    for (const [list, to] of [
+        ['l', 'leftInv'],
+        ['r', 'rightInv'],
+    ] as const) {
+        const idx = b.list(list).findIndex((o) => o.uid === uid)
+        if (idx >= 0) {
+            const o = b.list(list)[idx]
+            void b.move(list + idx, to, Math.min(amount ?? o.amount ?? 1, o.amount ?? 1))
+            return barterState()
+        }
+    }
+    return { error: `no item ${uid} in the barter screen`, ...barterState() }
+}
+
+/** The Offer button: true when the merchant accepts (CE _barter_attempt_transaction). */
+async function barterOffer(): Promise<Record<string, unknown>> {
+    const b = activeBarter
+    if (!b) {
+        return barterState()
+    }
+    const ok = b.offer()
+    await settle(1500)
+    return { accepted: ok, ...barterState() }
+}
+
+/** The Talk button: back to the dialogue. */
+async function barterEnd(): Promise<Record<string, unknown>> {
+    activeBarter?.end()
+    return settle(3000)
+}
+
+/** Loot every visible body within `radius` hexes: walk to it, open it (the same click as
+ *  use()), Take All, Done. Containers only with `containers: true` — in a shop or a home that
+ *  is stealing, which the owner's script may answer. Locked ones are reported, not opened. */
+async function lootAround(radius = 15, opts: { containers?: boolean } = {}): Promise<Record<string, unknown>> {
+    const p = globalState.player
+    if (!p || globalState.inCombat) {
+        return { error: 'not in combat: finish the fight first' }
+    }
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
+    const targets = (globalState.gMap!.getObjects() as Obj[]).filter(
+        (o) =>
+            o.inventory?.length > 0 &&
+            o.visible !== false &&
+            hexDistance(p.position, o.position) <= radius &&
+            ((o.type === 'critter' && (o as Critter).dead) || (!!opts.containers && o.subtype === 'container')),
+    )
+    targets.sort((a, b) => hexDistance(p.position, a.position) - hexDistance(p.position, b.position))
+    const done: Record<string, unknown>[] = []
+    for (const o of targets) {
+        if (o.locked) {
+            done.push({ uid: o.uid, name: o.name, skipped: 'locked' })
+            continue
+        }
+        await use(o.uid)
+        if (globalState.uiMode !== UIMode.loot) {
+            done.push({ uid: o.uid, name: o.name, skipped: messageLog(1)[0] ?? 'did not open' })
+            if (globalState.inCombat) {
+                break
+            }
+            continue
+        }
+        const before = p.inventory.length
+        await clickId('lootBoxTakeAllButton')
+        await clickId('lootBoxDoneButton')
+        done.push({ uid: o.uid, name: o.name, took: p.inventory.length - before })
+    }
+    return { looted: done, ...observe() }
+}
+
+/** The End Combat button (CE combatAttemptEnd): ends a fight with nobody left who wants it,
+ *  e.g. after the enemy died but bystanders stay in the combat list (combat.msg 103 if not). */
+async function endCombat(): Promise<Record<string, unknown>> {
+    if (!globalState.inCombat) {
+        return { error: 'not in combat' }
+    }
+    if (!globalState.combat?.inPlayerTurn) {
+        await settle(15000)
+    }
+    await key('Enter')
+    return settle(5000)
+}
+
+/** Leave the map through the nearest exit to the world map, also in combat (a random
+ *  encounter's map edge), turn by turn — leaveMap() with the fleeing spelled out. */
+function flee(): Promise<Record<string, unknown>> {
+    return leaveMap()
+}
+
+/** A rotating save: keeps the last `keep` saves named cp_*, deleting the oldest. Call it before
+ *  world map travel, a map change and a risky dialogue. */
+async function checkpoint(label: string, keep = 4): Promise<Record<string, unknown>> {
+    const saves = (await listSaves()).filter((s) => s.name.startsWith('cp_'))
+    const id = await save(`cp_${label}`)
+    for (const s of saves.slice(0, Math.max(0, saves.length + 1 - keep))) {
+        if (s.id !== undefined) {
+            await new Promise<void>((r) => deleteSave(s.id!, () => r()))
+        }
+    }
+    return { id, kept: Math.min(keep, saves.length + 1) }
+}
+
+/** The shot to take at a critter: an aimed shot at the eyes only when it hits clearly more often
+ *  than not (≥ 60 %: an eye shot that misses wastes the turn), else the best unaimed mode. */
+function bestShot(uid: number): Record<string, unknown> {
+    const h = hitChances(uid) as { error?: string; modes?: Record<string, unknown>[] }
+    if (h.error || !h.modes) {
+        return h
+    }
+    const rows = h.modes.filter((m) => !m.bad)
+    for (const m of rows.filter((m) => m.aimed)) {
+        const eyes = (m.regions as Record<string, { hit: number }>).eyes
+        if (eyes.hit >= 60) {
+            return { hand: m.hand, mode: m.mode, region: 'eyes', hit: eyes.hit, ap: m.ap }
+        }
+    }
+    const plain = rows.filter((m) => !m.aimed).sort((a, b) => (b.hit as number) - (a.hit as number))[0]
+    if (plain) {
+        return { hand: plain.hand, mode: plain.mode, region: 'torso', hit: plain.hit, ap: plain.ap }
+    }
+    const bad = h.modes.map((m) => m.bad).find((b) => b)
+    return { error: `no shot: ${bad ?? 'none'}${bad === 'dead' ? '' : ' — move closer'}` }
+}
+
 export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
@@ -2103,6 +2279,16 @@ export function installAgentApi(): void {
         inventory,
         stats,
         checkup,
+        barter,
+        barterState,
+        barterPut,
+        barterOffer,
+        barterEnd,
+        lootAround,
+        flee,
+        endCombat,
+        checkpoint,
+        bestShot,
         settle,
         lastSettle: () => lastSettle,
         walk,
@@ -2130,7 +2316,7 @@ export function installAgentApi(): void {
             return o ? describeObj(o) : null
         },
         help: () =>
-            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() checkup() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() checkup() barter() barterPut(uid,n) barterOffer() barterEnd() lootAround(r,{containers}) flee() endCombat() checkpoint(label) bestShot(uid) walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
