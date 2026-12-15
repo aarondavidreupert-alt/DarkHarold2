@@ -336,15 +336,27 @@ GameMap.prototype.loadMap = function (
         assets.loadingLoadedCallback = enterCached
         for (const img of toLoad) {
             ensureCycleMask(img)
-            heart.graphics.newImage(img + '.png', (r: HTMLImageElement) => {
-                assets.images[img] = r
-                assets.loadingAssetsLoaded++
-            })
+            heart.graphics.newImage(
+                img + '.png',
+                (r: HTMLImageElement) => {
+                    assets.images[img] = r
+                    assets.loadingAssetsLoaded++
+                },
+                () => missingMapImage(img),
+            )
         }
     } else {
         dbg('map', `[Main] Loading map ${mapName} from clean load`)
         this.loadNewMap(mapName, startingPosition, startingElevation, loadedCallback)
     }
+}
+
+// An image of the map's list that can't be loaded (a missing file) still counts as done, or the
+// load would wait for it forever (isLoading stays set, input is blocked). It stays undrawn, as
+// missing art in CE (art.cc art_ptr_lock returns null and the draw is skipped).
+function missingMapImage(file: string): void {
+    dbgWarn('map', `missing map image ${file}.png`)
+    assets.loadingAssetsLoaded++
 }
 
 GameMap.prototype.loadNewMap = function (
@@ -359,13 +371,17 @@ GameMap.prototype.loadNewMap = function (
         } // don't load more than once
         assets.loadingAssetsTotal++
         ensureCycleMask(file)
-        heart.graphics.newImage(file + '.png', (r: HTMLImageElement) => {
-            assets.images[file] = r
-            assets.loadingAssetsLoaded++
-            if (callback) {
-                callback(r)
-            }
-        })
+        heart.graphics.newImage(
+            file + '.png',
+            (r: HTMLImageElement) => {
+                assets.images[file] = r
+                assets.loadingAssetsLoaded++
+                if (callback) {
+                    callback(r)
+                }
+            },
+            () => missingMapImage(file),
+        )
     }
 
     this.name = mapName.toLowerCase()
