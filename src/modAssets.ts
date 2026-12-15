@@ -18,7 +18,7 @@
 // See wiki/upu_support.md → "Mod folders".
 
 import { dbg, dbgWarn } from './logger.js'
-import { gamePath, game } from './gameProfile.js'
+import { gamePath, game, overlayRoot } from './gameProfile.js'
 
 /** mods/<name>/manifest.json */
 interface ModManifest {
@@ -32,6 +32,7 @@ interface ModLayer {
     name: string
     files: Map<string, string> // lower-case path -> the path as the manifest spells it
     merge: Map<string, string>
+    root?: string // a game's own folder (gameProfile.ts overlayRoot, the DH1 demo): its URL as is
 }
 
 /** active mods, lowest priority first */
@@ -49,6 +50,27 @@ function normalize(path: string): string {
  *  before any asset loads. */
 export async function initModAssets(mods: string[]): Promise<void> {
     layers = []
+    // the game's own files (the DH1 demo's over DH1's data), below every mod
+    const root = overlayRoot()
+    if (root) {
+        try {
+            const response = await fetch(root + 'manifest.json')
+            const manifest: ModManifest | null = response.status === 200 ? JSON.parse(await response.text()) : null
+            if (manifest && Array.isArray(manifest.files)) {
+                layers.push({
+                    name: game(),
+                    root,
+                    files: new Map(manifest.files.map((f) => [normalize(f), f.replace(/\\/g, '/')])),
+                    merge: new Map(),
+                })
+                dbg('load', `${game()}: ${manifest.files.length} files of its own in ${root}`)
+            } else {
+                dbgWarn('load', `${root}manifest.json is missing: run tools/setup.py --game ${game()}`)
+            }
+        } catch (e) {
+            dbgWarn('load', `${root}manifest.json: ${e}`)
+        }
+    }
     // fetched together, applied in load order
     const manifests = await Promise.all(
         mods.map(async (name): Promise<ModManifest | null> => {
@@ -76,7 +98,8 @@ export async function initModAssets(mods: string[]): Promise<void> {
     }
 }
 
-/** The active mods that have asset folders, lowest priority first. */
+/** The active mods that have asset folders, lowest priority first (a game's own folder, the DH1
+ *  demo's, is listed under the game's name). */
 export function activeAssetMods(): string[] {
     return layers.map((l) => l.name)
 }
@@ -128,7 +151,8 @@ export function assetUrl(path: string): string {
     if (!path || /^[a-z]+:/i.test(path)) {
         return path
     }
-    const url = gamePath(modUrl(path))
+    const mod = modUrl(path)
+    const url = mod.startsWith('games/') ? mod : gamePath(mod) // a game's own folder is already a URL
     return artVersion && /^art\//i.test(path) && !path.includes('?') ? `${url}?v=${artVersion}` : url
 }
 
@@ -142,7 +166,8 @@ function modUrl(path: string): string {
     if (i < 0) {
         return path
     }
-    return `mods/${layers[i].name}/${layers[i].files.get(normalize(file))}${q < 0 ? '' : path.slice(q)}`
+    const base = layers[i].root ?? `mods/${layers[i].name}/`
+    return `${base}${layers[i].files.get(normalize(file))}${q < 0 ? '' : path.slice(q)}`
 }
 
 /** The mod copies of a merged file (MERGED_FILES), lowest priority first. */

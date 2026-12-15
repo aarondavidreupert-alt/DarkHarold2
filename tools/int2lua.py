@@ -354,6 +354,14 @@ F1_INTRINSICS = {
     0x8109: ("town_map", 0, False),                # op_town_map -> scripts_request_townmap
 }
 
+# The 1997 Fallout demo (decompile_file(game="dh1demo"), wiki/dh1_plan.md "DH1 demo"): its compiler
+# knew critter_damage with two arguments, the object and the amount (democomp.int: dude_obj, 1;
+# fallout1-ce intextra.cc op_critter_damage pops a third, the damage type with its flags). The Lua
+# call passes two, which critter_dmg reads as type 0: normal damage, animated, armour counted.
+DEMO_INTRINSICS = {
+    0x80EF: ("critter_dmg", 2, False),
+}
+
 # The opcodes above that take no arguments read an engine value: in SSL they are
 # written without parentheses (`self_obj`), and the Lua runtime exposes them the
 # same way, as variables resolved on every read.
@@ -475,6 +483,22 @@ OP_FETCH = 0x8032
 # Fallout 1 leftovers that no scripts.lst entry names use them (barstow, dumar,
 # surf), and neither the VM nor the Lua runtime implements them.
 SAY_OPS = set(range(0x804C, 0x8062))
+
+# The interpreter library's own dialogue (fallout1-ce int/intlib.cc op_saystart ... op_saymessage,
+# int/dialog.cc, whose dialogReply / dialogMessage / dialogGo CE leaves unfinished): only the 1997
+# Fallout demo's Scrapheap scripts and a few F1 scripts no map uses have it (wiki/dh1_plan.md, DH1
+# demo). They use it as the game dialogue is used - one procedure per reply, the options' IQ tests
+# written out as ifs - so it is translated into the game dialogue's intrinsics:
+#   sayStart / sayEnd           -> gsay_start / gsay_end
+#   sayReply(name, text)        -> gsay_reply(0, text)
+#   sayOption(text, proc)       -> gsay_option(0, text, proc, 50)  (GAME_DIALOG_REACTION_NEUTRAL)
+#   sayOption("", proc)         -> gsay_option(-1, 0, proc, 50): CE game_dialog.cc's option of message
+#                                  list -1, a blank line ("Go on", proto.msg 655, first and INT < 4)
+#   sayMessage(title, text)     -> gsay_message(0, text, 50)
+# The others (sayOption to a named reply, sayGotoReply, sayQuit, ...) stay unsupported.
+SAY_TRANSLATED = {0x804D: "gsay_end", 0x804E: "gsay_start", 0x8052: "gsay_reply", 0x8053: "gsay_option",
+                  0x8054: "gsay_message"}
+SAY_ARGC = {0x804D: 0, 0x804E: 0, 0x8052: 2, 0x8053: 2, 0x8054: 2}
 
 # operator opcodes -> (SSL operator, Lua operator, Lua precedence, kind)
 COMPARE = {
@@ -1585,6 +1609,8 @@ class ProcDecompiler:
                     if self.s.script_fixes_applied > before:
                         self.s.fixes_hit.add((self.proc.name.lower(), name))
                 for k, kind in NAMED_ARGS.get(name, []) + ENUM_ARGS.get(name, []):
+                    if k >= len(args):
+                        continue  # an older argument list (DEMO_INTRINSICS: critter_dmg without the type)
                     raw = args[k]
                     args[k] = self.s.name_const(kind, raw)
                     if kind == "trait_type" and isinstance(raw, Const):
@@ -1604,6 +1630,24 @@ class ProcDecompiler:
                     self.push(stack, e, first, pc)
                 else:
                     emit(ExprStmt(e))
+            elif op in SAY_TRANSLATED:
+                name = SAY_TRANSLATED[op]
+                args = [self.pop(stack, pc) for _ in range(SAY_ARGC[op])][::-1]
+                if name == "gsay_reply":
+                    args = [Const(0), args[1]]
+                elif name == "gsay_message":
+                    args = [Const(0), args[1], Const(50)]
+                elif name == "gsay_option":
+                    text, target = args
+                    if isinstance(target, Str):
+                        raise DecompileError("%s: sayOption to the reply %r at 0x%x (not translated)"
+                                             % (self.proc.name, target.value, pc))
+                    target = self.proc_target(target, pc)
+                    if isinstance(text, Str) and text.value == "":
+                        args = [Const(-1), Const(0), target, Const(50)]
+                    else:
+                        args = [Const(0), text, target, Const(50)]
+                emit(ExprStmt(Call(name, args, False, False)))
             elif op in SAY_OPS:
                 raise DecompileError("%s: interpreter-library dialogue opcode 0x%04x at 0x%x (CE interpreter_lib.cc"
                                      " say*, not gdialog)" % (self.proc.name, op, pc))
@@ -1992,7 +2036,9 @@ class ScriptDecompiler:
                 raise DecompileError("%s: timed/conditional procedures are not supported" % p.name)
             if p.name.startswith("."):
                 continue  # sslc's dummy procedure 0
-            nxt = min(o for o in offsets if o > p.offset)
+            nxt = min((o for o in offsets if o > p.offset), default=None)
+            if nxt is None:  # surf.int (F1 and F2): a cut-off file, procedures at its end or at 0
+                raise DecompileError("%s starts at the end of the file (a truncated .int)" % p.name)
             if p.offset in seen:
                 raise DecompileError("%s shares its code with another procedure" % p.name)
             seen.add(p.offset)
@@ -2177,13 +2223,14 @@ def decompile_file(path, report=None, base=None, mod=False, warnings=None, game=
     trees = ssl_sources(roots[-1])
     upu = ssl_names(UPU_SSL) if mod else None
     sd = ScriptDecompiler(data, name, gvars, mvars, [upu] + trees if upu is not None else trees, msg_texts(roots))
-    if mod or game == "dh1":
+    f1 = game in ("dh1", "dh1demo")
+    if mod or f1:
         sd.script_fixes, sd.missing_operands = {}, {}
-    if game == "dh1":
-        sd.intrinsics = {**INTRINSICS, **F1_INTRINSICS}
+    if f1:
+        sd.intrinsics = {**INTRINSICS, **F1_INTRINSICS, **(DEMO_INTRINSICS if game == "dh1demo" else {})}
         sd.added_procs = {}
     text = sd.emit()
-    missing = [] if mod or game == "dh1" else sd.unapplied_fixes()
+    missing = [] if mod or f1 else sd.unapplied_fixes()
     if missing:
         # a repair listed for this script that did not match: either the install's .int
         # is already fixed (a patch000.dat / patched install: nothing to repair), or the

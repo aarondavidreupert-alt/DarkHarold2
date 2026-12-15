@@ -381,10 +381,11 @@ function installDialogueKeys(): void {
     })
 }
 
-export function uiAddDialogueOption(msg: string, optionID: number, reaction = 50) {
+export function uiAddDialogueOption(msg: string, optionID: number, reaction = 50, bullet = true) {
     installDialogueKeys()
     const item = document.createElement('div')
-    item.textContent = `\u2022 ${msg}` // CE "%c %s" with '\x95' (cp1252 bullet)
+    // CE "%c %s" with '\x95' (cp1252 bullet); an option of message list -1 has none (blankOptionText)
+    item.textContent = bullet ? `\u2022 ${msg}` : msg || '\u00a0'
     item.style.cursor = 'pointer'
     const empathy = !!world.player?.hasPerk?.('Empathy')
     const normal =

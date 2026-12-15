@@ -303,13 +303,42 @@ Open after Phase 3:
   Lars (Junktown) stopped their dialogue.
 - `npm run dh1check` (`tools/dh1check.mjs`): parity, smoke and storycrawl with `--game dh1` (~90 s); exit 2
   without games/dh1/, so `npm run checks` counts it as skipped there.
-- The 14 F1 scripts int2lua does not convert (the 10 `say*` scripts, prison, sammy, glow4w~1, ration) are used
-  by no map, proto or scripts.lst entry a map reaches; they would run on the VM.
+- The F1 scripts int2lua does not convert (since the DH1 demo: barter, gatedemo, glow4w~1, prison, sammy, surf
+  — a cut-off .int — and townmap; the `say*` ones decompile now) are used by no map, proto or scripts.lst entry a
+  map reaches; they would run on the VM.
 - The other `*check` tools compare DH2 against fallout2-ce (F2 data and formulas) and stay DH2-only.
 - junkdemo (the 1997 demo's Scrapheap, a re-dressed Junktown) names 17 demo scripts the full game does not
   ship (ScoutC, DemoGen, Pez, ...). A spatial with a missing script stopped the map load; it now loads without
   that script, as objects already did (CE scripts.cc exec_script_proc: loadProgram fails → -1). Fixed for
-  both games (2026-12-16). The demo's NPCs stand without their scripts.
+  both games (2026-12-16). In DH1 the demo's NPCs stand without their scripts; the DH1 demo has them.
+
+## DH1 demo (2026-12-15)
+
+The 1997 Fallout demo (Scrapheap, one map) as a game of its own: `play.html#game=dh1demo`.
+
+- Build: `pipenv run python tools/setup.py <the demo's folder> --game dh1demo` after DH1 (`--game dh1`). The
+  folder holds `Falldemo.dat` (DAT1). `setup.py build_dh1demo` writes `games/dh1demo/`: the demo's scripts,
+  dialogue (`text/dialog/` → `text/english/dialog/`) and premade characters where the full game lacks them or
+  has another version (22 scripts, 17 .msg, 7 premade files), their Lua, and `manifest.json`.
+- Engine: `src/gameProfile.ts` — `dh1demo` has DH1's data root, Fallout 1's rules (`isDh1()`), its own saves
+  and storage (`gameStorageName`) and the start map junkdemo; its own folder (`OVERLAY_ROOTS`) lies over DH1's
+  data like a mod (`modAssets.ts initModAssets`, below every mod).
+- The map: the demo's `junkdemo.map` is map version 16 (neither CE nor fomap.py reads it). The full game's
+  master.dat ships the same map as version 19 (the same spatials and 1945 objects), which DH1 already converts.
+  scripts.lst stays the full game's: the map's script indices are its.
+- Dialogue: ten demo scripts talk through the interpreter library's own dialogue (`sayStart`, `sayReply`,
+  `sayOption`, … — fallout1-ce `int/intlib.cc`, `int/dialog.cc`, whose `dialogReply` / `dialogMessage` /
+  `dialogGo` CE leaves unfinished). They use it as the game dialogue is used (a procedure per reply, IQ tests
+  as ifs), so `tools/int2lua.py SAY_TRANSLATED` writes them as `gsay_start` / `gsay_reply` / `gsay_option` /
+  `gsay_message` / `gsay_end`. `sayOption("", proc)` (after each reply: the dumb dude's way on) becomes an
+  option of message list -1, as CE `game_dialog.cc gameDialogRenderOptions` draws one: "Go on" (proto.msg
+  655) when first and INT < 4, else a blank line (`dialogue.ts addBlankOption`).
+- `DEMO_INTRINSICS`: the demo's compiler knew `critter_damage` with two arguments (democomp.int).
+- Checked: all 22 demo scripts decompile; the 937 F1 and 1440 F2 Lua files that decompiled before are unchanged byte for
+  byte, eight more F1 scripts decompile (barstow, dumar, guard, guardemo, initiate, lorrian, ration, sammy2;
+  barstow and dumar are in the F2 install too); `npm run dh1check` passes.
+- Open: the demo's own art, protos and `text/game` messages are not taken (the full game's are used); the
+  demo's start (its premade Max Stone and the character selector) is not checked against the demo's exe.
 
 **Story run** (2026-12-15, `agent/JOURNAL_DH1.md`)
 
