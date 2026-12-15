@@ -1,29 +1,39 @@
 {
-  "version": "0.0.1",
-  "configurations": [
-    {
-      "name": "darkharold2",
-      "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8123"
-      ],
-      "port": 8123
-    },
-    {
-      "name": "dh2-agent",
-      "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "agent/server.py",
-        "--port",
-        "8124",
-        "--fallback",
-        "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2",
-        "--saves",
-        "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
-      ],
-      "port": 8124
-    }
-  ]
+    "version": "0.0.1",
+    "configurations": [
+        {
+            "name": "darkharold2",
+            "runtimeExecutable": "python",
+            "runtimeArgs": ["-m", "http.server", "8123"],
+            "port": 8123
+        },
+        {
+            "name": "dh2-agent",
+            "runtimeExecutable": "python",
+            "runtimeArgs": [
+                "agent/server.py",
+                "--port",
+                "8124",
+                "--fallback",
+                "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2",
+                "--saves",
+                "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
+            ],
+            "port": 8124
+        },
+        {
+            "name": "dh1-agent",
+            "runtimeExecutable": "python",
+            "runtimeArgs": [
+                "agent/server.py",
+                "--port",
+                "8125",
+                "--fallback",
+                "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/.claude/worktrees/fallout-1-integration-plan-91b292",
+                "--saves",
+                "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
+            ],
+            "port": 8125
+        }
+    ]
 }

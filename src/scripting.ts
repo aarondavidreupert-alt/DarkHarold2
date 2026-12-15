@@ -1486,6 +1486,9 @@ function enterMapScripts(mapScript: Script, objects: Obj[], mapID: number, isFir
     if (mapScript && mapScript.map_enter_p_proc !== undefined) {
         info('calling map enter')
         mapScript.self_obj = { _script: mapScript }
+        // fallout1-ce intextra.cc op_cur_map_index: the map being entered (map_get_index_number);
+        // carenctr places the caravan by it
+        mapScript.cur_map_index = currentMapID
         // CE map.cc mapLoad: scriptSetFixedParam(gMapSid, (gMapHeader.flags & 1) == 0) — 1 on
         // the first visit (the map not saved yet)
         mapScript.fixed_param = isFirstRun ? 1 : 0

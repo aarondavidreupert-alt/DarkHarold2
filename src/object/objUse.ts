@@ -35,6 +35,7 @@ import { lazyLoadImage } from '../images.js'
 import { makePID } from '../pro.js'
 import { uiDrawWeapon } from '../hudRefresh.js'
 import { uiLog } from '../messageLog.js'
+import { isDh1 } from '../gameProfile.js'
 import {
     BOOKS,
     MISC_USE_CONSUMED,
@@ -202,6 +203,17 @@ export const objUseMethods = {
         // the climb animation already handles the timing in the isLadder branch.
         if (animate && source && !this.isLadder && source.hasAnimation('use')) {
             source.staticAnimation('use', () => source.clearAnim())
+        }
+
+        if (isDh1() && (this.isStairs || this.isLadder)) {
+            // fallout1-ce protinst.cc obj_use: a scenery that is no door runs its script, then (no
+            // override) proto.msg 480 "You see: %s". Fallout 1's ladders and stairs move nobody
+            // themselves — their scripts do (move_to, the manhole scripts); a ladder's data is one
+            // unused int (wiki/fallout1.md), which DH2's portal code read as tile 0.
+            if (source?.isPlayer ?? true) {
+                uiLog((getProtoMsg(480) ?? 'You see: %s').replace('%s', this.getName()))
+            }
+            return true
         }
 
         if (this.isDoor) {

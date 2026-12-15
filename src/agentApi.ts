@@ -35,7 +35,10 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
+import { activeBarter } from './uiBarter.js'
 import { uiPort } from './uiPort.js'
+import { isDh1 } from './gameProfile.js'
+import { f1AgentInput, f1AgentWorld } from './worldmap/fo1/F1Worldmap.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
 import { unarmedActions, unarmedSelectedAction, unarmedAPCost } from './unarmed.js'
 import {
@@ -398,6 +401,157 @@ function stats(): Record<string, unknown> {
         skills: Object.fromEntries(SKILL_NAMES.map((s: string) => [s, p.getSkill(s)])),
         traits: p.traits.slice(),
         perks: p.perks.slice(),
+    }
+}
+
+// checkup(): the review an agent runs once per map, before it moves on — level-up, the
+// gear for its level, what to sell, the ammo it burns, healing. Only what the inventory
+// and character screens show (item names, the proto stats the examine text gives, cost).
+const HEALING_PIDS = new Set([40, 144, 273]) // Stimpak, Super Stimpak, Healing Powder (F2)
+const PID_CAPS = 41
+
+function avgDamage(w: Obj): number {
+    const e = w.pro?.extra ?? {}
+    return ((e.minDmg ?? 0) + (e.maxDmg ?? 0)) / 2
+}
+
+function checkup(): Record<string, unknown> {
+    const p = globalState.player!
+    const inv = p.inventory as Obj[]
+    const all: Obj[] = [...inv, ...[p.leftHand, p.rightHand, p.armor].filter((o): o is Obj => !!o)]
+    const str = p.getStat('STR')
+    const advice: string[] = []
+    const sell: { uid: number; name: string; amount: number; value: number; why: string }[] = []
+
+    // level-up: CE characterEditorUpdateLevel hands out the points when the screen opens
+    const level = p.stats.getBase('Level')
+    const levelUp =
+        (level > (p.editorLastLevel ?? 1) && 'open the character screen') ||
+        (p.skills.skillPoints > 0 && `${p.skills.skillPoints} skill points to spend`) ||
+        (p.pendingPerkPick && 'a perk to pick') ||
+        null
+    if (levelUp) {
+        advice.push(`level-up: ${levelUp}`)
+    }
+
+    // weapons: usable ones (enough STR) ranked by average damage; the wielded one should lead
+    const weapons = all
+        .filter((o) => o.subtype === 'weapon')
+        .map((w) => {
+            const e = w.pro?.extra ?? {}
+            return {
+                uid: w.uid,
+                name: w.name,
+                dmg: `${e.minDmg ?? 0}-${e.maxDmg ?? 0}`,
+                avg: avgDamage(w),
+                range: e.maxRange1 ?? 0,
+                ap: e.APCost1 ?? 0,
+                minST: e.minST ?? 0,
+                held: w === p.leftHand || w === p.rightHand,
+                ammo: weaponAmmoInfo(p, w),
+                obj: w,
+            }
+        })
+        .sort((a, b) => b.avg - a.avg)
+    const usable = weapons.filter(
+        (w) => w.minST <= str && (!w.ammo || w.ammo.loaded || w.ammo.spare || w.ammo.laterSpare),
+    )
+    const best = usable[0]
+    if (best && !best.held) {
+        advice.push(`wield ${best.name} (avg ${best.avg} dmg) — better than what you hold`)
+    }
+    for (const w of weapons) {
+        const a = w.ammo as { loaded: number; capacity: number; spare: number; laterSpare: number } | null
+        if (w === best && a && a.loaded + a.spare + a.laterSpare < 3 * a.capacity) {
+            advice.push(`${w.name}: ${a.loaded + a.spare + a.laterSpare} rounds left (< 3 reloads) — buy ammo`)
+        }
+        if (w !== best && !w.held && w.obj.stackCost() > 0) {
+            sell.push({
+                uid: w.uid,
+                name: w.name,
+                amount: w.obj.amount ?? 1,
+                value: w.obj.stackCost(),
+                why: 'spare weapon',
+            })
+        }
+    }
+
+    // ammo nobody's gun takes (CE weaponCanBeReloadedWith, by caliber)
+    const calibers = new Set(weapons.map((w) => w.obj.pro?.extra?.caliber).filter((c) => c !== undefined && c > 0))
+    const ammo = inv
+        .filter((o) => o.subtype === 'ammo')
+        .map((o) => ({
+            uid: o.uid,
+            name: o.name,
+            rounds: ammoStackRounds(o),
+            fits: calibers.has(o.pro?.extra?.caliber),
+        }))
+    for (const a of ammo.filter((a) => !a.fits)) {
+        const o = inv.find((i) => i.uid === a.uid)!
+        sell.push({ uid: a.uid, name: a.name, amount: o.amount ?? 1, value: o.stackCost(), why: 'no weapon for it' })
+    }
+
+    // armor: the worn one against the best in the pack (AC, then DR Normal)
+    const armorRank = (o: Obj) => (o.pro?.extra?.AC ?? 0) + 2 * (o.pro?.extra?.stats?.['DR Normal'] ?? 0)
+    const armors = all.filter((o) => o.subtype === 'armor').sort((a, b) => armorRank(b) - armorRank(a))
+    if (!p.armor) {
+        advice.push(armors[0] ? `wear ${armors[0].name}` : 'no armor — buy or loot one (leather armor or better)')
+    } else if (armors[0] && armors[0] !== p.armor) {
+        advice.push(`wear ${armors[0].name} — better than ${p.armor.name}`)
+    }
+    for (const a of armors.slice(1).filter((a) => a !== p.armor)) {
+        sell.push({ uid: a.uid, name: a.name, amount: 1, value: a.stackCost(), why: 'worse armor' })
+    }
+
+    // healing: rest instead of drugs out of combat; stimpaks are for a fight going wrong
+    const healing = inv
+        .filter((o) => HEALING_PIDS.has(o.pid))
+        .map((o) => ({ uid: o.uid, name: o.name, amount: o.amount ?? 1 }))
+    const hp = p.getStat('HP')
+    const maxHp = p.getStat('Max HP') || 1
+    const stimpaks = healing.reduce((n, h) => n + h.amount, 0)
+    if (!globalState.inCombat && hp < maxHp) {
+        advice.push(`HP ${hp}/${maxHp}: rest('healed') — keep stimpaks for combat`)
+    }
+    if (stimpaks < 3) {
+        advice.push(`${stimpaks} healing items — buy stimpaks (want 3+)`)
+    }
+
+    const caps = inv.filter((o) => o.pid === PID_CAPS).reduce((n, o) => n + (o.amount ?? 1), 0)
+    const weight = p.getInventoryWeight()
+    const carry = p.getStat('Carry')
+    if (weight > carry * 0.9) {
+        advice.push(`carrying ${weight}/${carry} lbs — sell or drop`)
+    }
+    if (sell.length) {
+        advice.push(`sell at the next trader: ${sell.map((s) => s.name).join(', ')}`)
+    }
+
+    return {
+        level,
+        xp: p.stats.get('Experience'),
+        // stat.cc pcGetExperienceForLevel: level * (level + 1) / 2 * 1000 for the next one
+        xpNext: Math.floor(((level + 1) * level) / 2) * 1000,
+        levelUp,
+        hp,
+        maxHp,
+        caps,
+        weight: `${weight}/${carry}`,
+        armor: p.armor ? { name: p.armor.name, ac: p.armor.pro?.extra?.AC ?? 0 } : null,
+        weapons: weapons.map((w) => ({
+            uid: w.uid,
+            name: w.name,
+            dmg: w.dmg,
+            range: w.range,
+            ap: w.ap,
+            minST: w.minST,
+            held: w.held,
+            ammo: w.ammo,
+        })),
+        ammo,
+        healing,
+        sell,
+        advice,
     }
 }
 
@@ -1768,6 +1922,9 @@ function unwield(hand: 'left' | 'right' | 'both' = 'both'): Record<string, unkno
 // The world map as the screen shows it: the party marker, its destination, and the places
 // drawn on the map (known areas: the circles and labels a player sees).
 function worldmap(): Record<string, unknown> {
+    if (isDh1()) {
+        return f1AgentWorld() // Fallout 1's world map (worldmap/fo1/F1Worldmap.ts)
+    }
     const wp = getWorldmapPlayer()
     const areas = Object.values(globalState.mapAreas ?? {})
         // what the screen shows: refreshAreaMarkers draws every known city (CE worldmap.cc
@@ -1787,6 +1944,9 @@ function worldmap(): Record<string, unknown> {
 // A click on the world map at (x, y) (Worldmap.ts onclick → partyInitWalking); waits until the
 // party stops (arrived, or an encounter / the map took over) or `timeoutMs` passes.
 async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Record<string, unknown>> {
+    if (isDh1()) {
+        return f1Travel({ kind: 'clickAt', x: Math.trunc(x), y: Math.trunc(y) }, timeoutMs)
+    }
     if (globalState.uiMode !== UIMode.worldMap) {
         return { error: 'world map not open', ...worldmap() }
     }
@@ -1827,6 +1987,59 @@ async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Rec
     return blockedOnWay ? { blocked: true, ...worldmap() } : worldmap()
 }
 
+// Fallout 1 (DH1): the world map and town map windows take a player's clicks through
+// f1AgentInput (F1Worldmap.ts) — a click on the world (on the party: the drop button), a town
+// button, the town / world toggle, a town map entrance. Waits until the party stops, the window
+// shows a town map, or a map loads (an encounter, a town).
+async function f1Travel(
+    input: Parameters<typeof f1AgentInput>[0],
+    timeoutMs = 60000,
+): Promise<Record<string, unknown>> {
+    if (!f1AgentInput(input)) {
+        return { error: 'world map not open', ...f1AgentWorld() }
+    }
+    // stopped for 3 s: arrived (an encounter or a town blinks and loads after the party stops)
+    const t0 = performance.now()
+    let still = 0
+    while (performance.now() - t0 < timeoutMs) {
+        await tick(200)
+        const w = f1AgentWorld()
+        if (!w.open || w.townMap) {
+            break
+        }
+        still = w.moving ? 0 : still + 200
+        if (still >= 3000) {
+            break
+        }
+    }
+    if (!f1AgentWorld().open) {
+        return { left: true, ...(await settle(30000)) }
+    }
+    return f1AgentWorld()
+}
+
+/** DH1: press a town button (travel there; at the town: its town map or, on the first visit, the
+ *  town itself). */
+function worldTown(town: number): Promise<Record<string, unknown>> {
+    return f1Travel({ kind: 'town', town })
+}
+
+/** DH1: the town / world toggle (the world map's town map, or back to the world). */
+function worldToggle(): Promise<Record<string, unknown>> {
+    return f1Travel({ kind: 'toggle' })
+}
+
+/** DH1: an entrance on the open town map (`worldmap().townMap.entrances[i].section`). */
+function worldEnter(section: number): Promise<Record<string, unknown>> {
+    return f1Travel({ kind: 'section', section })
+}
+
+/** DH1: the drop button (a click on the party): the town here, or the terrain map. */
+function worldDrop(): Promise<Record<string, unknown>> {
+    const w = f1AgentWorld() as { party: { x: number; y: number } }
+    return f1Travel({ kind: 'clickAt', x: w.party.x, y: w.party.y })
+}
+
 // ─── Error log ────────────────────────────────────────────────────────────────
 
 // The game's error log (src/errorLog.ts, kept in each save) as the agent reads it between actions:
@@ -1857,6 +2070,182 @@ function errors(all = false): { level: string; count: number; added: number; tex
     return rows
 }
 
+// ---- Trading, looting, fleeing, checkpoints, aimed shots (the per-map routine's tools) ----
+
+function barterRow(o: Obj): Record<string, unknown> {
+    return { uid: o.uid, name: o.name, amount: o.amount ?? 1, value: o.stackCost() }
+}
+
+/** The open barter screen as the player sees it: both inventories, both tables, the merchant's
+ *  price for their table (CE _barter_compute_value) and the value of the player's offer. */
+function barterState(): Record<string, unknown> {
+    const b = activeBarter
+    if (!b || globalState.uiMode !== UIMode.barter) {
+        return { error: 'no barter screen: in a dialogue with a trader, barter() opens it' }
+    }
+    return {
+        mine: b.playerInventory().map(barterRow),
+        theirs: b.merchantInventory().map(barterRow),
+        myTable: b.list('l').map(barterRow),
+        theirTable: b.list('r').map(barterRow),
+        price: b.quote(),
+        offered: b.offerValue(),
+    }
+}
+
+/** The dialogue window's Barter button (CE gameDialogBarterButtonUpMouseUp). */
+async function barter(): Promise<Record<string, unknown>> {
+    if (globalState.uiMode !== UIMode.dialogue) {
+        return { error: 'no dialogue open: talkTo(trader) first' }
+    }
+    await clickId('dialogueBarterButton')
+    await settle(3000)
+    return barterState()
+}
+
+/** Move `amount` (default all) of an item onto its owner's table, or from a table back into the
+ *  inventory — what a drag in the barter screen does. */
+function barterPut(uid: number, amount?: number): Record<string, unknown> {
+    const b = activeBarter
+    if (!b) {
+        return barterState()
+    }
+    const find = (l: Obj[]) => l.find((o) => o.uid === uid)
+    const mine = find(b.playerInventory())
+    const theirs = find(b.merchantInventory())
+    if (mine || theirs) {
+        const o = (mine ?? theirs)!
+        b.put(mine ? 'player' : 'merchant', o, Math.min(amount ?? o.amount ?? 1, o.amount ?? 1))
+        return barterState()
+    }
+    for (const [list, to] of [
+        ['l', 'leftInv'],
+        ['r', 'rightInv'],
+    ] as const) {
+        const idx = b.list(list).findIndex((o) => o.uid === uid)
+        if (idx >= 0) {
+            const o = b.list(list)[idx]
+            void b.move(list + idx, to, Math.min(amount ?? o.amount ?? 1, o.amount ?? 1))
+            return barterState()
+        }
+    }
+    return { error: `no item ${uid} in the barter screen`, ...barterState() }
+}
+
+/** The Offer button: true when the merchant accepts (CE _barter_attempt_transaction). */
+async function barterOffer(): Promise<Record<string, unknown>> {
+    const b = activeBarter
+    if (!b) {
+        return barterState()
+    }
+    const ok = b.offer()
+    await settle(1500)
+    return { accepted: ok, ...barterState() }
+}
+
+/** The Talk button: back to the dialogue. */
+async function barterEnd(): Promise<Record<string, unknown>> {
+    activeBarter?.end()
+    return settle(3000)
+}
+
+/** Loot every visible body within `radius` hexes: walk to it, open it (the same click as
+ *  use()), Take All, Done. Containers only with `containers: true` — in a shop or a home that
+ *  is stealing, which the owner's script may answer. Locked ones are reported, not opened. */
+async function lootAround(radius = 15, opts: { containers?: boolean } = {}): Promise<Record<string, unknown>> {
+    const p = globalState.player
+    if (!p || globalState.inCombat) {
+        return { error: 'not in combat: finish the fight first' }
+    }
+    const blocked = busy()
+    if (blocked) {
+        return blocked
+    }
+    const targets = (globalState.gMap!.getObjects() as Obj[]).filter(
+        (o) =>
+            o.inventory?.length > 0 &&
+            o.visible !== false &&
+            hexDistance(p.position, o.position) <= radius &&
+            ((o.type === 'critter' && (o as Critter).dead) || (!!opts.containers && o.subtype === 'container')),
+    )
+    targets.sort((a, b) => hexDistance(p.position, a.position) - hexDistance(p.position, b.position))
+    const done: Record<string, unknown>[] = []
+    for (const o of targets) {
+        if (o.locked) {
+            done.push({ uid: o.uid, name: o.name, skipped: 'locked' })
+            continue
+        }
+        await use(o.uid)
+        if (globalState.uiMode !== UIMode.loot) {
+            done.push({ uid: o.uid, name: o.name, skipped: messageLog(1)[0] ?? 'did not open' })
+            if (globalState.inCombat) {
+                break
+            }
+            continue
+        }
+        const before = p.inventory.length
+        await clickId('lootBoxTakeAllButton')
+        await clickId('lootBoxDoneButton')
+        done.push({ uid: o.uid, name: o.name, took: p.inventory.length - before })
+    }
+    return { looted: done, ...observe() }
+}
+
+/** The End Combat button (CE combatAttemptEnd): ends a fight with nobody left who wants it,
+ *  e.g. after the enemy died but bystanders stay in the combat list (combat.msg 103 if not). */
+async function endCombat(): Promise<Record<string, unknown>> {
+    if (!globalState.inCombat) {
+        return { error: 'not in combat' }
+    }
+    if (!globalState.combat?.inPlayerTurn) {
+        await settle(15000)
+    }
+    await key('Enter')
+    return settle(5000)
+}
+
+/** Leave the map through the nearest exit to the world map, also in combat (a random
+ *  encounter's map edge), turn by turn — leaveMap() with the fleeing spelled out. */
+function flee(): Promise<Record<string, unknown>> {
+    return leaveMap()
+}
+
+/** A rotating save: keeps the last `keep` saves named cp_*, deleting the oldest. Call it before
+ *  world map travel, a map change and a risky dialogue. */
+async function checkpoint(label: string, keep = 4): Promise<Record<string, unknown>> {
+    const saves = (await listSaves()).filter((s) => s.name.startsWith('cp_'))
+    const id = await save(`cp_${label}`)
+    for (const s of saves.slice(0, Math.max(0, saves.length + 1 - keep))) {
+        if (s.id !== undefined) {
+            await new Promise<void>((r) => deleteSave(s.id!, () => r()))
+        }
+    }
+    return { id, kept: Math.min(keep, saves.length + 1) }
+}
+
+/** The shot to take at a critter: an aimed shot at the eyes only when it hits clearly more often
+ *  than not (≥ 60 %: an eye shot that misses wastes the turn), else the best unaimed mode. */
+function bestShot(uid: number): Record<string, unknown> {
+    const h = hitChances(uid) as { error?: string; modes?: Record<string, unknown>[] }
+    if (h.error || !h.modes) {
+        return h
+    }
+    // checkBadShot says 'ok' for a shot that can be taken (CE combatCheckBadShot 0)
+    const rows = h.modes.filter((m) => !m.bad || m.bad === 'ok')
+    for (const m of rows.filter((m) => m.aimed)) {
+        const eyes = (m.regions as Record<string, { hit: number }>).eyes
+        if (eyes.hit >= 60) {
+            return { hand: m.hand, mode: m.mode, region: 'eyes', hit: eyes.hit, ap: m.ap }
+        }
+    }
+    const plain = rows.filter((m) => !m.aimed).sort((a, b) => (b.hit as number) - (a.hit as number))[0]
+    if (plain) {
+        return { hand: plain.hand, mode: plain.mode, region: 'torso', hit: plain.hit, ap: plain.ap }
+    }
+    const bad = h.modes.map((m) => m.bad).find((b) => b && b !== 'ok')
+    return { error: `no shot: ${bad ?? 'none'}${bad === 'dead' ? '' : ' — move closer'}` }
+}
+
 export function installAgentApi(): void {
     const api = {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
@@ -1870,6 +2259,10 @@ export function installAgentApi(): void {
         timerDone,
         worldmap,
         worldTravel,
+        worldTown,
+        worldToggle,
+        worldEnter,
+        worldDrop,
         wield,
         unwield,
         reload,
@@ -1886,6 +2279,17 @@ export function installAgentApi(): void {
         minimap,
         inventory,
         stats,
+        checkup,
+        barter,
+        barterState,
+        barterPut,
+        barterOffer,
+        barterEnd,
+        lootAround,
+        flee,
+        endCombat,
+        checkpoint,
+        bestShot,
         settle,
         lastSettle: () => lastSettle,
         walk,
@@ -1913,7 +2317,7 @@ export function installAgentApi(): void {
             return o ? describeObj(o) : null
         },
         help: () =>
-            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() checkup() barter() barterPut(uid,n) barterOffer() barterEnd() lootAround(r,{containers}) flee() endCombat() checkpoint(label) bestShot(uid) walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',

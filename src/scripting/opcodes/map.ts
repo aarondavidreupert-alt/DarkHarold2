@@ -23,6 +23,7 @@ import { F1_GVAR_LOAD_MAP_INDEX } from '../../worldmap/fo1/rules.js'
 import {
     currentMapID,
     inMapEnter,
+    isLoadingGame,
     info,
     isGameObject,
     isSpatial,
@@ -203,6 +204,24 @@ export const mapOpcodes = {
         // anywhere else the player moves now.
         if (inMapEnter) {
             scriptingState.overrideStartPos = { position: { x, y }, orientation: rotation, elevation }
+            // The rest of map_enter_p_proc already sees the dude there (CE obj_move_to_tile
+            // runs at once): Fallout 1's caravan maps (carenctr Place_Caravan) put the driver
+            // and the guards at tile_num / elevation(dude_obj) right after this call — on the
+            // header's start elevation they were out of reach of the player. A loaded game
+            // keeps its saved position (the loader ignores the override there).
+            const dude = world.player
+            const levels: Obj[][] | null = world.gMap?.objects ?? null
+            if (dude && levels?.[elevation] && !isLoadingGame()) {
+                if (dude.elevation !== elevation) {
+                    arrayRemove(levels[dude.elevation] ?? [], dude)
+                    if (!levels[elevation].includes(dude)) {
+                        levels[elevation].push(dude)
+                    }
+                    dude.elevation = elevation
+                }
+                dude.position = { x, y }
+                dude.orientation = rotation
+            }
             return
         }
         const player = world.player
