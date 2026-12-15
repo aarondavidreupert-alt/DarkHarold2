@@ -881,3 +881,24 @@ derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, ci
 
 Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle HP), `r4_440_before_richardson`,
 `r4_441_dual_ready` (Waffen in beiden Händen, vor dem Kampf).
+
+## 33. Reaktor aus, Richardson in Runde 1 (2026-12-15)
+
+- Der Server dh2-agent-4 (Port 8125) lief nicht mehr. Neu gestartet über die Startkonfiguration `dh2-agent-4`, neuer Tab.
+- **Puzzle-Türen (§32), Nachtrag:** Laut Hauptsitzung ist das ein Engine-Fehler. Das Kartenskript `enctrp` sperrt die
+  Türen in `map_enter_p_proc`, in DH2 bleiben sie offen. Eine andere Sitzung untersucht das; hier nicht behoben.
+- **Murray zuerst** (ab `r4_441`): Reaktortreppe 285703 → encrctr, Murray (118,109). Kette: „I'll wear my armor…“ →
+  „Go ahead. Make my day.“ → „I need to shut down your atomic reactor.“ → „Yes, I am…“ (Node008a; der erste Versuch
+  scheiterte, der zweite gelang) → Node009 „I don't care about that…“ → Node011 „Yeah, whatever…“ → Node013 (435 = 1,
+  Countdown, +12500 XP) → „You did the right thing…“. Gespeichert als `r4_443_reactor_off`, Stufe 17: +20 Small Guns
+  (155 → 165 %), `r4_444_l17`.
+- Zurück in encpres (Treppe 288259) bei (86,73), `r4_445_pres_ready`, Countdown etwa 7 Minuten.
+  - Gezielt auf die Augen mit der P90c (4 AP, 64 % kritisch) macht mit 10mm AP nur 7–13 Schaden: zu wenig.
+  - Feuerstoß (26–30) + Eagle einzeln (21) reicht nicht.
+  - **Feuerstoß + Eagle gezielt auf den Kopf (5 AP, 44 % kritisch)** tötete Richardson in Runde 1 an seinem Platz
+    (84,68), im zweiten Versuch dieser Art.
+- Danach hing die Seite: Im ausgeblendeten Browser-Bereich wird sie so stark gedrosselt, dass der Kampf mit 11 Gegnern
+  nicht mehr antwortete. Die Konsole zeigte nur den normalen Countdown, keinen Fehler. Der Stand nach Richardsons Tod
+  ist nicht gespeichert. **Weiter ab `r4_445_pres_ready`** mit `TRYR2` (Feuerstoß, dann Eagle auf den Kopf;
+  wiederholen, bis er in Runde 1 fällt), dann Schlüssel aus der Leiche, Turm-Terminal auf encfite (119,105), Frank
+  und Abspann. Den Browser-Bereich dabei sichtbar halten.
