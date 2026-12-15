@@ -751,3 +751,34 @@ Türme. Eldridge (Barter 22) verlangt 453 $ für eine Granate und hat kein 10mm;
 Stand: `r4_393_ncrent_terms` (ncrent, Elise und Merk angenommen). Bilanz auf diesem Zweig: **43 von 110 erledigt**
 (der alte Zweig hatte 54; die Quests von §26/§27 nach 332 fehlen hier noch). Engpass ist Munition: Ohne eine
 10mm-Quelle (Duppo, Mai Da Chiang in SF) sind Depot, Sklavenpferch und Bohrinsel nicht zu schaffen.
+
+## 29. Munition aus SF, Sklavenpferch, Ranger, Tandi und Vault 15
+
+- **Munition:** Mai Da Chiang (sfchina) verkaufte 5 Packungen 10mm AP (Save `r4_395_sf_ammo`). Dabei fiel AG153 auf
+  (Barter: eine gleiche Kopie auf dem Tisch erzeugte Geld) — behoben in `uiBarter/swap.ts` (ca45607c).
+- **Sklavenpferch (ncrent):** Vortis, Aufseher, sechs Wächter mit der P90c getötet; als die 10mm leer war, die Desert
+  Eagles und .44-Munition der Leichen genommen. Lenny und Ratch blieben neutral. Mein eigener Kampfhelfer hatte zwei
+  Fehler (Zug nicht beendet bei leerem Magazin; Feuerstoß verlangt mit einer Pistole) — kein Spielfehler.
+  Terminal (115,88) nach vier Versuchen: „Invalid code sequence“ ist der Fehlwurf, dann 243 | 32. Saves
+  `r4_396`–`r4_401`.
+- **Elise:** über die unbemerkte Route in ncr1 (nur Polizisten mit `LVAR_Hostile == 2` lösen beim Sehen einen Angriff
+  aus, sccop `critter_p_proc`; drei weitere stehen auf 1 und sind harmlos): „You freed the slaves“ → zweimal „Yes“ →
+  Rangerin, 502 = 2 (`r4_402_ranger`).
+- **Tandi (169):** Feargus lässt nur mit `GVAR_NCR_TANDI_WORK` (168) vor. Dusty (ncr1 88,145) setzt es mit „What's to do
+  in this town?“ ohne Bedingung (scdusty Node003); Karl würde bei guter Reaktion stattdessen den 8-Ball-Tipp geben.
+  Danach Feargus → Gunther (`do_unlock`) → Tandi: „I have many talents“ → „confident“ → „Excellent“ → „happy to help“.
+  Computerteile (PID 377) im Spind bei (96,102) auf Ebene 2 von Vault 15 (Aufzug in v15sent auf 84,81, im Vault
+  der zweite Aufzug bei 106,66; die Leiter bei 104,133 führt nach oben). Tandi nahm die Teile, Gunther zahlte
+  6000 $ (169 = 2, `r4_414_tandi_done`).
+- **Darion (474) nicht geschafft:** Der Spionage-Computer (80,125) steht neben Darion; sein Dialog endet in
+  Node998 (`LVAR_Hostile = 2`), und dann greift die ganze Vault an (acht Gegner, Ada bei 43 HP ohne Stimpaks).
+  Zurückgeladen; die Teile reichen Tandi. Spionage-Holodisk (476) damit auch offen.
+- **Westins Ranch (484/483/500) gesperrt:** ncr1 hat sieben Ausgangsfelder nach ncr3 (161,103–109). Auf jedem liegt eine
+  Wand, ein „block“-Feld (pid 0x2000043) oder ein Kraftfeld (pid 0x200060d), und kein Skript entfernt sie. CE blockiert
+  dort genauso (`object.cc _obj_blocking_at`), und der Übergang feuert nur, wenn der Spieler auf dem Feld steht
+  (`_obj_move_to_tile`). Der Stadteingang „NCR: Westin Ranch“ (city.txt entrance_4) ist `Off`, bis die Karte einmal
+  betreten wurde. Offene Frage für die Hauptsitzung: Sind die Sperren in der Original-`ncr1.map` an derselben Stelle,
+  oder verschiebt `fomap.py` sie? (Nicht geprüft, Pipeline-Code.)
+- **Kein Bug:** Ein Wegpunkt im Osten von ncr1 führte über einen 104-Felder-Umweg und dabei über das ncr2-Ausgangsfeld.
+
+Stand `r4_415_ncr1_east` (Stufe 15, 6000 $, keine Stimpaks): **45 von 110 erledigt**.
