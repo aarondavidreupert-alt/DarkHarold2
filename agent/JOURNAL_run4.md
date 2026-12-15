@@ -970,3 +970,24 @@ Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle
   Runde 2/3 zuerst Vizepräsident Bird (55 HP) und den Sekretär (55 HP) mit Feuerstößen erledigen, die Roboter
   (120 HP) danach, statt zu fliehen. Oder Richardson von einer Stelle aus angreifen, an der die Roboter nicht vorbei
   müssen. Alternativ Granite (§19).
+
+## 35. Kampf in encpres und Granite (2026-12-16)
+
+- **Durchkämpfen in encpres** (ab `r4_456_pres_ready`, Helfer jetzt in `agent_saves/r4_encpres.js`): Richardson fiel
+  zweimal in Runde 1 (Feuerstoß-Kritischer bzw. zwei Feuerstöße). Bird und der Sekretär starben in den nächsten Runden.
+  Danach rückten 3 Wachen (je 200 HP) und 2 Roboter (je 120 HP) an. Ada starb in beiden Versuchen.
+  Zwei Fehler im Helfer: `combat.whoseTurn` ist ein Index, kein Objekt (`observe().combat.playerTurn` nehmen), und
+  direkt nach `endTurn` ist `playerTurn` noch kurz gesetzt.
+- **Granite** (Rückfall nach zwei Fehlschlägen): ab `r4_444_l17` (Zweig mit Speech 112 %, Reaktor aus, Richardson lebt,
+  encpres friedlich) → Treppe nach encgd (131) → encfite, Ada bei (67,97) neben Sgt. Granite (`r4_461_granite`).
+  Dialog: „get back to my people“ → „Who's that?“ → „Sounds like bad news“ → „not a mutant“ → „hard time getting
+  past“ → „Pity me?“ (Node011a, Speech −75; sonst Node013a, −100) → Node012 „Unless you help me get past Horrigan“
+  → Node015: **432 = 1, +1500 XP** (`r4_462_granite_joined`).
+  - Fallstrick beim Wiederholen: Bleibt nach einem Fehlversuch der Dialog offen (Node014), tut `load()` nichts, und
+    jeder weitere „Versuch“ ist derselbe alte Dialog. Erst schließen, dann laden. Der Wurf selbst ist in Ordnung
+    (skillRoll Speech −75 bei 112 %: 115 von 300 Erfolge).
+- **Blockiert:** Granites Trupp und Ada stehen westlich der Tür `QIEndDor` (80,96), Frank östlich bei (110,90). Die
+  Tür ist gesperrt. Ihr Skript (qienddor) hält sie nur geschlossen; entsperren muss sie das Kartenskript von encfite.
+  Das ist der Fehler, den die Hauptsitzung als CA390 auf einem eigenen Zweig behoben hat (Kartenskripte bekommen
+  CEs verstecktes Besitzerobjekt). Wie verlangt nicht umgangen. Der Granite-Weg zum Abspann geht auf diesem Zweig
+  erst nach dem Merge von CA390.
