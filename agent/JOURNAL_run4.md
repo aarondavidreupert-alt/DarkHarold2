@@ -782,3 +782,29 @@ Stand: `r4_393_ncrent_terms` (ncrent, Elise und Merk angenommen). Bilanz auf die
 - **Kein Bug:** Ein Wegpunkt im Osten von ncr1 führte über einen 104-Felder-Umweg und dabei über das ncr2-Ausgangsfeld.
 
 Stand `r4_415_ncr1_east` (Stufe 15, 6000 $, keine Stimpaks): **45 von 110 erledigt**.
+
+## 30. Sierra Army Depot und Made Man der Wrights
+
+- **Einkauf (ncrent):** Buster verkauft kein Stimpak, aber 10mm JHP (7 Packungen) und .44 JHP (9) für 3750 $.
+- **Rätselhafter Zustand auf der ersten Reise (nicht reproduziert):** Nach der Brücken-Sonderbegegnung (`rndbridg`,
+  +5000 XP) und einem Halt in Broken Hills stand Ada in `desert1` mit allen Quest-GVARs auf 0 (169, 286, 343),
+  Area 8 unbekannt, anderer Munition (10mm AP 4, JHP 1) und 121123 XP statt 107313. Die Seite war nicht neu
+  geladen (performance.now ≈ 98 min); geschrieben wurden dazwischen nur `r4_trav` (broken2) und ein AUTOSAVE.
+  Neu geladen von `r4_416`: dieselbe Reise (andere Begegnungen) mit 500-ms-Überwachung von GVAR 169, XP und
+  Munition je Kartenwechsel blieb sauber. Ursache offen — Kandidaten: die Brücke (`ecbridge`) oder ein Ladevorgang
+  aus dem Reisehelfer. Für die Hauptsitzung vermerkt, kein Fix.
+- **Türme (depolv1):** Eine Sichtkarte (`canSee` + Abstand ≤ 17, wie `wcturret critter_p_proc`) zeigt bei y = 103
+  eine durchgehende Wand, deren Lücken je ein Turm bewacht; Schleichen half nicht (das Feld 96,103 liegt genau auf
+  Abstand 17). Lösung: den einen Turm (102,89) von dort aus bekämpfen, wo nur er sieht — DR 40, aber mit der P90c
+  in zwei Runden zerstört, ohne Treffer gegen Ada (Advanced Power Armor). Später fielen so auch 72,67, 115,59 und
+  ein südlicher Turm; die Türme trafen Ada nie.
+- **Bunker (134,85):** Schloss nach sechs Versuchen offen. Die Falle löste einmal aus (29 Schaden); in wibnkdor heißt
+  `LVAR_Trapped == 0` „Falle scharf“, der erste Traps-Wurf setzte es auf 1, die Meldung „You fail to find any
+  traps“ danach bedeutet „keine Falle mehr“. Granate (PID 430) aus der Munitionskiste.
+- **Haubitze (71,88):** Granate auf die Haubitze, dann benutzen — „You fire the howitzer at the door, blowing it
+  open.“ Den Eingangsturm 115,59 mit der Desert Eagle zerstört, Ausgang 28 → `depolva`: 343 = 2 (depolva
+  `map_enter_p_proc`).
+- **Orville (newr4 88,118):** „Yes. I managed to get inside and found …“ → Made Man; Spitzname „Sly“. Saves
+  `r4_417`–`r4_428`.
+
+Stand `r4_428_made_man` (Stufe 15, Level-up offen): **46 von 110 erledigt**.
