@@ -1110,6 +1110,17 @@ Critter.prototype.clearAnim = function (this: Critter): void {
     this.ceOff = ceStandOffset(this) // CE _dude_stand
 }
 
+/** CE map.cc mapLoad / mapSetElevation (F1: fallout1-ce map.cc map_load / map_set_elevation):
+ *  `reg_anim_clear(gDude); _dude_stand(gDude, gDude->rotation, gDude->fid)`. With an explicit fid,
+ *  _dude_stand skips the weapon's take-out offset: obj->x/y = 0, whatever the dude holds. clearAnim's
+ *  stand is the fid == -1 one (the end of an animation), and its offset belonged to the art of that
+ *  moment — the native look / armor art put up after the map load kept it, and the dude's first
+ *  fidget then jumped to the offset of the art it has. */
+export function dudeStandAtMapLoad(dude: Critter): void {
+    dude.clearAnim()
+    dude.ceOff = { x: 0, y: 0 }
+}
+
 // CE obj->x/y bookkeeping (Config.engine.animOffsetModel 'ce'): add `sign` times the
 // FRM delta of `frame` (no-op past the last frame).
 function ceOffsetAdd(c: Critter, frame: number, sign: 1 | -1): void {
