@@ -950,3 +950,23 @@ Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle
 - Ergebnis: Mit Adas Ausrüstung (0 Stimpaks, nur .44 und 12 Schuss 10mm) ist das Turm-Terminal von hier aus nicht
   erreichbar. Nötig wären Stimpaks, Granaten und mehr 10mm JHP aus SF, also ein Spielstand vor dem Tanker, oder ein
   anderer Weg (Granite, Speech 112 % gegen −75).
+
+## 34. Mit Stimpaks zurück zur Bohrinsel: dritter Fluchtversuch (2026-12-16)
+
+- Ab `r4_429_sf_ammo` (0 $): auf dem Tanker an Jenna (FCTnkMer, 88,102) 2 RadAway und 2 Booze für 377 $ verkauft.
+  Jenna hat keine Stimpaks. Bei FCTnkGmr (89,81) gibt es 3 Stimpaks (392 $ pro Stück) und 6 Super Stimpaks.
+  Dafür gingen die Desert Eagle und die ganze .44-Munition weg. Ergebnis: 6 Stimpaks, 567 $ (`r4_450_tanker_stims`).
+  Achtung: Der Verkauf legt auch die P90c aus der Hand ins Inventar, vor dem Kampf `wield`.
+- **Tanker ohne Aliens:** Vom Startpunkt (101,139) direkt zur Westtreppe 154193 (58,106), 82 Felder, nach Ebene 2
+  und zum Brückenrechner. Auf Ebene 1 muss Ada nicht.
+- Auf encfite gab es diesmal die 15000 XP; Stufe 16, Perk Bonus Rate of Fire, Small Guns 175 %. UIDs ändern sich bei
+  jedem Laden: Treppen jetzt nach `extra.destinationMap` suchen (128 encdet, 134 enctrp, 132 encpres, 133 encrctr,
+  131 encgd), Türen nach Position.
+- encpres (`r4_456_pres_ready`, P90c voll, 24 + 168 Schuss): **zwei Feuerstöße + Einzelschuss** töteten Richardson in
+  Runde 1 (dritter Versuch). Runde 2: Schlüssel genommen (107 HP). Dann zur Reaktortreppe, 34 Felder.
+  Stimpak (2 AP) und Laufen in derselben Runde: Ada kam nur 5 Felder weit. Pro Gegnerrunde etwa 21 Schaden von
+  Robotern und Bird. Ada starb vor der Treppe.
+- **Bewertung:** Sobald Richardson tot ist, kostet jeder Weg aus encpres zu viel. Nächster sinnvoller Versuch: in
+  Runde 2/3 zuerst Vizepräsident Bird (55 HP) und den Sekretär (55 HP) mit Feuerstößen erledigen, die Roboter
+  (120 HP) danach, statt zu fliehen. Oder Richardson von einer Stelle aus angreifen, an der die Roboter nicht vorbei
+  müssen. Alternativ Granite (§19).
