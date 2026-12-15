@@ -853,3 +853,31 @@ Genau so, wie es passiert ist (Zeiten UTC, 2026-12-15):
    Munition 10mm AP 4 / 10mm JHP 1 / .44 JHP 1, HP 107. Die Seite war nicht neu geladen (`performance.now` ≈ 5900 s).
 Nicht geklärt, wann genau zwischen Schritt 3 und 6 der Zustand umsprang (keine Überwachung lief). Die Wiederholung
 derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, city2) blieb sauber.
+
+## 32. Bohrinsel, zweiter Anlauf: Tanker-Brücke, Puzzle-Raum, Richardson (2026-12-15)
+
+- Brücke des Tankers: Ebene 0 → Leiter (124,85) → Ebene 1 → Treppe 155954 (83,105) → Ebene 0 (Westseite) → Treppe
+  154193 (58,106) → **Ebene 2**. Brückenrechner 156903 (94,87) „Go.“ → encdock (`r4_432`, `r4_433`).
+- Stufe 16 (XP vom Tanker): 20 Punkte auf Lockpick (35 → 55 %). Bei Stufe 15 kam Bonus Rate of Fire, Speech 112 %.
+- Weg: encdock → encfite → encgd (diesmal +0 XP) → encfite → Treppe 278334 → encdet → Treppe 283486 → **enctrp**.
+- **Puzzle-Raum (enctrp).** Lockpick an den Puzzle-Türen (qipzldor) schockt bei aktivem Feld *immer* mit 20–40 Schaden
+  (`use_skill_on_p_proc`: Lockpick wird gewürfelt, aber bei `LVAR_Active_Shock == 0` gibt es nur den Schock). Nur Traps
+  (−40) schaltet das Feld 30 Ticks ab. Vier Lockpick-Versuche haben Ada getötet. Der Tod lädt das Hauptmenü, daher
+  sah es aus wie ein Neuladen der Seite.
+  **Offene Frage:** Die 16 Puzzle-Türen haben in DH2 `openFlags 0`, also kein Lock-Bit, und gehen von Hand auf. So
+  kam Ada durch die mittlere Reihe (106,87 / 97 / 107 / 117), nur 30 HP Bodenschaden. Die Terminals (qipzltrm
+  Term1–9) öffnen Türen mit `obj_unlock` und schließen sie mit `obj_lock`. Das Puzzle ist also auf verschlossene
+  Türen ausgelegt. Ob die Original-Karte enctrp.map dort das Lock-Bit (0x02000000) setzt oder `fomap.py` es verliert,
+  ist nicht geprüft. Die Tür-Skripte prüfen selbst `obj_is_locked`. Danach sprengte der G.E.C.K. die Tür
+  285273 („The door blasts open from your GECK code“) → `r4_438_geck_door`.
+- **encpres, Richardson.** Ada hat nur noch 12 Schuss 10mm (AP-Packungen im Tanker verbraucht), dazu die Desert Eagle
+  mit .44 (172 Schuss). Mit P90c links und Eagle rechts (der Handwechsel kostet keine AP; Eagle-Einzelschuss 4 AP):
+  Feuerstoß 26 + Eagle 21 → Richardson 8 HP; in Runde 2 tötet ihn die Eagle (`r4_441_dual_ready`). Danach ist der
+  ganze Raum feindlich: 11 Gegner, darunter 5 Wachen mit 200 HP und 2 Sicherheitsroboter. In der ersten Gegnerrunde
+  traf niemand Ada. Richardson floh aber vorher nach (77,78), neben die Wachen (77,86 / 82,91). Auf dem Weg zur Leiche
+  starb Ada, beide Male. **Hier ist dieser Zweig vorerst stehengeblieben.** Nächster Versuch: Richardson muss in
+  Runde 1 fallen (Feuerstoß-Kritischer, oder mehr 10mm JHP vorher kaufen), damit die Leiche bei (84,68) liegt.
+  Alternativ zuerst Murray (Reaktor) und den Schlüssel danach holen.
+
+Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle HP), `r4_440_before_richardson`,
+`r4_441_dual_ready` (Waffen in beiden Händen, vor dem Kampf).
