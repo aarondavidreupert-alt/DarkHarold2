@@ -59,9 +59,21 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     Bei Wahrnehmung 4 traf er nur gut jeden zweiten Schuss und floh mit halben HP auf die Weltkarte
     (`flee()` hat funktioniert). Für die Basis ist Max auf Level 5 zu schwach.
 
-**Stand:** Level 5, Metallrüstung, Jagdgewehr, fünf Stimpaks, 187 Kronkorken, Lockpick 71 %. Max steht
-vor der Militärbasis auf der Weltkarte. Plan: erst stärker werden (weitere Karawanenfahrten bringen
-Erfahrung und Geld, Begleiter suchen), dann die Basis.
+12. **Training mit der Karawane.** Zurück im Hub ruhte Max bis zur nächsten Abfahrt am 17. April. Die
+    erste Fahrt nach Boneyard endete zweimal mit Max' Tod: einmal standen sieben Raider direkt um ihn
+    herum, einmal überfielen 13 Raider die Karawane auf dem Rückweg. Daraus habe ich gelernt: Mit Bruiser
+    hat Max nur 6 AP, ein Gewehrschuss kostet 5. Ein Faustschlag kostet 3 AP und richtet mit Stärke 10,
+    Heavy Handed und Bonus-HtH-Schaden um 12 Punkte an, bei Unarmed 93 %. Die Kampfroutine wählt jetzt
+    den Angriff mit dem meisten Schaden pro AP: Gegner direkt neben Max bekommen die Faust, weiter
+    entfernte das Gewehr.
+    Bei der Fahrt zur Brotherhood fielen zwei Engine-Fehler auf (siehe „Behoben im Lauf“): Max stand auf
+    der falschen Ebene, und dann die Karawane in den Felsen. Nach dem Fix: Kampf gegen ein
+    Deathclaw-Jungtier, Gottesanbeterinnen und Raider (1030 XP), auf dem Rückweg sechs Raider (480 XP),
+    beide Male mit Faustschlägen gewonnen. Lohn: 600 Kronkorken.
+
+**Stand:** Level 5 (13910 XP, Level 6 bei 15000), Metallrüstung, Jagdgewehr, sechs Stimpaks,
+1475 Kronkorken, dazu Ersatzwaffen zum Verkauf. Max ist am 30. Mai im Hub. Plan: verkaufen, die nächste
+Karawane, dann die Militärbasis mit Nahkampf an der Tür statt Fernkampf vom Kartenrand.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -99,6 +111,15 @@ Erfahrung und Geld, Begleiter suchen), dann die Basis.
   nur vor und setzte ihn erst nach dem Skript. Die Karawanenkarten (`carenctr` `Place_Caravan`) wechseln
   damit auf Ebene 2 und setzen Fahrer, Wachen und Raider neben den Spieler. In DH2 landeten die auf
   Ebene 0, der Spieler allein auf Ebene 2, und es gab keinen Ausgang.
+- **Zufallskarten werden nicht gespeichert** (Commit `71a29b2a`): fallout1-ce `map.cc map_save_in_game`
+  löscht beim Verlassen die gespeicherte Karte, wenn `automap.cc YesWriteIndex` sie nicht kennt (Wüste,
+  Küste, Berge, Karawanenkarten). DH1 behielt jede Karte. Die zweite Karawanenfahrt über dieselbe Karte
+  war darum kein erster Besuch mehr, `carenctr` platzierte die Karawane nicht neu, und Max stand allein auf
+  Ebene 0 bei der Kopie von damals.
+- **`cur_map_index` in `map_enter_p_proc`** (Commit `71a29b2a`): fallout1-ce `op_cur_map_index` liest
+  die Kartennummer immer frisch. In DH2 wurde das Kartenskript ohne Kartennummer geladen und sah in
+  `map_enter_p_proc` noch `null`. `carenctr` nahm auf den Bergkarten deshalb den Startpunkt der
+  Wüstenkarten, und die Karawane stand in den Felsen (gemeldet vom Nutzer).
 - **Agent-API `bestShot`** (Commit `c7fab0fc`): `checkBadShot` meldet einen möglichen Schuss als
   `'ok'`. Der Filter hat genau diese Schüsse aussortiert.
 
@@ -135,3 +156,4 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_18_junktown | junkkill | in Killians Laden, morgens, Waffe weggesteckt |
 | dh1_19_junktown_rifle | junkkill | nach Kenji und dem Handel mit Killian: Jagdgewehr, 2 Stimpaks |
 | dh1_20_hub_metal_armor | hubdwntn | nach der Karawanenfahrt, Metallrüstung gekauft |
+| dh1_21_caravan_brotherhood2 | hubent | nach der zweiten Brotherhood-Fahrt, 1475 Kronkorken |
