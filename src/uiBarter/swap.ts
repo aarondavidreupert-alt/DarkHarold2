@@ -487,8 +487,11 @@ function _uiAddItem(items: Obj[], item: Obj, count: number) {
         }
     }
 
-    // no existing item, add new inventory object
-    items.push(item.clone().setAmount(count))
+    // no stack to join: the object itself goes in (CE item.cc itemAdd stores the moved Object
+    // — `items[length].item = itemToAdd`), so its uid, script and queued events (an armed
+    // explosive's timer, CE queue.cc _queue_do_explosion_ objectGetOwner) move with it (CA343).
+    // A partial move passes a fresh clone (uiSwapItem), which goes in as it is.
+    items.push(item.setAmount(count))
 }
 
 export function uiSwapItem(a: Obj[], item: Obj, b: Obj[], amount: number) {
