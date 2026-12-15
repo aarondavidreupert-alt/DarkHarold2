@@ -437,7 +437,9 @@ GameMap.prototype.loadNewMap = function (
     }
 
     if (Config.engine.doLoadScripts) {
-        Scripting.init(mapName)
+        // the map's index for cur_map_index from the start (fallout1-ce intextra.cc
+        // op_cur_map_index reads map_get_index_number() live)
+        Scripting.init(mapName, this.mapID)
         // the scripts start in doEnterNewMap (CE scriptsExecStartProc); the map script's
         // startup code runs before its map_enter_p_proc, the first proc it gets
         Scripting.setDeferObjectStart(true)

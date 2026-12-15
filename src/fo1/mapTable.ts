@@ -1,11 +1,44 @@
 // Fallout 1's map table (DH1, gameProfile.ts). Fallout 1 has no data/data/maps.txt: the map
 // numbers are text/english/game/map.msg entries 0..MAP_COUNT-1 (fallout1-ce map.cc
 // map_get_name_idx), each map's music is compiled in (worldmap.cc CityMusic, played by
-// PlayCityMapMusic), every map is saved and its dead bodies age (map.cc map_save_in_game,
-// map_age_dead_critters: no MAP_SAVED / MAP_DEAD_BODIES_AGE flags).
+// PlayCityMapMusic), and every map's dead bodies age (map.cc map_age_dead_critters: no
+// MAP_DEAD_BODIES_AGE flag). A map is kept when it is left only if the automap table has it
+// (F1_UNSAVED_MAPS).
 
 /** fallout1-ce map.h MAP_COUNT */
 export const F1_MAP_COUNT = 66
+
+/** The maps Fallout 1 does not keep when they are left: fallout1-ce map.cc map_save_in_game
+ *  erases their .SAV ("Not saving RANDOM encounter map.") when automap.cc YesWriteIndex says
+ *  no, i.e. their defam row is -1 (every row is -1 or 0 on all three elevations). The next
+ *  visit loads the map file again, as a first visit: the caravan maps' carenctr places the
+ *  caravan only then. */
+export const F1_UNSAVED_MAPS: ReadonlySet<number> = new Set([
+    0, // DESERT1
+    1, // DESERT2
+    2, // DESERT3
+    19, // CITY1
+    20, // COAST1
+    21, // COAST2
+    22, // COLATRUK
+    23, // FSAUSER
+    49, // MOUNTN1
+    50, // MOUNTN2
+    51, // FOOT
+    52, // TARDIS
+    53, // TALKCOW
+    54, // USEDCAR
+    56, // DESCRVN1
+    57, // DESCRVN2
+    58, // MNTCRVN1
+    59, // MNTCRVN2
+    60, // VIPERS
+    61, // DESCRVN3
+    62, // MNTCRVN3
+    63, // DESCRVN4
+    64, // MNTCRVN4
+    65, // HUBMIS1
+])
 
 /** fallout1-ce worldmap.cc CityMusic, by map number */
 export const F1_CITY_MUSIC: readonly string[] = [

@@ -22,7 +22,7 @@ import { Point } from './geometry.js'
 import { lookupInterfaceArt } from './pro.js'
 import { CE_ELEVATORS, Elevator } from './ceElevators.js'
 import { isDh1 } from './gameProfile.js'
-import { F1_CITY_MUSIC, F1_MAP_COUNT } from './fo1/mapTable.js'
+import { F1_CITY_MUSIC, F1_MAP_COUNT, F1_UNSAVED_MAPS } from './fo1/mapTable.js'
 import { F1_ELEVATORS } from './fo1/elevators.js'
 
 let lstFiles: { [lsgFile: string]: string[] } = {}
@@ -420,7 +420,7 @@ function f1MapInfo(): { [mapID: number]: MapInfo } {
             ambientSfx: [],
             music: F1_CITY_MUSIC[id] ?? '',
             randomStartPoints: [],
-            saved: true,
+            saved: !F1_UNSAVED_MAPS.has(id),
             deadBodiesAge: true,
             canRestHere: [true, true, true],
         }
