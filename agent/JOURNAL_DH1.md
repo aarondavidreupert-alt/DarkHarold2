@@ -40,8 +40,20 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
    „End Combat“. Kenji hatte ein Jagdgewehr dabei. Bei Killian habe ich Pistole, 10mm-Munition, Messer,
    Schlagring und Fackeln gegen zwei Stimpaks, eine Schachtel .223 und 70 Kronkorken getauscht.
 
-**Stand:** Wasserchip zurückgebracht, Level 5 (Punkte noch nicht verteilt), Jagdgewehr mit 56 Schuss,
-zwei Stimpaks, 70 Kronkorken, keine Rüstung. Militärbasis und Kathedrale noch nicht erreicht.
+9. **Level-up, Glücksspiel, Hub.** Die 26 Skillpunkte gingen in Lockpick (45 → 71 %), wegen der Tür der
+   Militärbasis. Am Craps-Tisch in Junktown hat Max in 17 Runden fast alles verloren; ich habe den
+   Spielstand davor geladen. Glücksspiel ist kein Weg zu Geld. Dogmeat war bei Phil, hat sich aber nicht
+   angeschlossen. Auf dem Weg in den Hub gab es zwei friedliche Begegnungen. Der Hub ist erst über den
+   Drop-Knopf auf der Party-Markierung zu betreten (fallout1-ce `worldmap.cc`, Button-Up mit
+   `dropbtn && hover`).
+10. **Karawane für die Crimson Caravan.** Max hat den Job angenommen und bis zur nächsten Abfahrt gewartet,
+    weil die Karawane nur an zwei festen Tagen im Monat fährt. Auf der ersten Begegnung stand er allein
+    mit zwei Kühen da: ein Engine-Fehler (siehe unten), behoben. Danach kämpfte er zusammen mit den Karawanenleuten. Hinweg zur
+    Brotherhood und Rückweg brachten je eine Raidergruppe, Beute und gut 1100 Kronkorken Lohn. Bei
+    Beth gab es dafür die Metallrüstung (AC jetzt 17).
+
+**Stand:** Level 5, Metallrüstung, Jagdgewehr mit 54 Schuss .223, fünf Stimpaks, 187 Kronkorken, Lockpick
+71 %. Die Brotherhood ist auf der Karte bekannt. Militärbasis und Kathedrale noch nicht erreicht.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -65,8 +77,22 @@ zwei Stimpaks, 70 Kronkorken, keine Rüstung. Militärbasis und Kathedrale noch 
 - `[Audio] SFX stem not found: whc1xxx1` (mountn1) — eine fehlende Sounddatei.
 - ~~Agent-API: kein Aufruf zum Handeln~~ — erledigt (Commit `307066ab`: `barter()`, `barterPut`,
   `barterOffer`, `barterEnd`).
+- Kein Fehler: Die Zugtiere auf den Karawanenkarten laufen herum, statt vor den Wagen zu stehen. Sie haben
+  in den Originaldaten das Skript der wilden Brahmin (`cow`), das sie alle paar Sekunden ein Stück
+  wandern lässt.
+- `[forceEnd]`-Warnung aus `Combat.forceEnd` (2×) nach den Karawanenkämpfen; nicht untersucht.
 - Kein Engine-Fehler, aber für Agenten: die Charakterseite hat keine DOM-Ids; Skillpunkte gingen über den
   `onclick` der Skillzeile und `onmousedown`/`onmouseup` des Plus-Knopfs.
+
+## Behoben im Lauf
+
+- **`override_map_start` in `map_enter_p_proc`** (Commit `32c8cb85`): fallout1-ce `intextra.cc
+  op_override_map_start` versetzt den Spieler sofort (`obj_move_to_tile`). DH2 merkte sich die Position
+  nur vor und setzte ihn erst nach dem Skript. Die Karawanenkarten (`carenctr` `Place_Caravan`) wechseln
+  damit auf Ebene 2 und setzen Fahrer, Wachen und Raider neben den Spieler. In DH2 landeten die auf
+  Ebene 0, der Spieler allein auf Ebene 2, und es gab keinen Ausgang.
+- **Agent-API `bestShot`** (Commit `c7fab0fc`): `checkBadShot` meldet einen möglichen Schuss als
+  `'ok'`. Der Filter hat genau diese Schüsse aussortiert.
 
 ## Dev-Konsolen-Abkürzungen
 
@@ -100,3 +126,4 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_17_chip_returned | vault13, Ebene 2 | Chip abgegeben, Level 5, 11780 XP |
 | dh1_18_junktown | junkkill | in Killians Laden, morgens, Waffe weggesteckt |
 | dh1_19_junktown_rifle | junkkill | nach Kenji und dem Handel mit Killian: Jagdgewehr, 2 Stimpaks |
+| dh1_20_hub_metal_armor | hubdwntn | nach der Karawanenfahrt, Metallrüstung gekauft |
