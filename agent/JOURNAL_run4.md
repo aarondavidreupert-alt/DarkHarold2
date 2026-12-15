@@ -808,3 +808,17 @@ Stand `r4_415_ncr1_east` (Stufe 15, 6000 $, keine Stimpaks): **45 von 110 erledi
   `r4_417`–`r4_428`.
 
 Stand `r4_428_made_man` (Stufe 15, Level-up offen): **46 von 110 erledigt**.
+
+## 31. Unterwegs zur Bohrinsel (angefangen)
+
+- Mai Da Chiang: 8 Packungen 10mm AP gegen 2395 $ und zwei Desert Eagles (Händlergeld 6859 → 9254, also genau
+  Adas Geld — AG153 hält). Keine Stimpaks in SF Chinatown.
+- Tanker (363 = 15): Auf Ebene 1 tauchten wieder Aliens auf (Alien, Tough Alien). Ada gewann mit der P90c,
+  verbrauchte dabei die letzten 3 Stimpaks und ruhte sich auf 102 HP aus (`r4_430_tanker_l1`). Die Treppen auf
+  Ebene 1 (97,68 / 124,83) führen zurück nach Ebene 0; den Weg zur Brücke (Ebene 2, 94,87) habe ich noch nicht
+  gefunden. Ada steht jetzt in einem abgeschlossenen Raum auf Ebene 0 (124,85).
+- Auffällig: Nach dem Ausruhen meldet `observe` „LEVEL UP“, aber Stufe und Charakterbildschirm bleiben bei 15 —
+  der Hinweis scheint veraltet (noch nicht untersucht).
+
+Stand: **46 von 110 erledigt.** Offen auf diesem Zweig: Bohrinsel und Abspann; Darion und Spionage-Holodisk
+(Vault 15); Westins Ranch (Ausgang gesperrt, siehe §29).
