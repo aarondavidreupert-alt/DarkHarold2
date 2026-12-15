@@ -854,6 +854,38 @@ Genau so, wie es passiert ist (Zeiten UTC, 2026-12-15):
 Nicht geklärt, wann genau zwischen Schritt 3 und 6 der Zustand umsprang (keine Überwachung lief). Die Wiederholung
 derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, city2) blieb sauber.
 
+### 31c. Ursache von 31b: der Reisehelfer lud einen alten `r4_trav` (kein Spielfehler)
+
+Geklärt am 2026-12-15 aus der IndexedDB (`darkfo`, Origin `localhost:8125`) und dem Reiseprotokoll
+`localStorage.dh2_r4_tlog`:
+- Das Protokoll hat für die Brücke die Zeile `rndbridg {"bad":true,"hp":400,"names":"Robed Figure","n":1}` und danach
+  weder „fled to world map“ noch eine Kampfzeile. `TRAVEL2` (`agent_saves/r4_travel2.js`) wertet jede Karte mit
+  Critter außerhalb von Team 0 und Spielerteam als Begegnung; die Robed Figure hat 400 HP, mehr als `TRAVEL_HP`
+  (Vorgabe 220, nur `BOOT` setzt 480) → „bad“. `TOWM()` schlug fehl (rndbridg: „no reachable exit“), also lief der
+  Zweig `if (b.bad && b.n > 0) { … await dh2agent.load('r4_trav') … }`.
+- `dh2agent.load(name)` nimmt den neuesten Save dieses Namens (höchste id). Auf dieser Reise war noch **kein**
+  `r4_trav` geschrieben worden (`TRAVEL2` speichert erst nach einer friedlichen Begegnung oder in einer Stadt, nicht
+  beim Start auf der Weltkarte). Der neueste war **id 435, broken2, 2026-12-14 18:16 UTC** — vom verworfenen Zweig
+  aus §27, also vor dem Neustart ab `r4_r4_332_transaction_pre` (§28).
+- id 435 enthält genau den Befund aus 31b: GVAR 169/286/343 = 0, Area 8 nicht in `knownAreas`, Munition 10mm AP 4 /
+  10mm JHP 1 / .44 JHP 1. `r4_416` (id 483) hat 169 = 2, 286 = 3, 343 = 1, Area 8 bekannt, 10mm JHP 7 / .44 JHP 11.
+  Danach schrieb der Helfer in broken2 id 484 und 485 (`r4_trav`, 04:01:23 / 04:01:40) mit dem alten Stand, und
+  `agent_saves/r4_trav.json` wurde damit überschrieben. Die XP der Brücke (+5000) waren echt, gingen aber mit dem Laden
+  verloren.
+- Der `AUTOSAVE` (desert1, 04:04:28) und die Brücke (`ecbridge`, rndbridg) sind unschuldig; die Seite wurde nicht neu
+  geladen, DH2 hat nichts falsch gemacht. Deshalb kein CA-Eintrag.
+
+**So muss der Helfer geändert werden:**
+1. Zu Beginn von `TRAVEL2` einen eigenen Checkpoint anlegen (auf der lokalen Karte vor `TOWM`, wie der Kommentar zu
+   `TRAVEL` es schon verlangt) und dessen **id** merken (`saveAndExport` liefert `{ id }`); nur diese id (bzw. die id
+   des zuletzt in *dieser* Reise geschriebenen Checkpoints) laden, nie `load('r4_trav')` über den Namen.
+2. Gibt es keinen Checkpoint dieser Reise, nicht laden, sondern mit `{ ok: false, stuck }` zurückkehren.
+3. Nach jedem Laden prüfen, dass Karte und Zeit zum erwarteten Checkpoint passen (`listSaves()` → `map`, `when`).
+4. Nicht feindliche Einzelfiguren (Robed Figure, Händler, Reisende) nicht als „bad“ werten: nur Critter, die
+   angreifen (`inCombat` oder `whoHitMe`), oder die Grenze `TRAVEL_HP` nur auf Feinde im Kampf anwenden.
+Allgemein: Checkpoint-Namen pro Reise oder pro Zweig eindeutig machen (z. B. `r4_trav_<save-id des Starts>`), denn
+ein Name gilt für alle Zweige in derselben IndexedDB.
+
 ## 32. Bohrinsel, zweiter Anlauf: Tanker-Brücke, Puzzle-Raum, Richardson (2026-12-15)
 
 - Brücke des Tankers: Ebene 0 → Leiter (124,85) → Ebene 1 → Treppe 155954 (83,105) → Ebene 0 (Westseite) → Treppe
