@@ -307,6 +307,19 @@ Open after Phase 3:
   by no map, proto or scripts.lst entry a map reaches; they would run on the VM.
 - The other `*check` tools compare DH2 against fallout2-ce (F2 data and formulas) and stay DH2-only.
 
+**Story run** (2026-12-15, `agent/JOURNAL_DH1.md`)
+
+- Played through `dh2agent` from a new game to the water chip's return (Vault 13 → Shady Sands → Vault 15 →
+  Necropolis → Vault 12 → Overseer), no dev-console shortcuts.
+- Fixed: F1 scripts that handle talk / use / damage in `start()` (fallout1-ce `scripts.cc
+  scr_build_lookup_table` / `exec_script_proc`: a missing procedure runs `start` with `script_action` set;
+  87 scripts, Aradesh included); F1 ladders and stairs move only by script (`protinst.cc obj_use`, DH2's F2
+  portal code put the dude on hex 0); the agent API drives the F1 world map.
+- Open: `drainRemovalQueue: object not found on map` (34× on hotel / watrshd, maybe objects destroyed
+  twice on map exit); a 10mm JHP stack in the radscorpion cave (caves, ~144,150) has no path to its hex;
+  Aradesh offers no radscorpion completion topic with all seven visible scorpions dead (not checked against
+  CE); SFX `whc1xxx1` missing (mountn1). Not yet played: the Military Base, the Cathedral and the ending.
+
 ## Open questions
 
 - Launcher: URL parameter first; a game choice screen later?
