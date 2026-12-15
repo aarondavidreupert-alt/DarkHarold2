@@ -403,6 +403,157 @@ function stats(): Record<string, unknown> {
     }
 }
 
+// checkup(): the review an agent runs once per map, before it moves on — level-up, the
+// gear for its level, what to sell, the ammo it burns, healing. Only what the inventory
+// and character screens show (item names, the proto stats the examine text gives, cost).
+const HEALING_PIDS = new Set([40, 144, 273]) // Stimpak, Super Stimpak, Healing Powder (F2)
+const PID_CAPS = 41
+
+function avgDamage(w: Obj): number {
+    const e = w.pro?.extra ?? {}
+    return ((e.minDmg ?? 0) + (e.maxDmg ?? 0)) / 2
+}
+
+function checkup(): Record<string, unknown> {
+    const p = globalState.player!
+    const inv = p.inventory as Obj[]
+    const all: Obj[] = [...inv, ...[p.leftHand, p.rightHand, p.armor].filter((o): o is Obj => !!o)]
+    const str = p.getStat('STR')
+    const advice: string[] = []
+    const sell: { uid: number; name: string; amount: number; value: number; why: string }[] = []
+
+    // level-up: CE characterEditorUpdateLevel hands out the points when the screen opens
+    const level = p.stats.getBase('Level')
+    const levelUp =
+        (level > (p.editorLastLevel ?? 1) && 'open the character screen') ||
+        (p.skills.skillPoints > 0 && `${p.skills.skillPoints} skill points to spend`) ||
+        (p.pendingPerkPick && 'a perk to pick') ||
+        null
+    if (levelUp) {
+        advice.push(`level-up: ${levelUp}`)
+    }
+
+    // weapons: usable ones (enough STR) ranked by average damage; the wielded one should lead
+    const weapons = all
+        .filter((o) => o.subtype === 'weapon')
+        .map((w) => {
+            const e = w.pro?.extra ?? {}
+            return {
+                uid: w.uid,
+                name: w.name,
+                dmg: `${e.minDmg ?? 0}-${e.maxDmg ?? 0}`,
+                avg: avgDamage(w),
+                range: e.maxRange1 ?? 0,
+                ap: e.APCost1 ?? 0,
+                minST: e.minST ?? 0,
+                held: w === p.leftHand || w === p.rightHand,
+                ammo: weaponAmmoInfo(p, w),
+                obj: w,
+            }
+        })
+        .sort((a, b) => b.avg - a.avg)
+    const usable = weapons.filter(
+        (w) => w.minST <= str && (!w.ammo || w.ammo.loaded || w.ammo.spare || w.ammo.laterSpare),
+    )
+    const best = usable[0]
+    if (best && !best.held) {
+        advice.push(`wield ${best.name} (avg ${best.avg} dmg) — better than what you hold`)
+    }
+    for (const w of weapons) {
+        const a = w.ammo as { loaded: number; capacity: number; spare: number; laterSpare: number } | null
+        if (w === best && a && a.loaded + a.spare + a.laterSpare < 3 * a.capacity) {
+            advice.push(`${w.name}: ${a.loaded + a.spare + a.laterSpare} rounds left (< 3 reloads) — buy ammo`)
+        }
+        if (w !== best && !w.held && w.obj.stackCost() > 0) {
+            sell.push({
+                uid: w.uid,
+                name: w.name,
+                amount: w.obj.amount ?? 1,
+                value: w.obj.stackCost(),
+                why: 'spare weapon',
+            })
+        }
+    }
+
+    // ammo nobody's gun takes (CE weaponCanBeReloadedWith, by caliber)
+    const calibers = new Set(weapons.map((w) => w.obj.pro?.extra?.caliber).filter((c) => c !== undefined && c > 0))
+    const ammo = inv
+        .filter((o) => o.subtype === 'ammo')
+        .map((o) => ({
+            uid: o.uid,
+            name: o.name,
+            rounds: ammoStackRounds(o),
+            fits: calibers.has(o.pro?.extra?.caliber),
+        }))
+    for (const a of ammo.filter((a) => !a.fits)) {
+        const o = inv.find((i) => i.uid === a.uid)!
+        sell.push({ uid: a.uid, name: a.name, amount: o.amount ?? 1, value: o.stackCost(), why: 'no weapon for it' })
+    }
+
+    // armor: the worn one against the best in the pack (AC, then DR Normal)
+    const armorRank = (o: Obj) => (o.pro?.extra?.AC ?? 0) + 2 * (o.pro?.extra?.stats?.['DR Normal'] ?? 0)
+    const armors = all.filter((o) => o.subtype === 'armor').sort((a, b) => armorRank(b) - armorRank(a))
+    if (!p.armor) {
+        advice.push(armors[0] ? `wear ${armors[0].name}` : 'no armor — buy or loot one (leather armor or better)')
+    } else if (armors[0] && armors[0] !== p.armor) {
+        advice.push(`wear ${armors[0].name} — better than ${p.armor.name}`)
+    }
+    for (const a of armors.slice(1).filter((a) => a !== p.armor)) {
+        sell.push({ uid: a.uid, name: a.name, amount: 1, value: a.stackCost(), why: 'worse armor' })
+    }
+
+    // healing: rest instead of drugs out of combat; stimpaks are for a fight going wrong
+    const healing = inv
+        .filter((o) => HEALING_PIDS.has(o.pid))
+        .map((o) => ({ uid: o.uid, name: o.name, amount: o.amount ?? 1 }))
+    const hp = p.getStat('HP')
+    const maxHp = p.getStat('Max HP') || 1
+    const stimpaks = healing.reduce((n, h) => n + h.amount, 0)
+    if (!globalState.inCombat && hp < maxHp) {
+        advice.push(`HP ${hp}/${maxHp}: rest('healed') — keep stimpaks for combat`)
+    }
+    if (stimpaks < 3) {
+        advice.push(`${stimpaks} healing items — buy stimpaks (want 3+)`)
+    }
+
+    const caps = inv.filter((o) => o.pid === PID_CAPS).reduce((n, o) => n + (o.amount ?? 1), 0)
+    const weight = p.getInventoryWeight()
+    const carry = p.getStat('Carry')
+    if (weight > carry * 0.9) {
+        advice.push(`carrying ${weight}/${carry} lbs — sell or drop`)
+    }
+    if (sell.length) {
+        advice.push(`sell at the next trader: ${sell.map((s) => s.name).join(', ')}`)
+    }
+
+    return {
+        level,
+        xp: p.stats.get('Experience'),
+        // stat.cc pcGetExperienceForLevel: level * (level + 1) / 2 * 1000 for the next one
+        xpNext: Math.floor(((level + 1) * level) / 2) * 1000,
+        levelUp,
+        hp,
+        maxHp,
+        caps,
+        weight: `${weight}/${carry}`,
+        armor: p.armor ? { name: p.armor.name, ac: p.armor.pro?.extra?.AC ?? 0 } : null,
+        weapons: weapons.map((w) => ({
+            uid: w.uid,
+            name: w.name,
+            dmg: w.dmg,
+            range: w.range,
+            ap: w.ap,
+            minST: w.minST,
+            held: w.held,
+            ammo: w.ammo,
+        })),
+        ammo,
+        healing,
+        sell,
+        advice,
+    }
+}
+
 // A hidden tab gets no requestAnimationFrame, so the game would stand still while an
 // agent drives it from a background browser pane. When the rAF loop has not ticked
 // for a while, step the engine by hand (as the story crawler's stepEngine does).
@@ -1951,6 +2102,7 @@ export function installAgentApi(): void {
         minimap,
         inventory,
         stats,
+        checkup,
         settle,
         lastSettle: () => lastSettle,
         walk,
@@ -1978,7 +2130,7 @@ export function installAgentApi(): void {
             return o ? describeObj(o) : null
         },
         help: () =>
-            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() checkup() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
