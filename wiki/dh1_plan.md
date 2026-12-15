@@ -306,6 +306,10 @@ Open after Phase 3:
 - The 14 F1 scripts int2lua does not convert (the 10 `say*` scripts, prison, sammy, glow4w~1, ration) are used
   by no map, proto or scripts.lst entry a map reaches; they would run on the VM.
 - The other `*check` tools compare DH2 against fallout2-ce (F2 data and formulas) and stay DH2-only.
+- junkdemo (the 1997 demo's Scrapheap, a re-dressed Junktown) names 17 demo scripts the full game does not
+  ship (ScoutC, DemoGen, Pez, ...). A spatial with a missing script stopped the map load; it now loads without
+  that script, as objects already did (CE scripts.cc exec_script_proc: loadProgram fails → -1). Fixed for
+  both games (2026-12-16). The demo's NPCs stand without their scripts.
 
 ## Open questions
 

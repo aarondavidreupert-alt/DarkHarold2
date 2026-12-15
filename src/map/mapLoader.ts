@@ -475,7 +475,16 @@ GameMap.prototype.loadNewMap = function (
             // initialize spatial scripts
             this.spatials!.forEach((level: any) =>
                 level.forEach((spatial: Spatial) => {
-                    const script = Scripting.loadScript(spatial.script)
+                    // A missing .int leaves the spatial without a script, as for objects (Obj.loadScript):
+                    // CE scripts.cc exec_script_proc returns -1 when loadProgram fails ("script load
+                    // failed"), the map loads on. F1's junkdemo (Scrapheap) names demo scripts the full
+                    // game does not ship (ScoutC); an uncaught throw here stopped the map load.
+                    let script: Scripting.Script | null = null
+                    try {
+                        script = Scripting.loadScript(spatial.script)
+                    } catch (e) {
+                        dbgWarn('map', `load script failed for spatial ${spatial.script}:`, (e as Error).message)
+                    }
                     if (script === null) {
                         dbgWarn('map', 'load script failed for spatial ' + spatial.script)
                     } else {
