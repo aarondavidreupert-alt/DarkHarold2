@@ -7,6 +7,11 @@
 // `npm run build` first (or use `npm run parity`, which builds). One-time browser download:
 // `npx playwright install chromium` (without it the script falls back to an installed Chrome / Edge).
 //
+//   node tools/parity.mjs [--game dh1]     --game dh1: DH1 (Fallout 1, games/dh1/, wiki/dh1_plan.md),
+//                                          the Vault 13 / Shady Sands set against BASELINE_DH1
+//   node tools/parity.mjs --scripts a,b|all [--seeds N]   other scripts (all: every converted one), no baseline:
+//                                          fails on any differing procedure
+//
 // Environment: PARITY_PORT (default 8124), PARITY_TIMEOUT_MS (default 900000), PARITY_PYTHON (default
 // python, then python3).
 import { spawn } from 'node:child_process'
@@ -16,17 +21,29 @@ import { chromium } from 'playwright'
 
 // 12800 runs until the 2026-10-27 re-run of decompile_scripts gave the test set 40 more procedure runs
 // (same scripts, still 0 differing procedures)
-const BASELINE = '36 scripts, 12840 runs (69 cut short), 0 differing procedures, 70 runs where the VM threw'
+const BASELINE_DH2 = '36 scripts, 12840 runs (69 cut short), 0 differing procedures, 70 runs where the VM threw'
+const BASELINE_DH1 = '54 scripts, 22840 runs (0 cut short), 0 differing procedures, 0 runs where the VM threw'
+const gameArg = process.argv.indexOf('--game')
+const dh1 = gameArg >= 0 && process.argv[gameArg + 1] === 'dh1'
+const BASELINE = dh1 ? BASELINE_DH1 : BASELINE_DH2
+const opt = (name) => {
+    const i = process.argv.indexOf(name)
+    return i >= 0 ? process.argv[i + 1] : null
+}
+const scriptsArg = opt('--scripts')
+const seedsArg = opt('--seeds')
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const port = Number(process.env.PARITY_PORT || 8124)
 const timeout = Number(process.env.PARITY_TIMEOUT_MS || 15 * 60 * 1000)
 
-const scriptsDir = root + 'data/scripts'
+const scriptsDir = root + (dh1 ? 'games/dh1/' : '') + 'data/scripts'
 if (!existsSync(scriptsDir) || !readdirSync(scriptsDir).some((f) => f.endsWith('.lua'))) {
     console.error(
         `parity: no decompiled scripts in ${scriptsDir}. Extract the game data first ` +
-            '(pipenv run python tools/setup.py /path/to/Fallout2/), see README.md.',
+            (dh1
+                ? '(pipenv run python tools/setup.py /path/to/Fallout/ --game dh1), see wiki/dh1_plan.md.'
+                : '(pipenv run python tools/setup.py /path/to/Fallout2/), see README.md.'),
     )
     process.exit(2)
 }
@@ -88,8 +105,19 @@ try {
     const page = await browser.newPage()
     page.on('pageerror', (e) => console.error('page error:', e.message))
     const started = Date.now()
-    console.log(`parity: ${base}tools/luadiff.html (${browser.version()})`)
-    await page.goto(base + 'tools/luadiff.html')
+    const names =
+        scriptsArg === 'all'
+            ? readdirSync(scriptsDir)
+                  .filter((f) => f.endsWith('.lua'))
+                  .map((f) => f.slice(0, -4))
+                  .join(',')
+            : scriptsArg
+    const query = new URLSearchParams()
+    if (names) query.set('scripts', names)
+    if (seedsArg) query.set('seeds', seedsArg)
+    const url = base + 'tools/luadiff.html' + (query.size ? '?' + query : '') + (dh1 ? '#game=dh1' : '')
+    console.log(`parity: ${url.length > 200 ? url.slice(0, 200) + '...' : url} (${browser.version()})`)
+    await page.goto(url)
     await page.waitForFunction(() => document.getElementById('status').textContent !== 'running...', null, {
         timeout,
         polling: 1000,
@@ -97,13 +125,13 @@ try {
     const status = (await page.textContent('#status')).trim()
     console.log(status)
     console.log(`(${Math.round((Date.now() - started) / 1000)} s)`)
-    if (status.startsWith(BASELINE)) {
-        console.log('parity: OK, matches the baseline')
+    if (names ? / 0 differing procedures,/.test(status) : status.startsWith(BASELINE)) {
+        console.log(names ? 'parity: OK, no differing procedures' : 'parity: OK, matches the baseline')
         exitCode = 0
     } else {
         const failures = (await page.textContent('#failures')).trim()
         if (failures) console.log(failures.slice(0, 4000))
-        console.error(`parity: FAILED, expected "${BASELINE}"`)
+        console.error(names ? 'parity: FAILED, procedures differ' : `parity: FAILED, expected "${BASELINE}"`)
     }
 } catch (e) {
     console.error(e.message)

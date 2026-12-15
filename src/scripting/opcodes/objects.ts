@@ -127,6 +127,11 @@ export const objectsOpcodes = {
         // pointers in CE and have no script-visible meaning — 0 here.
         // (Rewritten 2026-10-06 — flags/extended-flags/head-FID previously read the
         // wrong JSON fields.)
+        // The dude's name: CE proto.cc protoGetName (F1 proto_name) answers pid 0x1000000 with
+        // critterGetName(gDude), before any PRO lookup (F1 medic / lars greet the player by name)
+        if (pid === DUDE_PID && data_member === 1 && world.player) {
+            return world.player.name
+        }
         const pidID = pid & 0xffff
         const pro = loadPRO(pid, pidID)
         if (!pro) {

@@ -7,6 +7,7 @@
 	<title>Lua Diff</title>
 	<!-- VM-vs-Lua differential test for the decompiled scripts (src/lua/luaDiff.ts).
 	     tools/luadiff.html?scripts=acmynoc,arvillag&seeds=20 ; no scripts= runs the Arroyo pilot set.
+	     tools/luadiff.html#game=dh1 : DH1 (Fallout 1, games/dh1/), no scripts= runs the Vault 13 / Shady Sands set.
 	     Needs data/scripts/*.int and the tools/int2lua.py output next to them. -->
 	<style>
 		body { font: 13px monospace; background: #111; color: #ccc; margin: 16px; }
@@ -31,8 +32,16 @@
 			'aicrops', 'aitemcst', 'aitemdor', 'animfrvr', 'ascrldr', 'aswell', 'atdeath', 'atgoo', 'atsrtrp0',
 			'doorl100', 'sprtrp50', 'zclrat', 'zclscorp', 'arbridge', 'arcaves', 'ardead', 'argarden', 'artemple',
 			'arvillag']
+		// DH1: the scripts of the maps v13ent, vault13, shadye and shadyw that int2lua converts
+		const VAULT13 = ['aradesh', 'brahmin', 'child', 'cindy', 'citizen', 'cook', 'corecomp', 'curtis', 'dog',
+			'elev6', 'genvault', 'ian', 'jarvis', 'libcomp', 'library', 'loser', 'lyle', 'medic', 'metldoor', 'over',
+			'pleasant', 'ratpit', 'razlo', 'rebel', 'sbokcase', 'secdoor', 'seth', 'shadyet', 'shadywst', 'ssguide',
+			'sswell', 'tandi', 'tguard', 'theresa', 'v13cave', 'v13comp', 'v13door', 'valtcomp', 'valtcore',
+			'valtctzn', 'valtleav', 'valtlock', 'valtmed', 'valtmeet', 'valtmon', 'valtop', 'valtsec', 'valtstor',
+			'vault13', 'vaultbox', 'wanrats', 'wife', 'wtrgrd', 'wtrthief']
 		const q = new URLSearchParams(location.search)
-		const names = q.get('scripts') ? q.get('scripts').split(',') : ARROYO
+		const dh1 = /(?:^#|&)game=dh1(?:&|$)/.test(location.hash)
+		const names = q.get('scripts') ? q.get('scripts').split(',') : dh1 ? VAULT13 : ARROYO
 		const seeds = parseInt(q.get('seeds') || '20')
 		const logEl = document.getElementById('log')
 		const log = (s) => { logEl.textContent += s + '\n' }

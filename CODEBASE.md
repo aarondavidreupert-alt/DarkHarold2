@@ -58,7 +58,8 @@ DarkHarold2/
 ├── CLAUDE.md        Claude Code project instructions
 ├── ROADMAP.md       Phased roadmap to 95% completion
 ├── docs/            README images (screenshot.png); the old planning .docx files are text in wiki/planning_archive.md
-├── tools/luadiff.html  VM-vs-Lua script test page (src/lua/luaDiff.ts); tools/parity.mjs runs it headless (npm run parity)
+├── tools/luadiff.html  VM-vs-Lua script test page (src/lua/luaDiff.ts); tools/parity.mjs runs it headless (npm run parity; --game dh1, --scripts)
+├── tools/dh1check.mjs  DH1's game checks: parity, smoke, storycrawl with --game dh1 (npm run dh1check, part of npm run checks)
 └── tools/eslintRatchet.mjs  ESLint count check against tools/eslintBaseline.json (npm run lint:ratchet, CI)
 ```
 

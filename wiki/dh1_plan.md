@@ -18,7 +18,8 @@ Phase 3 (F1 rules) done: skills, character, perks, traits, combat, AI, barter, d
 panel, the Pip-Boy quests / holodisks / water clock and "Tell me about"; what is left is listed under Phase 3.
 Phase 4 (F1 world map) done: travel, encounters, the town maps and the world-map events (water, Vats,
 Master), listed under Phase 4. Phase 5 (story and endings) done: F1's end slides, ending movie and death
-scene, no time limit, the opcode scan of all 952 F1 scripts.
+scene, no time limit, the opcode scan of all 952 F1 scripts. Phase 6 (checks) done 2026-12-15: `parity`,
+`smoke` and `storycrawl` take `--game dh1`, `npm run dh1check` runs the three and joins `npm run checks`.
 
 ## Findings (2026-12-14)
 
@@ -284,10 +285,27 @@ Open after Phase 3:
 - Open: the Overseer's scene and the whole run to the ending need a save at the end of the game (not
   played through); the music under a movie in a tab without a user gesture is the browser's autoplay rule.
 
-**6 — Checks**
+**6 — Checks** (done 2026-12-15)
 
 - `smoke`, `storycrawl`, `luadiff` take `--game dh1`; DH1 checks join `npm run checks`.
 - CI runs the unit tests only (no game data there), as today.
+- `npm run parity -- --game dh1` (`tools/luadiff.html#game=dh1`): the 54 converted scripts of v13ent, vault13,
+  shadye and shadyw, baseline `54 scripts, 22840 runs (0 cut short), 0 differing procedures, 0 runs where the VM
+  threw`. `--scripts a,b|all [--seeds N]` runs other scripts without a baseline: all 938 converted F1 scripts at
+  5 seeds gave 80575 runs (1 cut short), 0 differing procedures, 1 run where the VM threw.
+  `src/lua/luaDiff.ts` loads the scripts through `assetUrl` now (games/dh1/, mod copies).
+- `npm run smoke -- --game dh1`: v13ent, vault13, shadyw, junkent, hubdwntn, brohd12, mbent boot without page
+  errors. The 404s it lists are play.html's `<img>` / ui.css art requested at the project root before
+  `overrideStylesheets` points them to games/dh1/ (harmless; with DH2's data present they load F2's copy once).
+- `npm run storycrawl -- --game dh1`: vault13, shadyw, junkent, hubdwntn, VM = Lua (1180 trace lines).
+  It found one bug, fixed for both games: `proto_data(obj_pid(dude_obj), 1)` (the dude's name: CE proto.cc
+  protoGetName / F1 proto_name answer pid 0x1000000 with the dude's name) returned 0, so Medic (Vault 13) and
+  Lars (Junktown) stopped their dialogue.
+- `npm run dh1check` (`tools/dh1check.mjs`): parity, smoke and storycrawl with `--game dh1` (~90 s); exit 2
+  without games/dh1/, so `npm run checks` counts it as skipped there.
+- The 14 F1 scripts int2lua does not convert (the 10 `say*` scripts, prison, sammy, glow4w~1, ration) are used
+  by no map, proto or scripts.lst entry a map reaches; they would run on the VM.
+- The other `*check` tools compare DH2 against fallout2-ce (F2 data and formulas) and stay DH2-only.
 
 ## Open questions
 

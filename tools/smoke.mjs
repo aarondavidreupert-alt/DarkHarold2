@@ -4,6 +4,8 @@
 // changes to startup, loading, rendering and the game loop.
 //
 //   node tools/smoke.mjs [map ...]     default: artemple klamall denbus1
+//   node tools/smoke.mjs --game dh1 [map ...]   DH1 (Fallout 1, games/dh1/, wiki/dh1_plan.md),
+//                                      default: v13ent vault13 shadyw junkent hubdwntn brohd12 mbent
 //
 // Needs the extracted game data, so it is a local script, not in GitHub CI (like tools/parity.mjs).
 // Environment: SMOKE_PORT (default 8126), PARITY_PYTHON, SMOKE_SCREENSHOT_DIR (writes <map>.png).
@@ -14,11 +16,23 @@ import { chromium } from 'playwright'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const port = Number(process.env.SMOKE_PORT || 8126)
-const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['artemple', 'klamall', 'denbus1']
+const argv = process.argv.slice(2)
+const gameArg = argv.indexOf('--game')
+const dh1 = gameArg >= 0 && argv[gameArg + 1] === 'dh1'
+if (gameArg >= 0) argv.splice(gameArg, 2)
+const defaultMaps = dh1
+    ? ['v13ent', 'vault13', 'shadyw', 'junkent', 'hubdwntn', 'brohd12', 'mbent']
+    : ['artemple', 'klamall', 'denbus1']
+const maps = argv.length ? argv : defaultMaps
+const dataRoot = dh1 ? root + 'games/dh1/' : root
 const shotDir = process.env.SMOKE_SCREENSHOT_DIR
 
-if (!existsSync(root + 'maps')) {
-    console.error('smoke: no maps/ in the project root. Extract the game data first (see README.md).')
+if (!existsSync(dataRoot + 'maps')) {
+    console.error(
+        dh1
+            ? 'smoke: no games/dh1/maps/. Convert a Fallout 1 install first (tools/setup.py --game dh1, wiki/dh1_plan.md).'
+            : 'smoke: no maps/ in the project root. Extract the game data first (see README.md).',
+    )
     process.exit(2)
 }
 
@@ -97,7 +111,7 @@ try {
             }
         })
         const started = Date.now()
-        await page.goto(`${base}play.html?${map}`, { timeout: 60000 }).catch((e) => problems.push('goto: ' + e.message))
+        await page.goto(`${base}play.html?${map}${dh1 ? '#game=dh1' : ''}`, { timeout: 60000 }).catch((e) => problems.push('goto: ' + e.message))
         let state = 'timeout'
         try {
             await page.waitForFunction(
