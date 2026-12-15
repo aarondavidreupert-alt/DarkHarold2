@@ -52,8 +52,16 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     Brotherhood und Rückweg brachten je eine Raidergruppe, Beute und gut 1100 Kronkorken Lohn. Bei
     Beth gab es dafür die Metallrüstung (AC jetzt 17).
 
-**Stand:** Level 5, Metallrüstung, Jagdgewehr mit 54 Schuss .223, fünf Stimpaks, 187 Kronkorken, Lockpick
-71 %. Die Brotherhood ist auf der Karte bekannt. Militärbasis und Kathedrale noch nicht erreicht.
+11. **Militärbasis, erster Versuch.** Die Reise vom Hub verlief glatt: ein Radskorpion-Kampf, dank
+    Rüstung ohne Schaden. Vor der Basis stehen ein Nightkin-Sergeant, zwei Nightkin-Posten und eine
+    Supermutanten-Wache an der Tür. Der Posten am Tor lässt im Gespräch nur den Kampf zu. Weil Max dafür neben ihm stand,
+    kamen alle vier zugleich, und Max starb. Im zweiten Versuch schoss Max vom Kartenrand aus etwa 30 Feldern.
+    Bei Wahrnehmung 4 traf er nur gut jeden zweiten Schuss und floh mit halben HP auf die Weltkarte
+    (`flee()` hat funktioniert). Für die Basis ist Max auf Level 5 zu schwach.
+
+**Stand:** Level 5, Metallrüstung, Jagdgewehr, fünf Stimpaks, 187 Kronkorken, Lockpick 71 %. Max steht
+vor der Militärbasis auf der Weltkarte. Plan: erst stärker werden (weitere Karawanenfahrten bringen
+Erfahrung und Geld, Begleiter suchen), dann die Basis.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
