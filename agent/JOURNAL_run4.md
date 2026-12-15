@@ -934,3 +934,19 @@ Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle
   ist nicht gespeichert. **Weiter ab `r4_445_pres_ready`** mit `TRYR2` (Feuerstoß, dann Eagle auf den Kopf;
   wiederholen, bis er in Runde 1 fällt), dann Schlüssel aus der Leiche, Turm-Terminal auf encfite (119,105), Frank
   und Abspann. Den Browser-Bereich dabei sichtbar halten.
+
+### 33a. Schlüssel geholt, Flucht gescheitert
+
+- Die gedrosselte Seite hatte doch weitergearbeitet: Ada stand an Richardsons Leiche und nahm den **Presidential
+  Access Key** (PID 495). Speichern im Kampf ging nicht (kein `r4_446`).
+- Flucht 1: Treppe 287857 nach encgd (Karte 131), 91 Felder Weg. Nach zwei Gegnerrunden hatte Ada 65 HP, in der dritten
+  starb sie. **Auffällig (möglicher DH2-Fehler, nicht untersucht):** Mit 0 HP lief die tote Ada danach noch etwa
+  40 Felder (81,75 → 112,131), benutzte die Treppe und kam in encgd an (`player.dead = true`, Modus none). Erst später
+  ging es ins Hauptmenü. In CE endet das Spiel mit dem Tod des Spielers sofort.
+- Flucht 2 (wieder ab `r4_445`, Richardson beim dritten `TRYR2` gefallen, Schlüssel genommen): Reaktortreppe 285703,
+  39 Felder, aber der Weg führt an den Sicherheitsrobotern (90,75 / 93,74) vorbei. Ada starb unterwegs.
+- Hinweis zur Agent-API: `use(uid)` auf ein weit entferntes Objekt bewegt die Spielfigur im Kampf nicht. Man muss
+  mit `walk` in Teilstrecken laufen.
+- Ergebnis: Mit Adas Ausrüstung (0 Stimpaks, nur .44 und 12 Schuss 10mm) ist das Turm-Terminal von hier aus nicht
+  erreichbar. Nötig wären Stimpaks, Granaten und mehr 10mm JHP aus SF, also ein Spielstand vor dem Tanker, oder ein
+  anderer Weg (Granite, Speech 112 % gegen −75).
