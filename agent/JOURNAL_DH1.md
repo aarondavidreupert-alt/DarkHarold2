@@ -81,8 +81,18 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     die Grabenwache Max als Kunden durch, und bei Zack tauschte er Kronkorken, zwei Jagdgewehre, Lederrüstung
     und Vorschlaghammer gegen eine Power Fist mit zwei Energiezellen.
 
-**Stand:** Level 5 (14230 XP), Metallrüstung, Power Fist (rechts) und Jagdgewehr (links), sechs Stimpaks,
-1214 Kronkorken. Max ist am 8. Juni bei den Gun Runners in Boneyard.
+14. **Festgesessen bei den Gun Runners.** Der einzige Weg hinaus führt durch das Deathclaw-Gebiet (`laripper`).
+    Beim ersten Versuch stand Max an der Brücke fest: Die Grabenwache steht auf dem einzigen Feld am Ende
+    der Brücke. Sie tritt nur zur Seite, wenn man ihr sagt, man wolle zu Zack oder Gabriel. Den Hinweis
+    hatte der Nutzer. Meine Antwort „nur umsehen“ hat sie stattdessen verärgert, und sie griff an. Mit der
+    richtigen Antwort kam Max über die Brücke. Im Deathclaw-Gebiet starb er aber zweimal, schleichend wie
+    rennend: Drei Deathclaws nehmen ihm in einer Runde fast 60 HP, die Power Fist ritzt sie nur. Dazu ein
+    weiterer Engine-Fehler: Auch das Laden eines Spielstands auf dieser Karte hing (siehe unten).
+    Außerdem hängt `load` mitten im Kampf, dann hilft nur ein Neuladen der Seite.
+
+**Stand:** Level 5 (14230 XP), Metallrüstung, Power Fist und Jagdgewehr, sechs Stimpaks, 1214 Kronkorken.
+Max steht im Spielstand `dh1_23_gun_runners_power_fist` bei Zack. Mit Level 5 kommt er nicht durch das
+Deathclaw-Gebiet zurück. Das ist kein Engine-Fehler: Dort leben im Original Deathclaws.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -135,6 +145,9 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
   jetzt als geladen und wird nicht gezeichnet, wie fehlende Grafik in CE (`art.cc art_ptr_lock`). Die
   Ursache der fehlenden Bilder liegt in der Pipeline: `tools/fomap.py` schreibt die `roofFlags`-Schlüssel
   als Kachelnamen in `lagunrun.images.json`. Die Pipeline ist hier tabu, das steht unter Open im Plan.
+- **Spielstand-Laden bleibt bei fehlendem Bild hängen** (Commit `c30abff0`): Das Laden eines Spielstands
+  hat eine eigene Bildschleife ohne den Fehlerfall aus `b6374bb3`. Ein Spielstand bei den Gun Runners
+  lud nie fertig. Beide Wege nutzen jetzt `src/map/missingImage.ts`.
 - **Agent-API `bestShot`** (Commit `c7fab0fc`): `checkBadShot` meldet einen möglichen Schuss als
   `'ok'`. Der Filter hat genau diese Schüsse aussortiert.
 
