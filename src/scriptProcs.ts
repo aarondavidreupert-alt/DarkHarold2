@@ -59,6 +59,23 @@ export function scriptProcNumber(name: string): number {
     return i < 0 ? 0 : i
 }
 
+// fallout1-ce scripts.cc procTableStrs: Fallout 1's engine knows the first 24 of the names above.
+const F1_PROC_COUNT = 24
+
+/** DH1 (SCR-11 for Fallout 1): the engine procedures a script lacks, which fallout1-ce runs as its
+ *  procedure #1. scr_build_lookup_table stores SCRIPT_PROC_NO_PROC (0) for a name the program has
+ *  not, and exec_script_proc runs procedure 1 for 0 — with script->action set, so `script_action`
+ *  tells the script which event it is. 87 Fallout 1 scripts (Aradesh, Calder, Dane …) have no
+ *  talk_p_proc and answer action 11 in `start` (procedure #1 in all but one of them). Returns []
+ *  when the script has no `start` (case-insensitive) to run. */
+export function f1StartDispatchProcs(procs: readonly string[]): string[] {
+    const have = new Set(procs.map((p) => p.toLowerCase()))
+    if (!have.has('start')) {
+        return []
+    }
+    return SCRIPT_PROC_NAMES.slice(2, F1_PROC_COUNT).filter((n) => n !== 'none_x_bad' && !have.has(n))
+}
+
 // CE interpreter_extra.cc opDestroyObject / opDestroyMultipleObjects / opKillCritter /
 // opCritterDamage: on the script's own self_obj they set PROGRAM_FLAG_0x0100, which ends
 // _interpret — the rest of the procedure doesn't run.

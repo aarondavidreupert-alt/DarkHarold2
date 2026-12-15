@@ -54,6 +54,7 @@ import {
     f1InCity,
     f1SpecialEncounter,
     f1TargetTown,
+    f1TownCentre,
     f1TownMapEntrances,
     f1TownMapFile,
     f1UpdateTownStatus,
@@ -77,7 +78,14 @@ const art = (name: string) => `url('${assetUrl(`art/intrface/${name}.png`)}')`
 
 // --- The window ------------------------------------------------------------------------------
 
-type Input = { kind: 'town'; town: number } | { kind: 'toggle' } | { kind: 'click' } | { kind: 'key'; key: string }
+type Input =
+    | { kind: 'town'; town: number }
+    | { kind: 'toggle' }
+    | { kind: 'click' }
+    | { kind: 'key'; key: string }
+    /** the agent's click at a world position (agentApi.ts): the view scrolled to it first, as a
+     *  player scrolls before clicking */
+    | { kind: 'clickAt'; x: number; y: number }
 
 interface Ui {
     root: HTMLElement
@@ -105,6 +113,9 @@ let edgeY = 0
 let wheelX = 0
 let wheelY = 0
 let isOpen = false
+/** the running world_map call's locals and the town map's entrances, for the agent (agentApi.ts) */
+let session: Session | null = null
+let townShown: { town: number; entrances: { section: number; name: string }[] } | null = null
 
 function el(parent: HTMLElement, css: string, cls = ''): HTMLElement {
     const e = document.createElement('div')
@@ -592,6 +603,15 @@ export async function f1WorldMap(ctx: F1MapContext): Promise<void> {
         bailed: false,
         ...f1TimeAdder(),
     }
+    session = s
+    try {
+        await worldMapLoop(ctx, s)
+    } finally {
+        session = null
+    }
+}
+
+async function worldMapLoop(ctx: F1MapContext, s: Session): Promise<void> {
     switch (ctx.state) {
         case -1:
         case 1:
@@ -747,6 +767,20 @@ function randomMap(square: { r: number; c: number }): string {
 /** The input part of a world_map frame (the town buttons, the toggle, a click, the keys, the
  *  scrolling). True: the drop button was clicked (break). */
 function frameInput(s: Session): boolean {
+    let input = inputs.shift()
+    if (input?.kind === 'clickAt') {
+        const { x, y } = input
+        if (x - s.viewX < 0 || x - s.viewX >= 450 || y - s.viewY < 0 || y - s.viewY >= 442) {
+            s.viewX = Math.max(0, Math.min(F1_VIEWPORT_MAX_X, x - 225))
+            s.viewY = Math.max(0, Math.min(F1_VIEWPORT_MAX_Y, y - 221))
+        }
+        mouseX = x - s.viewX + 22
+        mouseY = y - s.viewY + 21
+        if (x === f1World.x && y === f1World.y) {
+            mouseY -= 1 // on the party: the hover's own centre (the drop button)
+        }
+        input = { kind: 'click' }
+    }
     let dx = Math.abs(mouseX - (f1World.x - s.viewX + 22))
     let dy = Math.abs(mouseY - (f1World.y - s.viewY + 20))
     if (dx < dy) {
@@ -755,7 +789,6 @@ function frameInput(s: Session): boolean {
         dy = Math.trunc(dy / 2)
     }
     s.hover = dx + dy <= 10
-    const input = inputs.shift()
     let key = ''
     if (input?.kind === 'town') {
         const t = input.town
@@ -893,6 +926,7 @@ export async function f1TownMap(ctx: F1MapContext): Promise<F1MapContext> {
             u.sections.style.display = 'block'
             u.sections.innerHTML = ''
             const { entrances, labelMode, mapTown } = f1TownMapEntrances(f1World, town, gvar)
+            townShown = { town, entrances: [] }
             for (const index of entrances) {
                 const h = F1_TOWN_HOTSPOTS[mapTown][index]
                 const name =
@@ -911,6 +945,7 @@ export async function f1TownMap(ctx: F1MapContext): Promise<F1MapContext> {
                     'left:0;top:0;width:164px;text-align:center;display:none;font:11px sans-serif;color:#00f800;white-space:nowrap',
                 )
                 label.textContent = name ?? ''
+                townShown.entrances.push({ section: index, name: name ?? '' })
                 spot.addEventListener('mouseenter', () => (label.style.display = 'block'))
                 spot.addEventListener('mouseleave', () => {
                     label.style.display = 'none'
@@ -928,6 +963,7 @@ export async function f1TownMap(ctx: F1MapContext): Promise<F1MapContext> {
         show()
         const tick = () => {
             if (!isOpen) {
+                townShown = null
                 resolve({ state: -1, town, section: 0 })
                 return
             }
@@ -946,6 +982,7 @@ export async function f1TownMap(ctx: F1MapContext): Promise<F1MapContext> {
         }
         const finish = (r: F1MapContext) => {
             u.sections.innerHTML = ''
+            townShown = null
             resolve(r)
         }
         setTimeout(tick, FRAME_MS)
@@ -972,4 +1009,43 @@ export async function f1OpenWorld(): Promise<void> {
         return
     }
     await f1WorldMap({ state: 0, town: f1World.town, section: 0 })
+}
+
+// --- The agent's view and hands (agentApi.ts, DH2 addition) ------------------------------------
+
+/** What the world map or town map window shows: the party, where it travels, the known towns (the
+ *  labelled buttons) and, on a town map, its entrances. */
+export function f1AgentWorld(): Record<string, unknown> {
+    const s = session
+    const towns: { town: number; name: string; centre: { x: number; y: number } }[] = []
+    for (let t = 0; t < F1_TOWN_COUNT; t++) {
+        if (f1World.firstVisit & (1 << t)) {
+            towns.push({ town: t, name: getMessage('map', 500 + t) ?? String(t), centre: f1TownCentre(t) })
+        }
+    }
+    return {
+        open: isOpen,
+        party: { x: f1World.x, y: f1World.y },
+        moving: !!s?.isMoving,
+        target: s?.isMoving ? { ...s.target } : null,
+        here: f1InCity(f1World.x, f1World.y),
+        towns,
+        townMap: townShown ? { town: townShown.town, entrances: townShown.entrances.slice() } : null,
+    }
+}
+
+/** The agent's input, as a player's click: a town button, the town / world toggle, a click on the
+ *  world (travel there; on the party: the drop button) or a town map entrance. */
+export function f1AgentInput(
+    i:
+        | { kind: 'town'; town: number }
+        | { kind: 'toggle' }
+        | { kind: 'clickAt'; x: number; y: number }
+        | { kind: 'section'; section: number },
+): boolean {
+    if (!isOpen) {
+        return false
+    }
+    inputs.push(i.kind === 'section' ? { kind: 'key', key: `section:${i.section}` } : i)
+    return true
 }

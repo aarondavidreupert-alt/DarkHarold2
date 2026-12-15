@@ -36,6 +36,8 @@ import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedW
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
 import { uiPort } from './uiPort.js'
+import { isDh1 } from './gameProfile.js'
+import { f1AgentInput, f1AgentWorld } from './worldmap/fo1/F1Worldmap.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
 import { unarmedActions, unarmedSelectedAction, unarmedAPCost } from './unarmed.js'
 import {
@@ -1768,6 +1770,9 @@ function unwield(hand: 'left' | 'right' | 'both' = 'both'): Record<string, unkno
 // The world map as the screen shows it: the party marker, its destination, and the places
 // drawn on the map (known areas: the circles and labels a player sees).
 function worldmap(): Record<string, unknown> {
+    if (isDh1()) {
+        return f1AgentWorld() // Fallout 1's world map (worldmap/fo1/F1Worldmap.ts)
+    }
     const wp = getWorldmapPlayer()
     const areas = Object.values(globalState.mapAreas ?? {})
         // what the screen shows: refreshAreaMarkers draws every known city (CE worldmap.cc
@@ -1787,6 +1792,9 @@ function worldmap(): Record<string, unknown> {
 // A click on the world map at (x, y) (Worldmap.ts onclick → partyInitWalking); waits until the
 // party stops (arrived, or an encounter / the map took over) or `timeoutMs` passes.
 async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Record<string, unknown>> {
+    if (isDh1()) {
+        return f1Travel({ kind: 'clickAt', x: Math.trunc(x), y: Math.trunc(y) }, timeoutMs)
+    }
     if (globalState.uiMode !== UIMode.worldMap) {
         return { error: 'world map not open', ...worldmap() }
     }
@@ -1825,6 +1833,59 @@ async function worldTravel(x: number, y: number, timeoutMs = 35000): Promise<Rec
     const wp = getWorldmapPlayer()
     const blockedOnWay = !!wp && !wp.target && (Math.abs(wp.x - x) > 1 || Math.abs(wp.y - y) > 1)
     return blockedOnWay ? { blocked: true, ...worldmap() } : worldmap()
+}
+
+// Fallout 1 (DH1): the world map and town map windows take a player's clicks through
+// f1AgentInput (F1Worldmap.ts) — a click on the world (on the party: the drop button), a town
+// button, the town / world toggle, a town map entrance. Waits until the party stops, the window
+// shows a town map, or a map loads (an encounter, a town).
+async function f1Travel(
+    input: Parameters<typeof f1AgentInput>[0],
+    timeoutMs = 60000,
+): Promise<Record<string, unknown>> {
+    if (!f1AgentInput(input)) {
+        return { error: 'world map not open', ...f1AgentWorld() }
+    }
+    // stopped for 3 s: arrived (an encounter or a town blinks and loads after the party stops)
+    const t0 = performance.now()
+    let still = 0
+    while (performance.now() - t0 < timeoutMs) {
+        await tick(200)
+        const w = f1AgentWorld()
+        if (!w.open || w.townMap) {
+            break
+        }
+        still = w.moving ? 0 : still + 200
+        if (still >= 3000) {
+            break
+        }
+    }
+    if (!f1AgentWorld().open) {
+        return { left: true, ...(await settle(30000)) }
+    }
+    return f1AgentWorld()
+}
+
+/** DH1: press a town button (travel there; at the town: its town map or, on the first visit, the
+ *  town itself). */
+function worldTown(town: number): Promise<Record<string, unknown>> {
+    return f1Travel({ kind: 'town', town })
+}
+
+/** DH1: the town / world toggle (the world map's town map, or back to the world). */
+function worldToggle(): Promise<Record<string, unknown>> {
+    return f1Travel({ kind: 'toggle' })
+}
+
+/** DH1: an entrance on the open town map (`worldmap().townMap.entrances[i].section`). */
+function worldEnter(section: number): Promise<Record<string, unknown>> {
+    return f1Travel({ kind: 'section', section })
+}
+
+/** DH1: the drop button (a click on the party): the town here, or the terrain map. */
+function worldDrop(): Promise<Record<string, unknown>> {
+    const w = f1AgentWorld() as { party: { x: number; y: number } }
+    return f1Travel({ kind: 'clickAt', x: w.party.x, y: w.party.y })
 }
 
 // ─── Error log ────────────────────────────────────────────────────────────────
@@ -1870,6 +1931,10 @@ export function installAgentApi(): void {
         timerDone,
         worldmap,
         worldTravel,
+        worldTown,
+        worldToggle,
+        worldEnter,
+        worldDrop,
         wield,
         unwield,
         reload,

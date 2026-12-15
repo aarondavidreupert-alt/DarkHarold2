@@ -19,7 +19,7 @@ import { IntFile } from './intfile.js'
 import type * as Scripting from './scripting.js'
 import { BinaryReader } from './util.js'
 import { dbg } from './logger.js'
-import { scriptProcNumber, STOPS_PROC_ON_SELF } from './scriptProcs.js'
+import { f1StartDispatchProcs, scriptProcNumber, STOPS_PROC_ON_SELF } from './scriptProcs.js'
 import { opMap, ScriptVM } from './vm.js'
 import * as GameTime from './gametime.js'
 import { BuiltinVarReader, setBuiltinVarReader, sslValue } from './lua/luaRuntime.js'
@@ -509,19 +509,30 @@ export class GameScriptVM extends ScriptVM {
                 ;(<any>this.scriptObj)[lower] = (<any>this.scriptObj)[procName]
             }
         }
+        if (isDh1()) {
+            // fallout1-ce exec_script_proc: a missing procedure runs `start` with its action (SCR-11)
+            const names = Object.keys(this.intfile.procedures)
+            const start = names.find((p) => p.toLowerCase() === 'start')!
+            const procs = this.scriptObj as unknown as Record<string, () => void>
+            for (const missing of f1StartDispatchProcs(names)) {
+                procs[missing] = () => {
+                    this.engineCall(start, [], scriptProcNumber(missing))
+                }
+            }
+        }
     }
 
     // An engine entry into a procedure (CE scripts.cc scriptExecProc): the startup code runs
     // before the first proc (setDeferObjectStart); script->action = proc before the run,
     // script->source = 0 after it (not while the proc waits in a dialogue).
-    engineCall(procName: string, args: any[] = []): any {
+    engineCall(procName: string, args: any[] = [], action = scriptProcNumber(procName)): any {
         const so = this.scriptObj
         const entry = so._pendingEntry
         if (entry) {
             so._pendingEntry = undefined
             entry()
         }
-        so.action = scriptProcNumber(procName)
+        so.action = action
         const waiting = this.suspended.length
         const r = this.call(procName, args)
         if (this.suspended.length <= waiting) {
