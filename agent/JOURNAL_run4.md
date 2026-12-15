@@ -642,3 +642,242 @@ Fehler in diesem Abschnitt:
   `m.getStat is not a function`; Party-Liste, Party-Loadout, Waffenhinweise und die Rast-Prüfung nehmen jetzt nur Critter.
 - Kein Weltkarten-Speichern (CE): Die Reise in Etappen ohne Zwischenstand. Zwischen Redding und San Francisco (um
   610,847) zwei Mal Zentauren-/Floater-Rudel; die Westroute über x = 475 lief ohne Kampf.
+
+## 27. Weitere Nebenquests: San Francisco, Navarro, Vault City, Gecko, Broken Hills (2026-12-14)
+
+Vom Stand `r4_r4_352_ahs9` (vor dem Tanker-Start, Stufe 15). Spielstände `r4_r4_357` … `r4_r4_379`.
+
+**Korrektur zu §26:** Die Basis sfelronb ist erreichbar, auch wenn city.txt den Eingang „Off“ führt: über das Objekt
+bei (106,132) im Shuttle-Bereich sfshutl1 (destinationMap 140); zurück über (163,117).
+
+**San Francisco:**
+- Brief an AHS-9 (485 = 2), Ada tritt den Hubologen bei (366 = 8), Pläne an Rocketman/Harry (561 = 2, +5000 XP).
+- Chips Milz (367 = 8): Lao Chou → Dr. Wong („He needs it to survive“) → Chip → Dr. Fung (umsonst dank Doc
+  Holliday) → Chip. Eine Dialogschleife setzte 367 von 7 auf 1 zurück; Chips CheckLoad setzt nach einem Tag 367 = 8,
+  also 30 h rasten und den Tanker neu betreten.
+- Ausschlüsse (vanilla): Dr. Fung behandelt keine Hubologen (fcdrfung Node033 bei 366 ≥ 8), deshalb die Milz **vor**
+  dem Beitritt. Hubologen-Treibstoff (535) nur, solange der Tanker nicht betankt ist (GVAR_SAN_FRAN_TANKER & 8).
+  AHS-7 gibt „Kill the Shi Emperor“ (559) statt Badgers Auftrag, wenn BADGER (447) gesetzt ist (fcoz7 Node2026);
+  559 nicht verfolgt (macht Shi und Chinatown feindlich). Lo Pan/Dragon (537/538, Unarmed 58) und Crockett (539,
+  braucht einfache Power Armor PID 3) ausgelassen.
+
+**Navarro:** Basis zu: Chris bietet keine Rekrutierung mehr (Hauptquest schon weiter), Tür 126114 (101,117) mit
+Lockpick 35 nicht zu öffnen. Xarn (554) und K9 (513) offen. Goris steht in Navarro auf Ebene 2.
+
+**Vault City:**
+- Pflug (80 = 6): bei Harry für 800 $ gekauft, Mr. Smith gibt eine Desert Eagle.
+- Stark (529 = 4): die acht Weltkartenpunkte um Gecko abgefahren (+350 XP, 300 $), „NCR schon erledigt“ (+750 XP,
+  500 $, Bewegungsmelder).
+- Moore (321 = 1): Koffer angenommen. Thomas Moore ist zwischen 2 und 7 Uhr unsichtbar (vcmoore `map_enter_p_proc`),
+  beim Betreten wird das geprüft, und die Spielzeit steht still, solange Ada nichts tut: eine kurze Weltkartenfahrt
+  bringt den Tag. **Ausgeschlossen:** Bishop greift jeden Made Man einer anderen Familie an (ncbishop Node001,
+  NEW_RENO_MADE_MAN 230 = 101), und Lynettes Enttarnung braucht die Lieferung (321 == 2). Neu geladen vor New Reno.
+- Lydia (497 = 1): angenommen, aber 10 Bier + 10 Schnaps sind kaum zu kaufen (jeder Händler 1–6 Flaschen, die großen
+  Vorräte liegen in Spinden der Familien), Belohnung 250 XP + 300 $. Nicht verfolgt.
+
+**Gecko:** Festus gibt „Optimize the powerplant“ (397 = 1), aber die Daten-Diskette erzeugt er nur bei
+GECKO_PLANT 82 = 12 (Vault-City-Weg); dieser Stand hat 9 (Gecko-Weg). Nicht abschließbar.
+
+**Broken Hills:** Eric (542 = 6): Auftrag angenommen (Node009 → Node010, 542 = 3), am Kraftwerkspult (broken1
+142,73) Science −30 gelungen (+1000 XP), Belohnung Buffout. Francis' Armdrücken (306): ST×EN 90 gegen Adas höchstens
+~85 auch mit Buffout, ausgelassen.
+
+**Vault 13 (487):** Das Sprachmodul (PID 356) verkauft nur Eldridge (New Reno, newr3): 3000 $, Feilschen auf 1500 $ nur
+mit CH > 8 oder kritischem Barter-Erfolg, sonst 2500 $ (nceldrid Node980). Eldridge hat kein Bargeld zum Ankauf;
+Renesco zahlte 362 $ für RadAway und Buffout (1632 $ gesamt). Zu teuer, ausgelassen.
+
+**Bohrinsel, dritter Anlauf (abgebrochen):** Stufe 17, 20 Punkte in Speech (82 → 112). Reihenfolge, die nötig ist:
+Turm-Terminal (encfite 119,105) braucht den **Presidential Access Key** (qiturtrm Node021a) und muss **vor** der
+Reaktorabschaltung bedient werden: Nach der Abschaltung schließt qibstdr1 (encpres → enctrp) und Frank spricht Ada an,
+sobald er sie sieht (qcfrank `critter_p_proc`, REACTOR == 1); vom Eingang aus führt jeder Weg zum Terminal durch
+Franks Blickfeld (Tür 80,96). Richardson fiel in zwei Zügen (P90c-Feuerstöße von 87,72), der Schlüssel liegt in seiner
+Leiche (mit `use` öffnen; `lootAll` drückt nur „Alle nehmen“). Danach töteten die Wachen Ada zweimal (rund 70 Schaden
+pro Runde): einmal beim Abwarten der Runden, einmal, weil `goto` im Kampf zu einem Feld außer Reichweite stehen bleibt.
+Den Abspann hat dieser Lauf schon zweimal erreicht (§19, §25), daher abgebrochen. Stand: `r4_r4_371_encdock`.
+
+Werkzeug-Notizen: `route(uid)` und `goto(x, y)` nehmen keine Objekte `{x, y}`; der „no route“-Befund aus sfelronb war ein
+Aufruffehler, kein Bug. `canSee(x, y, uid)` prüft Felder vorab (Franks Blickfeld). Die SKILLUP-Hilfe trifft den
+Done-Knopf bei schmalem Fenster nicht (Done bei 456,453 relativ zum Charakterbild).
+
+Quest-Bilanz (QSTAT auf `r4_r4_371_encdock`): **54 von 110 erledigt** (§26: 47). Offen angenommen: Smoke (191),
+GECK (480, Hauptquest), Brahmin (182), Moore (321), Lydia (497), Gecko optimieren (397), Salvatore töten (356),
+Mutagen-Serum (237), Vault-13-Rechner (487), Frog Morton (385), Shi-Kaiser (559), Hubologen-Treibstoff (535).
+
+## 28. Neuer Zweig ab `r4_r4_332_transaction_pre`: Familie Wright statt Salvatore (2026-12-15)
+
+Auftrag: Depot, Senatoren und alle New-Reno-Familien. Auf dem alten Zweig (Salvatores Made Man) sperren Orville und
+Bishop jeden Made Man einer anderen Familie; in NCR stehen dort vier Polizisten dauerhaft auf feindlich. Deshalb neu
+ab dem Stand vor Salvatores Transaktion (Made Man 230 = 0).
+
+**Familienwahl: Wright.** Nur Orville gibt das Sierra Army Depot (343) und Richards Mord (286); der Depot-Abschluss
+macht Ada zum Wright-Made-Man (ncorvill Node037 → Node982). Salvatore hätte 313 (Transaktion) und dessen Made Man
+gebracht, Wright bringt 286 + 343 + den Depot-Inhalt; Mordinos 356 (Salvatore töten) bleibt zusätzlich offen und passt
+zum Wright-Weg (die Salvatores haben Richard vergiftet).
+
+**Richard Wright (286 = 3, DONE):**
+- Orvilles Bürotür bewacht Keith: Ohne seine Erlaubnis (WRIGHT_FLAGS 285 Bit 1) warnt der erste Versuch an der Tür
+  (`niwridor` `test_use_tamper` → nckeiwri Timer 4, 254 | 512), der zweite macht die ganze Familie feindlich
+  (254 | 1, Kinder greifen an) — Vanilla. Keith: „Who are you?“ → „looking for a job“ (Speech-Wurf) → er klopft an.
+- Golgatha (Richards Grab, newrgo) ist ein eigenes Weltkartengebiet (Area 30); kein Ausgang aus den Straßenkarten,
+  nur Renescos Wegbeschreibung (ncrenesc Node075) oder Lloyd öffnen es; für den Fall nicht nötig.
+- Keith nach Richard fragen → „Which room was his?“ (FLAG_2 345 | 512) → Kommode `niwridrs` bei (117,108):
+  leere Jet-Dose (+500 XP). Jagged Jimmy J (newr2): Dose zeigen → Radskorpion-Gift (FLAG_1 314 | 2048, +500 XP).
+  Renesco (newr3): „Did you sell Jet …“ → „empty Jet canister“ → „radscorpion venom traces“ → … → „Who DID you sell
+  it to?“: die Salvatores (FLAG_1 | 64, +1000 XP). Der Zweig über „Jagged Jimmy said to ask you“ endet im Rauswurf.
+- Orville: „didn't die of an overdose“ → Dose → „Word is it was the Salvatores“ → 286 = 3, Belohnung, dann der
+  Depot-Auftrag (343 = 1, Area 8 bekannt). Saves `r4_383`–`r4_388`.
+
+**Sierra Army Depot (343 = 1, offen):** depolv1 hat sieben `wcturret` (feuern bei Sicht ≤ 17 Felder), die
+Eingangstür sprengt die Haubitze (`wihowitz`, Granate PID 430 in der Kiste bei 134,81 hinter der Bunkertür 134,85).
+`wspwrdwn` (120,83) schaltet nur den Elektrozaun. Ada hat 72 Schuss 10mm AP, 4 Stimpaks, 1020 $: zu wenig für die
+Türme. Eldridge (Barter 22) verlangt 453 $ für eine Granate und hat kein 10mm; Buster (ncrent) auch nicht.
+
+**NCR (unbewaffnet):**
+- Merk (ncrent, Rawhide): „Hubologe beseitigen“ angenommen (486 = 1). Abschluss nur durch Elrons Tod
+  (scenlone `destroy_p_proc`); Elron = „The Enlightened One“ in ncr1 (86,114) zwischen Polizisten. Offen.
+  Skeeters Weg zu Merk (NCR_MERK_WORK 190) braucht seinen „Riesen“-Zweig (Node002), nicht erreicht; Merk gibt den
+  Auftrag auch so.
+- In ncr1 stehen schon in Save 332 zwei Polizisten (102632, 102642 bei 132–137, 93–94) auf `LVAR_Hostile = 2` — von
+  einem bewaffneten Besuch vor 332. sccop setzt den Wert nie zurück (Vanilla): Sie greifen an, sobald sie Ada sehen,
+  auch unbewaffnet. Ein Weg außerhalb ihres Blickfelds (mit `canSee` vorab geprüft): Eingang (116,65) → (108,82) →
+  (111,86) → (111,92) → (104,92) → (98,93) → (97,101) → (80,108) → (74,114); der Pfadsucher selbst läuft sonst durch
+  ihr Blickfeld (102–106, 94–96).
+- Elise (ncr1 67,101): Rangers-Test angenommen (502 = 1, ELISE_SEED 262 = 3). Abschluss: ein Terminal am
+  Sklavenpferch in ncrent (`siterm`, Science +30 und Lockpick −20) öffnet die Türen (243 | 32). Beim Betreten des
+  Pferchs greifen Wächter, Vortis (heilt sich mit Stimpaks), Aufseher und Ratch an; Ada starb nach 14 Runden mit
+  leerem Magazin. Vortis' Kartenauftrag (195) ist die Gegenseite und schließt 502 aus — Elise ist der reichere Zweig.
+- Duppo (ncr1 132,85), im alten Zweig die 10mm-Quelle, steht genau neben den beiden feindlichen Polizisten.
+
+Stand: `r4_393_ncrent_terms` (ncrent, Elise und Merk angenommen). Bilanz auf diesem Zweig: **43 von 110 erledigt**
+(der alte Zweig hatte 54; die Quests von §26/§27 nach 332 fehlen hier noch). Engpass ist Munition: Ohne eine
+10mm-Quelle (Duppo, Mai Da Chiang in SF) sind Depot, Sklavenpferch und Bohrinsel nicht zu schaffen.
+
+## 29. Munition aus SF, Sklavenpferch, Ranger, Tandi und Vault 15
+
+- **Munition:** Mai Da Chiang (sfchina) verkaufte 5 Packungen 10mm AP (Save `r4_395_sf_ammo`). Dabei fiel AG153 auf
+  (Barter: eine gleiche Kopie auf dem Tisch erzeugte Geld) — behoben in `uiBarter/swap.ts` (ca45607c).
+- **Sklavenpferch (ncrent):** Vortis, Aufseher, sechs Wächter mit der P90c getötet; als die 10mm leer war, die Desert
+  Eagles und .44-Munition der Leichen genommen. Lenny und Ratch blieben neutral. Mein eigener Kampfhelfer hatte zwei
+  Fehler (Zug nicht beendet bei leerem Magazin; Feuerstoß verlangt mit einer Pistole) — kein Spielfehler.
+  Terminal (115,88) nach vier Versuchen: „Invalid code sequence“ ist der Fehlwurf, dann 243 | 32. Saves
+  `r4_396`–`r4_401`.
+- **Elise:** über die unbemerkte Route in ncr1 (nur Polizisten mit `LVAR_Hostile == 2` lösen beim Sehen einen Angriff
+  aus, sccop `critter_p_proc`; drei weitere stehen auf 1 und sind harmlos): „You freed the slaves“ → zweimal „Yes“ →
+  Rangerin, 502 = 2 (`r4_402_ranger`).
+- **Tandi (169):** Feargus lässt nur mit `GVAR_NCR_TANDI_WORK` (168) vor. Dusty (ncr1 88,145) setzt es mit „What's to do
+  in this town?“ ohne Bedingung (scdusty Node003); Karl würde bei guter Reaktion stattdessen den 8-Ball-Tipp geben.
+  Danach Feargus → Gunther (`do_unlock`) → Tandi: „I have many talents“ → „confident“ → „Excellent“ → „happy to help“.
+  Computerteile (PID 377) im Spind bei (96,102) auf Ebene 2 von Vault 15 (Aufzug in v15sent auf 84,81, im Vault
+  der zweite Aufzug bei 106,66; die Leiter bei 104,133 führt nach oben). Tandi nahm die Teile, Gunther zahlte
+  6000 $ (169 = 2, `r4_414_tandi_done`).
+- **Darion (474) nicht geschafft:** Der Spionage-Computer (80,125) steht neben Darion; sein Dialog endet in
+  Node998 (`LVAR_Hostile = 2`), und dann greift die ganze Vault an (acht Gegner, Ada bei 43 HP ohne Stimpaks).
+  Zurückgeladen; die Teile reichen Tandi. Spionage-Holodisk (476) damit auch offen.
+- **Westins Ranch (484/483/500) gesperrt:** ncr1 hat sieben Ausgangsfelder nach ncr3 (161,103–109). Auf jedem liegt eine
+  Wand, ein „block“-Feld (pid 0x2000043) oder ein Kraftfeld (pid 0x200060d), und kein Skript entfernt sie. CE blockiert
+  dort genauso (`object.cc _obj_blocking_at`), und der Übergang feuert nur, wenn der Spieler auf dem Feld steht
+  (`_obj_move_to_tile`). Der Stadteingang „NCR: Westin Ranch“ (city.txt entrance_4) ist `Off`, bis die Karte einmal
+  betreten wurde. Offene Frage für die Hauptsitzung: Sind die Sperren in der Original-`ncr1.map` an derselben Stelle,
+  oder verschiebt `fomap.py` sie? (Nicht geprüft, Pipeline-Code.)
+- **Kein Bug:** Ein Wegpunkt im Osten von ncr1 führte über einen 104-Felder-Umweg und dabei über das ncr2-Ausgangsfeld.
+
+Stand `r4_415_ncr1_east` (Stufe 15, 6000 $, keine Stimpaks): **45 von 110 erledigt**.
+
+## 30. Sierra Army Depot und Made Man der Wrights
+
+- **Einkauf (ncrent):** Buster verkauft kein Stimpak, aber 10mm JHP (7 Packungen) und .44 JHP (9) für 3750 $.
+- **Rätselhafter Zustand auf der ersten Reise (nicht reproduziert):** Nach der Brücken-Sonderbegegnung (`rndbridg`,
+  +5000 XP) und einem Halt in Broken Hills stand Ada in `desert1` mit allen Quest-GVARs auf 0 (169, 286, 343),
+  Area 8 unbekannt, anderer Munition (10mm AP 4, JHP 1) und 121123 XP statt 107313. Die Seite war nicht neu
+  geladen (performance.now ≈ 98 min); geschrieben wurden dazwischen nur `r4_trav` (broken2) und ein AUTOSAVE.
+  Neu geladen von `r4_416`: dieselbe Reise (andere Begegnungen) mit 500-ms-Überwachung von GVAR 169, XP und
+  Munition je Kartenwechsel blieb sauber. Ursache offen — Kandidaten: die Brücke (`ecbridge`) oder ein Ladevorgang
+  aus dem Reisehelfer. Für die Hauptsitzung vermerkt, kein Fix.
+- **Türme (depolv1):** Eine Sichtkarte (`canSee` + Abstand ≤ 17, wie `wcturret critter_p_proc`) zeigt bei y = 103
+  eine durchgehende Wand, deren Lücken je ein Turm bewacht; Schleichen half nicht (das Feld 96,103 liegt genau auf
+  Abstand 17). Lösung: den einen Turm (102,89) von dort aus bekämpfen, wo nur er sieht — DR 40, aber mit der P90c
+  in zwei Runden zerstört, ohne Treffer gegen Ada (Advanced Power Armor). Später fielen so auch 72,67, 115,59 und
+  ein südlicher Turm; die Türme trafen Ada nie.
+- **Bunker (134,85):** Schloss nach sechs Versuchen offen. Die Falle löste einmal aus (29 Schaden); in wibnkdor heißt
+  `LVAR_Trapped == 0` „Falle scharf“, der erste Traps-Wurf setzte es auf 1, die Meldung „You fail to find any
+  traps“ danach bedeutet „keine Falle mehr“. Granate (PID 430) aus der Munitionskiste.
+- **Haubitze (71,88):** Granate auf die Haubitze, dann benutzen — „You fire the howitzer at the door, blowing it
+  open.“ Den Eingangsturm 115,59 mit der Desert Eagle zerstört, Ausgang 28 → `depolva`: 343 = 2 (depolva
+  `map_enter_p_proc`).
+- **Orville (newr4 88,118):** „Yes. I managed to get inside and found …“ → Made Man; Spitzname „Sly“. Saves
+  `r4_417`–`r4_428`.
+
+Stand `r4_428_made_man` (Stufe 15, Level-up offen): **46 von 110 erledigt**.
+
+## 31. Unterwegs zur Bohrinsel (angefangen)
+
+- Mai Da Chiang: 8 Packungen 10mm AP gegen 2395 $ und zwei Desert Eagles (Händlergeld 6859 → 9254, also genau
+  Adas Geld — AG153 hält). Keine Stimpaks in SF Chinatown.
+- Tanker (363 = 15): Auf Ebene 1 tauchten wieder Aliens auf (Alien, Tough Alien). Ada gewann mit der P90c,
+  verbrauchte dabei die letzten 3 Stimpaks und ruhte sich auf 102 HP aus (`r4_430_tanker_l1`). Die Treppen auf
+  Ebene 1 (97,68 / 124,83) führen zurück nach Ebene 0; den Weg zur Brücke (Ebene 2, 94,87) habe ich noch nicht
+  gefunden. Ada steht jetzt in einem abgeschlossenen Raum auf Ebene 0 (124,85).
+- Auffällig: Nach dem Ausruhen meldet `observe` „LEVEL UP“, aber Stufe und Charakterbildschirm bleiben bei 15 —
+  der Hinweis scheint veraltet (noch nicht untersucht).
+
+Stand: **46 von 110 erledigt.** Offen auf diesem Zweig: Bohrinsel und Abspann; Darion und Spionage-Holodisk
+(Vault 15); Westins Ranch (Ausgang gesperrt, siehe §29).
+
+### 31a. Der „LEVEL UP“-Hinweis war richtig (kein Spielfehler)
+
+`observe().notices` meldet „LEVEL UP“, solange Stufe > `editorLastLevel` (CE `gCharacterEditorLastLevel`). Mein
+SKILLUP-Helfer öffnete den Charakterbildschirm (`characterEditorUpdateLevel` vergibt dann 20 Punkte und den Perk),
+traf aber den DONE-Knopf über feste 640×480-Koordinaten — bei 1024×768 lag dort das Nachrichtenfeld — und schloss mit
+Escape. Escape ist Abbrechen, und CE stellt dabei auch `gCharacterEditorLastLevel` zurück
+(`character_editor.cc characterEditorRestorePlayer`); DH2 tut dasselbe (`uiCharacter/viewer.ts` `cancel`). Ein
+zusätzlicher Plus-Klick ergab „Not enough skill points available“. Mit dem DONE-Knopf (`lilredup`, der mittlere der
+drei) übernommen: Perk Bonus Rate of Fire, Speech 82 → 112 % (`r4_431_levelup_done`). Behoben ist nur der Helfer
+(`agent_saves`, nicht im Repo).
+
+### 31b. Der kaputte Spielstand auf der Reise zum Depot (für die Hauptsitzung)
+
+Genau so, wie es passiert ist (Zeiten UTC, 2026-12-15):
+1. `r4_416_ncrent_ammo` (ncrent, 03:59:10) geladener Stand, gesund: GVAR 169 = 2, 343 = 1, Area 8 bekannt, XP 107313,
+   Munition 10mm JHP 7 / .44 JHP 11 / .44 FMJ 3, 6195 → 2395 $ nach dem Kauf bei Buster.
+2. `EXITTO(-2)` von ncrent → Weltkarte, dann `TRAVEL2({x:923,y:822}, 4)` (Reisehelfer mit bis zu 4 Begegnungen).
+3. Sonderbegegnung **`rndbridg`**: Robed Figure (`ECBridge`, uid 215156 bei 106,124), Ada bei 106,125. Log:
+   „You encounter: A man guarding a bridge.“ → „You gain 5000 experience points.“ → „You have gone up a level.“
+   (Die Fragen beantwortete der Reisehelfer per Dialog-Helfer; den genauen Antwortpfad habe ich nicht protokolliert.)
+   Der Reisehelfer hing danach in der Karte; ich setzte `H.stop`.
+4. `EXITTO(-2)` aus rndbridg meldete „no reachable exit“, ein zweiter `TRAVEL2` endete mit `stuck: broken2` —
+   Ada stand in **Broken Hills (broken2, 144,121)**, Weltkarte 1175,875. Der Reisehelfer speicherte dort zweimal
+   **`r4_trav`** (04:01:23 und 04:01:40).
+5. `EXITTO(78)` → broken1, `EXITTO(-2)`, `TRAVEL2` → 922,822, `ENTER(0)` → **`desert1`** statt des Depots (Area 8
+   unbekannt). Danach schrieb das Spiel **`AUTOSAVE`** (desert1, 04:04:28).
+6. Befund in desert1: `GV(169/286/343)` = 0, `QSTAT` zeigt 343 = 0, `areaIsKnown(8)` = false, Stufe 16, XP 121123,
+   Munition 10mm AP 4 / 10mm JHP 1 / .44 JHP 1, HP 107. Die Seite war nicht neu geladen (`performance.now` ≈ 5900 s).
+Nicht geklärt, wann genau zwischen Schritt 3 und 6 der Zustand umsprang (keine Überwachung lief). Die Wiederholung
+derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, city2) blieb sauber.
+
+## 32. Bohrinsel, zweiter Anlauf: Tanker-Brücke, Puzzle-Raum, Richardson (2026-12-15)
+
+- Brücke des Tankers: Ebene 0 → Leiter (124,85) → Ebene 1 → Treppe 155954 (83,105) → Ebene 0 (Westseite) → Treppe
+  154193 (58,106) → **Ebene 2**. Brückenrechner 156903 (94,87) „Go.“ → encdock (`r4_432`, `r4_433`).
+- Stufe 16 (XP vom Tanker): 20 Punkte auf Lockpick (35 → 55 %). Bei Stufe 15 kam Bonus Rate of Fire, Speech 112 %.
+- Weg: encdock → encfite → encgd (diesmal +0 XP) → encfite → Treppe 278334 → encdet → Treppe 283486 → **enctrp**.
+- **Puzzle-Raum (enctrp).** Lockpick an den Puzzle-Türen (qipzldor) schockt bei aktivem Feld *immer* mit 20–40 Schaden
+  (`use_skill_on_p_proc`: Lockpick wird gewürfelt, aber bei `LVAR_Active_Shock == 0` gibt es nur den Schock). Nur Traps
+  (−40) schaltet das Feld 30 Ticks ab. Vier Lockpick-Versuche haben Ada getötet. Der Tod lädt das Hauptmenü, daher
+  sah es aus wie ein Neuladen der Seite.
+  **Offene Frage:** Die 16 Puzzle-Türen haben in DH2 `openFlags 0`, also kein Lock-Bit, und gehen von Hand auf. So
+  kam Ada durch die mittlere Reihe (106,87 / 97 / 107 / 117), nur 30 HP Bodenschaden. Die Terminals (qipzltrm
+  Term1–9) öffnen Türen mit `obj_unlock` und schließen sie mit `obj_lock`. Das Puzzle ist also auf verschlossene
+  Türen ausgelegt. Ob die Original-Karte enctrp.map dort das Lock-Bit (0x02000000) setzt oder `fomap.py` es verliert,
+  ist nicht geprüft. Die Tür-Skripte prüfen selbst `obj_is_locked`. Danach sprengte der G.E.C.K. die Tür
+  285273 („The door blasts open from your GECK code“) → `r4_438_geck_door`.
+- **encpres, Richardson.** Ada hat nur noch 12 Schuss 10mm (AP-Packungen im Tanker verbraucht), dazu die Desert Eagle
+  mit .44 (172 Schuss). Mit P90c links und Eagle rechts (der Handwechsel kostet keine AP; Eagle-Einzelschuss 4 AP):
+  Feuerstoß 26 + Eagle 21 → Richardson 8 HP; in Runde 2 tötet ihn die Eagle (`r4_441_dual_ready`). Danach ist der
+  ganze Raum feindlich: 11 Gegner, darunter 5 Wachen mit 200 HP und 2 Sicherheitsroboter. In der ersten Gegnerrunde
+  traf niemand Ada. Richardson floh aber vorher nach (77,78), neben die Wachen (77,86 / 82,91). Auf dem Weg zur Leiche
+  starb Ada, beide Male. **Hier ist dieser Zweig vorerst stehengeblieben.** Nächster Versuch: Richardson muss in
+  Runde 1 fallen (Feuerstoß-Kritischer, oder mehr 10mm JHP vorher kaufen), damit die Leiche bei (84,68) liegt.
+  Alternativ zuerst Murray (Reaktor) und den Schlüssel danach holen.
+
+Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle HP), `r4_440_before_richardson`,
+`r4_441_dual_ready` (Waffen in beiden Händen, vor dem Kampf).
