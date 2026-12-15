@@ -30,6 +30,7 @@ import { world } from '../state/world.js'
 import { assets } from '../state/assets.js'
 import { heart } from '../heart.js'
 import { dbg, dbgWarn } from '../logger.js'
+import { missingMapImage } from './missingImage.js'
 import {
     createObjectWithPID,
     Critter,
@@ -349,14 +350,6 @@ GameMap.prototype.loadMap = function (
         dbg('map', `[Main] Loading map ${mapName} from clean load`)
         this.loadNewMap(mapName, startingPosition, startingElevation, loadedCallback)
     }
-}
-
-// An image of the map's list that can't be loaded (a missing file) still counts as done, or the
-// load would wait for it forever (isLoading stays set, input is blocked). It stays undrawn, as
-// missing art in CE (art.cc art_ptr_lock returns null and the draw is skipped).
-function missingMapImage(file: string): void {
-    dbgWarn('map', `missing map image ${file}.png`)
-    assets.loadingAssetsLoaded++
 }
 
 GameMap.prototype.loadNewMap = function (

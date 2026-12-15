@@ -67,6 +67,7 @@ import { scheduleKnockoutEvent } from './combat/results.js'
 import { uiPort } from './uiPort.js'
 import { Combat, type SavedCombat } from './combat/Combat.js'
 import { gameErrorLog, type SavedErrorLog } from './errorLog.js'
+import { missingMapImage } from './map/missingImage.js'
 
 // Saving and loading support
 
@@ -945,10 +946,14 @@ export function load(id: number): void {
 
             for (const img of toLoad) {
                 ensureCycleMask(img)
-                heart.graphics.newImage(img + '.png', (r: HTMLImageElement) => {
-                    assets.images[img] = r
-                    assets.loadingAssetsLoaded++
-                })
+                heart.graphics.newImage(
+                    img + '.png',
+                    (r: HTMLImageElement) => {
+                        assets.images[img] = r
+                        assets.loadingAssetsLoaded++
+                    },
+                    () => missingMapImage(img),
+                )
             }
         }
     })
