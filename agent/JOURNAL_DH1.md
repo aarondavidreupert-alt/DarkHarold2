@@ -32,8 +32,16 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
    Radskorpione (gestorben), zweimal eine Supermutanten-Patrouille (neu geladen, nicht gekämpft) und fünf
    Raider (gestorben). Ohne Rüstung und Stimpaks hält Max keine Gruppe aus.
 
-**Stand:** Wasserchip zurückgebracht, Level 5, keine Kronkorken, keine Rüstung, keine Stimpaks. Militärbasis
-und Kathedrale noch nicht erreicht.
+8. **Ausrüsten statt durchrennen.** Nach den Toden auf dem Weg nach Westen bekam die Agent-API eine
+   Routine pro Karte (`checkup()`) und die Werkzeuge dafür: Handeln, Plündern, Kampf beenden, Flucht,
+   rotierende Spielstände und eine Schussregel (Augen erst ab 60 %). Zurück in Killians Laden kam der
+   Attentäter Kenji; Killian und die Wachen erledigten ihn. Danach lief der Kampf weiter, weil noch
+   Unbeteiligte in der Kampfliste standen. Das ist CE-Verhalten: Der Spieler beendet so einen Kampf mit
+   „End Combat“. Kenji hatte ein Jagdgewehr dabei. Bei Killian habe ich Pistole, 10mm-Munition, Messer,
+   Schlagring und Fackeln gegen zwei Stimpaks, eine Schachtel .223 und 70 Kronkorken getauscht.
+
+**Stand:** Wasserchip zurückgebracht, Level 5 (Punkte noch nicht verteilt), Jagdgewehr mit 56 Schuss,
+zwei Stimpaks, 70 Kronkorken, keine Rüstung. Militärbasis und Kathedrale noch nicht erreicht.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -55,8 +63,8 @@ und Kathedrale noch nicht erreicht.
 - Aradesh bietet nach dem Säubern der Höhle kein Abschlussthema an (alle sieben sichtbaren Skorpione tot).
   Nicht geklärt, ob ein Skorpion fehlt oder ein Skriptfehler.
 - `[Audio] SFX stem not found: whc1xxx1` (mountn1) — eine fehlende Sounddatei.
-- Agent-API: Es gibt keinen Aufruf zum Handeln (Barter). Ausrüstung lässt sich nur über die
-  Handelsoberfläche kaufen, und Max hat ohnehin keine Kronkorken.
+- ~~Agent-API: kein Aufruf zum Handeln~~ — erledigt (Commit `307066ab`: `barter()`, `barterPut`,
+  `barterOffer`, `barterEnd`).
 - Kein Engine-Fehler, aber für Agenten: die Charakterseite hat keine DOM-Ids; Skillpunkte gingen über den
   `onclick` der Skillzeile und `onmousedown`/`onmouseup` des Plus-Knopfs.
 
@@ -91,3 +99,4 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_16_vault12_top | vaultnec, Ebene 0 | nach dem Kampf gegen die übrigen Wachen |
 | dh1_17_chip_returned | vault13, Ebene 2 | Chip abgegeben, Level 5, 11780 XP |
 | dh1_18_junktown | junkkill | in Killians Laden, morgens, Waffe weggesteckt |
+| dh1_19_junktown_rifle | junkkill | nach Kenji und dem Handel mit Killian: Jagdgewehr, 2 Stimpaks |
