@@ -822,3 +822,34 @@ Stand `r4_428_made_man` (Stufe 15, Level-up offen): **46 von 110 erledigt**.
 
 Stand: **46 von 110 erledigt.** Offen auf diesem Zweig: Bohrinsel und Abspann; Darion und Spionage-Holodisk
 (Vault 15); Westins Ranch (Ausgang gesperrt, siehe §29).
+
+### 31a. Der „LEVEL UP“-Hinweis war richtig (kein Spielfehler)
+
+`observe().notices` meldet „LEVEL UP“, solange Stufe > `editorLastLevel` (CE `gCharacterEditorLastLevel`). Mein
+SKILLUP-Helfer öffnete den Charakterbildschirm (`characterEditorUpdateLevel` vergibt dann 20 Punkte und den Perk),
+traf aber den DONE-Knopf über feste 640×480-Koordinaten — bei 1024×768 lag dort das Nachrichtenfeld — und schloss mit
+Escape. Escape ist Abbrechen, und CE stellt dabei auch `gCharacterEditorLastLevel` zurück
+(`character_editor.cc characterEditorRestorePlayer`); DH2 tut dasselbe (`uiCharacter/viewer.ts` `cancel`). Ein
+zusätzlicher Plus-Klick ergab „Not enough skill points available“. Mit dem DONE-Knopf (`lilredup`, der mittlere der
+drei) übernommen: Perk Bonus Rate of Fire, Speech 82 → 112 % (`r4_431_levelup_done`). Behoben ist nur der Helfer
+(`agent_saves`, nicht im Repo).
+
+### 31b. Der kaputte Spielstand auf der Reise zum Depot (für die Hauptsitzung)
+
+Genau so, wie es passiert ist (Zeiten UTC, 2026-12-15):
+1. `r4_416_ncrent_ammo` (ncrent, 03:59:10) geladener Stand, gesund: GVAR 169 = 2, 343 = 1, Area 8 bekannt, XP 107313,
+   Munition 10mm JHP 7 / .44 JHP 11 / .44 FMJ 3, 6195 → 2395 $ nach dem Kauf bei Buster.
+2. `EXITTO(-2)` von ncrent → Weltkarte, dann `TRAVEL2({x:923,y:822}, 4)` (Reisehelfer mit bis zu 4 Begegnungen).
+3. Sonderbegegnung **`rndbridg`**: Robed Figure (`ECBridge`, uid 215156 bei 106,124), Ada bei 106,125. Log:
+   „You encounter: A man guarding a bridge.“ → „You gain 5000 experience points.“ → „You have gone up a level.“
+   (Die Fragen beantwortete der Reisehelfer per Dialog-Helfer; den genauen Antwortpfad habe ich nicht protokolliert.)
+   Der Reisehelfer hing danach in der Karte; ich setzte `H.stop`.
+4. `EXITTO(-2)` aus rndbridg meldete „no reachable exit“, ein zweiter `TRAVEL2` endete mit `stuck: broken2` —
+   Ada stand in **Broken Hills (broken2, 144,121)**, Weltkarte 1175,875. Der Reisehelfer speicherte dort zweimal
+   **`r4_trav`** (04:01:23 und 04:01:40).
+5. `EXITTO(78)` → broken1, `EXITTO(-2)`, `TRAVEL2` → 922,822, `ENTER(0)` → **`desert1`** statt des Depots (Area 8
+   unbekannt). Danach schrieb das Spiel **`AUTOSAVE`** (desert1, 04:04:28).
+6. Befund in desert1: `GV(169/286/343)` = 0, `QSTAT` zeigt 343 = 0, `areaIsKnown(8)` = false, Stufe 16, XP 121123,
+   Munition 10mm AP 4 / 10mm JHP 1 / .44 JHP 1, HP 107. Die Seite war nicht neu geladen (`performance.now` ≈ 5900 s).
+Nicht geklärt, wann genau zwischen Schritt 3 und 6 der Zustand umsprang (keine Überwachung lief). Die Wiederholung
+derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, city2) blieb sauber.
