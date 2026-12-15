@@ -84,6 +84,12 @@ Saves are ordinary IndexedDB records (origin `localhost:8124`), exported as JSON
 visited map is in it). To continue elsewhere: start the server, `await dh2agent.importSave('<file>.json')`,
 then `dh2agent.load(id)`. Saving in combat is refused, as in CE.
 
+`load(name)` loads the newest save of that name in the whole database, whatever branch of the game it came
+from. A helper that reuses one checkpoint name (`trav`, `cp`) and reloads it by name can load a save from an
+abandoned branch when the current trip has not written one yet (agent run 4, journal §31c: quest GVARs, known
+areas, XP and inventory jumped back a day). Keep the id `save()` / `saveAndExport()` returns and load that id;
+write the checkpoint before the trip starts.
+
 ## Automated checks (`npm run autocheck`)
 
 `tools/autocheck.mjs` drives the game headless (Playwright, like `npm run smoke` / `storycrawl`) through
