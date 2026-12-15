@@ -702,3 +702,52 @@ Done-Knopf bei schmalem Fenster nicht (Done bei 456,453 relativ zum Charakterbil
 Quest-Bilanz (QSTAT auf `r4_r4_371_encdock`): **54 von 110 erledigt** (§26: 47). Offen angenommen: Smoke (191),
 GECK (480, Hauptquest), Brahmin (182), Moore (321), Lydia (497), Gecko optimieren (397), Salvatore töten (356),
 Mutagen-Serum (237), Vault-13-Rechner (487), Frog Morton (385), Shi-Kaiser (559), Hubologen-Treibstoff (535).
+
+## 28. Neuer Zweig ab `r4_r4_332_transaction_pre`: Familie Wright statt Salvatore (2026-12-15)
+
+Auftrag: Depot, Senatoren und alle New-Reno-Familien. Auf dem alten Zweig (Salvatores Made Man) sperren Orville und
+Bishop jeden Made Man einer anderen Familie; in NCR stehen dort vier Polizisten dauerhaft auf feindlich. Deshalb neu
+ab dem Stand vor Salvatores Transaktion (Made Man 230 = 0).
+
+**Familienwahl: Wright.** Nur Orville gibt das Sierra Army Depot (343) und Richards Mord (286); der Depot-Abschluss
+macht Ada zum Wright-Made-Man (ncorvill Node037 → Node982). Salvatore hätte 313 (Transaktion) und dessen Made Man
+gebracht, Wright bringt 286 + 343 + den Depot-Inhalt; Mordinos 356 (Salvatore töten) bleibt zusätzlich offen und passt
+zum Wright-Weg (die Salvatores haben Richard vergiftet).
+
+**Richard Wright (286 = 3, DONE):**
+- Orvilles Bürotür bewacht Keith: Ohne seine Erlaubnis (WRIGHT_FLAGS 285 Bit 1) warnt der erste Versuch an der Tür
+  (`niwridor` `test_use_tamper` → nckeiwri Timer 4, 254 | 512), der zweite macht die ganze Familie feindlich
+  (254 | 1, Kinder greifen an) — Vanilla. Keith: „Who are you?“ → „looking for a job“ (Speech-Wurf) → er klopft an.
+- Golgatha (Richards Grab, newrgo) ist ein eigenes Weltkartengebiet (Area 30); kein Ausgang aus den Straßenkarten,
+  nur Renescos Wegbeschreibung (ncrenesc Node075) oder Lloyd öffnen es; für den Fall nicht nötig.
+- Keith nach Richard fragen → „Which room was his?“ (FLAG_2 345 | 512) → Kommode `niwridrs` bei (117,108):
+  leere Jet-Dose (+500 XP). Jagged Jimmy J (newr2): Dose zeigen → Radskorpion-Gift (FLAG_1 314 | 2048, +500 XP).
+  Renesco (newr3): „Did you sell Jet …“ → „empty Jet canister“ → „radscorpion venom traces“ → … → „Who DID you sell
+  it to?“: die Salvatores (FLAG_1 | 64, +1000 XP). Der Zweig über „Jagged Jimmy said to ask you“ endet im Rauswurf.
+- Orville: „didn't die of an overdose“ → Dose → „Word is it was the Salvatores“ → 286 = 3, Belohnung, dann der
+  Depot-Auftrag (343 = 1, Area 8 bekannt). Saves `r4_383`–`r4_388`.
+
+**Sierra Army Depot (343 = 1, offen):** depolv1 hat sieben `wcturret` (feuern bei Sicht ≤ 17 Felder), die
+Eingangstür sprengt die Haubitze (`wihowitz`, Granate PID 430 in der Kiste bei 134,81 hinter der Bunkertür 134,85).
+`wspwrdwn` (120,83) schaltet nur den Elektrozaun. Ada hat 72 Schuss 10mm AP, 4 Stimpaks, 1020 $: zu wenig für die
+Türme. Eldridge (Barter 22) verlangt 453 $ für eine Granate und hat kein 10mm; Buster (ncrent) auch nicht.
+
+**NCR (unbewaffnet):**
+- Merk (ncrent, Rawhide): „Hubologe beseitigen“ angenommen (486 = 1). Abschluss nur durch Elrons Tod
+  (scenlone `destroy_p_proc`); Elron = „The Enlightened One“ in ncr1 (86,114) zwischen Polizisten. Offen.
+  Skeeters Weg zu Merk (NCR_MERK_WORK 190) braucht seinen „Riesen“-Zweig (Node002), nicht erreicht; Merk gibt den
+  Auftrag auch so.
+- In ncr1 stehen schon in Save 332 zwei Polizisten (102632, 102642 bei 132–137, 93–94) auf `LVAR_Hostile = 2` — von
+  einem bewaffneten Besuch vor 332. sccop setzt den Wert nie zurück (Vanilla): Sie greifen an, sobald sie Ada sehen,
+  auch unbewaffnet. Ein Weg außerhalb ihres Blickfelds (mit `canSee` vorab geprüft): Eingang (116,65) → (108,82) →
+  (111,86) → (111,92) → (104,92) → (98,93) → (97,101) → (80,108) → (74,114); der Pfadsucher selbst läuft sonst durch
+  ihr Blickfeld (102–106, 94–96).
+- Elise (ncr1 67,101): Rangers-Test angenommen (502 = 1, ELISE_SEED 262 = 3). Abschluss: ein Terminal am
+  Sklavenpferch in ncrent (`siterm`, Science +30 und Lockpick −20) öffnet die Türen (243 | 32). Beim Betreten des
+  Pferchs greifen Wächter, Vortis (heilt sich mit Stimpaks), Aufseher und Ratch an; Ada starb nach 14 Runden mit
+  leerem Magazin. Vortis' Kartenauftrag (195) ist die Gegenseite und schließt 502 aus — Elise ist der reichere Zweig.
+- Duppo (ncr1 132,85), im alten Zweig die 10mm-Quelle, steht genau neben den beiden feindlichen Polizisten.
+
+Stand: `r4_393_ncrent_terms` (ncrent, Elise und Merk angenommen). Bilanz auf diesem Zweig: **43 von 110 erledigt**
+(der alte Zweig hatte 54; die Quests von §26/§27 nach 332 fehlen hier noch). Engpass ist Munition: Ohne eine
+10mm-Quelle (Duppo, Mai Da Chiang in SF) sind Depot, Sklavenpferch und Bohrinsel nicht zu schaffen.
