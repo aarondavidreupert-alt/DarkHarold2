@@ -174,3 +174,78 @@ Erstellung: Editor per JS (Hauptmenü-Knöpfe per `onclick`, Plus/Minus per `onm
   oder Glück ≥ 8 oder der Präsidentenschlüssel).
 - Treibstoff: Shi-Chemierechner (fschesta): Hacken = erst Science −110, sonst Science +100 (sicher) → „Direct fuel to
   Poseidon tanker“ (Bit 8).
+
+### 8. Treibstoff, Abfahrt, Bohrinsel (Level 7 → 9)
+
+- Zurück durch den Laderaum (HOPS3; ein Tough Alien saß auf der direkten Linie, der Umweg über die Leiter (83,105)
+  zum Deck ging). Shi-Chemierechner in sfchina2 (133,91): „Activate station“ → das Hacken gelang im ersten Wurf →
+  „Fuel and derivatives“ → „Direct fuel to Poseidon tanker“ → Tanker 363 = 15, FALLOUT_2 = 7. Kein Wachmann hat
+  reagiert (fcshigrd greift nur an, wenn schon feindlich oder SF-Flag 1).
+- Brückenrechner „Go.“ → encdock. Level 9: Ghost, Science 86.
+- **Bohrinsel ohne Kampf durch Verkleidung:** die Advanced Power Armor aus Navarro ist auf der Bohrinsel die Tarnung —
+  qcgengrd und qcsecbot greifen nur an, wenn der Spieler *keine* Powerrüstung trägt (oder Gefolge hat). encfite →
+  encdet → enctrp (Elektroboden: 14 Schaden auf dem Weg, G.E.C.K. an die Tür 228959, +2500 XP) → encpres.
+- **Turm-Terminal (qiturtrm) braucht den Präsidentenschlüssel immer:** Science ≥ 100 (oder Glück ≥ 8) öffnet nur die
+  Benutzerliste; „Counter Insurgency“ (Node021a) fragt `obj_is_carrying_obj_pid(dude_obj, 495)`.
+- **Richardson trägt den Schlüssel in der Hand** — CE nimmt Hand- und Rüstungsgegenstände für das ganze Stehlen aus der
+  Liste (CA249). Diebes-Weg: Plastiksprengstoff schärfen (60 s; Traps 18 %, der Wurf misslang → halbe Zeit), im
+  Stehlfenster **unterpflanzen** (Steal, beim ersten Versuch erwischt → Kampf, nachgeladen; beim zweiten gelungen),
+  zur Tür gehen. CE queue.cc `_queue_do_explosion_`: die Ladung geht am Feld des Besitzers hoch (`objectGetOwner`).
+  Richardson (55 HP) starb, kein Kampf, der Schlüssel fiel zu Boden. +110 XP.
+- **CA343 (behoben):** beim ersten Versuch ging die Ladung „vorzeitig“ los, ohne Schaden, und blieb geschärft in
+  Richardsons Inventar. Das Tauschen zwischen zwei Inventaren (`uiSwapItem` → `_uiAddItem`) legte eine **Kopie** ab
+  (neue uid), das Zeitereignis hing am alten Objekt. CE `itemAdd` legt das Objekt selbst ab.
+- Murray (qcmurray): mit Powerrüstung Node004 → 005 → 006 → 008 → zwei Speech-Würfe ohne Abzug (Speech 15 → je ~15 %).
+  Reaktor sprengen (qireactr: Schadensart 6) geht nicht mehr, der Sprengstoff ist verbraucht.
+- Murray: meine erste Schleife lud 40-mal nichts, weil der missglückte Dialog offen blieb und `load` im Dialog
+  verweigert wird (Agent-Helferfehler, kein AG: die API meldet es). Mit Dialog-Ende vorher: Versuch 10 gelang
+  (zwei Speech-Würfe zu 15 %), Reaktor aus, +12500 XP → Stufe 11, Science 100, Rest in Lockpick (108).
+- Countdown: 10 Spielminuten ab Murray (encfite `map_update_p_proc`, danach `METARULE_SIGNAL_END_GAME`).
+
+### 9. Frank und Abspann (Level 11)
+
+- encrctr → encpres → encgd (die Treppe ist jetzt offen) → encfite. Frank (110,90), Granites Trupp (Team 192)
+  sichtbar. Mit HOPS4 (sauberer Stand = kein Kampf und kein Dialog nach dem Laden; Franks erstes Sehen öffnet seinen
+  Dialog, qcfrank `critter_p_proc`) ungesehen zum Turm-Terminal (119,105).
+- Terminal: Log On → List users (Science 100) → Presidential Passkey → Counter Insurgency → Activate (Schlüssel im
+  Inventar) → TURRET_HELP_PLAYER 578 = 1. Die Türme greifen Frank sofort an (qcturret `countdown == 10`).
+- **Kampf erzwungen:** Franks Tod ist die einzige Bedingung für den Ausgang (encfite `map_update_p_proc`:
+  `set_exit_grids` und die Tür 16719 erst bei FRANK_DEAD ≠ 0). Granite schließt sich nur bei Speech −75 an
+  (unmöglich mit 15). Ich habe in jedem Zug nur die Runde beendet.
+  - Versuch 1: Granites Trupp zerstörte die sieben Türme in 6 Runden, Frank 712/999 HP → neu geladen.
+  - Versuch 2 (2. Lauf der Schleife ab r6_98_terminal): drei kritische Feuerstöße, **Frank nach 3 Runden tot**
+    (FRANK_DEAD = 1). Wie in Lauf 4 bleibt ein Torso (qcfrank `destroy_p_proc`, 1 HP) für die Sterbeszene — kein Bug.
+  - Kampf ging weiter (Trupp gegen die übrigen Türme); die Tür (119,83) war schon entriegelt, im Zug geöffnet,
+    zum Ausgang → sfdock: `map_exit_p_proc` FRANK_DEAD 1 → 2, ARROYO_RETURN_GECK = 1, Film 11,
+    `endgame_slideshow`, sfdock setzt FRANK_DEAD = 3. „Sieg im Kampf“ +10000 XP, Stufe 12.
+- **End-Dias liefen (≈ 2 Minuten), danach der Abspann** (CE endgame.cc `endgamePlayMovie`: akiss, Credits). **Lauf 6 ist am Ziel.**
+
+## Stealth-Bilanz
+
+**Ohne Kampf gelöst (Schleichen, Stehlen, Schlösser, Verkleidung, Reden):**
+- Arroyo-Tempel, Klamath, Den, Modoc, Vault City, Gecko (siehe Abschnitte 1–4).
+- Vault 15/13: Vault-13-Ort per Computer, Navcom-Teile; G.E.C.K. aus Vault 13.
+- Navarro: Ursache des Alarms gefunden (Kommandantenbüro, `csOpen`), Passwort vom Koch, Reinigungstrupp-Ausweis,
+  APA selbst aus dem Spind, Schloss −75 (FOB) — ohne einen Schuss.
+- Tanker: Status, FOB, NavCom durch den Laderaum mit 16 Aliens — keiner hat mich gesehen (vergiftete Stände
+  verworfen). Treibstoff per Hack am Shi-Rechner.
+- Bohrinsel: APA als Verkleidung (Wachen, Roboter), Elektroboden, G.E.C.K.-Tür, **Richardson mit untergeschobenem
+  Sprengstoff** (ohne Kampf, Schlüssel), Murray überredet (Reaktor aus), Turm-Terminal ungesehen.
+
+**Kampf erzwungen (immer mit Grund):**
+- Zufallsbegegnungen, aus denen kein Weg führte (alle neu geladen, wo möglich ausgewichen; Liste in localStorage
+  `r6combats`).
+- Enclave-Patrouillen bei Navarro (beginnen im Kampf; einmal gestorben).
+- Tanker: die Aliens griffen Suze an (CE `attack_complex` → globaler Kampf); Suze starb.
+- Plant-Versuch an Richardson erwischt (1×, neu geladen).
+- **Frank Horrigan**: der Ausgang öffnet sich nur nach seinem Tod; die Türme kämpften, ich nicht.
+
+**Stealth-Mechanik gegen CE:**
+- Sneak-Wahrnehmung (÷4 bei gelungenem Schleichen, Blickrichtung × 5), `_sneak_working` gespeichert,
+  Stehlen/Unterpflanzen (Roll, Erwischen → `pickup_p_proc`), Handgegenstände nicht stehlbar (CA249),
+  Schlösser, Licht — CE-gleich, soweit getestet.
+- **CA343 (behoben):** ein im Stehlfenster verschobener Gegenstand wurde kopiert — eine untergeschobene,
+  geschärfte Ladung ging nie beim Besitzer hoch. Jetzt wie CE `itemAdd`.
+- CA340–CA342 (frühere Abschnitte) betrafen Navarro-Minen und Spielzustand, nicht die Schleich-Regeln selbst.
+- Skriptverhalten, das wie ein Fehler aussah, aber CE ist: Navarro-Quartiermeister (Originalskript-Fehler),
+  vergiftete Speicherstände (`see_time` nicht gespeichert), Franks Torso, verriegelte Tür bis `map_update`.
