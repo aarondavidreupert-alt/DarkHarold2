@@ -25,6 +25,13 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
    Kommandozentrum den Chip beim Overseer abgegeben: +7500 XP, Level 5. Skillpunkte jeweils in Small Guns
    (jetzt 166 %).
 
+7. **Junktown und der Weg nach Westen.** Zweimal griff Kalnor am Tor an: erst nachts, dann am Morgen,
+   weil Max die Pistole in der Hand hatte. Das Skript `assblow` greift bei einer gezogenen Waffe an, also
+   korrektes F1-Verhalten. Mit weggesteckter Waffe kam Max hinein. Lars und Killian hatten noch keinen Auftrag
+   für ihn. Auf dem Weg zur Militärbasis gab es vier Zufallsbegegnungen, die alle sofort im Kampf begannen:
+   Radskorpione (gestorben), zweimal eine Supermutanten-Patrouille (neu geladen, nicht gekämpft) und fünf
+   Raider (gestorben). Ohne Rüstung und Stimpaks hält Max keine Gruppe aus.
+
 **Stand:** Wasserchip zurückgebracht, Level 5, keine Kronkorken, keine Rüstung, keine Stimpaks. Militärbasis
 und Kathedrale noch nicht erreicht.
 
@@ -48,6 +55,8 @@ und Kathedrale noch nicht erreicht.
 - Aradesh bietet nach dem Säubern der Höhle kein Abschlussthema an (alle sieben sichtbaren Skorpione tot).
   Nicht geklärt, ob ein Skorpion fehlt oder ein Skriptfehler.
 - `[Audio] SFX stem not found: whc1xxx1` (mountn1) — eine fehlende Sounddatei.
+- Agent-API: Es gibt keinen Aufruf zum Handeln (Barter). Ausrüstung lässt sich nur über die
+  Handelsoberfläche kaufen, und Max hat ohnehin keine Kronkorken.
 - Kein Engine-Fehler, aber für Agenten: die Charakterseite hat keine DOM-Ids; Skillpunkte gingen über den
   `onclick` der Skillzeile und `onmousedown`/`onmouseup` des Plus-Knopfs.
 
@@ -81,3 +90,4 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_15_water_chip | vaultnec, Ebene 2 | Chip genommen, Level 3 |
 | dh1_16_vault12_top | vaultnec, Ebene 0 | nach dem Kampf gegen die übrigen Wachen |
 | dh1_17_chip_returned | vault13, Ebene 2 | Chip abgegeben, Level 5, 11780 XP |
+| dh1_18_junktown | junkkill | in Killians Laden, morgens, Waffe weggesteckt |
