@@ -502,6 +502,7 @@ Critter.prototype.updateLoopingAnim = function (this: Critter): void {
         // frame advance fires after exactly one fps interval (avoids a double-interval gap).
         this.frame = 0
         this.lastFrameTime = this.nextIdleAnimTime
+        standAtStandOffset(this)
         return
     }
 
@@ -1118,7 +1119,26 @@ Critter.prototype.clearAnim = function (this: Critter): void {
  *  fidget then jumped to the offset of the art it has. */
 export function dudeStandAtMapLoad(dude: Critter): void {
     dude.clearAnim()
-    dude.ceOff = { x: 0, y: 0 }
+    if (Config.engine.standOffset === 'ce') {
+        dude.ceOff = { x: 0, y: 0 }
+    } // [dh2] stand_offset=dh2: clearAnim's stand offset, kept up by standAtStandOffset
+}
+
+/** [dh2] stand_offset=dh2 (default; not in CE): a critter standing still on its stand art keeps the
+ *  offset CE's _dude_stand(obj, rotation, -1) gives it — where its next fidget ends (animation.cc
+ *  animationRunSequence → _dude_stand). CE draws an armed critter at the .map file's obj->x/y (0 for
+ *  every vanilla critter) or the dude at 0 after its map-load stand (map.cc mapLoad, an explicit fid)
+ *  until the first fidget ends, which then moves it by the take-out deltas plus the unarmed stand's
+ *  rotation offset (5–8 px); a stand art put up without a stand (armor, native look) kept the
+ *  offset of the art before. stand_offset=ce leaves all of that as CE has it. */
+function standAtStandOffset(c: Critter): void {
+    if (Config.engine.standOffset !== 'dh2' || c.shift !== null || c.dead || !c.art.endsWith('a')) {
+        return
+    } // ANIM_STAND art only (CE _dude_fidget's FID_ANIM_TYPE check)
+    const s = ceStandOffset(c)
+    if (s.x !== c.ceOff.x || s.y !== c.ceOff.y) {
+        c.ceOff = s
+    }
 }
 
 // CE obj->x/y bookkeeping (Config.engine.animOffsetModel 'ce'): add `sign` times the
