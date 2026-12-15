@@ -2230,7 +2230,8 @@ function bestShot(uid: number): Record<string, unknown> {
     if (h.error || !h.modes) {
         return h
     }
-    const rows = h.modes.filter((m) => !m.bad)
+    // checkBadShot says 'ok' for a shot that can be taken (CE combatCheckBadShot 0)
+    const rows = h.modes.filter((m) => !m.bad || m.bad === 'ok')
     for (const m of rows.filter((m) => m.aimed)) {
         const eyes = (m.regions as Record<string, { hit: number }>).eyes
         if (eyes.hit >= 60) {
@@ -2241,7 +2242,7 @@ function bestShot(uid: number): Record<string, unknown> {
     if (plain) {
         return { hand: plain.hand, mode: plain.mode, region: 'torso', hit: plain.hit, ap: plain.ap }
     }
-    const bad = h.modes.map((m) => m.bad).find((b) => b)
+    const bad = h.modes.map((m) => m.bad).find((b) => b && b !== 'ok')
     return { error: `no shot: ${bad ?? 'none'}${bad === 'dead' ? '' : ' — move closer'}` }
 }
 
