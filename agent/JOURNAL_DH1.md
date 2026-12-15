@@ -71,9 +71,18 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     Deathclaw-Jungtier, Gottesanbeterinnen und Raider (1030 XP), auf dem Rückweg sechs Raider (480 XP),
     beide Male mit Faustschlägen gewonnen. Lohn: 600 Kronkorken.
 
-**Stand:** Level 5 (13910 XP, Level 6 bei 15000), Metallrüstung, Jagdgewehr, sechs Stimpaks,
-1475 Kronkorken, dazu Ersatzwaffen zum Verkauf. Max ist am 30. Mai im Hub. Plan: verkaufen, die nächste
-Karawane, dann die Militärbasis mit Nahkampf an der Tür statt Fernkampf vom Kartenrand.
+13. **Händler und die Power Fist.** Bei Beth im Hub verkaufte Max die Ersatzwaffen und kaufte Schlagringe,
+    zwei Splittergranaten und Gewehrmunition. Die dritte Karawanenfahrt scheiterte zweimal am Rückweg: Das
+    Skript der Rückwegkarten (`hubenctr`) würfelt größere Gruppen (11–15 Gegner) als das der Hinwege
+    (höchstens 10). Das ist Originalverhalten, und auf Level 5 überlebt Max das nicht. Also zog Max
+    allein nach Boneyard. Unterwegs gab es einen Raider-Kampf, in Adytum fragte er nach dem Weg, dann ging es
+    über die Blades und durch das Deathclaw-Gebiet, wo ihn ein Deathclaw ankratzte, zu den Gun Runners. Dort
+    blieb das Spiel beim ersten Versuch beim Laden hängen (Engine-Fehler, siehe unten). Nach dem Fix ließ
+    die Grabenwache Max als Kunden durch, und bei Zack tauschte er Kronkorken, zwei Jagdgewehre, Lederrüstung
+    und Vorschlaghammer gegen eine Power Fist mit zwei Energiezellen.
+
+**Stand:** Level 5 (14230 XP), Metallrüstung, Power Fist (rechts) und Jagdgewehr (links), sechs Stimpaks,
+1214 Kronkorken. Max ist am 8. Juni bei den Gun Runners in Boneyard.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -120,6 +129,12 @@ Karawane, dann die Militärbasis mit Nahkampf an der Tür statt Fernkampf vom Ka
   die Kartennummer immer frisch. In DH2 wurde das Kartenskript ohne Kartennummer geladen und sah in
   `map_enter_p_proc` noch `null`. `carenctr` nahm auf den Bergkarten deshalb den Startpunkt der
   Wüstenkarten, und die Karawane stand in den Felsen (gemeldet vom Nutzer).
+- **Kartenladen bleibt bei fehlendem Bild hängen** (Commit `b6374bb3`): `heart.graphics.newImage` hatte
+  keinen Fehlerfall. Ein Bild aus der Bildliste der Karte, das nicht lädt, wurde nie gezählt, und
+  `isLoading` blieb stehen. Bei den Gun Runners (`lagunrun`) fror das Spiel ein. Ein fehlendes Bild zählt
+  jetzt als geladen und wird nicht gezeichnet, wie fehlende Grafik in CE (`art.cc art_ptr_lock`). Die
+  Ursache der fehlenden Bilder liegt in der Pipeline: `tools/fomap.py` schreibt die `roofFlags`-Schlüssel
+  als Kachelnamen in `lagunrun.images.json`. Die Pipeline ist hier tabu, das steht unter Open im Plan.
 - **Agent-API `bestShot`** (Commit `c7fab0fc`): `checkBadShot` meldet einen möglichen Schuss als
   `'ok'`. Der Filter hat genau diese Schüsse aussortiert.
 
@@ -157,3 +172,5 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_19_junktown_rifle | junkkill | nach Kenji und dem Handel mit Killian: Jagdgewehr, 2 Stimpaks |
 | dh1_20_hub_metal_armor | hubdwntn | nach der Karawanenfahrt, Metallrüstung gekauft |
 | dh1_21_caravan_brotherhood2 | hubent | nach der zweiten Brotherhood-Fahrt, 1475 Kronkorken |
+| dh1_22_adytum | laadytum | Boneyard erreicht, vor dem Weg zu den Gun Runners |
+| dh1_23_gun_runners_power_fist | lagunrun | Power Fist gekauft |

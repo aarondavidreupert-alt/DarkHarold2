@@ -28,6 +28,9 @@ w.FOES =
 w.FRIENDS = /Caravan|Cow|Hub Police|Keri|Demetre|Brahmin/
 w.isFoe = (x) => x.type === 'critter' && x.health !== 'dead' && w.FOES.test(x.name) && !w.FRIENDS.test(x.name)
 
+// Rough average damage per hit for Max (STR 10, Heavy Handed, Bonus HtH Damage: +11 in melee)
+w.AVG_DMG = { none: 12, 'Brass Knuckles': 14, 'Spiked Knuckles': 18, 'Power Fist': 29, 'Hunting Rifle': 14 }
+
 // The attack with the most expected damage per AP: hit% x damage / AP. Eyes only from 60 %.
 w.pick = (uid, ap) => {
     const h = api().hitChances(uid)
@@ -39,7 +42,8 @@ w.pick = (uid, ap) => {
         if ((m.bad && m.bad !== 'ok') || m.ap > ap) {
             continue
         }
-        const dmg = m.hand === 'right' ? 14 : 14
+        const held = api().observe({ radius: 0 }).player.hands[m.hand] ?? 'none'
+        const dmg = w.AVG_DMG[held] ?? 14
         const cands = []
         if (m.aimed) {
             const e = m.regions?.eyes
