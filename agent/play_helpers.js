@@ -81,13 +81,16 @@ w.myTurn = async (stimAt = 1 / 3) => {
     if (o.player.hp < o.player.maxHp * stimAt && (await w.stim())) {
         log.push('stim')
     }
+    let moved = false
     for (let k = 0; k < 6; k++) {
         const q = await api().observe({ radius: 40 })
         if (!q.inCombat || !q.combat?.playerTurn) {
             break
         }
         const ap = q.combat.ap
-        const foes = q.objects.filter(w.isFoe)
+        // only critters in this combat: a neutral guard of a foe's kind is no target
+        const inFight = new Set(q.combat?.combatants ?? [])
+        const foes = q.objects.filter((x) => w.isFoe(x) && (!inFight.size || inFight.has(x.uid)))
         if (!foes.length) {
             log.push('nofoes')
             break
@@ -104,6 +107,14 @@ w.myTurn = async (stimAt = 1 / 3) => {
             if (a && a.loaded < a.capacity && ap >= 2 && a.spare > 0) {
                 await api().reload()
                 log.push('reload')
+                continue
+            }
+            // out of reach (a melee weapon, a foe further away): walk at the nearest foe once
+            if (!moved && ap >= 1) {
+                moved = true
+                const near = foes.slice().sort((a, b) => a.dist - b.dist)[0]
+                await api().walk(near.pos[0], near.pos[1])
+                log.push('approach')
                 continue
             }
             log.push('noshot')
