@@ -195,3 +195,159 @@ w.townTrip = async (n, re, max = 8) => {
     }
     return 'max'
 }
+
+// Level-up: open the character screen, put the waiting skill points into `skill` (a click on its
+// row, then the + button once per point, as a player does), close it with Enter (DONE).
+w.levelUp = async (skill = 'Small Guns') => {
+    await api().key('c')
+    await w.wait(800)
+    const row = [...document.querySelectorAll('div')].find(
+        (d) => d.onclick && d.firstChild?.textContent === skill,
+    )
+    if (!row) {
+        await api().key('Enter')
+        return 'no row ' + skill
+    }
+    row.onclick()
+    const plus = [...document.querySelectorAll('div')].find((d) => /splsoff|splson/.test(d.style.backgroundImage))
+    const n = globalState.player.skills.skillPoints
+    for (let i = 0; i < n && plus; i++) {
+        plus.onmousedown()
+        plus.onmouseup()
+        await w.wait(60)
+    }
+    await w.wait(300)
+    await api().key('Enter')
+    await w.wait(600)
+    return (await api().stats()).skills[skill]
+}
+
+// Dialogue shortcuts: D() the open dialogue in one line, C(k) choose option k and show the next.
+w.D = async (n = 160) => {
+    const o = await api().observe({ radius: 0 })
+    if (!o.dialogue) {
+        return 'none ' + (o.inCombat ? 'COMBAT' : '')
+    }
+    return o.dialogue.reply.slice(0, n) + ' || ' + o.dialogue.options.map((s) => s.slice(0, 60)).join(' | ')
+}
+w.C = async (k) => {
+    await api().choose(k)
+    await w.wait(700)
+    return w.D()
+}
+
+// Leave the map through its exit (to map `id`), fighting whatever starts a combat on the way.
+w.leaveFight = async (id) => {
+    const from = globalState.gMap?.name
+    const log = []
+    for (let i = 0; i < 8; i++) {
+        const l = await api().leaveMap(id)
+        const o = await api().observe({ radius: 0 })
+        log.push(l.error ?? o.mode)
+        if (o.mode === 'worldMap' || o.map.name !== from) {
+            return log
+        }
+        if (o.inCombat) {
+            await w.fight(30, 0, 0.4)
+            const q = await api().observe({ radius: 0 })
+            log.push('fought hp' + q.player.hp)
+            if (q.player.hp <= 0) {
+                return log
+            }
+            if (q.inCombat) {
+                await api().endCombat()
+            }
+        }
+    }
+    return log
+}
+
+// Walk the F1 world map to (x, y): an encounter on the way is fought (more than one mutant,
+// deathclaw or floater: 'danger') and left. Log in window._ct.
+w.coordTrip = async (x, y, max = 8) => {
+    w._ct = []
+    for (let i = 0; i < max; i++) {
+        const o0 = await api().observe({ radius: 0 })
+        if (o0.mode !== 'worldMap') {
+            const o = await api().observe({ radius: 40 })
+            const foes = o.objects.filter(w.isFoe)
+            w._ct.push('enc ' + o.map.name + ' ' + foes.map((f) => f.name).join(','))
+            if (foes.filter((f) => /Mutant|Deathclaw|Floater/.test(f.name)).length > 1) {
+                return 'danger'
+            }
+            if (o.inCombat || foes.length) {
+                await w.fight(30, 0, 0.4)
+                const q = await api().observe({ radius: 0 })
+                if (q.player.hp <= 0) {
+                    return 'dead'
+                }
+                if (q.inCombat) {
+                    await api().endCombat()
+                }
+                await api().lootAround(10, {})
+            }
+            await w.leaveFight()
+            continue
+        }
+        const r = await api().worldTravel(x, y, 60000)
+        w._ct.push(JSON.stringify({ e: r.encounter?.text?.slice(0, 30), left: r.left, p: r.party }))
+        if (r.encounter) {
+            await api().popup('YES')
+            await w.wait(2000)
+            continue
+        }
+        if (r.left) {
+            continue
+        }
+        if (r.party && Math.abs(r.party.x - x) <= 2 && Math.abs(r.party.y - y) <= 2) {
+            return 'arrived'
+        }
+    }
+    return 'max'
+}
+
+// Hunt one critter: walk at it by the route planner (goto), attack in reach, fight the combat.
+w.hunt = async (uid, maxSteps = 10) => {
+    const log = []
+    const find = () => globalState.gMap.getObjects().find((x) => x.uid === uid)
+    for (let i = 0; i < maxSteps; i++) {
+        let o = await api().observe({ radius: 0 })
+        if (o.player.hp <= 0) {
+            return log.concat('dead')
+        }
+        if (o.inCombat) {
+            await w.fight(30, 0, 0.4)
+            o = await api().observe({ radius: 0 })
+            log.push('fight hp' + o.player.hp)
+            if (o.player.hp <= 0) {
+                return log.concat('dead')
+            }
+            if (o.inCombat) {
+                await api().endCombat()
+            }
+            const t = find()
+            if (!t || t.dead) {
+                return log.concat('killed')
+            }
+            continue
+        }
+        const t = find()
+        if (!t || t.dead) {
+            return log.concat('gone')
+        }
+        const d = Math.max(Math.abs(t.position.x - o.player.pos[0]), Math.abs(t.position.y - o.player.pos[1]))
+        if (d <= 6) {
+            const r = await api().attack(uid, {})
+            log.push('attack ' + (r.error ?? ''))
+            if (!r.error) {
+                continue
+            }
+        }
+        const g = await api().goto(uid)
+        log.push('goto ' + (g.error ?? g.stopped ?? (g.arrived ? 'A' : '?')))
+        if (g.error) {
+            return log.concat('stuck')
+        }
+    }
+    return log
+}
