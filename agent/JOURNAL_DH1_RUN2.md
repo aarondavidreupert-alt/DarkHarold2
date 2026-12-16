@@ -26,7 +26,40 @@ Gewählt, weil Charisma, Intelligenz und Sprechen viele Gesprächswege öffnen, 
    Neu geladen und den Gesprächsbaum im Skript nachgelesen: Wer mit dem Tonbandgerät in der Tasche auf
    Gizmos Mordangebot eingeht, hat sein Geständnis. Killian nahm das Band an (+500 XP), Level 3.
 
-**Stand:** Level 3, Small Guns 127 %, in Junktown bei Killian.
+6. **Hub, Beth und ein Ladefehler.** Albert wollte bei Beth die Metallrüstung kaufen, aber nach dem Laden
+   eines Spielstands im Hub war ihr Angebot leer. Ursache war ein Engine-Fehler beim Laden (siehe unten). Nach dem
+   Fix kaufte Albert die Rüstung für 674 Kronkorken (AC 14). Beim Sheriff und bei Irwin gab es keinen Auftrag
+   für ihn; Irwin will erst einen stärkeren Helden.
+7. **Crimson Caravan.** Demetre und Keri heuerten Albert an, Abfahrt erst am 3. Januar. Albert ruhte zwei
+   Wochen. Auf der Hinfahrt besiegte die Karawane vier Raider, Ziel war die Brotherhood. Den Rückweg habe ich
+   zweimal versucht: 12 bzw. 7 Raider und eine Gottesanbeterin. Beim ersten Versuch hielt Albert die
+   Schrotflinten-Munition in der Hand statt der Waffe (meine falsche uid nach dem Laden), beim zweiten
+   hatte er nach wenigen Runden 5 HP. Für Level 3 ist der Rückweg zu groß; das kenne ich schon aus dem
+   ersten Lauf (Originalverhalten). Albert blieb deshalb bei der Brotherhood, der Lohn der Rückfahrt fiel weg.
+8. **Brotherhood.** Cabbot nahm Albert als Anwärter an: Die Aufnahmeprüfung ist der Gang in den Glow.
+   Albert reiste allein ohne Begegnung zurück in den Hub. Bei Beth kaufte er Schrotpatronen und zwei
+   Granaten, bei Mitch ein Seil und drei RadAway, bezahlt mit den Ersatzwaffen. Rad-X gab es nirgends.
+9. **Necropolis.** Im Hotel gibt es nur Ghule. Unten in der Kanalisation lagen vier Riesenratten, dann
+   führte der Weg in die Unterwelt der Undergrounder. Beim ersten Gespräch mit ihrem Anführer griff er an.
+   Mein Raster für die Antworten hatte einen Ast gewählt, der im Skript Kampf bedeutet. Darauf habe ich einen
+   Helfer gebaut, der den Gesprächsbaum aus dem Lua-Skript liest (siehe Werkzeug). Mit ihm verlief das
+   Gespräch friedlich, und der Anführer erklärte den Weg zur Vault.
+10. **Watershed.** Der Einstieg zu Vault 12 ist ein Kanaldeckel in einem ummauerten Raum. Man erreicht ihn
+    nur über eine Leiter, die oben in einem Gebäude des Watershed endet. In das Gebäude führt allein der
+    Pumpenraum, den die Supermutanten bewachen. Harry sprach Albert unterwegs an. Viele seiner Antworten
+    führen in den Kampf, eine davon ins Aufgeben, und dann landet man in den Vats. Nach einem missglückten
+    ersten Versuch half der Gesprächshelfer, mit Regeln für Skillwürfe: Der zweite Speech-Wurf gelang,
+    Harry ließ Albert in Ruhe.
+11. **Vault 12 und der Wasserchip.** Der Ghul-Wachposten am Eingang greift jeden an, der ihm näher als sechs
+    Felder kommt. Das ist Skriptverhalten, ein Gespräch gibt es nicht. Albert erschoss ihn. Mit dem Aufzug
+    ging es zur untersten Ebene, wo zwei weitere Wachen fielen. Am Wassercomputer nahm Albert den Chip im
+    ersten Versuch heraus (+2500 XP, Level 4). Die 17 Skillpunkte gingen in Repair (jetzt 73).
+12. **Die Wasserpumpe.** Mit Repair über 60 lohnte sich die Pumpe der Undergrounder. Das Ersatzteil lag in
+    der Kanalisation unter dem Watershed. Albert holte es, kämpfte gegen Ratten und baute es oben im
+    Pumpenraum ein (+1000 XP).
+
+**Stand:** Level 4, 8600 XP, Wasserchip in der Tasche, im Pumpenraum des Watershed. Nächstes Ziel:
+den Chip nach Vault 13 bringen.
 
 ## Werkzeug (Agent-Helfer, kein Engine-Code)
 
@@ -37,12 +70,29 @@ Gewählt, weil Charisma, Intelligenz und Sprechen viele Gesprächswege öffnen, 
 - Beobachtung: Nach dem Laden eines Spielstands haben Objekte einer Karte, die erst danach betreten wird,
   andere uids als beim vorigen Besuch. Alte uids aus einem früheren Versuch zielen ins Leere. Kein Fehler,
   nur Vorsicht beim Wiederholen.
+- `talkGraph(uid, script, {prefer, avoid})` führt ein Gespräch anhand des Skripts. Es liest
+  `data/scripts/<name>.lua` und die Dialogdatei der Skriptnummer (`message_str(n, …)`). So ordnet es jede
+  angezeigte Antwort ihrem Zielknoten zu. Knoten, die `Hostile = 1` setzen oder angreifen, meidet es. Bei
+  einem Skillwurf zählt ein Knoten nur dann als feindlich, wenn alle Zweige es sind. Gibt es keine sichere
+  oder keine bekannte Antwort mehr, bricht es ab. Ins Ergebnis kommen nur Knotennamen, kein Spieltext.
+- `walkWp(punkte)` geht Wegpunkt für Wegpunkt; Gespräche unterwegs laufen über `talkGraph`, Kämpfe über
+  `fight`. `w.hold = true` lässt `fight` stehen bleiben statt auf Gegner zuzulaufen.
+- Die Wegsuche gibt bei langen Wegen auf: Ein Feld 50 Schritte entfernt war unerreichbar, sein Nachbar mit
+  49 Schritten nicht. CE begrenzt die Suche ebenso, deshalb Wegpunkte.
+- `levelUp` wartet jetzt kurz: Die Punkte eines neuen Levels kommen erst beim Öffnen des Charakterbildschirms.
 - `goto(uid)` pendelte vor Gizmos Schreibtisch zwischen zwei Feldern hin und her, statt anzukommen. Mit
   `walk` auf das Nachbarfeld und `use` ging es. Agent-API, nicht Engine; noch nicht untersucht.
 
 ## Engine-Fehler
 
-Bisher keiner in diesem Lauf.
+- **Behoben (e1a8cfe2): Exportierte Zeiger nach dem Laden auf 0.** Beim Laden eines Spielstands blieb der
+  Schalter für den aufgeschobenen Skriptstart stehen, wie ihn das letzte Kartenladen hinterlassen hatte. Die
+  `start`-Prozeduren liefen deshalb erst bei der ersten Prozedur jedes Skripts, also die der Objekte vor der
+  des Kartenskripts. Dessen Startcode legt die Exporte neu an (Wert 0) und überschrieb so die Zeiger, die
+  die Objekte gerade gesetzt hatten. Im Hub fand Beth dadurch ihre Warenkiste nicht. Jetzt schiebt das Laden
+  die Starts ausdrücklich auf, und `runLoadGameProcs` startet sie in CE-Reihenfolge (fallout1-ce scripts.cc
+  `scr_load_all_scripts`): erst das Kartenskript, dann Spatials, Gegenstände, Kreaturen.
+- Agent-API: `barterPut` mit negativer Menge legte einen negativen Stapel an; jetzt nur Mengen ab 1.
 
 ## Dev-Konsolen-Abkürzungen
 
@@ -50,14 +100,28 @@ Keine.
 
 ## Spielstände
 
-| Name               | Karte    | Notiz                                            |
-| ------------------ | -------- | ------------------------------------------------ |
-| r2_00_start        | v13ent   | neues Spiel, Albert                              |
-| r2_01_shady_sands  | shadyw   | erste Ankunft                                    |
-| r2_02_scorp_quest  | shadyw   | Aufträge von Aradesh, Razlo, Seth                |
-| r2_03_caves        | caves    | am Höhleneingang                                 |
-| r2_04_cave_cleared | caves    | alle neun Skorpione tot                          |
-| r2_05_level2       | caves    | nach dem Level-up                                |
-| r2_06_shady_done   | shadyw   | Gegengift, Tandi gesprochen, Pistole weggesteckt |
-| r2_07_killian_job  | junkkill | Kenji tot, Auftrag gegen Gizmo                   |
-| r2_08_confession   | junkcsno | Geständnis auf Band                              |
+| Name                      | Karte    | Notiz                                            |
+| ------------------------- | -------- | ------------------------------------------------ |
+| r2_00_start               | v13ent   | neues Spiel, Albert                              |
+| r2_01_shady_sands         | shadyw   | erste Ankunft                                    |
+| r2_02_scorp_quest         | shadyw   | Aufträge von Aradesh, Razlo, Seth                |
+| r2_03_caves               | caves    | am Höhleneingang                                 |
+| r2_04_cave_cleared        | caves    | alle neun Skorpione tot                          |
+| r2_05_level2              | caves    | nach dem Level-up                                |
+| r2_06_shady_done          | shadyw   | Gegengift, Tandi gesprochen, Pistole weggesteckt |
+| r2_07_killian_job         | junkkill | Kenji tot, Auftrag gegen Gizmo                   |
+| r2_08_confession          | junkcsno | Geständnis auf Band                              |
+| r2_09_junktown_shotgun    | junkent  | Schrotflinte gekauft                             |
+| r2_10_hub_beth            | hubdwntn | an Beths Theke (zeigt den Ladefehler)            |
+| r2_11_hub_metal_armor     | hubdwntn | Metallrüstung angelegt                           |
+| r2_12_caravan_signed      | hubdwntn | bei der Crimson Caravan angeheuert               |
+| r2_13_departure_day       | hubdwntn | Abfahrtstag 3. Januar                            |
+| r2_14_brotherhood_caravan | brohdent | Karawane an der Brotherhood                      |
+| r2_15_bos_initiation      | brohdent | Aufnahmeprüfung angenommen                       |
+| r2_16_hub_supplies        | hubdwntn | Seil, RadAway, Munition                          |
+| r2_17_necropolis          | hotel    | erste Ankunft                                    |
+| r2_18_underground_leader  | hallded  | Gespräch mit dem Anführer friedlich              |
+| r2_19_watershed_building  | watrshd  | im Gebäude über dem Vault-Einstieg               |
+| r2_20_vault12             | vaultnec | in Vault 12                                      |
+| r2_21_water_chip          | vaultnec | Wasserchip genommen, Level 4                     |
+| r2_22_pump_fixed          | watrshd  | Pumpe repariert                                  |

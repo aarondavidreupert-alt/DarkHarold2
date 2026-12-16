@@ -110,7 +110,8 @@ w.myTurn = async (stimAt = 1 / 3) => {
                 continue
             }
             // out of reach (a melee weapon, a foe further away): walk at the nearest foe once
-            if (!moved && ap >= 1) {
+            // w.hold = true: stand ground (a crowd of foes, allies that tank)
+            if (!moved && ap >= 1 && !w.hold) {
                 moved = true
                 const near = foes.slice().sort((a, b) => a.dist - b.dist)[0]
                 await api().walk(near.pos[0], near.pos[1])
@@ -217,6 +218,8 @@ w.levelUp = async (skill = 'Small Guns') => {
     }
     row.onclick()
     const plus = [...document.querySelectorAll('div')].find((d) => /splsoff|splson/.test(d.style.backgroundImage))
+    // a level reached since the last visit adds its points as the screen opens
+    for (let i = 0; i < 15 && globalState.player.levelUpAvailable; i++) await w.wait(100)
     const n = globalState.player.skills.skillPoints
     for (let i = 0; i < n && plus; i++) {
         plus.onmousedown()
@@ -354,6 +357,119 @@ w.hunt = async (uid, maxSteps = 10) => {
         log.push('goto ' + (g.error ?? g.stopped ?? (g.arrived ? 'A' : '?')))
         if (g.error) {
             return log.concat('stuck')
+        }
+    }
+    return log
+}
+
+// Dialogue by the script's graph: reads data/scripts/<script>.lua and the dialog .msg, maps each
+// shown option to its giq_option target, never picks one whose node sets Hostile = 1 (or calls
+// such a node without options of its own), prefers `prefer` targets, then nodes not seen yet.
+// Returns the visited nodes; game text stays out of the result.
+w.talkGraph = async (uid, script, opts = {}) => {
+    const { prefer = [], avoid = [], steps = 25, end = /end$/ } = opts
+    const { assetUrl } = await import('/js/modAssets.js')
+    // the extracted files keep DOS line ends
+    const get = async (path) => (await (await fetch(assetUrl(path))).text()).replace(/\r\n/g, '\n')
+    const lua = (await get(`data/scripts/${script.toLowerCase()}.lua`)).replace(/--[^\n]*/g, '')
+    const funcs = {}
+    for (const m of lua.matchAll(/function (\w+)\(\)([\s\S]*?)\nend\n/g)) funcs[m[1]] = m[2]
+    const fileM = lua.match(/start_gdialog\((\d+)/) || lua.match(/message_str\((\d+)/)
+    const target = {}
+    for (const b of Object.values(funcs)) {
+        for (const m of b.matchAll(/giq_option\((-?\d+), \d+, (\d+), (\w+)/g)) target[m[2]] = m[3]
+    }
+    const hostile = (n, seen = new Set()) => {
+        if (seen.has(n) || !funcs[n]) return false
+        seen.add(n)
+        const b = funcs[n]
+        if (/Hostile = 1|attack\(dude_obj|attack_complex\(dude_obj/.test(b)) return true
+        if (/giq_option/.test(b)) return false
+        const calls = [...b.matchAll(/\b(\w+)\(\)/g)].filter((c) => funcs[c[1]]).map((c) => c[1])
+        // a skill roll picks one branch: hostile only when every branch is
+        if (/roll_vs_skill|do_check/.test(b)) return calls.length > 0 && calls.every((c) => hostile(c, new Set(seen)))
+        return calls.some((c) => hostile(c, seen))
+    }
+    // message_str(n, …) reads the dialog .msg of scripts.lst entry n, not the script's own name
+    const Scripting = await import('/js/scripting.js')
+    const msgName = opts.msg || (fileM ? Scripting.getScriptName(+fileM[1]) : script).toLowerCase()
+    const msgText = await get(`data/text/english/dialog/${msgName}.msg`)
+    const byText = new Map()
+    for (const m of msgText.matchAll(/\{(\d+)\}\{[^}]*\}\{([^}]*)\}/g)) {
+        const t = m[2].replace(/\s+/g, ' ').trim()
+        if (!byText.has(t)) byText.set(t, [])
+        byText.get(t).push(m[1])
+    }
+    const seen = new Set()
+    const path = []
+    if (!(await api().observe({ radius: 0 })).dialogue) {
+        await Promise.race([api().talkTo(uid), w.wait(25000)])
+        await w.wait(1000)
+    }
+    for (let i = 0; i < steps; i++) {
+        const o = await api().observe({ radius: 0 })
+        if (!o.dialogue) break
+        const cands = o.dialogue.options.map((s, k) => {
+            const t = s
+                .replace(/^\d+[.:]\s*/, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+            const ids = byText.get(t) || []
+            const tg = ids.map((id) => target[id]).find(Boolean) || null
+            return { k, tg }
+        })
+        // an option the graph does not know: stop rather than guess
+        if (
+            cands.some(
+                (c) => !c.tg && !/^\[?Done\]?$|^\[.*\]$/.test(o.dialogue.options[c.k].replace(/^\d+[.:]\s*/, '')),
+            )
+        ) {
+            path.push('unknown')
+            break
+        }
+        const ok = cands.filter((c) => !c.tg || (!hostile(c.tg) && !avoid.includes(c.tg)))
+        const score = (c) =>
+            (c.tg && prefer.includes(c.tg) ? 100 - prefer.indexOf(c.tg) : 0) +
+            (c.tg && !seen.has(c.tg) && !end.test(c.tg) ? 10 : 0) +
+            (c.tg && end.test(c.tg) ? 1 : 0)
+        if (!ok.length) {
+            path.push('nosafe')
+            break
+        }
+        const pick = ok.slice().sort((a, b) => score(b) - score(a))[0]
+        if (pick.tg) seen.add(pick.tg)
+        path.push(pick.tg || '?' + pick.k)
+        await api().choose(pick.k)
+        await w.wait(800)
+    }
+    return { file: fileM?.[1], path }
+}
+
+// Walk waypoint by waypoint (the pathfinder gives up on long routes, as CE's does). A dialogue
+// that opens on the way runs through talkGraph (`talk[name]` = its options); a fight on the way
+// runs through fight(). Returns a short log.
+w.walkWp = async (pts, talk = {}) => {
+    const log = []
+    for (const t of pts) {
+        for (let k = 0; k < 4; k++) {
+            const r = await Promise.race([api().goto(t[0], t[1]), w.wait(30000).then(() => ({ error: 'timeout' }))])
+            const o = await api().observe({ radius: 0 })
+            if (o.dialogue) {
+                const S = await import('/js/scripting.js')
+                const d = S.scriptingState.currentDialogueObject
+                const tg = await w.talkGraph(d.uid, (d._script?.scriptName || '').toLowerCase(), talk[d.name] || {})
+                log.push(d.name + ':' + tg.path.join('>'))
+                continue
+            }
+            if (o.inCombat) {
+                await w.fight(40, 0, 0.4)
+                log.push('fight hp' + (await api().observe({ radius: 0 })).player.hp)
+                if (globalState.player.dead) return log
+                continue
+            }
+            const p = globalState.player.position
+            log.push(t.join(',') + '->' + p.x + ',' + p.y + (r?.error ? ' ' + r.error : ''))
+            break
         }
     }
     return log
