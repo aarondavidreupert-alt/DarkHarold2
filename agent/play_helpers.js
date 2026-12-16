@@ -24,8 +24,8 @@ w.gdate = () => {
 }
 
 w.FOES =
-    /Raider|Mutant|Scorp|Rat|Mantis|Dog|Thug|Bandit|Deathclaw|Ghoul|Robot|Lieutenant|Nightkin|Spore|Gecko|Molerat|Gunner|Ranger/
-w.FRIENDS = /Caravan|Cow|Hub Police|Keri|Demetre|Brahmin/
+    /Raider|Mutant|Scorp|Rat|Mantis|Dog|Thug|Bandit|Deathclaw|Ghoul|Robot|Lieutenant|Nightkin|Spore|Gecko|Molerat|Gunner|Ranger/i
+w.FRIENDS = /Caravan|Cow|Hub Police|Keri|Demetre|Brahmin/i
 w.isFoe = (x) => x.type === 'critter' && x.health !== 'dead' && w.FOES.test(x.name) && !w.FRIENDS.test(x.name)
 
 // Rough average damage per hit for Max (STR 10, Heavy Handed, Bonus HtH Damage: +11 in melee)
@@ -151,3 +151,36 @@ w.fight = async (n = 30, minHp = 0, stimAt = 1 / 3) => {
 w.foeCount = async () => (await api().observe({ radius: 40 })).objects.filter(w.isFoe).length
 
 export default 'play helpers loaded'
+
+// Travel to town button n (DH1 world map) until a map whose name matches re loads. Weak encounters are
+// fought; more than one super mutant / deathclaw / floater returns 'danger' (reload the last save).
+// With w.tripSave set, each quiet stop on the way is saved under that name.
+w.townTrip = async (n, re, max = 8) => {
+    w._tlog = []
+    for (let i = 0; i < max; i++) {
+        const o = await dh2agent.observe({ radius: 40 })
+        if (o.mode !== 'worldMap') {
+            if (re.test(o.map.name)) return 'in ' + o.map.name
+            const crit = o.objects.filter((x) => x.type === 'critter' && x.health !== 'dead')
+            w._tlog.push(o.map.name + ' ' + crit.map((f) => f.name.slice(0, 12)).join(','))
+            if (o.inCombat) {
+                if (crit.filter((x) => /Mutant|Deathclaw|Floater/.test(x.name)).length > 1) return 'danger'
+                await w.fight(30, 0, 0.35)
+                const q = await dh2agent.observe({ radius: 0 })
+                if (q.player.hp <= 0) return 'dead'
+                if (q.inCombat) await dh2agent.endCombat()
+            }
+            if (w.tripSave) await dh2agent.save(w.tripSave)
+            const l = await dh2agent.leaveMap()
+            if (l.error) {
+                w._tlog.push('leave ' + l.error)
+                return 'stuck'
+            }
+            continue
+        }
+        const t = await dh2agent.worldTown(n)
+        w._tlog.push('wt ' + JSON.stringify(t.party) + ' tm ' + !!t.townMap + ' left ' + !!t.left)
+        if (t.townMap) return 'town'
+    }
+    return 'max'
+}

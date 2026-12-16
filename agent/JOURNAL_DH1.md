@@ -90,9 +90,36 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     weiterer Engine-Fehler: Auch das Laden eines Spielstands auf dieser Karte hing (siehe unten).
     Außerdem hängt `load` mitten im Kampf, dann hilft nur ein Neuladen der Seite.
 
-**Stand:** Level 5 (14230 XP), Metallrüstung, Power Fist und Jagdgewehr, sechs Stimpaks, 1214 Kronkorken.
-Max steht im Spielstand `dh1_23_gun_runners_power_fist` bei Zack. Mit Level 5 kommt er nicht durch das
-Deathclaw-Gebiet zurück. Das ist kein Engine-Fehler: Dort leben im Original Deathclaws.
+15. **Raus aus Boneyard, rein in die Militärbasis.** Beim dritten Anlauf schlich Max unentdeckt durch das
+    Deathclaw-Gebiet, in kurzen Etappen mit Abstand zu den Tieren, und kam unverletzt bei den Blades an.
+    Später stellte sich heraus, dass das Schleichen dabei gar nicht an war: `useSkill('Sneak')` braucht
+    Max' eigene uid. Es war also Glück. Die Reise zur Militärbasis verlief bis auf drei Radskorpione ruhig.
+    Am Tor sollte Max laut Skript unbewaffnet sagen, er wolle zum Meister. Das verlangt aber Intelligenz 5,
+    und Max hat 4. Also zurück zur Hub: Vance verkauft Mentats erst nach einem Überredungswurf.
+    Den Handel hatte ich über die API geöffnet, bevor das Skript es selbst tat. Das Skript öffnete ihn
+    danach ein zweites Mal, unsichtbar, und das Gespräch hing. Das war mein Fehler, kein Engine-Fehler.
+    Drei Mentats für 860 Kronkorken. Auf beiden Wegen kamen kurz vor der Basis Patrouillen aus vier bis
+    fünf Supermutanten, also mehrmals neu geladen. Auf dem Rückweg speichert Max deshalb an jedem ruhigen
+    Zwischenhalt.
+16. **Gefangen bei den Vats.** Mit Mentats (Intelligenz 6) ließ sich Max ohne Waffe von den Wachen zum
+    Lieutenant bringen. Laut Skript gibt es dort nur zwei Ausgänge: Verrät Max den Standort der Vault,
+    endet das Spiel. Weigert er sich, folgt Folter, die laut Skript nicht tötet, und dann die Zelle, ohne
+    Ausrüstung. Max schwieg, kam mit 14 HP in die Zelle und knackte das Schloss (Lockpick 72 %).
+    Danach blieb er hängen:
+    - Seine Sachen liegen in einem Spind bei drei Wachen, ganz im Norden der Ebene.
+    - Wärter Flip steht nachts vor der Zelle und tagsüber am Spind. Er lässt Max nur sich ergeben, und
+      dann greift der Lieutenant an, oder er kämpft.
+    - Krupper steht am einzigen Durchgang nach Norden und schießt mit dem Lasergewehr auf jeden ohne
+      Kathedralenrobe.
+    In der Zelle hat sich Max voll geheilt. Dabei verstrichen die 24 Stunden der Mentats: Laut Originaldaten
+    fällt die Intelligenz dann auf 2 und erholt sich erst nach vier Tagen. Mit Intelligenz 2 bleiben Max
+    nur noch die dümmsten Antworten. Gegen Krupper ist Max unbewaffnet zweimal gestorben.
+    Kein Engine-Fehler gefunden: Flip schien tagsüber im Kreis zu laufen, das lag aber nur an den
+    Zeitsprüngen beim Ausruhen. In Echtzeit erreicht er seinen Platz.
+
+**Stand:** Level 5, gefangen in den Vats (`mbvats12`) ohne Ausrüstung. Die Spielstände `dh1_29_vats_cell` und
+`dh1_30_cell_healed` liegen in der Zelle, `dh1_27_military_base_mentats` vor dem Tor, mit voller Ausrüstung.
+Der Weg über die Gefangennahme ist mit Level 5 und unbewaffnet kaum zu schaffen.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -187,3 +214,9 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_21_caravan_brotherhood2 | hubent | nach der zweiten Brotherhood-Fahrt, 1475 Kronkorken |
 | dh1_22_adytum | laadytum | Boneyard erreicht, vor dem Weg zu den Gun Runners |
 | dh1_23_gun_runners_power_fist | lagunrun | Power Fist gekauft |
+| dh1_24_out_of_boneyard | lablades | nach dem Deathclaw-Gebiet, volle HP |
+| dh1_25_military_base_gate | mbent | erste Ankunft, Intelligenz 4 reicht nicht |
+| dh1_26_hub_mentats | huboldtn | drei Mentats von Vance, 354 Kronkorken |
+| dh1_27_military_base_mentats | mbent | zweite Ankunft, vor dem Einnehmen der Mentats |
+| dh1_29_vats_cell | mbvats12 | in der Zelle, 14 HP, Intelligenz 6 bis 10. Juli mittags |
+| dh1_30_cell_healed | mbvats12 | in der Zelle, volle HP, Intelligenz 2 (Mentats-Absturz) |
