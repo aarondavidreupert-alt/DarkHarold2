@@ -326,6 +326,14 @@ Open after Phase 3:
 - Open (pipeline, `tools/fomap.py`): a map's `.images.json` lists the `roofFlags` keys as tiles (`getImageList`
   walks every value of `tiles`): `lagunrun.images.json` asks for `art/tiles/4`, `,` … — eleven 404s, harmless
   since the load fix.
+- Fixed (second run, 2026-12-16): the map left for the F1 world map kept running there — its map update
+  every 600 ticks (the Glow added radiation all the way) and its scripts' timers, of which one due every
+  second held the queue (one event time per travel step, `worldmap.cc world_map`), so RadAway, radiation
+  effects and midnight did not come while travelling. `src/gameTick.ts leaveMapForWorldmap`: as
+  `map.cc map_save_in_game(true)` at world map entry, `queue_leaving_map` and one map update 600 ticks
+  ahead, not queued again (`scripts.cc scr_map_q_process`, `map_data.name` cleared).
+- Open: at world map entry `map_save_in_game(true)` also runs `map_exit_p_proc` and unloads the map; DH2
+  runs the exit procs only when the next map loads (`mapLoader.ts`), so they come later than in CE.
 
 ## Open questions
 

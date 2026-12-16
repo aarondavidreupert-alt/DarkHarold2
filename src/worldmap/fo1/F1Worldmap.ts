@@ -14,7 +14,7 @@ import { uiLog } from '../../messageLog.js'
 import { dbg } from '../../logger.js'
 import { getGlobalVar, setGlobalVar } from '../../globalVars.js'
 import * as GameTime from '../../gametime.js'
-import { f1WaterDeath, moveClock, queueNextEventTime, queueProcessEvents } from '../../gameTick.js'
+import { f1WaterDeath, leaveMapForWorldmap, moveClock, queueNextEventTime, queueProcessEvents } from '../../gameTick.js'
 import {
     F1_MOVIE_CATHEXP,
     F1_MOVIE_VEXPLD,
@@ -236,6 +236,7 @@ function openUi(): Ui {
         isOpen = true
         inputs = []
         uiState.uiMode = UIMode.worldMap
+        leaveMapForWorldmap() // world_map → map_save_in_game(true): the map update event
         ui.root.style.display = 'block'
         services.audioEngine.playMusic('03wrldmp') // world_map: gsound_background_play_level_music("03WRLDMP")
     }
