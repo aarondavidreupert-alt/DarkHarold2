@@ -281,6 +281,13 @@ export const Config = {
         //           tile + art direction offset + obj->x - width/2 (object.cc objectGetRect)
         //   'dh2' — the DH2 artOffset that pins the anchor point at every art change
         animOffsetModel: 'ce' as 'ce' | 'dh2',
+        // [dh2] stand_offset (with animOffsetModel 'ce'):
+        //   'dh2' (default) — a critter standing still (not fidgeting) keeps the offset CE's
+        //            _dude_stand(obj, rotation, -1) gives its stand art: an armed critter stands
+        //            from the map load on where its first fidget puts it (no jump)
+        //   'ce'   — CE: the .map file's obj->x/y (0) until the first fidget's _dude_stand, and
+        //            0 after the dude's map-load stand (map.cc _dude_stand with gDude->fid)
+        standOffset: 'dh2' as 'ce' | 'dh2',
         // Object draw order (fallout2.cfg [dh2] object_sort):
         //   'ce'     — CE object.cc: ascending tile number (_obj_order_comp_func_even/odd sort
         //              the view's hexes by tile offset), on a tile flat objects first, the

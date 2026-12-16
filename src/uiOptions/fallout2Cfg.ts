@@ -327,6 +327,11 @@ export function applyCfg(cfg: CfgSections): void {
     if (os === 'ce' || os === 'ce-dh2' || os === 'dh2') {
         Config.engine.objectSort = os
     }
+    //   stand_offset=dh2|ce           standing critters at their post-fidget offset (default) or CE's map / fid stand
+    const so = (dh2['stand_offset'] ?? '').trim().toLowerCase()
+    if (so === 'dh2' || so === 'ce') {
+        Config.engine.standOffset = so
+    }
     //   anim_offset_model=ce|dh2      sprite offset across animations (console setAnimOffsetModel)
     const am = dh2['anim_offset_model']?.toLowerCase()
     if (am === 'ce' || am === 'dh2') {

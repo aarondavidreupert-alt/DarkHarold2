@@ -35,7 +35,7 @@ import { world } from '../state/world.js'
 import { services } from '../state/services.js'
 import * as Lightmap from '../lightmap.js'
 import { dbg, dbgWarn } from '../logger.js'
-import { Critter, deserializeObj, Obj, zsortMap } from '../object.js'
+import { Critter, deserializeObj, dudeStandAtMapLoad, Obj, zsortMap } from '../object.js'
 import { critterKill } from '../critter.js'
 import { centerCamera } from '../renderer.js'
 import { computeMapContentBounds, computeObjectContentBounds, computeScrollBlockerBounds } from '../render/camera.js'
@@ -289,7 +289,9 @@ export class GameMap {
         // too: a companion still walking its old path would walk it on the new map after
         // placeParty — to the old map's tiles, across the map from the player (CA154)
         for (const obj of world.gParty.getPartyMembersAndPlayer()) {
-            if (obj.type === 'critter') {
+            if (obj === world.player) {
+                dudeStandAtMapLoad(obj) // CE mapSetElevation: _dude_stand(gDude, rotation, gDude->fid)
+            } else if (obj.type === 'critter') {
                 ;(obj as Critter).clearAnim()
             }
         }

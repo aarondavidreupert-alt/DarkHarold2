@@ -32,6 +32,7 @@ import { heart } from '../heart.js'
 import { dbg, dbgWarn } from '../logger.js'
 import {
     createObjectWithPID,
+    dudeStandAtMapLoad,
     Critter,
     Obj,
     objectUnjamAll,
@@ -385,8 +386,8 @@ GameMap.prototype.loadNewMap = function (
     this._isOutdoorCachedElevation = -1
     Scripting.reset(this.name)
 
-    // reset player animation status (to idle)
-    world.player!.clearAnim()
+    // reset player animation status (to idle) — CE mapLoad: _dude_stand(gDude, rotation, gDude->fid)
+    dudeStandAtMapLoad(world.player!)
 
     dbg('map', 'loading map ' + mapName)
 
