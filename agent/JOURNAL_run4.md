@@ -991,3 +991,25 @@ Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle
   Das ist der Fehler, den die Hauptsitzung als CA390 auf einem eigenen Zweig behoben hat (Kartenskripte bekommen
   CEs verstecktes Besitzerobjekt). Wie verlangt nicht umgangen. Der Granite-Weg zum Abspann geht auf diesem Zweig
   erst nach dem Merge von CA390.
+
+### 35a. Korrektur: QIEndDor ist kein CA390-Fehler; Schleichen gelingt, Frank nicht
+
+- **Korrektur zu §35:** Die Tür `QIEndDor` (80,96, Tile 19280) ist in der Karte unverschlossen. Frank verschließt sie
+  selbst: `qcfrank` `talk_p_proc` ruft `obj_close` + `obj_lock` auf 19280 auf, sobald er spricht, und
+  `critter_p_proc` startet dieses Gespräch, sobald `obj_can_see_obj(Frank, dude)` wahr ist (Reaktor aus). Nichts
+  entsperrt sie wieder; das ist Vanilla. CA390 betrifft nur die zweite Tür (16719), die `encfite` nach Franks Tod
+  öffnet. In `r4_462` hatte Frank Ada schon gesehen.
+- **Schleichen:** ab `r4_461_granite` Sneak an (`useSkill('sneak', player.uid)`). Bei Sneak 25 % braucht es ein paar
+  An/Aus-Versuche, bis `sneakWorking` gilt. `dh2agent.canSee(x,y,frankUid)` zeigt die Lage: Ohne wirkendes Sneak sieht
+  Frank den ganzen Gang hinter der Tür, mit wirkendem Sneak nur noch die Kacheln nahe bei ihm. Granite-Dialog
+  unter Sneak (gelingt), dann zu Fuß nach (86,100): Tür offen und unverschlossen, Granite und 3 Trupps östlich der Tür
+  (`r4_463_granite_sneak`, `r4_464_inside_door`).
+- **Kampf:** Frank (999 HP) eröffnet mit einem Treffer, Ada 112 → 33 HP. Die 7 Geschütztürme (je 75 HP) kämpfen
+  für Frank, weil `GVAR_ENCLAVE_TURRET_HELP_PLAYER` (578) nicht gesetzt ist. Das Terminal `QITurTrm` (119,105) setzt
+  ihn nur mit dem Präsidenten-Passkey (`Node021a` → `Node022`), und den hat nur, wer Richardson tötet.
+  In diesem Zweig lebt Richardson. Nach 5 Runden: Frank 640 HP, Granite tot, ein Trupp mit 4 HP, P90c leer
+  (12 Schuss, keine Stimpaks in diesem Zweig). Abgebrochen.
+- **Die zwei Zweige schließen sich aus:** Speech 112 (Granite) gibt es nur im Zweig ab `r4_444`. Passkey, 6 Stimpaks
+  und 168 Schuss gibt es nur im Zweig ab `r4_456`, nach Richardsons Tod. Aus encpres ist Ada dort nicht
+  herausgekommen. Ein gangbarer Weg wäre ein neuer Zweig ab `r4_443_reactor_off` mit Einkauf in San Francisco
+  (Munition, Stimpaks) und dann Granite. Den Passkey bräuchte es trotzdem.
