@@ -528,9 +528,29 @@ export class GameMap {
         }
         Scripting.setLoadingGame(true)
         try {
-            for (const level of this.objects!) {
-                for (const obj of level.slice()) {
-                    if (obj._script) {
+            // fallout1-ce scripts.cc scr_load_all_scripts (fallout2-ce scriptsExecStartProc) runs
+            // the starts list by list: the map script (SCRIPT_TYPE_SYSTEM) first, then spatials,
+            // items, critters. The map script's startup code re-creates its exports at 0 (CE
+            // export.cc externalVariableCreate); run after the objects' starts it wiped the
+            // pointers they had just exported — the Hub's Beth found no stock box after a load
+            // (Beth_Box_Ptr 0), and so did every map whose objects export themselves in start.
+            // the load deferred every startup code to here (saveload.ts); with the switch still
+            // on, initScript returned at once and each script started at its first proc instead
+            Scripting.setDeferObjectStart(false)
+            if (this.mapScript) {
+                Scripting.initScript(this.mapScript, { _script: this.mapScript } as unknown as Obj)
+            }
+            for (const level of this.spatials ?? []) {
+                for (const spatial of level) {
+                    if (spatial._script) {
+                        Scripting.initScript(spatial._script, spatial as unknown as Obj)
+                    }
+                }
+            }
+            const scripted = this.objects!.flatMap((level) => level.filter((obj) => obj._script))
+            for (const critters of [false, true]) {
+                for (const obj of scripted) {
+                    if ((obj.type === 'critter') === critters && obj._script) {
                         Scripting.initScript(obj._script, obj)
                     }
                 }

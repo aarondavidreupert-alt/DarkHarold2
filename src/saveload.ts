@@ -605,6 +605,9 @@ export function load(id: number): void {
                     Scripting.setMapVars(save.mvars)
                 }
 
+                // the scripts' startup code waits for runLoadGameProcs (CE scr_load_all_scripts),
+                // whatever the last map load left this switch at (the main menu's map left it on)
+                Scripting.setDeferObjectStart(true)
                 world.gMap!.deserialize(savedMap)
                 dbg('saveload', '[SaveLoad] Finished map deserialization')
 
