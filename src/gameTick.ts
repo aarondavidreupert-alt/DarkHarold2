@@ -166,15 +166,42 @@ function queueMidnight(): void {
     processMidnightForDay(GameTime.getTotalDays())
     midnightDrift = now % 600
     midnightStamp = ++queueSeq
-    nextMapUpdateTick = now + 600
+    // fallout1-ce scripts.cc gtime_q_add: a map update only while a map is loaded (not on the
+    // world map, map_data.name cleared — DH1's leaveMapForWorldmap)
+    nextMapUpdateTick = mapLeftForWorldmap ? Infinity : now + 600
     mapUpdateStamp = ++queueSeq
 }
 
 // CE scripts.cc mapUpdateEventProcess: map_update_p_proc, the next one in 600 ticks
 function queueMapUpdate(): void {
-    nextMapUpdateTick = world.gameTickTime + 600
+    nextMapUpdateTick = mapLeftForWorldmap ? Infinity : world.gameTickTime + 600
     mapUpdateStamp = ++queueSeq
     world.gMap?.updateMap()
+}
+
+// DH1: the map was left for Fallout 1's world map. fallout1-ce worldmap.cc world_map calls
+// map.cc map_save_in_game(true): queue_leaving_map drops the map's events (its scripts' timers, the
+// map update, the drugs of critters not in the party), gtime_q_add queues a map update again 600
+// ticks ahead (map_data.name is still set), then map_data.name is cleared — so scripts.cc
+// scr_map_q_process runs that one update during the travel and queues no next one. Without this
+// the left map kept running on the world map: the Glow's map script added radiation on every
+// update, and a script timer due every second held the queue (one event time per travel step,
+// world_map) so RadAway, radiation and midnight never came. The next map load (loadMapPost)
+// restarts the schedule.
+let mapLeftForWorldmap = false
+Events.on('loadMapPost', () => {
+    mapLeftForWorldmap = false
+})
+
+/** DH1: fallout1-ce map.cc map_save_in_game(true) at world map entry, for the map update event. */
+export function leaveMapForWorldmap(): void {
+    if (mapLeftForWorldmap) {
+        return
+    }
+    mapLeftForWorldmap = true
+    Scripting.queueLeavingMap()
+    nextMapUpdateTick = world.gameTickTime + 600
+    mapUpdateStamp = ++queueSeq
 }
 
 /** CE gameTimeSetTime during a rest: the clock moves (back too), nothing fires. */

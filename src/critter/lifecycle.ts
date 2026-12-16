@@ -631,7 +631,8 @@ export function critterDamage(
     }
     // A critical with DAM_DEAD kills whatever the HP (CE combat.cc _apply_damage).
     if (obj.getStat('HP') <= 0 || obj.critDeath) {
-        return critterKill(obj, source, useScript, { animate: useAnim, damage, ...killOptions }, damageType)
+        // (the callback after the death: CE anim_set_end → combat_anim_finished, the turn goes on)
+        return critterKill(obj, source, useScript, { animate: useAnim, damage, ...killOptions }, damageType, callback)
     }
     if (!useAnim || wasProne) {
         return

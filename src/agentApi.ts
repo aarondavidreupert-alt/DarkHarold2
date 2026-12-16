@@ -2111,6 +2111,11 @@ function barterPut(uid: number, amount?: number): Record<string, unknown> {
     if (!b) {
         return barterState()
     }
+    // A count below 1 moved a negative amount (Math.min(-n, stack)) and left a negative stack in
+    // the inventory; to take something back, pass the uid of the item on the table
+    if (amount !== undefined && (!Number.isInteger(amount) || amount < 1)) {
+        return { error: `amount must be a whole number of 1 or more, not ${amount}`, ...barterState() }
+    }
     const find = (l: Obj[]) => l.find((o) => o.uid === uid)
     const mine = find(b.playerInventory())
     const theirs = find(b.merchantInventory())

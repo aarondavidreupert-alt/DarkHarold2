@@ -117,9 +117,21 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     Kein Engine-Fehler gefunden: Flip schien tagsüber im Kreis zu laufen, das lag aber nur an den
     Zeitsprüngen beim Ausruhen. In Echtzeit erreicht er seinen Platz.
 
-**Stand:** Level 5, gefangen in den Vats (`mbvats12`) ohne Ausrüstung. Die Spielstände `dh1_29_vats_cell` und
-`dh1_30_cell_healed` liegen in der Zelle, `dh1_27_military_base_mentats` vor dem Tor, mit voller Ausrüstung.
-Der Weg über die Gefangennahme ist mit Level 5 und unbewaffnet kaum zu schaffen.
+17. **Zweiter Weg in die Basis: der Bluff.** Ab dem Stand vor dem Tor nahm Max Mentats und gab sich bei
+    einem Posten als Mutant im Auftrag des Meisters aus (Sprechen-Wurf). Weil sich die Wachen einer Karte
+    eine Variable teilen, ließen ihn danach alle in Ruhe. Das Türschloss (Lockpick −60) ging beim ersten
+    Versuch auf. Drinnen musste er ein Kraftfeld mit Reparieren abschalten. Jeder gelungene Wurf schaltet
+    es um, also braucht es ein paar Versuche. Danach fand er den Aufzug: ein Auslösefeld hinter der
+    Aufzugstür. Max kam voll ausgerüstet auf die Gefängnisebene der Vats. Dort scheiterte er dreimal:
+    - Der einzige Ausgang des Aufzugsvorraums ist ein Schmerzfeld (10–30 Schaden).
+    - Wärter Flip spricht Max sofort an, und danach kommt es zum Kampf.
+    - Mein Kampfhelfer hielt neutrale Wachen für Feinde und ließ Max auf sie zulaufen. Das ist behoben:
+      Er greift nur noch tatsächliche Kampfteilnehmer an und läuft auf Gegner außer Reichweite zu.
+    Max starb trotzdem jedes Mal. Die Metallrüstung hält Laser gut ab (4–6 Schaden pro Treffer), aber
+    gegen Flip mit Unterstützung reicht Level 5 nicht.
+
+**Stand:** Level 5. Bester Spielstand: `dh1_33_vats_upper_armed` (Gefängnisebene, voll ausgerüstet, gleich am
+Aufzug). Beide Wege in die Basis sind gefunden. Für den Kampf dort muss Max stärker werden.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -220,3 +232,6 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_27_military_base_mentats | mbent | zweite Ankunft, vor dem Einnehmen der Mentats |
 | dh1_29_vats_cell | mbvats12 | in der Zelle, 14 HP, Intelligenz 6 bis 10. Juli mittags |
 | dh1_30_cell_healed | mbvats12 | in der Zelle, volle HP, Intelligenz 2 (Mentats-Absturz) |
+| dh1_31_base_door_open | mbent | nach Bluff und Lockpick, Tür offen |
+| dh1_32_base_elevator | mbstrg12 | am oberen Aufzug, voll ausgerüstet |
+| dh1_33_vats_upper_armed | mbvats12 | Gefängnisebene am Aufzug, 51 HP, Intelligenz 6 |
