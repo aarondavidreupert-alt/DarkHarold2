@@ -30,6 +30,7 @@ import { world } from '../state/world.js'
 import { assets } from '../state/assets.js'
 import { heart } from '../heart.js'
 import { dbg, dbgWarn } from '../logger.js'
+import { missingMapImage } from './missingImage.js'
 import {
     createObjectWithPID,
     dudeStandAtMapLoad,
@@ -337,10 +338,14 @@ GameMap.prototype.loadMap = function (
         assets.loadingLoadedCallback = enterCached
         for (const img of toLoad) {
             ensureCycleMask(img)
-            heart.graphics.newImage(img + '.png', (r: HTMLImageElement) => {
-                assets.images[img] = r
-                assets.loadingAssetsLoaded++
-            })
+            heart.graphics.newImage(
+                img + '.png',
+                (r: HTMLImageElement) => {
+                    assets.images[img] = r
+                    assets.loadingAssetsLoaded++
+                },
+                () => missingMapImage(img),
+            )
         }
     } else {
         dbg('map', `[Main] Loading map ${mapName} from clean load`)
@@ -360,13 +365,17 @@ GameMap.prototype.loadNewMap = function (
         } // don't load more than once
         assets.loadingAssetsTotal++
         ensureCycleMask(file)
-        heart.graphics.newImage(file + '.png', (r: HTMLImageElement) => {
-            assets.images[file] = r
-            assets.loadingAssetsLoaded++
-            if (callback) {
-                callback(r)
-            }
-        })
+        heart.graphics.newImage(
+            file + '.png',
+            (r: HTMLImageElement) => {
+                assets.images[file] = r
+                assets.loadingAssetsLoaded++
+                if (callback) {
+                    callback(r)
+                }
+            },
+            () => missingMapImage(file),
+        )
     }
 
     this.name = mapName.toLowerCase()

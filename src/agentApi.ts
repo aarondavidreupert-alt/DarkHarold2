@@ -1738,13 +1738,14 @@ function choose(i: number): Promise<Record<string, unknown>> {
     return act(() => opts[i].click())
 }
 
-function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
+function useSkill(skill: string, uid?: number): Promise<Record<string, unknown>> {
     const blocked = busy()
     if (blocked) {
         return Promise.resolve(blocked)
     }
     const idx = SKILL_NAMES.findIndex((s: string) => s.toLowerCase() === skill.toLowerCase())
-    const o = byUid(uid)
+    // no target: the player (Sneak toggles on the dude, as the skilldex button does)
+    const o = uid === undefined ? globalState.player : byUid(uid)
     if (idx < 0) {
         return Promise.resolve({ error: `unknown skill ${skill}; one of ${SKILL_NAMES.join(', ')}` })
     }
@@ -2317,7 +2318,7 @@ export function installAgentApi(): void {
             return o ? describeObj(o) : null
         },
         help: () =>
-            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() checkup() barter() barterPut(uid,n) barterOffer() barterEnd() lootAround(r,{containers}) flee() endCombat() checkpoint(label) bestShot(uid) walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() checkup() barter() barterPut(uid,n) barterOffer() barterEnd() lootAround(r,{containers}) flee() endCombat() checkpoint(label) bestShot(uid) walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid?) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',

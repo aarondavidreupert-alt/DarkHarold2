@@ -71,9 +71,55 @@ Tag-Skills: Unarmed, Small Guns, Sneak. Start: HP 49, AP 8.
     Deathclaw-Jungtier, Gottesanbeterinnen und Raider (1030 XP), auf dem Rückweg sechs Raider (480 XP),
     beide Male mit Faustschlägen gewonnen. Lohn: 600 Kronkorken.
 
-**Stand:** Level 5 (13910 XP, Level 6 bei 15000), Metallrüstung, Jagdgewehr, sechs Stimpaks,
-1475 Kronkorken, dazu Ersatzwaffen zum Verkauf. Max ist am 30. Mai im Hub. Plan: verkaufen, die nächste
-Karawane, dann die Militärbasis mit Nahkampf an der Tür statt Fernkampf vom Kartenrand.
+13. **Händler und die Power Fist.** Bei Beth im Hub verkaufte Max die Ersatzwaffen und kaufte Schlagringe,
+    zwei Splittergranaten und Gewehrmunition. Die dritte Karawanenfahrt scheiterte zweimal am Rückweg: Das
+    Skript der Rückwegkarten (`hubenctr`) würfelt größere Gruppen (11–15 Gegner) als das der Hinwege
+    (höchstens 10). Das ist Originalverhalten, und auf Level 5 überlebt Max das nicht. Also zog Max
+    allein nach Boneyard. Unterwegs gab es einen Raider-Kampf, in Adytum fragte er nach dem Weg, dann ging es
+    über die Blades und durch das Deathclaw-Gebiet, wo ihn ein Deathclaw ankratzte, zu den Gun Runners. Dort
+    blieb das Spiel beim ersten Versuch beim Laden hängen (Engine-Fehler, siehe unten). Nach dem Fix ließ
+    die Grabenwache Max als Kunden durch, und bei Zack tauschte er Kronkorken, zwei Jagdgewehre, Lederrüstung
+    und Vorschlaghammer gegen eine Power Fist mit zwei Energiezellen.
+
+14. **Festgesessen bei den Gun Runners.** Der einzige Weg hinaus führt durch das Deathclaw-Gebiet (`laripper`).
+    Beim ersten Versuch stand Max an der Brücke fest: Die Grabenwache steht auf dem einzigen Feld am Ende
+    der Brücke. Sie tritt nur zur Seite, wenn man ihr sagt, man wolle zu Zack oder Gabriel. Den Hinweis
+    hatte der Nutzer. Meine Antwort „nur umsehen“ hat sie stattdessen verärgert, und sie griff an. Mit der
+    richtigen Antwort kam Max über die Brücke. Im Deathclaw-Gebiet starb er aber zweimal, schleichend wie
+    rennend: Drei Deathclaws nehmen ihm in einer Runde fast 60 HP, die Power Fist ritzt sie nur. Dazu ein
+    weiterer Engine-Fehler: Auch das Laden eines Spielstands auf dieser Karte hing (siehe unten).
+    Außerdem hängt `load` mitten im Kampf, dann hilft nur ein Neuladen der Seite.
+
+15. **Raus aus Boneyard, rein in die Militärbasis.** Beim dritten Anlauf schlich Max unentdeckt durch das
+    Deathclaw-Gebiet, in kurzen Etappen mit Abstand zu den Tieren, und kam unverletzt bei den Blades an.
+    Später stellte sich heraus, dass das Schleichen dabei gar nicht an war: `useSkill('Sneak')` braucht
+    Max' eigene uid. Es war also Glück. Die Reise zur Militärbasis verlief bis auf drei Radskorpione ruhig.
+    Am Tor sollte Max laut Skript unbewaffnet sagen, er wolle zum Meister. Das verlangt aber Intelligenz 5,
+    und Max hat 4. Also zurück zur Hub: Vance verkauft Mentats erst nach einem Überredungswurf.
+    Den Handel hatte ich über die API geöffnet, bevor das Skript es selbst tat. Das Skript öffnete ihn
+    danach ein zweites Mal, unsichtbar, und das Gespräch hing. Das war mein Fehler, kein Engine-Fehler.
+    Drei Mentats für 860 Kronkorken. Auf beiden Wegen kamen kurz vor der Basis Patrouillen aus vier bis
+    fünf Supermutanten, also mehrmals neu geladen. Auf dem Rückweg speichert Max deshalb an jedem ruhigen
+    Zwischenhalt.
+16. **Gefangen bei den Vats.** Mit Mentats (Intelligenz 6) ließ sich Max ohne Waffe von den Wachen zum
+    Lieutenant bringen. Laut Skript gibt es dort nur zwei Ausgänge: Verrät Max den Standort der Vault,
+    endet das Spiel. Weigert er sich, folgt Folter, die laut Skript nicht tötet, und dann die Zelle, ohne
+    Ausrüstung. Max schwieg, kam mit 14 HP in die Zelle und knackte das Schloss (Lockpick 72 %).
+    Danach blieb er hängen:
+    - Seine Sachen liegen in einem Spind bei drei Wachen, ganz im Norden der Ebene.
+    - Wärter Flip steht nachts vor der Zelle und tagsüber am Spind. Er lässt Max nur sich ergeben, und
+      dann greift der Lieutenant an, oder er kämpft.
+    - Krupper steht am einzigen Durchgang nach Norden und schießt mit dem Lasergewehr auf jeden ohne
+      Kathedralenrobe.
+    In der Zelle hat sich Max voll geheilt. Dabei verstrichen die 24 Stunden der Mentats: Laut Originaldaten
+    fällt die Intelligenz dann auf 2 und erholt sich erst nach vier Tagen. Mit Intelligenz 2 bleiben Max
+    nur noch die dümmsten Antworten. Gegen Krupper ist Max unbewaffnet zweimal gestorben.
+    Kein Engine-Fehler gefunden: Flip schien tagsüber im Kreis zu laufen, das lag aber nur an den
+    Zeitsprüngen beim Ausruhen. In Echtzeit erreicht er seinen Platz.
+
+**Stand:** Level 5, gefangen in den Vats (`mbvats12`) ohne Ausrüstung. Die Spielstände `dh1_29_vats_cell` und
+`dh1_30_cell_healed` liegen in der Zelle, `dh1_27_military_base_mentats` vor dem Tor, mit voller Ausrüstung.
+Der Weg über die Gefangennahme ist mit Level 5 und unbewaffnet kaum zu schaffen.
 
 ## Behobene Engine-Fehler (Commit `ec01732a`)
 
@@ -120,6 +166,15 @@ Karawane, dann die Militärbasis mit Nahkampf an der Tür statt Fernkampf vom Ka
   die Kartennummer immer frisch. In DH2 wurde das Kartenskript ohne Kartennummer geladen und sah in
   `map_enter_p_proc` noch `null`. `carenctr` nahm auf den Bergkarten deshalb den Startpunkt der
   Wüstenkarten, und die Karawane stand in den Felsen (gemeldet vom Nutzer).
+- **Kartenladen bleibt bei fehlendem Bild hängen** (Commit `b6374bb3`): `heart.graphics.newImage` hatte
+  keinen Fehlerfall. Ein Bild aus der Bildliste der Karte, das nicht lädt, wurde nie gezählt, und
+  `isLoading` blieb stehen. Bei den Gun Runners (`lagunrun`) fror das Spiel ein. Ein fehlendes Bild zählt
+  jetzt als geladen und wird nicht gezeichnet, wie fehlende Grafik in CE (`art.cc art_ptr_lock`). Die
+  Ursache der fehlenden Bilder liegt in der Pipeline: `tools/fomap.py` schreibt die `roofFlags`-Schlüssel
+  als Kachelnamen in `lagunrun.images.json`. Die Pipeline ist hier tabu, das steht unter Open im Plan.
+- **Spielstand-Laden bleibt bei fehlendem Bild hängen** (Commit `c30abff0`): Das Laden eines Spielstands
+  hat eine eigene Bildschleife ohne den Fehlerfall aus `b6374bb3`. Ein Spielstand bei den Gun Runners
+  lud nie fertig. Beide Wege nutzen jetzt `src/map/missingImage.ts`.
 - **Agent-API `bestShot`** (Commit `c7fab0fc`): `checkBadShot` meldet einen möglichen Schuss als
   `'ok'`. Der Filter hat genau diese Schüsse aussortiert.
 
@@ -157,3 +212,11 @@ Exportiert nach `<Hauptcheckout>/agent_saves/` (gitignored), zusätzlich in der 
 | dh1_19_junktown_rifle | junkkill | nach Kenji und dem Handel mit Killian: Jagdgewehr, 2 Stimpaks |
 | dh1_20_hub_metal_armor | hubdwntn | nach der Karawanenfahrt, Metallrüstung gekauft |
 | dh1_21_caravan_brotherhood2 | hubent | nach der zweiten Brotherhood-Fahrt, 1475 Kronkorken |
+| dh1_22_adytum | laadytum | Boneyard erreicht, vor dem Weg zu den Gun Runners |
+| dh1_23_gun_runners_power_fist | lagunrun | Power Fist gekauft |
+| dh1_24_out_of_boneyard | lablades | nach dem Deathclaw-Gebiet, volle HP |
+| dh1_25_military_base_gate | mbent | erste Ankunft, Intelligenz 4 reicht nicht |
+| dh1_26_hub_mentats | huboldtn | drei Mentats von Vance, 354 Kronkorken |
+| dh1_27_military_base_mentats | mbent | zweite Ankunft, vor dem Einnehmen der Mentats |
+| dh1_29_vats_cell | mbvats12 | in der Zelle, 14 HP, Intelligenz 6 bis 10. Juli mittags |
+| dh1_30_cell_healed | mbvats12 | in der Zelle, volle HP, Intelligenz 2 (Mentats-Absturz) |

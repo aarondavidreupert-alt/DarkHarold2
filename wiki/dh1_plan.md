@@ -352,6 +352,13 @@ The 1997 Fallout demo (Scrapheap, one map) as a game of its own: `play.html#game
   twice on map exit); a 10mm JHP stack in the radscorpion cave (caves, ~144,150) has no path to its hex;
   Aradesh offers no radscorpion completion topic with all seven visible scorpions dead (not checked against
   CE); SFX `whc1xxx1` missing (mountn1). Not yet played: the Military Base, the Cathedral and the ending.
+- Fixed later in the run: `override_map_start` moves the dude at once (`intextra.cc`); random encounter
+  maps are not kept (`map.cc map_save_in_game` / `automap.cc YesWriteIndex`); `cur_map_index` is the
+  entered map in `map_enter_p_proc` (`op_cur_map_index`); a map image that fails to load no longer blocks
+  the map load.
+- Open (pipeline, `tools/fomap.py`): a map's `.images.json` lists the `roofFlags` keys as tiles (`getImageList`
+  walks every value of `tiles`): `lagunrun.images.json` asks for `art/tiles/4`, `,` … — eleven 404s, harmless
+  since the load fix.
 
 ## Open questions
 
