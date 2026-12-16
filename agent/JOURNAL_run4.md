@@ -1013,3 +1013,54 @@ Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle
   und 168 Schuss gibt es nur im Zweig ab `r4_456`, nach Richardsons Tod. Aus encpres ist Ada dort nicht
   herausgekommen. Ein gangbarer Weg wäre ein neuer Zweig ab `r4_443_reactor_off` mit Einkauf in San Francisco
   (Munition, Stimpaks) und dann Granite. Den Passkey bräuchte es trotzdem.
+
+## 36. Letzter Anlauf: Sprengstoff für Richardson (2026-12-16)
+
+- **Neuer Zweig ab `r4_429_sf_ammo`** (Chinatown, 0 $). Der von der Hauptsitzung vorgeschlagene Start `r4_443` ging
+  nicht: Dort läuft der Reaktor-Countdown schon. Plastiksprengstoff kostet bei Mai Da Chiang 2802 $. Getauscht gegen
+  Desert Eagle, alle .44-Munition, 2 RadAway, 2 Booze, Xander-Wurzel, leeren Jet-Kanister, 1 Stimpak und 3 Packungen
+  10mm AP (Angebotswert 2869). Rest: 2 Stimpaks, 120 Schuss 10mm AP (`r4_470_sf_c4`).
+  Mai Das Ware liegt auf dem Tisch `FIGunTbl`. Benutzen oder Steal auf den Tisch startet nur seinen Dialog
+  (figuntbl `use_p_proc` → Timer → `dialogue_system_enter`), Stehlen geht so nicht.
+- Weltkarte → Tanker-Eingang → Westtreppe → Brücke „Go.“ (kein Alien). Stufe 15: 20 Punkte Speech 82 → 112 %
+  (`r4_471_tanker_speech`). encdock → encfite (+15000 XP, Stufe 16: 20 Punkte Steal 20 → 40 %, `r4_474`) → encdet →
+  enctrp: mittlere Türspalte von Hand, 16 HP Bodenschaden, G.E.C.K.-Tür (`r4_475`) → encpres (`r4_476`).
+  APA als Verkleidung: niemand griff an.
+- **Richardson** (84,68, 55 HP, hält den Präsidenten-Schlüssel in der Hand). Ada neben ihm (`r4_477_next_to_richardson`).
+  Er spricht Ada an; mit „I'm lost … Goodbye“ endet das Gespräch friedlich.
+  - Schärfen (60 s) und Unterschieben im Stehlfenster gelang beim ersten Wurf (Steal 40 %, kein Kampf, +10 XP). Dann
+    jedes Mal „Due to your inept handling, the explosive detonates prematurely“ (Traps 17 %: misc.msg 4000, CE
+    `_obj_use_explosive`: halbe Zeit). Es gab aber **keine Explosion**: Die Ladung (pid 209) blieb in Richardsons
+    Inventar, er behielt 55 HP.
+  - **CA343** (run 6, 6985e2e3: Gegenstände wurden beim Tausch zwischen Inventaren kopiert) per Cherry-pick
+    übernommen (`9e8cc49d`). Danach dasselbe Bild: Das Zeitereignis `explosion` hängt an einem Objekt mit derselben
+    uid 117861, das **niemand trägt** (`timeEventList`: nicht in Adas, nicht in Richardsons Inventar, nicht auf der
+    Karte). Es gibt also noch einen zweiten Kopierweg zwischen `useItem` (Schärfen, CE inventory.cc
+    itemRemove/itemAdd) und dem Unterschieben. Nach einem `load()` lagen außerdem noch Ereignisse vom alten Stand in
+    der Liste. Nicht weiter verfolgt, **Folgeaufgabe**.
+  - Gegenprobe: geschärft auf den Boden neben Richardson gelegt (`drop`), weggegangen. Die Ladung ging vorzeitig los,
+    Richardson behielt 7 HP, und der ganze Raum ging in den Kampf. Das ist dieselbe Lage wie in §33a/§34, aus der
+    Ada nie herauskam.
+- **Lauf beendet**, auf Wunsch der Hauptsitzung nach diesem letzten Anlauf.
+
+## 37. Schlussbilanz Lauf 4
+
+**46 von 110 Quests erledigt** (Stand `r4_428_made_man`; die Bohrinsel bringt keine weitere Quest aus quests.txt,
+nur den Abspann). Den Abspann hat Ada in diesem Lauf nicht erreicht. Er war in einem früheren Zweig schon einmal
+erreicht (`r4_262`ff., §26).
+
+Zwei Zeitlinien auf der Bohrinsel, beide festgefahren:
+
+| Zweig | Start | hat | gescheitert an |
+|---|---|---|---|
+| A „Kampf“ | `r4_450` (Small Guns 175 %) | 6 Stimpaks, 168 Schuss, Passkey nach Richardsons Tod in Runde 1 | encpres feindlich: 5 Wachen (je 200 HP), 2 Roboter; drei Fluchten und zwei Durchkämpf-Versuche tödlich |
+| B „Granite“ | `r4_444` (Speech 112 %) | Granite schließt sich an, Schleichen an Frank vorbei | ohne Passkey kämpfen Franks 7 Türme für ihn; Frank 999 HP, Granite tot, Munition leer |
+| C „Sprengstoff“ | `r4_429` → `r4_477` | Speech 112, Steal 40, APA, Sprengstoff untergeschoben | die untergeschobene Ladung explodiert nicht (Engine), gedroppt reicht sie nicht für Richardson |
+
+Was einen Sieg bräuchte: den zweiten Kopierweg beim Schärfen beheben (dann Zweig C ab `r4_477`: Ladung
+unterschieben, Schlüssel vom Boden, Granite, Schleichen, Turm-Terminal, Frank), oder mehr Traps vor dem Schärfen.
+
+Gefundene Engine-Themen dieses Laufs (alle im Journal oben): der zweite Kopierweg beim Schärfen (§36, offen), ein toter
+Spieler lief noch ~40 Felder und wechselte die Karte (§33a, offen), Puzzle-Türen ohne Lock-Bit (CA390, anderswo behoben),
+übernommen: CA343 (`9e8cc49d`). Agent-Fallstricke: offener Dialog blockiert `load()`, `combat.whoseTurn` ist ein Index,
+der Charakterbildschirm-Helfer brach mit Escape ab (§31a).
