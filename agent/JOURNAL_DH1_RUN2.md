@@ -74,8 +74,26 @@ Gewählt, weil Charisma, Intelligenz und Sprechen viele Gesprächswege öffnen, 
 16. **Brotherhood-Anwärter.** Cabbot nahm die Holodisk; Albert ist jetzt Initiate. Unterwegs zwei
     Radskorpion-Begegnungen, ohne Probleme.
 
-**Stand:** Level 6, Brotherhood-Initiate, Strahlung 159, am Eingang der Brotherhood. Nächstes Ziel: die
-Militärbasis. Ihr Ort wird nur durch den Computer des Masters oder durch Hinreisen bekannt.
+17. **Militärbasis, Tor.** Die Mutanten am Tor und am Zaun ließen sich mit Speech belügen (jede Wache
+    einzeln; nach dem Laden eines Spielstands sind die Skriptvariablen außer den LVARs wieder auf null, wie
+    in CE, also muss man erneut reden). Ohne passende Antworten endete der erste Versuch im Kampf.
+18. **Die verschlossene Tür.** Die Dietriche (pid 84) nimmt das Türskript nicht an, es verlangt den
+    elektronischen Dietrich (pid 77); das steht so in den Originaldaten. Mit dem Skill Lockpick (−60) und
+    Laden nach zwei Fehlversuchen (ab dem dritten geht der Alarm los) ging die Tür beim fünften Laden auf.
+19. **Aufzug zu den Vats.** Über `mbstrg12` mit dem Aufzug in `mbvats12`. Dort führt der einzige Gang zum
+    zweiten Aufzug an Krupper vorbei. Ohne die Robe der Kathedrale greift er beim ersten Blick an.
+    Schleichen hilft nicht: Er schaut genau in den Gang, und auch ein Weg, der nur die Felder in seinem
+    Blickfeld mit freier Sicht meidet, existiert nicht.
+20. **Kampf mit Krupper.** Mit der Schrotflinte (95 %) fällt er in zwei bis drei Zügen. Dabei steigt eine
+    Wache in den Kampf ein: CE gibt einem Beitretenden sofort einen Zug (`combat_add_noncoms`) und danach
+    den regulären, und ihr Skript (VTeam7) löst nach mehr als zwei Zügen den Basisalarm aus. Das ist
+    Originalverhalten. Mit Alarm sind alle Mutanten feindlich; Ian lief den Wachen entgegen und starb.
+    Dabei kam ein Engine-Fehler heraus: Der Kampf hing in Ians Zug (siehe Engine-Fehler, behoben).
+
+**Stand (Ende des Laufs):** Level 6 in `mbvats12`, Spielstand `r2_37_krupper_10` (unentdeckt, zehn Felder
+vor Krupper). Weiter ginge es nur mit der Robe der Kathedrale (also die Kathedrale vor der Basis) oder
+über einen Kampf mit Alarm, für den Albert auf Level 6 zu schwach ist. Vats, Master und Endsequenz sind in
+diesem Lauf nicht erreicht.
 
 ## Werkzeug (Agent-Helfer, kein Engine-Code)
 
@@ -122,6 +140,14 @@ Militärbasis. Ihr Ort wird nur durch den Computer des Masters oder durch Hinrei
   Ereigniszeitpunkt, also kamen RadAway, Strahlungseffekte und Mitternacht nie an. Jetzt
   `gameTick.ts leaveMapForWorldmap`. Offen (in `wiki/dh1_plan.md`): CE ruft beim Betreten der Weltkarte
   auch `map_exit_p_proc` auf; DH2 macht das erst beim Laden der nächsten Karte.
+- **Behoben: Kampf hing nach Skriptschaden während eines Kampfzugs.** Ian lief in seinem Zug durch die
+  Fallen der Vats. `critter_dmg` löscht die Laufanimation (CE `register_clear`), und mit ihr ging der
+  Callback verloren, der den Zug fortsetzt. Der Kampf blieb dann in Ians Zug stehen, ob er überlebte oder
+  starb. In fallout1-ce beendet `register_clear` → `anim_set_end` die Sequenz mit `combat_anim_finished`,
+  und `combat_turn_run` macht weiter, sobald die Treffer- oder Todesanimation fertig ist. Jetzt gibt
+  `critter_dmg` im Kampf den Callback des unterbrochenen Laufens an `critterDamage` weiter, und
+  `critterDamage` reicht ihn auch an `critterKill` durch (danach geht der Zug weiter). Außerhalb des Kampfs
+  verfällt der Rest der Sequenz wie in CE.
 - Agent-API: `barterPut` mit negativer Menge legte einen negativen Stapel an; jetzt nur Mengen ab 1.
 
 ## Dev-Konsolen-Abkürzungen
@@ -159,3 +185,13 @@ Keine.
 | r2_24_glow_entrance       | glowent  | am Kraterrand, Strahlung 32                        |
 | r2_25_glow_tape           | glowent  | Holodisk geholt, RadAway genommen, ~500 Rad        |
 | r2_26_bos_tape            | hubent   | im Hub (Stadtnummer verwechselt), vor dem Fix-Test |
+| r2_27_bos_initiate        | brohdent | Holodisk abgegeben, Initiate                       |
+| r2_29_mb_gate             | mbent    | vor dem Tor der Militärbasis                       |
+| r2_30_mb_bluffed          | mbent    | Torwachen belogen                                  |
+| r2_31_mb_door             | mbent    | vor der verschlossenen Tür                         |
+| r2_32_mb_door_open        | mbent    | Tür aufgebrochen                                   |
+| r2_33_mb_inside           | mbstrg12 | in der Basis                                       |
+| r2_34_mb_elevator         | mbstrg12 | am Aufzug                                          |
+| r2_35_vats_level1         | mbvats12 | im Vorraum des Aufzugs, HP 48                      |
+| r2_36_vats_before_krupper | mbvats12 | geheilt, Schrotflinte in der Hand, schleichend     |
+| r2_37_krupper_10          | mbvats12 | zehn Felder vor Krupper, unentdeckt                |

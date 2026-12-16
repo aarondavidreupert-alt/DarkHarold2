@@ -637,6 +637,15 @@ export const critterOpcodes = {
         }
         // actionDamage: reg_anim_clear(defender) — the walk stops (the goo in the Toxic Caves
         // hits mid-step) so the hit animation plays; the punch sound "whc1xxx1"
+        // A combat turn's move (a trap's spatial on the way) keeps going after the hit: in CE
+        // register_clear → anim_set_end ends the sequence with combat_anim_finished, and the turn
+        // (combat.cc combat_turn_run) goes on once the hit or death animation is done. Cleared
+        // here, the move's continuation was lost and combat hung on the critter's turn. (Out of
+        // combat the rest of the sequence is dropped, as in CE.)
+        const resume =
+            animate && world.inCombat && (obj.anim === 'walk' || obj.anim === 'run') && obj.animCallback
+                ? obj.animCallback
+                : null
         if (animate) {
             obj.clearAnim()
             services.audioEngine?.playSfxByName('whc1xxx1', obj)
@@ -663,7 +672,7 @@ export const critterOpcodes = {
         hidden.type = 'misc'
         hidden.position = { ...obj.position }
         hidden.elevation = obj.elevation
-        critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, undefined, {
+        critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, resume ?? undefined, {
             scriptDamage: true,
             procSource: hidden,
         })

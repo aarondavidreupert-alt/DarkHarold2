@@ -527,3 +527,39 @@ w.walkRoute = async (route, step = 8) => {
     }
     return log
 }
+
+// Shoot `uid` with the right-hand weapon's single mode until it dies or combat ends: reloads with
+// reload(), ends the turn when the AP run out. Returns a short log.
+w.duel = async (uid, maxSteps = 60) => {
+    const log = []
+    for (let t = 0; t < maxSteps; t++) {
+        const o = await dh2agent.observe({ radius: 0 })
+        const k = globalState.gMap.getObjects().find((x) => x.uid === uid)
+        if (!o.inCombat || !k || k.dead) {
+            log.push('end dead=' + k?.dead)
+            break
+        }
+        if (!globalState.combat?.inPlayerTurn) {
+            await wait(400)
+            continue
+        }
+        const hc = await dh2agent.hitChances(uid)
+        const m = (hc.modes || []).find((m) => m.hand === 'right' && m.mode === 'single')
+        if (m && (!m.bad || m.bad === 'ok')) {
+            await dh2agent.attack(uid, { hand: 'right', mode: 'single' })
+            log.push('shot k' + k.getStat('HP'))
+            await wait(900)
+            continue
+        }
+        if (m && m.bad === 'noAmmo' && log[log.length - 1] !== 'reload') {
+            await dh2agent.reload()
+            log.push('reload')
+            await wait(800)
+            continue
+        }
+        log.push('end:' + m?.bad)
+        await Promise.race([dh2agent.endTurn(), wait(15000)])
+        await wait(800)
+    }
+    return log
+}
