@@ -58,8 +58,24 @@ Gewählt, weil Charisma, Intelligenz und Sprechen viele Gesprächswege öffnen, 
     der Kanalisation unter dem Watershed. Albert holte es, kämpfte gegen Ratten und baute es oben im
     Pumpenraum ein (+1000 XP).
 
-**Stand:** Level 4, 8600 XP, Wasserchip in der Tasche, im Pumpenraum des Watershed. Nächstes Ziel:
-den Chip nach Vault 13 bringen.
+13. **Chip abgeliefert.** Zurück in Vault 13 nahm der Overseer den Chip (+7500 XP, Level 6). Die Punkte
+    gingen in Sneak (79) und Lockpick (69). Ein Perk war nicht offen: Mit dem Trait Skilled kommt er nur
+    alle vier Level, und Awareness war schon gewählt.
+14. **Der Glow.** Mit dem Seil am Kraterrand ging es hinunter. Die Holodisk für die Brotherhood liegt bei
+    einer Leiche auf der ersten Ebene, zusammen mit einer gelben Schlüsselkarte. Unten verteilen vier
+    unsichtbare Strahlungsfelder (Spatial-Skripte, je 20–50 Rad pro Feld) die meiste Strahlung. Die
+    Routenplanung um die Felder half nur halb: Ian läuft auf eigenem Weg hinterher, und betritt er ein Feld,
+    bekommt Albert die Strahlung ab. Das Skript bestraft immer den Spieler, und in CE prüft jedes bewegte
+    Objekt die Spatials, also ist das Originalverhalten. Ian lässt sich in F1 nicht warten heißen. Albert
+    kam mit etwa 525 Rad heraus und nahm seine drei RadAway.
+15. **Zwei Engine-Fehler auf der Weltkarte.** Auf der Reise stieg die Strahlung weiter, bis über 10 000,
+    und die RadAway wirkten nicht. Siehe Engine-Fehler. Nach den Fixes wirkten sie (−375 Rad, Stand 159),
+    und es kam die normale Strahlungsmeldung.
+16. **Brotherhood-Anwärter.** Cabbot nahm die Holodisk; Albert ist jetzt Initiate. Unterwegs zwei
+    Radskorpion-Begegnungen, ohne Probleme.
+
+**Stand:** Level 6, Brotherhood-Initiate, Strahlung 159, am Eingang der Brotherhood. Nächstes Ziel: die
+Militärbasis. Ihr Ort wird nur durch den Computer des Masters oder durch Hinreisen bekannt.
 
 ## Werkzeug (Agent-Helfer, kein Engine-Code)
 
@@ -80,6 +96,10 @@ den Chip nach Vault 13 bringen.
 - Die Wegsuche gibt bei langen Wegen auf: Ein Feld 50 Schritte entfernt war unerreichbar, sein Nachbar mit
   49 Schritten nicht. CE begrenzt die Suche ebenso, deshalb Wegpunkte.
 - `levelUp` wartet jetzt kurz: Die Punkte eines neuen Levels kommen erst beim Öffnen des Charakterbildschirms.
+- `bfsRoute(ziel, meiden)` plant eine Route über die ganze Ebene (Breitensuche, ohne die Grenze der
+  Wegsuche) um Kreise herum, `walkRoute` geht sie ab. Zwischen zwei Wegpunkten wählt `goto` aber den
+  eigenen kürzesten Weg, und der schnitt beim ersten Versuch die Strahlungsfelder. In der Nähe von Feldern
+  muss man deshalb Feld für Feld gehen.
 - `goto(uid)` pendelte vor Gizmos Schreibtisch zwischen zwei Feldern hin und her, statt anzukommen. Mit
   `walk` auf das Nachbarfeld und `use` ging es. Agent-API, nicht Engine; noch nicht untersucht.
 
@@ -92,6 +112,16 @@ den Chip nach Vault 13 bringen.
   die Objekte gerade gesetzt hatten. Im Hub fand Beth dadurch ihre Warenkiste nicht. Jetzt schiebt das Laden
   die Starts ausdrücklich auf, und `runLoadGameProcs` startet sie in CE-Reihenfolge (fallout1-ce scripts.cc
   `scr_load_all_scripts`): erst das Kartenskript, dann Spatials, Gegenstände, Kreaturen.
+- **Behoben (28f32fc1, 253bbd2f): Die verlassene Karte lief auf der F1-Weltkarte weiter.** In fallout1-ce
+  ruft `world_map` beim Betreten `map_save_in_game(true)`: `queue_leaving_map` entfernt die Skript-Timer
+  der Karte, es folgt genau ein Map-Update nach 600 Ticks, dann ist der Kartenname leer, und kein weiteres
+  wird eingereiht, auch nicht von Mitternacht (`gtime_q_add`). In DH2 lief alles weiter. Das
+  Kartenskript des Glow-Kraters gab bei jedem Update Strahlung. Nach der ersten Mitternacht kam ein Update
+  mit der ganzen Zeit seit dem letzten, über 11 000 Rad, und Albert starb. Außerdem hielt ein
+  sekündlicher Skript-Timer der Karte die Queue fest. Die Weltkarte verarbeitet pro Reiseschritt nur einen
+  Ereigniszeitpunkt, also kamen RadAway, Strahlungseffekte und Mitternacht nie an. Jetzt
+  `gameTick.ts leaveMapForWorldmap`. Offen (in `wiki/dh1_plan.md`): CE ruft beim Betreten der Weltkarte
+  auch `map_exit_p_proc` auf; DH2 macht das erst beim Laden der nächsten Karte.
 - Agent-API: `barterPut` mit negativer Menge legte einen negativen Stapel an; jetzt nur Mengen ab 1.
 
 ## Dev-Konsolen-Abkürzungen
@@ -100,28 +130,32 @@ Keine.
 
 ## Spielstände
 
-| Name                      | Karte    | Notiz                                            |
-| ------------------------- | -------- | ------------------------------------------------ |
-| r2_00_start               | v13ent   | neues Spiel, Albert                              |
-| r2_01_shady_sands         | shadyw   | erste Ankunft                                    |
-| r2_02_scorp_quest         | shadyw   | Aufträge von Aradesh, Razlo, Seth                |
-| r2_03_caves               | caves    | am Höhleneingang                                 |
-| r2_04_cave_cleared        | caves    | alle neun Skorpione tot                          |
-| r2_05_level2              | caves    | nach dem Level-up                                |
-| r2_06_shady_done          | shadyw   | Gegengift, Tandi gesprochen, Pistole weggesteckt |
-| r2_07_killian_job         | junkkill | Kenji tot, Auftrag gegen Gizmo                   |
-| r2_08_confession          | junkcsno | Geständnis auf Band                              |
-| r2_09_junktown_shotgun    | junkent  | Schrotflinte gekauft                             |
-| r2_10_hub_beth            | hubdwntn | an Beths Theke (zeigt den Ladefehler)            |
-| r2_11_hub_metal_armor     | hubdwntn | Metallrüstung angelegt                           |
-| r2_12_caravan_signed      | hubdwntn | bei der Crimson Caravan angeheuert               |
-| r2_13_departure_day       | hubdwntn | Abfahrtstag 3. Januar                            |
-| r2_14_brotherhood_caravan | brohdent | Karawane an der Brotherhood                      |
-| r2_15_bos_initiation      | brohdent | Aufnahmeprüfung angenommen                       |
-| r2_16_hub_supplies        | hubdwntn | Seil, RadAway, Munition                          |
-| r2_17_necropolis          | hotel    | erste Ankunft                                    |
-| r2_18_underground_leader  | hallded  | Gespräch mit dem Anführer friedlich              |
-| r2_19_watershed_building  | watrshd  | im Gebäude über dem Vault-Einstieg               |
-| r2_20_vault12             | vaultnec | in Vault 12                                      |
-| r2_21_water_chip          | vaultnec | Wasserchip genommen, Level 4                     |
-| r2_22_pump_fixed          | watrshd  | Pumpe repariert                                  |
+| Name                      | Karte    | Notiz                                              |
+| ------------------------- | -------- | -------------------------------------------------- |
+| r2_00_start               | v13ent   | neues Spiel, Albert                                |
+| r2_01_shady_sands         | shadyw   | erste Ankunft                                      |
+| r2_02_scorp_quest         | shadyw   | Aufträge von Aradesh, Razlo, Seth                  |
+| r2_03_caves               | caves    | am Höhleneingang                                   |
+| r2_04_cave_cleared        | caves    | alle neun Skorpione tot                            |
+| r2_05_level2              | caves    | nach dem Level-up                                  |
+| r2_06_shady_done          | shadyw   | Gegengift, Tandi gesprochen, Pistole weggesteckt   |
+| r2_07_killian_job         | junkkill | Kenji tot, Auftrag gegen Gizmo                     |
+| r2_08_confession          | junkcsno | Geständnis auf Band                                |
+| r2_09_junktown_shotgun    | junkent  | Schrotflinte gekauft                               |
+| r2_10_hub_beth            | hubdwntn | an Beths Theke (zeigt den Ladefehler)              |
+| r2_11_hub_metal_armor     | hubdwntn | Metallrüstung angelegt                             |
+| r2_12_caravan_signed      | hubdwntn | bei der Crimson Caravan angeheuert                 |
+| r2_13_departure_day       | hubdwntn | Abfahrtstag 3. Januar                              |
+| r2_14_brotherhood_caravan | brohdent | Karawane an der Brotherhood                        |
+| r2_15_bos_initiation      | brohdent | Aufnahmeprüfung angenommen                         |
+| r2_16_hub_supplies        | hubdwntn | Seil, RadAway, Munition                            |
+| r2_17_necropolis          | hotel    | erste Ankunft                                      |
+| r2_18_underground_leader  | hallded  | Gespräch mit dem Anführer friedlich                |
+| r2_19_watershed_building  | watrshd  | im Gebäude über dem Vault-Einstieg                 |
+| r2_20_vault12             | vaultnec | in Vault 12                                        |
+| r2_21_water_chip          | vaultnec | Wasserchip genommen, Level 4                       |
+| r2_22_pump_fixed          | watrshd  | Pumpe repariert                                    |
+| r2_23_chip_delivered      | vault13  | Chip abgeliefert, Level 6                          |
+| r2_24_glow_entrance       | glowent  | am Kraterrand, Strahlung 32                        |
+| r2_25_glow_tape           | glowent  | Holodisk geholt, RadAway genommen, ~500 Rad        |
+| r2_26_bos_tape            | hubent   | im Hub (Stadtnummer verwechselt), vor dem Fix-Test |

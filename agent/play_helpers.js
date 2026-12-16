@@ -208,7 +208,8 @@ w.townTrip = async (n, re, max = 8) => {
 
 // Level-up: open the character screen, put the waiting skill points into `skill` (a click on its
 // row, then the + button once per point, as a player does), close it with Enter (DONE).
-w.levelUp = async (skill = 'Small Guns') => {
+// `count`: the points to spend (default: all free points)
+w.levelUp = async (skill = 'Small Guns', count = Infinity) => {
     await api().key('c')
     await w.wait(800)
     const row = [...document.querySelectorAll('div')].find((d) => d.onclick && d.firstChild?.textContent === skill)
@@ -220,7 +221,7 @@ w.levelUp = async (skill = 'Small Guns') => {
     const plus = [...document.querySelectorAll('div')].find((d) => /splsoff|splson/.test(d.style.backgroundImage))
     // a level reached since the last visit adds its points as the screen opens
     for (let i = 0; i < 15 && globalState.player.levelUpAvailable; i++) await w.wait(100)
-    const n = globalState.player.skills.skillPoints
+    const n = Math.min(count, globalState.player.skills.skillPoints)
     for (let i = 0; i < n && plus; i++) {
         plus.onmousedown()
         plus.onmouseup()
@@ -469,6 +470,58 @@ w.walkWp = async (pts, talk = {}) => {
             }
             const p = globalState.player.position
             log.push(t.join(',') + '->' + p.x + ',' + p.y + (r?.error ? ' ' + r.error : ''))
+            break
+        }
+    }
+    return log
+}
+
+// Breadth-first route over the hexes of this elevation, unbounded (the game's pathfinder gives up
+// after a while), around blocking objects and around `avoid` = [{x, y, r}] (a spatial's radius
+// plus a margin). Returns the hexes from the start (excluded) to the goal, or null.
+w.bfsRoute = async (goal, avoid = [], start = globalState.player.position) => {
+    const pf = await import('/js/map/pathfinder.js')
+    const g = await import('/js/geometry.js')
+    const { block } = pf.blockingMap(globalState.player, globalState.currentElevation)
+    const W = 200
+    // a closed door that is not locked opens on the way (goto opens it)
+    const isDoor = (o) => o?.type === 'scenery' && o.subtype === 'door' && !o.locked
+    const bad = (p) =>
+        p.x < 0 ||
+        p.y < 0 ||
+        p.x >= W ||
+        p.y >= W ||
+        (block.has(p.y * W + p.x) && !isDoor(block.get(p.y * W + p.x)) && !(p.x === goal.x && p.y === goal.y))
+    const near = (p) => avoid.some((a) => g.hexDistance(p, a) <= a.r)
+    const from = new Map([[start.y * W + start.x, -1]])
+    const q = [start]
+    while (q.length) {
+        const c = q.shift()
+        if (c.x === goal.x && c.y === goal.y) break
+        for (const n of g.hexNeighbors(c)) {
+            const k = n.y * W + n.x
+            if (from.has(k) || bad(n) || near(n)) continue
+            from.set(k, c.y * W + c.x)
+            q.push(n)
+        }
+    }
+    const gk = goal.y * W + goal.x
+    if (!from.has(gk)) return null
+    const route = []
+    for (let k = gk; k !== start.y * W + start.x; k = from.get(k)) route.unshift({ x: k % W, y: Math.floor(k / W) })
+    return route
+}
+
+// Walk a bfsRoute in pieces of `step` hexes (each piece a short goto).
+w.walkRoute = async (route, step = 8) => {
+    const log = []
+    for (let i = step - 1; i < route.length + step - 1; i += step) {
+        const t = route[Math.min(i, route.length - 1)]
+        const r = await Promise.race([api().goto(t.x, t.y), w.wait(20000).then(() => ({ error: 'timeout' }))])
+        const p = globalState.player.position
+        if (r?.error || p.x !== t.x || p.y !== t.y) log.push(`${t.x},${t.y}->${p.x},${p.y} ${r?.error ?? ''}`)
+        if ((await api().observe({ radius: 0 })).inCombat) {
+            log.push('combat')
             break
         }
     }
