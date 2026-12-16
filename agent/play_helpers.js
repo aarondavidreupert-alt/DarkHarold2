@@ -121,7 +121,16 @@ w.myTurn = async (stimAt = 1 / 3) => {
             break
         }
         const r = await api().attack(best.uid, { hand: best.hand, mode: best.mode, region: best.region })
-        log.push(best.name.slice(0, 6) + '/' + best.mode + '@' + best.region + ':' + best.hit + (r.error ? ' ERR ' + r.error : ''))
+        log.push(
+            best.name.slice(0, 6) +
+                '/' +
+                best.mode +
+                '@' +
+                best.region +
+                ':' +
+                best.hit +
+                (r.error ? ' ERR ' + r.error : ''),
+        )
     }
     const q = await api().observe({ radius: 0 })
     if (q.inCombat && q.combat?.playerTurn) {
@@ -201,9 +210,7 @@ w.townTrip = async (n, re, max = 8) => {
 w.levelUp = async (skill = 'Small Guns') => {
     await api().key('c')
     await w.wait(800)
-    const row = [...document.querySelectorAll('div')].find(
-        (d) => d.onclick && d.firstChild?.textContent === skill,
-    )
+    const row = [...document.querySelectorAll('div')].find((d) => d.onclick && d.firstChild?.textContent === skill)
     if (!row) {
         await api().key('Enter')
         return 'no row ' + skill

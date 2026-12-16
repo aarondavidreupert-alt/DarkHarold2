@@ -50,14 +50,14 @@ Keine.
 
 ## Spielstände
 
-| Name | Karte | Notiz |
-|---|---|---|
-| r2_00_start | v13ent | neues Spiel, Albert |
-| r2_01_shady_sands | shadyw | erste Ankunft |
-| r2_02_scorp_quest | shadyw | Aufträge von Aradesh, Razlo, Seth |
-| r2_03_caves | caves | am Höhleneingang |
-| r2_04_cave_cleared | caves | alle neun Skorpione tot |
-| r2_05_level2 | caves | nach dem Level-up |
-| r2_06_shady_done | shadyw | Gegengift, Tandi gesprochen, Pistole weggesteckt |
-| r2_07_killian_job | junkkill | Kenji tot, Auftrag gegen Gizmo |
-| r2_08_confession | junkcsno | Geständnis auf Band |
+| Name               | Karte    | Notiz                                            |
+| ------------------ | -------- | ------------------------------------------------ |
+| r2_00_start        | v13ent   | neues Spiel, Albert                              |
+| r2_01_shady_sands  | shadyw   | erste Ankunft                                    |
+| r2_02_scorp_quest  | shadyw   | Aufträge von Aradesh, Razlo, Seth                |
+| r2_03_caves        | caves    | am Höhleneingang                                 |
+| r2_04_cave_cleared | caves    | alle neun Skorpione tot                          |
+| r2_05_level2       | caves    | nach dem Level-up                                |
+| r2_06_shady_done   | shadyw   | Gegengift, Tandi gesprochen, Pistole weggesteckt |
+| r2_07_killian_job  | junkkill | Kenji tot, Auftrag gegen Gizmo                   |
+| r2_08_confession   | junkcsno | Geständnis auf Band                              |
