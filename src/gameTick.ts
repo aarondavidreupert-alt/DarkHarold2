@@ -166,7 +166,9 @@ function queueMidnight(): void {
     processMidnightForDay(GameTime.getTotalDays())
     midnightDrift = now % 600
     midnightStamp = ++queueSeq
-    nextMapUpdateTick = now + 600
+    // fallout1-ce scripts.cc gtime_q_add: a map update only while a map is loaded (not on the
+    // world map, map_data.name cleared — DH1's leaveMapForWorldmap)
+    nextMapUpdateTick = mapLeftForWorldmap ? Infinity : now + 600
     mapUpdateStamp = ++queueSeq
 }
 
