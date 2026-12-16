@@ -333,6 +333,10 @@ scr_build_lookup_table` / `exec_script_proc`: a missing procedure runs `start` w
   effects and midnight did not come while travelling. `src/gameTick.ts leaveMapForWorldmap`: as
   `map.cc map_save_in_game(true)` at world map entry, `queue_leaving_map` and one map update 600 ticks
   ahead, not queued again (`scripts.cc scr_map_q_process`, `map_data.name` cleared).
+- Fixed (second run, 2026-12-16): combat hung when `critter_dmg` hit a critter walking in its combat turn
+  (a Vats trap under Ian): clearing the walk (`register_clear`) dropped the move's callback. In fallout1-ce
+  `anim_set_end` calls `combat_anim_finished` and the turn goes on after the hit or death animation; the
+  opcode now passes the move's callback to `critterDamage` (and on to `critterKill`), in combat only.
 - Open: at world map entry `map_save_in_game(true)` also runs `map_exit_p_proc` and unloads the map; DH2
   runs the exit procs only when the next map loads (`mapLoader.ts`), so they come later than in CE.
 
