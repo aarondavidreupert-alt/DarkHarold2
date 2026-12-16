@@ -257,6 +257,7 @@ Open after Phase 3:
   pause / quit keys there are not wired.
 
 **5 — Story and endings** — done 2026-12-15
+
 - The water and the Vats / Master events: Phase 3 / 4. The invasions are the scripts' alone (fallout1-ce
   reads no `*_INVADED` variable outside the ending): vault13.gam's `*_INVADED_DATE` days, counted down
   by childmem / jchidmem / vconcomp / mstmerch, checked by the map scripts (v13cave `Invasion`); the
@@ -291,7 +292,7 @@ Open after Phase 3:
 - CI runs the unit tests only (no game data there), as today.
 - `npm run parity -- --game dh1` (`tools/luadiff.html#game=dh1`): the 54 converted scripts of v13ent, vault13,
   shadye and shadyw, baseline `54 scripts, 22840 runs (0 cut short), 0 differing procedures, 0 runs where the VM
-  threw`. `--scripts a,b|all [--seeds N]` runs other scripts without a baseline: all 938 converted F1 scripts at
+threw`. `--scripts a,b|all [--seeds N]` runs other scripts without a baseline: all 938 converted F1 scripts at
   5 seeds gave 80575 runs (1 cut short), 0 differing procedures, 1 run where the VM threw.
   `src/lua/luaDiff.ts` loads the scripts through `assetUrl` now (games/dh1/, mod copies).
 - `npm run smoke -- --game dh1`: v13ent, vault13, shadyw, junkent, hubdwntn, brohd12, mbent boot without page
@@ -312,7 +313,7 @@ Open after Phase 3:
 - Played through `dh2agent` from a new game to the water chip's return (Vault 13 → Shady Sands → Vault 15 →
   Necropolis → Vault 12 → Overseer), no dev-console shortcuts.
 - Fixed: F1 scripts that handle talk / use / damage in `start()` (fallout1-ce `scripts.cc
-  scr_build_lookup_table` / `exec_script_proc`: a missing procedure runs `start` with `script_action` set;
+scr_build_lookup_table` / `exec_script_proc`: a missing procedure runs `start` with `script_action` set;
   87 scripts, Aradesh included); F1 ladders and stairs move only by script (`protinst.cc obj_use`, DH2's F2
   portal code put the dude on hex 0); the agent API drives the F1 world map.
 - Open: `drainRemovalQueue: object not found on map` (34× on hotel / watrshd, maybe objects destroyed
