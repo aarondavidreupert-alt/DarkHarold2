@@ -339,7 +339,8 @@ window.onload = async function () {
     await initModAssets(Config.scripting.mods)
     // the static tables the engine reads synchronously while it starts (now that the mods are
     // known, so each key is fetched as assetUrl resolves it): no blocking request for them
-    const prefetch = prefetchAssets(bootFiles(Config.scripting.backend))
+    const backendAtBoot = Config.scripting.backend
+    const prefetch = prefetchAssets(bootFiles(backendAtBoot))
     // the art/ files' version (modAssets.ts setArtVersion): every sprite URL changes when the
     // pipeline re-exports the art, so no stale sheet comes from the browser cache
     setArtVersion(await fileStamp('art/imageMap.json'))
@@ -371,6 +372,13 @@ window.onload = async function () {
             Config.scripting.backend = 'vm'
         }
     }
+    // bootFiles asked for obj_dude.lua: the VM needs the .int, prefetched too, else it is one
+    // synchronous request — which a service worker does not answer in Chromium (the browser
+    // import, wiki/browser_import_plan.md)
+    const prefetchDude =
+        Config.scripting.backend === 'vm' && backendAtBoot === 'lua'
+            ? prefetchAssets(['data/scripts/obj_dude.int'])
+            : Promise.resolve()
     // fallout2.cfg [dh2] pixel_font — ui.css switches every DOM text to the AAF web font,
     // art/fonts/font1_aaf.woff. It is built from the install by the export_fonts pipeline
     // stage (not in git); without it the UI keeps the browser font instead of falling back
@@ -433,6 +441,7 @@ window.onload = async function () {
         assets.imageInfo = (await cachedJSON('imageMap', 'art/imageMap.json')) as typeof globalState.imageInfo
         assets.proMap = (await cachedJSON('proMap', 'proto/pro.json')) as typeof globalState.proMap
         await prefetch
+        await prefetchDude
         // the first map's JSON and scripts (map/prefetch.ts), read synchronously by loadMap
         await prefetchMap(initialMapName())
         // continue initialization

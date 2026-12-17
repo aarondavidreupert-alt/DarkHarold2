@@ -122,6 +122,7 @@ Pre-audited summaries of CE behaviour with DH2 gaps already identified. Trust th
 | 55 | [`wiki/code_quality.md`](wiki/code_quality.md) | Code quality vs modern standards (2026-10-27): type safety, import cycle, sync I/O, tests / CI, toolchain; phased fixing plan Q1–Q17 |
 | 56 | [`wiki/planning_archive.md`](wiki/planning_archive.md) | The early (spring 2026) planning documents, formerly `docs/planning/*.docx`, as text; superseded |
 | 57 | [`wiki/action_recorder.md`](wiki/action_recorder.md) | Action recorder (on by default), replays, save history, save sizes, save files, bug reports: user guide and file formats |
+| 59 | [`wiki/browser_import_plan.md`](wiki/browser_import_plan.md) | Browser import plan + prototype: the player's own .dat files converted in the browser into OPFS, served by a service worker (`import.html`); Pyodide vs TypeScript port, measured |
 | 58 | [`agent/README.md`](agent/README.md) | Agent interface (`window.dh2agent`): play the game from a script or an LLM agent, saves exported to disk |
 
 ### 🐛 Known issues & roadmap

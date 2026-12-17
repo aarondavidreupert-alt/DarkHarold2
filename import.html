@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>DarkHarold2 — import your game files</title>
+        <style>
+            body {
+                background: #111;
+                color: #3cf800;
+                font: 14px/1.4 monospace;
+                max-width: 760px;
+                margin: 2em auto;
+            }
+            #drop {
+                border: 2px dashed #3cf800;
+                padding: 2em;
+                text-align: center;
+            }
+            #drop.over {
+                background: #1c3310;
+            }
+            pre {
+                background: #000;
+                padding: 0.6em;
+                white-space: pre-wrap;
+            }
+            #log {
+                max-height: 22em;
+                overflow: auto;
+            }
+            progress {
+                width: 100%;
+            }
+            button,
+            a.button {
+                background: #222;
+                color: #3cf800;
+                border: 1px solid #3cf800;
+                padding: 0.3em 1em;
+                font: inherit;
+                text-decoration: none;
+            }
+            button:disabled {
+                opacity: 0.4;
+            }
+            .muted {
+                color: #8a8;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Import your game files</h1>
+        <p>
+            Drop the files of your own Fallout 2 install here: <b>master.dat</b>, <b>critter.dat</b>,
+            <b>patch000.dat</b>, and the <b>sound/music</b> folder for music (or drop the whole install folder). The
+            browser converts them once into its private storage on this computer. Nothing is uploaded.
+        </p>
+        <div id="drop">
+            Drop files or the install folder here<br /><br />
+            <label>or pick files <input id="files" type="file" multiple /></label>
+            <label>or a folder <input id="folder" type="file" webkitdirectory /></label>
+        </div>
+        <h3>Picked</h3>
+        <pre id="picked"></pre>
+        <p>
+            <label><input id="audio" type="checkbox" checked /> convert sound effects and music</label><br />
+            <label
+                >only these maps (empty = all): <input id="maps" type="text" placeholder="artemple" size="30"
+            /></label>
+        </p>
+        <p>
+            <button id="start" disabled>Convert</button>
+            <button id="clear">Delete the import</button>
+            <a id="play" class="button" href="play.html" hidden>Play</a>
+        </p>
+        <progress id="bar" value="0"></progress>
+        <div id="progress" class="muted"></div>
+        <pre id="log"></pre>
+        <p id="state"></p>
+        <p id="storage" class="muted"></p>
+        <script type="module" src="js/import/page.js"></script>
+    </body>
+</html>
