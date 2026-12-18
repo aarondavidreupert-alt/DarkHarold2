@@ -199,16 +199,21 @@ Limits of the service worker way:
   boot as before (one `HEAD` more than before);
 - no data at all → a full-page message linking to `import.html` and naming `tools/setup.py`; no boot.
 
-**Smoke test of an import-only setup** (`SMOKE_IMPORT=1 npm run smoke`, 2026-12-19). A Node server
-in `tools/smoke.mjs` serves the project without `art/`, `proto/`, `maps/`, `data/`, `audio/`, `mods/`,
-`fallout2.cfg` and the generated `lut/` files (the git-tracked `lut/` stay), plus the install's
-`.dat` files under `install/` (`SMOKE_IMPORT_SRC`, default the Steam folder). The import lives in a
-persistent Playwright profile (`SMOKE_IMPORT_PROFILE`, default `<tmp>/dh2-smoke-import`; OPFS is
-per origin, so keep `SMOKE_PORT`), made once through `import.html#src=install/master.dat,…&autostart`
-and reused; `SMOKE_IMPORT=fresh` imports again (after a change to `src/import/`). Checks: a profile
-without the import shows the guard's message; the first map survives a hard reload (CDP
-`Page.reload ignoreCache`); each map boots under the worker with 0 page errors and 0 synchronous
-requests for a game file (they would miss the worker).
+**Smoke test of an import-only setup** (`SMOKE_IMPORT=1 npm run smoke`, 2026-12-19). `tools/importProfile.mjs`
+serves the project without `art/`, `proto/`, `maps/`, `data/`, `audio/`, `mods/`, `fallout2.cfg` and the
+generated `lut/` files (the git-tracked `lut/` stay). The import lives in a persistent Playwright profile
+(`IMPORT_PROFILE`, default `<tmp>/dh2-smoke-import`; OPFS is per origin, so the scripts share one port,
+`IMPORT_PORT`, default 8131). It is made once by picking the install folder (`IMPORT_SRC`, default the
+Steam folder) in import.html's folder input, as a player does, and reused; `SMOKE_IMPORT=fresh` deletes
+the profile and imports again (after a change to `src/import/`). Checks: a profile without the import
+shows the guard's message; the first map survives a hard reload (CDP `Page.reload ignoreCache`); each
+map boots under the worker with 0 page errors and 0 synchronous requests for a game file (they would
+miss the worker).
+
+**Story crawl under the import** (`STORY_IMPORT=1 npm run storycrawl`, 2026-12-19): the same server and
+profile, the VM only (an import has no `.lua`); fails on page errors and on every synchronous request
+for a game file, listed by folder. `--compare` a pipeline run (`--save`) checks that the import plays the
+same story.
 
 The synchronous reads it found, each fixed by a prefetch (2026-12-19):
 - `data/ddraw.ini` (`sfallIni.ts`): `criticalEffects/table.ts` built its tables while the modules
@@ -224,13 +229,33 @@ The synchronous reads it found, each fixed by a prefetch (2026-12-19):
   constant push) and fetches those scripts and their .msg too. Not for the `.lua` backend, which the
   import does not have.
 
-Result (Steam install picked as a folder; 19 418 files, 777 MB, 575 s headless): artemple, klamall,
-denbus1 `ok`, `syncXhr` 0 each, the hard-reload and no-data checks `ok`. With the pipeline's data
+Found by the story crawl (arvillag, klamall, kladwtwn, denbus1), each fixed without a synchronous
+request (2026-12-19):
+- `data/text/english/game/inventry.msg` and the other game texts read on first use (barter, the
+  character screen, Pip-Boy, combat, examine — `pro_scen` / `pro_wall` / `pro_misc` / `pro_tile` names
+  the scenery): all in `bootFiles` (the crawl stopped at the first barter);
+- other scripts' messages (`message_str(SCRIPT_GENERIC, …)`, the door and container texts; 526
+  requests in one crawl, a failed load is not kept): the `.int` scan also takes `message_str` (op
+  `0x8105` after two constant pushes) and prefetches those `.msg`, for the created scripts too;
+- the talking heads' `data/sound/speech/<head>/*.lip` (`talkingHead.ts startLips`): fetched
+  asynchronously, then the speech and lip sync start (the speech's `Audio` loads asynchronously
+  anyway); a newer line or `endLips` meanwhile drops the start;
+- the movie side files (`art/cuts/<name>.json`, `data/art/cuts/<name>.cfg`, the `.sve` subtitles —
+  `vsuit` in arvillag): `gameMoviePlay` fetches them before it builds the player;
+- the crawler itself loaded each map without the prefetch the game's map changes do
+  (`autocrawler/story.ts loadMapQuietly` → `prefetchMap` now).
+
+Result (Steam install picked as a folder; 19 418 files, 777 MB, 575 s headless): smoke — artemple,
+klamall, denbus1 `ok`, `syncXhr` 0 each, the hard-reload and no-data checks `ok`; storycrawl — 4 maps,
+6922 trace lines, 0 page errors, 0 synchronous requests. With the pipeline's data
 (`SMOKE_SYNC_XHR=1 npm run smoke`): synchronous requests 0 / 0 / 2 (were 1 / 3 / 6 on 2026-12-08, the
-2 are the car's `.lua` scripts). Still synchronous, and so failing under the import when they happen:
-a script a script creates with a computed sid or from its proto, a `.msg` of such a script, and the
-Q13 world-map cases (`enterArea`, `enterWilderness`) — a `storycrawl` run under the import is the
-next check.
+2 are the car's `.lua` scripts). Story traces: the pipeline crawl of this branch is the same as the
+base commit's (VM and Lua; kladwtwn inconclusive, the crawler's dialogue timing), and the import's VM
+traces the same as the pipeline's for klamall and denbus1 (arvillag, kladwtwn inconclusive the same way,
+as VM against Lua on the pipeline).
+Still synchronous, and so failing under the import when they happen: a script a script creates with a
+computed sid or from its proto, a `.msg` read with a computed list number, and the Q13 world-map cases
+(`enterArea`, `enterWilderness`), which the story crawl does not reach.
 
 **Alternative: a resolver in `assetUrl()`** (`blob:` URLs from OPFS). Rejected: `assetUrl` is
 synchronous while OPFS is async, so every asset would need a pre-built path → blob URL table

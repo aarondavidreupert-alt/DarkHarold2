@@ -44,26 +44,38 @@ function objectScriptName(mobj: MapObjectJSON): string | null {
     }
 }
 
-/** The scripts a .int gives the objects it creates: create_object_sid (op 0x80b7, vmBridge.ts) with a
- *  constant sid pushed last (op 0xc001 + a big-endian int32) — the car and its trunk a town's map
- *  script creates (create_object_sid PID_DRIVABLE_CAR, …, 304), which Obj.loadScript then loads
- *  synchronously. A byte scan, not a decode: a false match only prefetches a file more; a sid that
- *  is computed, or -1 (the proto's script), is not found. */
-function createdScriptNames(bytes: Uint8Array): string[] {
-    const names: string[] = []
+/** What a .int reads by script number with constant arguments (a push is op 0xc001 + a big-endian
+ *  int32), which the engine then loads synchronously:
+ *  - `scripts`: create_object_sid (op 0x80b7, vmBridge.ts) with a constant sid pushed last — the car
+ *    and its trunk a town's map script creates (create_object_sid PID_DRIVABLE_CAR, …, 304);
+ *  - `messages`: message_str (op 0x8105) with a constant list and number — another script's .msg
+ *    (g_mstr: SCRIPT_GENERIC; the door and container scripts' texts).
+ *  A byte scan, not a decode: a false match only prefetches a file more; a computed number, or sid -1
+ *  (the proto's script), is not found. */
+function scannedScriptNames(bytes: Uint8Array): { scripts: string[]; messages: string[] } {
+    const scripts: string[] = []
+    const messages: string[] = []
     const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    for (let i = 6; i + 2 <= bytes.length; i++) {
-        if (bytes[i] !== 0x80 || bytes[i + 1] !== 0xb7 || data.getUint16(i - 6) !== 0xc001) {
-            continue
-        }
-        const sid = data.getInt32(i - 4)
+    const name = (n: number, into: string[]) => {
         try {
-            names.push(lookupScriptName(sid)) // Obj.loadScript(sid): the 1-based scripts.lst number
+            into.push(lookupScriptName(n)) // the 1-based scripts.lst number (Obj.loadScript, getScriptMessage)
         } catch {
             // not a script number
         }
     }
-    return names
+    for (let i = 12; i + 2 <= bytes.length; i++) {
+        if (bytes[i] === 0x80 && bytes[i + 1] === 0xb7 && data.getUint16(i - 6) === 0xc001) {
+            name(data.getInt32(i - 4), scripts)
+        } else if (
+            bytes[i] === 0x81 &&
+            bytes[i + 1] === 0x05 &&
+            data.getUint16(i - 6) === 0xc001 &&
+            data.getUint16(i - 12) === 0xc001
+        ) {
+            name(data.getInt32(i - 10), messages)
+        }
+    }
+    return { scripts, messages }
 }
 
 export async function prefetchMap(mapName: string): Promise<void> {
@@ -106,21 +118,27 @@ export async function prefetchMap(mapName: string): Promise<void> {
     names.add(mapName)
     const msgFile = (n: string) => `data/text/english/dialog/${n.toLowerCase()}.msg`
     await prefetchAssets([...[...names].map(scriptFile), ...[...names].map(msgFile)])
-    // the scripts of the objects these scripts create while the map runs (the .int backend; the
-    // .lua one is not scanned), else one synchronous request each
+    // the scripts of the objects these scripts create while the map runs and the other scripts'
+    // messages they show (the .int backend; the .lua one is not scanned), else one synchronous
+    // request each
     if (Config.scripting.backend !== 'lua') {
         const created = new Set<string>()
-        for (const name of names) {
-            const file = prefetched(scriptFile(name))
-            if (file?.status === 200) {
-                for (const n of createdScriptNames(file.bytes)) {
-                    if (!names.has(n)) {
-                        created.add(n)
-                    }
+        const messages = new Set<string>()
+        const scan = (list: Iterable<string>) => {
+            for (const name of list) {
+                const file = prefetched(scriptFile(name))
+                if (file?.status === 200) {
+                    const found = scannedScriptNames(file.bytes)
+                    found.scripts.filter((n) => !names.has(n)).forEach((n) => created.add(n))
+                    found.messages.forEach((n) => messages.add(n))
                 }
             }
         }
-        await prefetchAssets([...[...created].map(scriptFile), ...[...created].map(msgFile)])
+        scan(names)
+        await prefetchAssets([...created].map(scriptFile))
+        scan(created) // what the created objects' scripts show
+        created.forEach((n) => messages.add(n))
+        await prefetchAssets([...messages].map(msgFile))
         created.forEach((n) => names.add(n))
     }
     dbg('map', `[prefetch] ${mapName}: ${names.size} scripts in ${Math.round(performance.now() - started)} ms`)

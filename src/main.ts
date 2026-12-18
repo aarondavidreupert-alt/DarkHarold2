@@ -125,6 +125,25 @@ function bootFiles(backend: string): string[] {
         'map',
         'misc',
         'intrface',
+        // read on first use (barter, the character screen, Pip-Boy, combat, examine): under the
+        // browser import a synchronous request would miss the service worker (browser_import_plan.md)
+        'inventry',
+        'editor',
+        'proto',
+        'pipboy',
+        'stat',
+        'skill',
+        'trait',
+        'item',
+        'combat',
+        'combatai',
+        'quests',
+        'lsgame',
+        'custom',
+        'pro_scen',
+        'pro_wall',
+        'pro_misc',
+        'pro_tile',
     ]
     return [
         ...lst.map((n) => `lut/lst/${n}.json`),
