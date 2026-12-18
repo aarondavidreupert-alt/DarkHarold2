@@ -7,8 +7,22 @@
 //
 // Needs the extracted game data, so it is a local script, not in GitHub CI (like tools/parity.mjs).
 // Environment: SMOKE_PORT (default 8126), PARITY_PYTHON, SMOKE_SCREENSHOT_DIR (writes <map>.png).
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+//
+// SMOKE_IMPORT=1 boots the maps from the browser import alone (wiki/browser_import_plan.md): a Node
+// server serves the project without art/ proto/ maps/ data/ audio/ mods/ fallout2.cfg and the
+// generated lut/ files, so every game file comes from the service worker (sw.js) out of OPFS. The
+// import lives in a Playwright profile, SMOKE_IMPORT_PROFILE (default <tmp>/dh2-smoke-import; OPFS is
+// per origin: keep SMOKE_PORT), made once by picking SMOKE_IMPORT_SRC (the Fallout 2 install folder;
+// default the Steam one) in import.html's folder input, as a player does — the .dat files, the loose
+// data/ files and sound/music — about 6 min headless; SMOKE_IMPORT=fresh deletes the profile and imports
+// again (after a change to src/import/). It also checks the play.html guard: no data → the message; a hard reload
+// → one reload, then the boot. Any synchronous request for a game file fails the map, as the
+// service worker never sees it (Chromium). The import stays in the profile: never commit it.
+import { execFileSync, spawn } from 'node:child_process'
+import { createReadStream, existsSync, rmSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
@@ -16,8 +30,18 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const port = Number(process.env.SMOKE_PORT || 8126)
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['artemple', 'klamall', 'denbus1']
 const shotDir = process.env.SMOKE_SCREENSHOT_DIR
+const importMode = process.env.SMOKE_IMPORT
+const importSrc = process.env.SMOKE_IMPORT_SRC || 'C:/Program Files (x86)/Steam/steamapps/common/Fallout 2'
+const importProfile = process.env.SMOKE_IMPORT_PROFILE || join(tmpdir(), 'dh2-smoke-import')
+/** What the service worker answers from the import (src/import/swServe.ts); a sync XHR there misses it. */
+const IMPORT_PATH = /^(art|proto|maps|lut|data|audio|fallout2\.cfg)/
 
-if (!existsSync(root + 'maps')) {
+if (importMode) {
+    if (!existsSync(join(importSrc, 'master.dat'))) {
+        console.error(`smoke: no master.dat in ${importSrc}. Set SMOKE_IMPORT_SRC to the Fallout 2 install folder.`)
+        process.exit(2)
+    }
+} else if (!existsSync(root + 'maps')) {
     console.error('smoke: no maps/ in the project root. Extract the game data first (see README.md).')
     process.exit(2)
 }
@@ -38,6 +62,41 @@ function startServer() {
     })
 }
 
+const TYPES = {
+    '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+    '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm',
+    '.glsl': 'text/plain', '.txt': 'text/plain', '.woff': 'font/woff', '.dat': 'application/octet-stream',
+}
+
+/** SMOKE_IMPORT: the project without its game data (the tracked lut/ files stay). */
+function startImportServer() {
+    const tracked = new Set(execFileSync('git', ['ls-files', 'lut'], { cwd: root, encoding: 'utf8' }).split('\n'))
+    const hidden = (p) => /^(art|proto|maps|data|audio|mods|fallout2\.cfg)(\/|$)/i.test(p) || (/^lut\//i.test(p) && !tracked.has(p))
+    const server = createServer((req, res) => {
+        const path = decodeURIComponent(new URL(req.url, 'http://x').pathname).slice(1) || 'index.html'
+        const file = !path.includes('..') && !hidden(path) ? join(root, path) : null
+        let stat = null
+        try {
+            stat = file && statSync(file)
+        } catch {
+            // missing
+        }
+        if (!stat || !stat.isFile()) {
+            res.writeHead(404).end()
+            return
+        }
+        res.writeHead(200, {
+            'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
+            'Content-Length': stat.size,
+            'Last-Modified': stat.mtime.toUTCString(),
+            'Cache-Control': 'no-cache',
+        })
+        if (req.method === 'HEAD') res.end()
+        else createReadStream(file).pipe(res)
+    })
+    return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ kill: () => server.close() })))
+}
+
 async function waitForServer(base) {
     for (let i = 0; i < 100; i++) {
         try {
@@ -50,13 +109,86 @@ async function waitForServer(base) {
     throw new Error(`smoke: http.server did not answer on port ${port}`)
 }
 
+const browserArgs = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
+
 async function launchBrowser() {
-    const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
     try {
-        return await chromium.launch({ headless: true, args })
+        return await chromium.launch({ headless: true, args: browserArgs })
     } catch {
-        return await chromium.launch({ headless: true, args, channel: 'chrome' })
+        return await chromium.launch({ headless: true, args: browserArgs, channel: 'chrome' })
     }
+}
+
+/** SMOKE_IMPORT: the persistent profile that holds the import (OPFS + the service worker). A
+ *  persistent context is its own browser: close() closes both. */
+async function launchImportProfile() {
+    const opts = { headless: true, args: browserArgs, viewport: { width: 800, height: 600 } }
+    try {
+        return await chromium.launchPersistentContext(importProfile, opts)
+    } catch {
+        return await chromium.launchPersistentContext(importProfile, { ...opts, channel: 'chrome' })
+    }
+}
+
+/** Whether import.html's manifest is in the profile's OPFS. */
+function hasImport(page) {
+    return page.evaluate(async () => {
+        try {
+            const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('dh2import')
+            return JSON.parse(await (await (await dir.getFileHandle('import.json')).getFile()).text())
+        } catch {
+            return null
+        }
+    })
+}
+
+/** SMOKE_IMPORT: the guard without data, then the import into the profile (once, or again for
+ *  SMOKE_IMPORT=fresh). Returns the problems found. */
+async function prepareImport(base) {
+    const problems = []
+    // a profile without the import: play.html must say so instead of booting (src/dataGuard.ts)
+    const bare = await launchBrowser()
+    try {
+        const page = await bare.newPage()
+        await page.goto(base + 'play.html', { timeout: 60000 })
+        await page.waitForSelector('#noGameData', { timeout: 15000 })
+        console.log('ok   guard: no game data → the message linking to import.html')
+    } catch (e) {
+        problems.push('guard without data: ' + e.message.split('\n')[0])
+    } finally {
+        await withTimeout(bare.close(), 10000, 'browser.close').catch(() => {})
+    }
+
+    if (importMode === 'fresh') rmSync(importProfile, { recursive: true, force: true })
+    const context = await launchImportProfile()
+    try {
+        const page = context.pages()[0] || (await context.newPage())
+        await page.goto(base + 'import.html', { timeout: 60000 })
+        let manifest = await hasImport(page)
+        if (!manifest || importMode === 'fresh') {
+            console.log(`importing ${importSrc} into ${importProfile} ...`)
+            const t0 = Date.now()
+            // the install folder, as a player picks it (import.html sorts out the archives, data/, music)
+            await page.setInputFiles('#folder', importSrc)
+            await page.waitForFunction(() => !document.getElementById('start').disabled, null, { timeout: 120000 })
+            console.log('  picked: ' + (await page.textContent('#picked')).split('\n').join(', '))
+            await page.click('#start')
+            await page.waitForFunction(
+                () => window.dh2ImportResult || document.getElementById('log').textContent.includes('ERROR'),
+                null, { timeout: 15 * 60000, polling: 1000 })
+            const log = await page.evaluate(() => document.getElementById('log').textContent)
+            if (log.includes('ERROR')) throw new Error('import failed:\n' + log.split('\n').filter((l) => l.includes('ERROR')).join('\n'))
+            manifest = await hasImport(page)
+            console.log(`imported in ${Math.round((Date.now() - t0) / 1000)} s: ${manifest.files} files, ${Math.round(manifest.bytes / 1e6)} MB`)
+        } else {
+            console.log(`using the import of ${manifest.date} in ${importProfile} (SMOKE_IMPORT=fresh imports again)`)
+        }
+    } catch (e) {
+        problems.push('import: ' + e.message)
+    } finally {
+        await withTimeout(context.close(), 10000, 'context.close').catch(() => {})
+    }
+    return problems
 }
 
 /** Reject after `ms`: page.evaluate has no timeout of its own, and a busy page never answers. */
@@ -67,16 +199,23 @@ function withTimeout(promise, ms, what) {
     })]).finally(() => clearTimeout(timer))
 }
 
-const server = await startServer()
+const server = importMode ? await startImportServer() : await startServer()
 let browser
 let failed = 0
 try {
     const base = `http://127.0.0.1:${port}/`
     await waitForServer(base)
+    if (importMode) {
+        const problems = await prepareImport(base)
+        if (problems.length) {
+            for (const p of problems) console.log('FAIL ' + p)
+            throw new Error('smoke: the import setup failed')
+        }
+    }
     for (const map of maps) {
         if (browser) await withTimeout(browser.close(), 10000, 'browser.close').catch(() => {})
-        browser = await launchBrowser()
-        const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+        browser = importMode ? await launchImportProfile() : await launchBrowser()
+        const page = importMode ? browser.pages()[0] || (await browser.newPage()) : await browser.newPage({ viewport: { width: 800, height: 600 } })
         const problems = []
         page.on('pageerror', (e) => problems.push('page error: ' + (e.stack || e.message)))
         const missing = []
@@ -98,12 +237,21 @@ try {
         })
         const started = Date.now()
         await page.goto(`${base}play.html?${map}`, { timeout: 60000 }).catch((e) => problems.push('goto: ' + e.message))
+        const booted = () => page.waitForFunction(
+            () => window.globalState && window.globalState.gMap && window.globalState.player &&
+                !window.globalState.isLoading && !window.globalState.isInitializing,
+            null, { timeout: 120000, polling: 250 })
         let state = 'timeout'
         try {
-            await page.waitForFunction(
-                () => window.globalState && window.globalState.gMap && window.globalState.player &&
-                    !window.globalState.isLoading && !window.globalState.isInitializing,
-                null, { timeout: 120000, polling: 250 })
+            if (importMode && map === maps[0]) {
+                // a hard reload (Ctrl+Shift+R) bypasses the service worker: the guard reloads once
+                await booted()
+                const cdp = await browser.newCDPSession(page)
+                await cdp.send('Page.reload', { ignoreCache: true })
+                await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60000 })
+                console.log('ok   guard: hard reload → reloaded under the service worker')
+            }
+            await booted()
             state = 'loaded'
             // let the game loop run: scripts' map_enter / critter_p_proc, timed events, rendering
             await page.waitForTimeout(4000)
@@ -113,8 +261,17 @@ try {
         const info = await withTimeout(page.evaluate(() => {
             const g = window.globalState
             return g && g.gMap ? { map: g.gMap.name, objects: g.gMap.getObjects().length, tick: g.gameTickTime,
-                syncXhr: window.__syncXhr.length } : null
+                syncXhr: window.__syncXhr.length, sw: !!navigator.serviceWorker?.controller } : null
         }), 15000, 'reading the game state').catch((e) => { problems.push(e.message); return null })
+        if (importMode && info) {
+            // the service worker never sees a synchronous request (Chromium): each one of a game file failed
+            const missed = (await page.evaluate(() => window.__syncXhr))
+                .map((u) => u.replace(/^https?:\/\/[^/]+\//, ''))
+                .filter((u) => IMPORT_PATH.test(u))
+            info.syncXhrMissed = missed.length
+            for (const u of missed) problems.push('synchronous request the service worker does not answer: ' + u)
+            if (!info.sw) problems.push('play.html is not controlled by the service worker')
+        }
         if (shotDir) {
             await withTimeout(page.screenshot({ path: `${shotDir}/${map}.png` }), 30000, 'screenshot')
                 .catch((e) => console.log('  (no screenshot: ' + e.message.split('\n')[0] + ')'))

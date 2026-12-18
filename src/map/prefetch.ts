@@ -1,10 +1,11 @@
 // Fetch what loading a map reads synchronously — its JSON, image list, map variables and the
-// scripts of the map, its spatials and its objects — before GameMap.loadMap runs, so the load
-// finds them in memory (fileCache.ts) instead of blocking on one request per file
-// (wiki/code_quality.md Q13). loadMap itself is unchanged and still works without it.
+// scripts of the map, its spatials and its objects, with their dialog .msg files — before
+// GameMap.loadMap runs, so the load finds them in memory (fileCache.ts) instead of blocking on
+// one request per file (wiki/code_quality.md Q13). loadMap itself is unchanged and still works without it.
 
 import { Config } from '../config.js'
 import { lookupScriptName } from '../data.js'
+import { prefetched } from '../fileCache.js'
 import { dbg } from '../logger.js'
 import { loadPRO } from '../pro.js'
 import { getFileJSON, prefetchAssets } from '../util.js'
@@ -43,6 +44,28 @@ function objectScriptName(mobj: MapObjectJSON): string | null {
     }
 }
 
+/** The scripts a .int gives the objects it creates: create_object_sid (op 0x80b7, vmBridge.ts) with a
+ *  constant sid pushed last (op 0xc001 + a big-endian int32) — the car and its trunk a town's map
+ *  script creates (create_object_sid PID_DRIVABLE_CAR, …, 304), which Obj.loadScript then loads
+ *  synchronously. A byte scan, not a decode: a false match only prefetches a file more; a sid that
+ *  is computed, or -1 (the proto's script), is not found. */
+function createdScriptNames(bytes: Uint8Array): string[] {
+    const names: string[] = []
+    const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    for (let i = 6; i + 2 <= bytes.length; i++) {
+        if (bytes[i] !== 0x80 || bytes[i + 1] !== 0xb7 || data.getUint16(i - 6) !== 0xc001) {
+            continue
+        }
+        const sid = data.getInt32(i - 4)
+        try {
+            names.push(lookupScriptName(sid)) // Obj.loadScript(sid): the 1-based scripts.lst number
+        } catch {
+            // not a script number
+        }
+    }
+    return names
+}
+
 export async function prefetchMap(mapName: string): Promise<void> {
     const started = performance.now()
     await prefetchAssets([
@@ -77,6 +100,28 @@ export async function prefetchMap(mapName: string): Promise<void> {
             }
         }
     }
-    await prefetchAssets([...names].map(scriptFile))
+    // each script's messages (scripting.ts loadMessageFile, on its first message_str / float /
+    // dialogue): a script without a .msg costs one 404 here, a synchronous request otherwise — which
+    // the browser import's service worker would not answer (wiki/browser_import_plan.md)
+    names.add(mapName)
+    const msgFile = (n: string) => `data/text/english/dialog/${n.toLowerCase()}.msg`
+    await prefetchAssets([...[...names].map(scriptFile), ...[...names].map(msgFile)])
+    // the scripts of the objects these scripts create while the map runs (the .int backend; the
+    // .lua one is not scanned), else one synchronous request each
+    if (Config.scripting.backend !== 'lua') {
+        const created = new Set<string>()
+        for (const name of names) {
+            const file = prefetched(scriptFile(name))
+            if (file?.status === 200) {
+                for (const n of createdScriptNames(file.bytes)) {
+                    if (!names.has(n)) {
+                        created.add(n)
+                    }
+                }
+            }
+        }
+        await prefetchAssets([...[...created].map(scriptFile), ...[...created].map(msgFile)])
+        created.forEach((n) => names.add(n))
+    }
     dbg('map', `[prefetch] ${mapName}: ${names.size} scripts in ${Math.round(performance.now() - started)} ms`)
 }

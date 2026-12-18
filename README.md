@@ -357,7 +357,7 @@ Checks (node.js 22 or later; GitHub Actions runs the first five on every push an
 | `npm run checks` | every `npm run *check` below in one go: tsc once, then each check, one summary (`--only a,b`, `--skip a,b`, `--verbose`); a check without the game data counts as skipped. Local, like parity |
 | `npm run lint:ratchet` | ESLint over `src/`; fails only if errors or warnings rise above `tools/eslintBaseline.json` (`-- --update` lowers it) |
 | `npm test` | unit tests (`test/*.test.mjs`, `node --test`) of formula code against values from fallout2-ce |
-| `npm run smoke` | boots `play.html?<map>` headless (artemple, klamall, denbus1) and fails on page errors; `SMOKE_SYNC_XHR=1` counts blocking requests. Needs the game data |
+| `npm run smoke` | boots `play.html?<map>` headless (artemple, klamall, denbus1) and fails on page errors; `SMOKE_SYNC_XHR=1` counts blocking requests; `SMOKE_IMPORT=1` boots from a browser import only (service worker + OPFS, `wiki/browser_import_plan.md`). Needs the game data |
 | `npm run storycrawl` | the AutoCrawler's story crawler on both script backends; fails unless VM = Lua (`--save` / `--compare` a stored run). Needs the game data |
 | `npm run autocheck` | gameplay invariants headless: save/load round trip on every map, GVAR watcher during the story crawler (counters below 0), barter conservation (`agent/README.md`). Needs the game data |
 | `npm run questcheck` | plays the ways through each quest headless (default Arroyo and Klamath, `--locations all` for every town, ~25 min): teleports to each step, sets the stats / items / variables it needs, forces and samples the skill rolls (`wiki/autocrawler.md` §11). Needs the game data with decompiled scripts |

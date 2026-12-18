@@ -73,6 +73,7 @@ the pipeline or the TS compiler.
 | File | Purpose | fallout2-ce counterpart |
 |------|---------|------------------------|
 | `src/main.ts` | Boot orchestrator: renderer + shaders, audio, fallout2.cfg / preferences, the IndexedDB asset caches, `initGame` wiring, `heart.update`/`heart.draw` assignments. Split into `playerUse.ts` (object/critter interaction router), `input.ts` (mouse + keyboard handlers via `installInputHandlers()`), `gameTick.ts` (per-tick game loop) | `main.cc` |
+| `src/dataGuard.ts` | `play.html` guard, first in `main.ts` boot: no game data (pipeline `art/imageMap.json` nor a browser import) → a message linking to `import.html`; an import the service worker does not serve yet (hard reload, first visit) → one reload (`wiki/browser_import_plan.md`) | — (DH2 addition) |
 | `src/heart.ts` | 60 Hz rAF game loop (`heart.update` / `heart.draw`); exposes `_stepOnly` for headless testing | `main.cc` (game loop) |
 | `src/frameClock.ts` | The game logic's clock: one time per frame (`gameNow()`, set by `heart.ts`), read by the tick, animations, projectiles and script timers, so frames replay exactly (`wiki/action_recorder.md`) | — (DH2; CE `getTicks()`) |
 | `src/map/pathfinder.ts` | Hex path finder: literal CE `pathfinderFindPath` + `canUseDoor` (used by `GameMap.recalcPath`) | `animation.cc pathfinderFindPath` |

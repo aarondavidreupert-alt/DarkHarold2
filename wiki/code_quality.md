@@ -66,6 +66,9 @@ limit 90 → 25. Tests, lint, parity, smoke and storycrawl unchanged.
 Re-measured 2026-12-08 (`SMOKE_SYNC_XHR=1 npm run smoke`, same on `main`): artemple 1, klamall 3, **denbus1 6**
 (was 3: three more `data/scripts/*` — scripts a script spawns later — and one `lut/lst/*`, from `map/prefetch.ts`
 reading a proto's script name). Not a regression of the audit branch; worth a look when Q13 is next touched.
+2026-12-19 (the browser import, `wiki/browser_import_plan.md`): **0 / 0 / 2** — `ddraw.ini`, every
+`lut/lst/art_*.json`, the scripts' dialog `.msg` and the scripts a map script creates objects with
+(`create_object_sid`, `.int` only) are prefetched; the 2 left are the car's `.lua` scripts on denbus1.
 
 World-map map entries (Q13, 2026-12-08): a town map fetches its entrances' maps while it is shown
 (`uiWorldmap.ts uiWorldMapShowArea`), and a random encounter waits for its map's files before `loadMap`
