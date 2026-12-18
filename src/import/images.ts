@@ -65,6 +65,7 @@ export async function exportImages(src: SourceFS, out: Sink, opts: ImageOptions 
         opts.progress?.(i, todo.length, t.key)
         let result
         let pal = palette
+        let opaque = false // exportImagesPar getFRMTasks: a picture with its own palette (CA252)
         try {
             if (t.frx) {
                 const bufs: Uint8Array[] = []
@@ -77,7 +78,9 @@ export async function exportImages(src: SourceFS, out: Sink, opts: ImageOptions 
                 result = frxSheet(bufs) // exportImagesPar: the FR0-5 use color.pal
             } else {
                 result = frmSheet(await src.read(`art/${t.subdir}/${t.base}.frm`))
-                pal = ownPalettes.get(`${t.subdir}/${t.base}`) ?? palette
+                const own = ownPalettes.get(`${t.subdir}/${t.base}`)
+                pal = own ?? palette
+                opaque = own !== undefined
             }
         } catch (e) {
             // exportImagesPar would stop the pool; one broken picture should not end the import
@@ -85,7 +88,7 @@ export async function exportImages(src: SourceFS, out: Sink, opts: ImageOptions 
             continue
         }
         imageMap[t.key] = result.info
-        const png = await writeIndexedPNG(result.sheet.width, result.sheet.height, result.sheet.pixels, pal)
+        const png = await writeIndexedPNG(result.sheet.width, result.sheet.height, result.sheet.pixels, pal, opaque)
         bytesWritten += png.length
         await out.write(`${t.key}.png`, png)
         if (opts.keep?.(t.key)) {
