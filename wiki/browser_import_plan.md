@@ -146,9 +146,10 @@ the end) — expected ~25–30 s with 4 workers.
    faster (the Python ACM decoder is the slowest stage of the whole pipeline).
 2. The maintenance cost is real but small: the converters change rarely (the last format
    changes were the sheet grid and `actionFrame`); each port is a file of 80–850 lines.
-   A `npm run importcheck` (local, needs the game data, like `parity`) runs both on the
-   install and diffs the output — the Node checks of this prototype, made permanent. A change to
-   `tools/*.py` then fails the check until the TS side follows.
+   `npm run importcheck` (local, needs the game data, like `parity`; **done**, see below) runs the
+   TS port on the install and diffs its output with the Python pipeline's — the Node checks of
+   this prototype, made permanent. A change to `tools/*.py` then fails the check until the TS
+   side follows.
 3. Lua stays the Python pipeline's job for now: the browser import runs the VM backend, which
    both backends share (`Script`), so gameplay is the same. Porting `int2lua.py` (2 255 lines)
    is the largest single piece and can come later — or that one stage can run under Pyodide on
@@ -156,6 +157,46 @@ the end) — expected ~25–30 s with 4 workers.
    Pyodide core alone, ~6 MB).
 
 Pyodide remains the fallback for any stage that is not worth porting (int2lua above).
+
+### Drift check: `npm run importcheck` (2026-12-18)
+
+`tools/importcheck.mjs` runs the compiled `js/import/` stages in Node on the install, in memory,
+and compares every file they write with what `tools/setup.py` wrote:
+
+```
+npm run importcheck -- [<install> [<reference>]] [--stages a,b] [--sample N] [--no-audio] [--maps a,b] [--show N]
+```
+
+- `<install>`: the folder with `master.dat`, `critter.dat`, `patch000.dat` (default: the Steam
+  install, as `tools/dat2.mjs masterDatPath`; `DH2_INSTALL`). Mounted as `extract_dats` reads
+  it: the DATs in order plus the music folders of `copy_music`. The install's loose `data/` is not
+  read, because `setup.py` does not read it (`import.html` does lay it over the DATs).
+- `<reference>`: where `setup.py` wrote `art/`, `proto/`, `maps/`, `lut/`, `data/`, `audio/`
+  (default: the repo root; `DH2_REFERENCE`). Without an install or that output: exit 2 (skipped).
+- `--sample N` compares ~N of the `export_images` sheets (`art/imageMap.json` always).
+  `export_audio` runs when the reference has `audio/`.
+- Comparison: JSON parsed and compared deeply (`maps/*.images.json` as a set). PNG decoded:
+  RGBA pixels, plus the palette entries in use when both are palette pictures. WAV and the raw
+  copies byte for byte. WOFF per uncompressed sfnt table: the zlib level differs, and so does
+  fontTools' table encoding. So `COLR` is compared by what each glyph paints (fontTools'
+  `buildCOLR` shares layer runs), `cmap` by its Unicode mapping, `glyf`/`loca` by the decoded
+  outlines, and `head` without its checksum and timestamps. Every other table is byte-equal.
+- Per stage: equal / differs / missing (TS wrote it, the reference lacks it) / extra (the
+  reference has it in the stage's output, TS did not write it). Exit 1 on any of them. Shown but
+  not failing: *stale* means an export_images PNG with no `.frm` / `.fr0` in the install, a
+  leftover of an older run (`art/intrface/egg2.png` here). For copy_raw, an extra counts only
+  if it is a kind of file the DATs supply, so `decompile_scripts`' `variable_names.tsv` is not one.
+  A path written twice is judged by its last write: `egg.png` / `hilight*.png` are painted, then
+  `export_mask_frms` rewrites them.
+- Part of `npm run checks`. A full run takes ~5 min, most of it decoding 12 715 reference PNGs;
+  `--sample 500 --no-audio` takes ~1 min.
+
+First run (Steam F2 1.02 US, 2026-12-18): every stage equal. copy_raw 4 622, export_images
+12 716 (`imageMap.json` + sheets + masks), world map, 2 cutouts, fonts 25, `pro.json`, LST 24,
+GAM 157, endgame 2, maps 306 (153 maps), audio 1 382. It found one drift on the way: CA252
+(`66fc31ee`, "pictures with their own palette are exported opaque") had changed
+`exportImagesPar.py` / `frmpixels.py` after the port. The 32 ending slides, death, help and seq
+screens came out with index 0 transparent. `images.ts` / `png.ts` now follow it.
 
 ## 3. How the engine loads from the browser storage
 
@@ -297,7 +338,7 @@ none of that.
 | Step | Effort |
 |---|---|
 | Parallel image stage (N workers) + batched OPFS writes | 0.5 day |
-| `npm run importcheck` (TS vs Python output on the install; local like `parity`) | 0.5 day (the agent check scripts exist) |
+| ~~`npm run importcheck`~~ (TS vs Python output on the install; local like `parity`) | done 2026-12-18 (§2 "Drift check") |
 | `play.html` guard for a hard reload; link to `import.html` from the main menu when nothing is installed | **done** 2026-12-19 (`src/dataGuard.ts`: the message links to `import.html` instead of booting) |
 | `npm run smoke` against an import-only setup (0 page errors, 0 synchronous requests that miss the worker) | **done** 2026-12-19 (`SMOKE_IMPORT=1`) |
 | Mods (`build_mods`: a mod `.dat` → `mods/<name>/` + manifest) | 1 day |
