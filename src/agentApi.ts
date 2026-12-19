@@ -28,6 +28,9 @@ import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
+import { activeBarter } from './uiBarter.js'
+import { stealLists } from './uiSteal.js'
+import { getReplayControl } from './actionLog.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
@@ -72,9 +75,11 @@ function dialogueOptions(): HTMLElement[] {
     return area ? (Array.from(area.children) as HTMLElement[]) : []
 }
 
+// CE object.cc _obj_intersects_with: a hidden object (OBJECT_HIDDEN, set_obj_visibility 1) is never under
+// the mouse, so the player can't talk to, use or attack it. The agent talked to a hidden Torr (AG120).
 function byUid(uid: number): Obj | null {
     const objs = globalState.gMap?.getObjects() ?? []
-    return objs.find((o: Obj) => o.uid === uid) ?? null
+    return objs.find((o: Obj) => o.uid === uid && o.visible !== false) ?? null
 }
 
 function healthWord(c: Critter): string | undefined {
@@ -1590,6 +1595,28 @@ function choose(i: number): Promise<Record<string, unknown>> {
     return act(() => opts[i].click())
 }
 
+/** In the steal window (uiSteal.ts): drag the target's item `name` to the thief, or with `plant` the thief's item
+ *  to the target, as the mouse does. This is the same attempt the action recorder replays: the amount box for a
+ *  stack (`popup`), then CE skillsPerformStealing. CE has no Take All while stealing (inventory.cc
+ *  _setup_inventory), so the agent had no way to steal (AG122). */
+function steal(name: string, plant = false): Promise<Record<string, unknown>> {
+    const lists = stealLists()
+    const control = getReplayControl('stMove')
+    if (!lists || !control) {
+        return Promise.resolve({ error: 'no steal window open' })
+    }
+    // the target's hand items and worn armor are not in the window (CE inventoryOpenLooting, _gIsSteal)
+    const item = (plant ? lists.thief : lists.target).find(
+        (o) => (o.name ?? '').toLowerCase() === name.toLowerCase() && (plant || ((o.flags ?? 0) & 0x7000000) === 0),
+    )
+    if (!item) {
+        return Promise.resolve({ error: `no ${name} to ${plant ? 'plant' : 'steal'}` })
+    }
+    return act(() => {
+        void control({ t: 'stMove', ip: item.pid, plant: plant || undefined })
+    })
+}
+
 function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
     const blocked = busy()
     if (blocked) {
@@ -1657,10 +1684,21 @@ function save(name: string, slot = -1): Promise<number> {
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
+    // CE main.cc mainLoop: the dude's death ends the game (showDeath, back to the main menu) — there is
+    // no save after it. The agent saved during the death scene, and the save loaded a dead player (AG119).
+    if (globalState.player?.dead) {
+        return Promise.reject(new Error('cannot save: the player is dead (CE)'))
+    }
     // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
     // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {
         return Promise.reject(new Error('cannot save on the world map (CE)'))
+    }
+    // CE game.cc gameHandleKey is the only place the save keys (F4, F6) are read: a dialogue, barter, loot,
+    // inventory or other window runs its own input loop without them. The agent saved in the middle of a
+    // dialogue with Chris in Navarro (AG121).
+    if (globalState.uiMode !== UIMode.none) {
+        return Promise.reject(new Error(`cannot save with a window open (${UIMode[globalState.uiMode]}) (CE)`))
     }
     return new Promise((r) => gameSave(name, slot, r))
 }
@@ -1897,6 +1935,11 @@ export function installAgentApi(): void {
         stats,
         settle,
         lastSettle: () => lastSettle,
+        // The open barter or companion-trade screen's control (uiBarter/screen.ts), null when none is
+        // open. agent/README.md lists it as an API entry; it was only reachable as a module import (AG118).
+        get activeBarter() {
+            return activeBarter
+        },
         walk,
         route,
         goto,
@@ -1907,6 +1950,7 @@ export function installAgentApi(): void {
         examine,
         choose,
         useSkill,
+        steal,
         key,
         endTurn,
         listSaves,

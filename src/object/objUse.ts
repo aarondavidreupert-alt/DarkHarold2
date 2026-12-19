@@ -467,11 +467,14 @@ export const objUseMethods = {
         if (anyDefender && source && !world.inCombat) {
             const attacker = anyDefender
             const defender = source
+            const leaves = Scripting.mapLeaveCount
             // CE: CombatStartData { attacker: the survivor, defender: the source, no bonuses }
             setTimeout(() => {
                 // CE main.cc mainLoop: a dead dude ends the game loop (death ending) before any
-                // further combat; DH2's deferred start found no player and threw (CA189)
-                if (world.inCombat || attacker.dead || world.player?.dead) {
+                // further combat; DH2's deferred start found no player and threw (CA189).
+                // CE scripts.cc _scripts_clear_combat_requests: leaving the map drops the request
+                // with the survivor's script (CA210)
+                if (world.inCombat || attacker.dead || world.player?.dead || Scripting.mapLeaveCount !== leaves) {
                     return
                 }
                 Combat.start(undefined, {
