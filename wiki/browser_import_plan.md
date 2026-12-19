@@ -253,9 +253,22 @@ klamall, denbus1 `ok`, `syncXhr` 0 each, the hard-reload and no-data checks `ok`
 base commit's (VM and Lua; kladwtwn inconclusive, the crawler's dialogue timing), and the import's VM
 traces the same as the pipeline's for klamall and denbus1 (arvillag, kladwtwn inconclusive the same way,
 as VM against Lua on the pipeline).
+World-map exits (2026-12-19): `enterArea` (an area without a town map), `enterWilderness` and a town
+map's entrance (`uiWorldmap.ts enterAreaEntrance`) called `loadMap` straight away, so every file of the
+map was a synchronous request. They now go through `Worldmap.ts loadMapFromWorldmap`: the map's files
+first (`prefetchMap`), then the state changes and `loadMap`; the world map stays open meanwhile and
+ignores a second exit. They return a promise that resolves once `loadMap` ran, and the action
+recorder's replay awaits it (the reason they had stayed synchronous, code_quality Q13). `prefetchMap`
+also takes the map script from the map JSON (`script`, as `mapLoader.ts`): the random desert maps run
+`rnddsrt`, not `desert1`. Checked under the import with each exit driven in the page (Klamath without
+its town map → kladwtwn, the wilderness → desert1, the Den's entrance 0 → denbus1): 0 synchronous
+requests, 0 page errors. A recording of the three replays (`STORY_IMPORT=1 npm run storycrawl --
+--replay … --backends vm`) with each map loaded in order and 0 synchronous requests; its other
+divergences only say the test recording did not open the world map first (a recording made in play
+does, by walking onto an exit grid).
+
 Still synchronous, and so failing under the import when they happen: a script a script creates with a
-computed sid or from its proto, a `.msg` read with a computed list number, and the Q13 world-map cases
-(`enterArea`, `enterWilderness`), which the story crawl does not reach.
+computed sid or from its proto, and a `.msg` read with a computed list number.
 
 **Alternative: a resolver in `assetUrl()`** (`blob:` URLs from OPFS). Rejected: `assetUrl` is
 synchronous while OPFS is async, so every asset would need a pre-built path → blob URL table

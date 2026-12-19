@@ -140,9 +140,12 @@ let inconclusive = 0
 async function replay(base, backend, recording) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+        const page = importMode
+            ? browser.pages()[0] || (await browser.newPage())
+            : await browser.newPage({ viewport: { width: 800, height: 600 } })
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
+        await page.addInitScript(countSyncXhr)
         await page.goto(`${base}play.html?${recording.start?.currentMap ?? "arvillag"}#script_backend=${backend}&dev`)
         await page.waitForFunction(
             () =>
@@ -161,7 +164,7 @@ async function replay(base, backend, recording) {
             },
             { rec: recording, stop: process.argv.includes('--stop') },
         )
-        return { report, errors }
+        return { report, errors, missed: importMode ? await missedSyncXhr(page) : [] }
     } finally {
         await browser.close()
     }
@@ -185,13 +188,15 @@ try {
         const recording = JSON.parse((raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw).toString('utf8'))
         for (const backend of backends) {
             const started = Date.now()
-            const { report, errors } = await replay(base, backend, recording)
-            const n = report.divergences.length
+            const { report, errors, missed } = await replay(base, backend, recording)
+            const n = report.divergences.length + missed.length
             console.log(
                 `${n ? 'FAIL' : 'ok  '} replay (${backend}): ${report.replayed}/${report.entries} entries, ` +
                     `${n} divergences, ${errors.length} page errors, ${Math.round((Date.now() - started) / 1000)} s` +
-                    (report.stopped ? `, stopped: ${report.stopped}` : ''),
+                    (report.stopped ? `, stopped: ${report.stopped}` : '') +
+                    (importMode ? `, ${missed.length} synchronous requests the service worker does not answer` : ''),
             )
+            for (const u of missed.slice(0, 10)) console.log('  missed: ' + u)
             for (const d of report.divergences.slice(0, 10))
                 console.log(
                     `  #${d.i} ${d.t}: ${d.what} recorded ${JSON.stringify(d.recorded)} replayed ${JSON.stringify(d.replayed)}`,

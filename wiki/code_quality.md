@@ -72,9 +72,11 @@ reading a proto's script name). Not a regression of the audit branch; worth a lo
 
 World-map map entries (Q13, 2026-12-08): a town map fetches its entrances' maps while it is shown
 (`uiWorldmap.ts uiWorldMapShowArea`), and a random encounter waits for its map's files before `loadMap`
-(`Worldmap.ts runEncounter`). Still synchronous, on purpose: an area without a town map and the wilderness
-(`enterArea`, `enterWilderness`) — the action recorder's replay calls them and needs the map loaded on return —
-plus the two Q13 leftovers by design (scripts a script spawns later, dialogue `.msg` on first talk).
+(`Worldmap.ts runEncounter`). An area without a town map, the wilderness and a town map's entrance
+(`enterArea`, `enterWilderness`, `uiWorldmap.ts enterAreaEntrance`) fetch the map first since 2026-12-19
+(`Worldmap.ts loadMapFromWorldmap`; they resolve once `loadMap` ran, and the action recorder's replay awaits
+them). The two Q13 leftovers by design (scripts a script spawns later, dialogue `.msg` on first talk) are
+prefetched since then too where `map/prefetch.ts` can name them (`wiki/browser_import_plan.md`).
 
 ## Scorecard (as assessed before the pass)
 

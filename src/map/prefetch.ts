@@ -18,6 +18,7 @@ interface MapObjectJSON {
     inventory?: MapObjectJSON[]
 }
 interface MapJSON {
+    script?: string | null // the map script (mapLoader.ts: undefined = the map's own name)
     levels?: { objects?: MapObjectJSON[]; spatials?: { script?: string }[] }[]
 }
 
@@ -115,7 +116,12 @@ export async function prefetchMap(mapName: string): Promise<void> {
     // each script's messages (scripting.ts loadMessageFile, on its first message_str / float /
     // dialogue): a script without a .msg costs one 404 here, a synchronous request otherwise — which
     // the browser import's service worker would not answer (wiki/browser_import_plan.md)
-    names.add(mapName)
+    // the map script as mapLoader.ts loads it: the random desert maps run rnddsrt, not desert1
+    const mapScript = map.script === undefined ? mapName : map.script
+    if (mapScript) {
+        names.add(mapScript)
+        await prefetchAssets([scriptFile(mapScript)])
+    }
     const msgFile = (n: string) => `data/text/english/dialog/${n.toLowerCase()}.msg`
     await prefetchAssets([...[...names].map(scriptFile), ...[...names].map(msgFile)])
     // the scripts of the objects these scripts create while the map runs and the other scripts'

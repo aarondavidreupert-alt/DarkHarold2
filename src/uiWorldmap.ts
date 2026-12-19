@@ -165,7 +165,7 @@ export function uiWorldMapShowArea(area: Area) {
         const $entranceEl = makeEl('div', { classes: ['worldmapEntrance'] })
         const $hotspot = makeEl('div', { classes: ['worldmapEntranceHotspot'] })
 
-        $hotspot.onclick = () => enterAreaEntrance(area, area.entrances.indexOf(entrance))
+        $hotspot.onclick = () => void enterAreaEntrance(area, area.entrances.indexOf(entrance))
 
         $entranceEl.appendChild($hotspot)
         // CE wmTownMapInit: the label is worldmap.msg 200 + 10 * area + entrance index
@@ -186,37 +186,47 @@ export function uiWorldMapShowArea(area: Area) {
     }
 }
 
-/** A town map's entrance (the hotspot's click; also the action recorder's replay). */
-export function enterAreaEntrance(area: Area, index: number): void {
+/** A town map's entrance (the hotspot's click; also the action recorder's replay). Resolves once
+ *  loadMap ran: the map's files are fetched first (Worldmap.ts loadMapFromWorldmap; the town map
+ *  started that while it was shown). */
+export async function enterAreaEntrance(area: Area, index: number): Promise<void> {
     const entrance = area.entrances[index]
-    if (!entrance) {
+    if (!entrance || Worldmap.worldmapExitPending()) {
         return
     }
     recordAction({ t: 'wmEnter', id: area.id, en: index })
     // CE wmTownMapFunc: an area's entrances are entered from that area, the party's current one
     // (METARULE_CURRENT_TOWN). Entered from elsewhere (the town list), the game still reported the
     // area before — Sulik's head showed Klamath's background in the toxic caves (known_bugs CA133).
-    Worldmap.setCurrentAreaId(area.id)
     const mapName = lookupMapNameFromLookup(entrance.mapLookupName)
-    dbg('worldmap', `[Worldmap] hotspot → ${mapName} (via ${entrance.mapLookupName})`)
-    // CE ref: worldmap.cc:3061-3078 — entering a local map while in car:
-    // sets isInCar=false and records currentCarAreaId = currentAreaId.
-    // The town's map script then places the car (create_object_sid) when
-    // car_current_town matches — see wiki/car_system.md.
-    if (Worldmap.getIsInCar()) {
-        Worldmap.setIsInCar(false)
-        Worldmap.setCarAreaId(area.id)
-        dbg('worldmap', `car parked at area ${area.id} (${area.name})`)
+    if (!mapName) {
+        return
     }
-    // CE worldmap.cc wmTownMapFunc → map.cc mapSetEnteringLocation(entrance elevation,
-    // tile, rotation); -1 (most city.txt entrances) is the map header's start (mapLoad)
-    const own = entrance.elevation >= 0 && entrance.tileNum >= 0
-    setWorldmapEntryPending(!own) // [dh2] worldmap_entry (map/worldmapEntry.ts)
-    world.gMap!.loadMap(mapName!, own ? fromTileNum(entrance.tileNum) : undefined, own ? entrance.elevation : undefined)
-    if (own && Number.isFinite(entrance.orientation)) {
-        world.player!.orientation = entrance.orientation
-    }
-    uiCloseWorldMap()
+    await Worldmap.loadMapFromWorldmap(mapName, () => {
+        Worldmap.setCurrentAreaId(area.id)
+        dbg('worldmap', `[Worldmap] hotspot → ${mapName} (via ${entrance.mapLookupName})`)
+        // CE ref: worldmap.cc:3061-3078 — entering a local map while in car:
+        // sets isInCar=false and records currentCarAreaId = currentAreaId.
+        // The town's map script then places the car (create_object_sid) when
+        // car_current_town matches — see wiki/car_system.md.
+        if (Worldmap.getIsInCar()) {
+            Worldmap.setIsInCar(false)
+            Worldmap.setCarAreaId(area.id)
+            dbg('worldmap', `car parked at area ${area.id} (${area.name})`)
+        }
+        // CE worldmap.cc wmTownMapFunc → map.cc mapSetEnteringLocation(entrance elevation,
+        // tile, rotation); -1 (most city.txt entrances) is the map header's start (mapLoad)
+        const own = entrance.elevation >= 0 && entrance.tileNum >= 0
+        setWorldmapEntryPending(!own) // [dh2] worldmap_entry (map/worldmapEntry.ts)
+        world.gMap!.loadMap(
+            mapName,
+            own ? fromTileNum(entrance.tileNum) : undefined,
+            own ? entrance.elevation : undefined,
+        )
+        if (own && Number.isFinite(entrance.orientation)) {
+            world.player!.orientation = entrance.orientation
+        }
+    })
 }
 
 function uiWorldMapLabels() {
