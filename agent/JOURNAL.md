@@ -935,3 +935,319 @@ Fehlerprotokoll am Ende: nur Bekanntes (Skript-MOD durch 0, fehlende SFX, `force
 - Frank nur mit den Geschütztürmen statt mit Granite
 
 Behoben in diesem Lauf (laut `wiki/known_bugs.md`, Einträge vom 10./11.12.): CA203–CA209, AG114–AG117.
+
+# Dritter Lauf (ab 2026-12-12): niedrige Intelligenz
+
+Charakter: **Brock**, männlich, 25. Kampfschwierigkeit: Normal.
+SPECIAL: ST 7 · PE 8 · EN 7 · CH 3 · **IN 2** · AG 10 (9 + Small Frame) · LK 4 — Traits: Small Frame, Skilled.
+Tag-Skills: Small Guns, Unarmed, Lockpick. HP 36, AP 10. Skillpunkte je Level: 5 + 2 × IN + 5 (Skilled) = 14
+(im Charakterbildschirm so vergeben, CE `editorUpdateLevel`). Absicht: die Dumm-Dialoge (`giq_option(-3, …)`,
+`get_critter_stat(dude_obj, STAT_iq) < 4`) und die anderen Questwege, die eine Figur mit INT ≤ 3 nehmen muss.
+
+Exportierte Stände heißen `r3_<nr>_<ort>` (in `<Hauptcheckout>/agent_saves/`), Helfer in `agent_saves/r3_helpers.js`
+des Worktrees (gitignored, aus Lauf 2 übernommen, plus `H.chat`, `H.kill`, `KILLALL`, `HUNT`). Dev-Server Port 8124.
+
+## 73. Tempel, Arroyo, Klamath und Den mit INT 2; AG118 (2026-12-12)
+
+**Tempel.** Ameisen und Skorpione mit den Fäusten (Unarmed 84 %), die Tür (108,55) mit Lockpick beim ersten Versuch,
+die versiegelte Tür gesprengt (Fallen-Wurf misslungen, früh gezündet, ich stand weit genug weg). Cameron (`actemvil`)
+bietet einem Dummen nur `giq_option(-3)`-Optionen und keinen Rede-Ausweg: Faustkampf, er gibt unter halben HP auf
+(`combat_p_proc`), geht skriptgemäß seine Wegpunkte ab und wird unsichtbar. +300 XP, Level 2.
+
+**Arroyo.** Gesehen und gegen die decompilierten Skripte geprüft, alles wie CE:
+- Ältester (`ahelder`): bei IQ < 4 der eigene Knoten Node002, nur die Flasche, kein Geld, nur „Uh.“ als Antwort.
+- Hakunin (`ahhakun`): Dumm-Zweig, „Uh-huh.“ setzt `GVAR_KILL_EVIL_PLANTS` direkt auf 4. Die zwei Sporenpflanzen am
+  Dorfrand (diesmal erreichbar) → Quest erledigt, Heilpulver als Lohn.
+- Nagor (`acnagor`): bei IQ < 4 nur Node012, er schickt einen weg. Der Hund-Auftrag ist gesperrt, Smoke bleibt
+  unsichtbar (`acdog` prüft die Sichtbarkeit).
+- Mynoc, Klint, Lucas, Krieger: eigene Dumm-Antworten. Mynoc bietet keinen Speer-Auftrag an.
+- Feargus, Morlis, Jordan reden nur per Schwebetext; Morlis' Dialog kommt erst nach 90 Tagen (Skript).
+
+**Klamath.** Aldo, Whiskey Bob, Ardin, Maida, Jenny, Sulik antworten mit eigenen Dumm-Zweigen und schicken einen weg;
+keiner nennt den Den. Der einzige Weg für Dumme zu Vic ist Torr (`kctorr`). Seine Sätze zeigen bei IQ < 4 die
+Übersetzung in Klammern (Msg 140 statt 141, Absicht des Skripts). Nur im ersten Gespräch gibt es „Traygu Oo?“
+(Node006 → Node031, `mark_area_known` Den). Beim ersten Versuch half ich zuerst bei den Brahmin und verlor die
+Option, also Klamath-Stand neu geladen. Die Weide: sieben Skorpione, mit Torr und den Duntons geschafft (+420 XP).
+Vics Haus: Pipe Rifle, 10mm JHP, Stimpak, Radio.
+
+Sulik fällt mit IQ 2 in Knoten, die nur IQ-4-Optionen haben. Zwei Fälle, beide wie CE `game_dialog.cc`:
+- Beim Gesprächsbeginn (Node054) fügt `_gdialogGo` eine Standardoption ein.
+- Mitten im Gespräch beendet `_gdProcessChoice` den Dialog, wenn keine Option übrig bleibt. Das passiert bei Vic:
+  „Dubba iba Brock.“ führt nach Node022, und das Gespräch endet.
+
+**Den.** Rebecca, Tubby („[Nod]“ öffnet den Handel), Aidan (`dcslvgrt`, fängt einen an der Gildentür ab) und Metzger
+haben Dumm-Zweige. Metzger: „Brock want to ill.“ (Name + Msg 263) führt zum Gildenbeitritt (abgelehnt). Die Frage
+nach Vic (Node020) und der Freikauf gibt es nur ab IQ 4. Für Dumme wird Vic nur frei, wenn Metzger stirbt
+(`destroy_p_proc` setzt das Freigabe-Bit). Die Zellenwache (`dcvicgrd`) öffnet Dummen ohne Sprachwurf
+(„Meko veek?“ → „Seve?“, Node016). Vic nimmt das Radio über „Spa pa?“.
+
+**AG118:** `agent/README.md` führt `activeBarter` als API-Aufruf, aber `dh2agent.activeBarter` war `undefined` (nur
+ein Modul-Export). Ein Agent im Handel konnte nicht anbieten und nicht beenden. Jetzt ein Getter auf der API, live
+geprüft (Kleinkram an Tubby verkauft, 93 $).
+
+Beobachtung ohne Fehler: Beim Plündern kam der Loot-Bildschirm einmal erst beim zweiten Benutzen einer geschlossenen
+Truhe. Nicht reproduziert; CE (`_action_use_an_item_on_object`) öffnet und plündert in einem Klick, weiter beobachten.
+
+## 74. Modoc, Vault City, Vault 15 und NCR mit INT 2; AG119 (2026-12-12)
+
+Saves `r3_19`–`r3_34` (r3_28 heißt wegen eines Helfer-Präfixfehlers `r3_r3_28_vaultcity`).
+
+**Modoc.** Jo versteht den Dummen: „GECK!“ → „Unh. GECK.“ → Nicken, dann der Geisterfarm-Auftrag. Geisterfarm über
+den Teppich (57,81) nach unten. Die Slag-Wache redet in Dumm-Sätzen und bringt einen zu Vegeir. Vegeirs Node035
+(„zu dumm“) gibt trotzdem die Botschaft für Modoc. Jo liest sie, „Mess-aj.“ → Node061: Modoc ist sofort gerettet
+(+2000 XP, Level 3). Der dumme Weg überspringt Karl und die falschen Leichen. Alles wie in den Skripten (`mcjo`,
+`mcvegeir`), CE-treu.
+
+**Weltkarte, Vault City.** Bei Ankunft heißt der Kreis „Unknown“, bis man den Ort betritt. CE macht das genauso:
+`wmAreaIsKnown` verlangt `visitedState != 0`. Ein Klick auf die Gruppe lädt dann die erste offene Karte
+(`wmWorldMapFunc`, `wmAreaFindFirstValidMap`). Die Liste „Main Street“ rechts war nur der versteckte Stadtplan von
+Modoc, kein Fehler. Im Hof: Cassidy kennt nur „Ug Nog?“ → „I don't speak imbecile.“ → „Bee-sil?“, also kein Begleiter.
+Andrew bietet unverletzt nur „Nup.“ an. Der Torwächter (`vcgatgrd`) lässt Dumme nicht ein (Node016 „ME NO GOH!“).
+Vault City ist für INT 2 zu.
+
+**Enclave-Szene.** Ab Tag 35 kam auf dem Weg nach Süden `gammovie` (CE `wmRndEncounterOccurred`,
+`didMeetFrankHorrigan`). Die Szene sperrt die Eingabe, danach normal weiter.
+
+**Vault 15.** Zeke, Rebecca, Dalia und Phil haben vollständige Dumm-Bäume, alle wie in den Skripten:
+- Zeke weist Fremde ab („Me got questions.“ → Node002).
+- Rebecca: Auftrag über „Ok, me seem be hero type lately.“, „Me try find Vault 13“ → „frag in NCR“.
+- Dalia: „Person go by here? In hurry?“ → „Girl life at stake…“ → sie gibt den Pfad frei (Node011).
+- Phil: Jeder Dumm-Zweig endet im Kampf. Die Überredung (Node005/008) gibt es nur ab IQ 4.
+
+Phil hat nur Schlagringe und Messer, Karla aber Scharfschützengewehr und Schrotflinte (bis 31 Schaden). Mit Level 3,
+46 HP, ohne Rüstung und mit der einschüssigen Rohrflinte bin ich dreimal gestorben. Die Türen zur Zelle haben Fallen
+und setzen bei jeder Benutzung `MVAR_Khans_Check`. Phil und Karla werden erst ab dem vierten solchen Ereignis
+misstrauisch (`checkVar >= 4` / `GVar27 >= 4`, dann ein PE-Wurf gegen Schleichen). Phil startet aber selbst den
+Dialog, sobald er einen sieht.
+
+**Vault 13 für Dumme.** `SIpaint` („Painting in NCR marks Vault13“) liegt nur auf der ungenutzten Karte `v15_orig`,
+nicht in NCR. Es bleiben der Vault-15-Computer (`bscomp1`: Wissenschaftswurf, beliebig oft wiederholbar; INT 2 =
+8 %) und die Todeskrallen-Spuren (`siexit`, Outdoorsman 100). Zum Computer braucht man Zekes Keycard, also Chrissy.
+
+**NCR.** Buster: „Want gun.“ öffnet den Handel. Lederrüstung kostet 700 $, ich habe 93 $. Das Training mit
+Zufallsbegegnungen im Süden lohnt nicht: fast nur Nightkin, Radskorpione, Ranger-Trupps und 5–6 Maulwurfsratten,
+Höhlen-Begegnungen tödlich.
+Stanwell (`rcstanwl`): „Moo-moos?“ führt nach Node013 („schon genug Hinterwäldler“), das nur eine IQ-4-Option
+hat. Mitten im Gespräch endet der Dialog dann (CE `_gdProcessChoice`), also keine Karawanenarbeit für Dumme.
+
+**AG119:** Nach einem Tod speicherte meine Trainingsschleife während der Todesszene. Der Stand lud einen toten
+Spieler mit 0 HP auf der Karte, was CE nicht kennt (`main.cc mainLoop` beendet das Spiel). `save` lehnt jetzt
+einen toten Spieler ab. Die Schnellspeichertaste F6 speicherte in der Todesszene nichts; das Spiel selbst war nicht
+betroffen.
+
+Stand: Level 3, Vault 15 blockiert (Phil/Karla). Nächste Idee: Geld und Rüstung im Norden (Den, Klamath) besorgen
+oder einen Begleiter (Vic über Metzgers Tod, Sulik), dann zurück nach Vault 15.
+
+## 75. Klamath mit INT 2: Torr, Canyon-Roboter, Geckos; AG120 (2026-12-12)
+
+**Weg nach Norden.** Von NCR nach Klamath nur mit 25 % Begegnungsrate (`encounter_rate`, wie in den früheren
+Läufen); vorher warfen Todesfälle die Gruppe immer wieder auf den NCR-Checkpoint zurück. Das Training auf der
+Weltkarte bei Klamath bringt kaum etwas: fast nur Fallensteller-, Banditen- und Händlergruppen.
+
+**Klamath-Canyon (`klacanyn`).** Der Roboter (`KCRob`) startet laut Kartendaten mit `LVAR_Hostile = 2` und greift
+an, sobald er Brock sieht (`critter_p_proc` → `attack_complex`); 60 HP, mit der Rohrflinte 95 % Trefferchance,
++200 XP, kein Schaden. Danach steht `LVAR 0` auf -3: das ist CE (`_critter_set_who_hit_me` →
+`reactionSetValue(-3)`), kein Fehler. Torr ist im Canyon versteckt, solange `GVAR_QUEST_RESCUE_TORR` nicht 1 ist
+(`kctorr set_critter`). Der Auftrag kommt nur, wenn Torr nach dem Brahmin-Diebstahl verschwindet
+(`GVAR_TORR_MISSING`, dann Ardin).
+
+**AG120:** `dh2agent.talkTo` sprach trotzdem mit dem versteckten Torr; `observe` hatte ihn richtig weggelassen.
+CE `_obj_intersects_with` legt nie ein `OBJECT_HIDDEN`-Objekt unter die Maus. Die uid-Suche des Agenten überspringt
+jetzt versteckte Objekte. Was der Fehler vorher zeigte, stimmt trotzdem mit CE überein: Torrs `Node003` wählt per
+`STAT_iq < 4` die dumme Antwort (Meldung 130, „Squea Squea bad! Hep Torr!“), und die Option „Brock Torr Help.“
+setzt `obj_name(dude_obj)` vor die Meldung, wie im Skript.
+
+**Low-INT-Wege in Klamath (Skripte gelesen, Torr gespielt):**
+- Sulik (`kcsulik`): eigener Dumm-Beitritt („Uh-huh.“ → `Node800` → `party_add`), aber erst, wenn er frei ist. Brock
+  kann die 350 $ Schulden über Suliks eigenen Dialog zahlen (`Node920`, `item_caps_adjust(-350)`, +500 XP); Maidas
+  Weg dahin ist nur IQ 4. Brock hat 93 $.
+- Smiley (`kcsmiley`): voller Dumm-Zweig bis zum Gecko-Häuten („Teach?“ mit IQ 1), aber er sitzt in den
+  Giftmüllhöhlen, und die macht nur Ardins IQ-4-Option bekannt (`kcardin Node025`). Für Dumme also unerreichbar,
+  wie im Original.
+- Torr (`kctorr`): 35 Dumm-Optionen, die Brahmin-Wache läuft über „hep moo-moos hep Torr“.
+
+**Fallenstellerhöhlen (`klatrap`).** Kleine Geckos mit Tritten (Strong Kick 80 %), damit die Munition reicht (noch
+11 Patronen). Sie kosten viel HP; einmal starb Brock (HP 14 mitten im Kampf). Stand: Level 3, 4722–4952 XP.
+
+## 76. Testabkürzungen, Vault 15 und Vault 13 mit INT 2, Arroyo zerstört (2026-12-12)
+
+**Testabkürzungen (vom User freigegeben, keine Spielcode-Änderung).** Für die Low-INT-Prüfung ist das Ende
+wichtiger als ein ehrlicher Weg dorthin, also:
+- Brock bekam einmalig Lederrüstung, Jagdgewehr, zwei Schachteln .223 (100 Schuss) und 8 Stimpaks
+  (`createObjectWithPID` + `addInventoryItem` im Browser; Save `r3_40_shortcut_gear`). Mein erster Versuch gab
+  60 „Stück“ .223, das sind bei Munition Schachteln (CE: quantity = Schachteln), also 3000 Schuss: korrigiert.
+- Lange Reisen ohne Begegnungen (`encounter_rate` 0): Klamath → Vault 15 (vorher tötete ein Marodeur-Trupp mit
+  40 Schaden je Treffer Brock), Vault 15 → Vault 13 → Arroyo. In den Orten wieder 25.
+- Der Fundort von Vault 13 wurde gesetzt, wie es `bscomp1 Node001` bei gelungenem Wissenschaftswurf tut
+  (`mark_area_known(MARK_TYPE_TOWN, 11, MARK_STATE_KNOWN)` → `Worldmap.setAreaVisible` / `setAreaVisitedState`;
+  Save `r3_48_v13_known_shortcut`). Grund unten.
+Level und XP sind unverändert; Dialoge und INT-Prüfungen bleiben, wie das Spiel sie stellt.
+
+**Vault 15 (`v15sent`).** Phil startet den Dialog selbst; alle vier Dumm-Optionen enden im Kampf, Brock nahm
+„Screw you. Me shoot you dead.“ Phil und Karla tot (+510 XP). Danach blieb der Kampf offen: Chrissy (Team 113,
+in der Zelle) stand noch in der Kampfliste. Das ist CE (`combat.cc _combat_should_end` endet erst, wenn alle
+Kämpfenden im Team des Spielers sind); der Spieler beendet so einen Kampf mit Enter (`combatAttemptEnd`), das
+klappte. Schlüssel aus Phils Leiche, Zellentür auf. Chrissy (`bccrissy`) zeigt bei IQ 2 genau „Bow tie?“ (IQ 1+)
+und „What go on here? Who you?“ (−3), nicht die IQ-4-Zeile; „Okay. Me take you home.“ Rebecca dankt (+2500 XP,
+Level 4: Wissenschaft 8 → 22 %, Perk Faster Healing; Skilled gibt auf Level 4 einen Perk, wie CE). Zekes Keycard
+nur über „Me got questions.“ → „Me leave now.“ (`bczeke Node005` → `Node999Card`); „Nothing. Wavy.“ gibt sie nicht.
+Die Türen (`BSSdor1`, `BSelev`) lösen bei jeder Benutzung ihre Falle aus (12–16 Schaden): `bselev use_p_proc`
+würfelt Fallen −210 und ruft sonst `Damage_Critter`, ohne die Falle zu entschärfen. Skriptgetreu.
+
+**Vault 15 innen (`vault15`).** Die Wache (`bcgengrd Node001`) fragt nach dem Namen; mit IQ 2 gibt es nur
+`giq_option(-3, 584, 110, Node998)`, angezeigt als „Man, Darion doesn't pay me enough…“. In `bcgengrd.msg` steht
+die Nummer 110 zweimal („Die!“ und diese Wachen-Zeile); CE `message.cc _message_add` überschreibt beim Laden, der
+letzte Eintrag gilt: DH2 zeigt dasselbe. `Node998` setzt `LVAR_Hostile` 2, `critter_p_proc` setzt
+`MVAR_Vault15_Guards_Attack`, und alle rund 20 Wachen greifen an. Für Dumme ist der Computer (`BSComp1`, Ebene 2,
+130,105) damit nur durch die ganze Vault erreichbar; das war für Level 4 aussichtslos (siehe Abkürzung oben).
+
+**Vault 13.** Türcomputer (`osvdrcmp`) öffnet ohne Wurf, beim Betreten +2000 XP. Gruthar (`ocgrutha Node001`) bietet
+nur „Uh...“ an; `Node002` erkennt den „geistig Herausgeforderten“ und lässt ihn als Gast herein, skriptgetreu.
+G.E.C.K.-Spind (Ebene 2, 101,102) mit Dietrich 46 % beim fünften Versuch auf (+25 XP). „You gained 1 Perception.“
+zweimal: das Abklingen der beiden Heilpulver (−1 WA), CE.
+
+**Arroyo zerstört (`ardead`).** Hakunin (`ahhakun`) startet den Dialog selbst, markiert Navarro (Gebiet 15) und
+spricht mit Brock den Dumm-Baum („Owwww!“, „Ooo! Shiny Purty!“ … „Bye bye.“). Die Weiche ist
+`get_critter_stat(dude_obj, STAT_iq) > 3`, wie im Skript.
+
+Agent-Notizen: `goto` hält im Kampf an (`stopped: 'combat'`), dort bewegt `walk(x, y)`; Beute erst mit `use(Leiche)`
+öffnen, dann `lootAll()` / `lootDone()`; `Worldmap.areaCenter` erwartet ein Gebiet, keine Nummer. Neuer Helfer
+`FOCUS(uids)` (agent_saves, nicht im Repo). Keine Spielfehler in diesem Abschnitt.
+Stand: Save `r3_51_geck` (Vault 13, Level 4, 9757 XP), danach Arroyo (`ardead`).
+
+## 77. Navarro mit INT 2, AG121 (2026-12-12)
+
+Hakunin hatte Navarro markiert; Reise ohne Begegnungen (Abkürzung wie in 76). Chris (`ccchris`) hat einen eigenen
+Dumm-Weg in die Basis: „You hear Enclave? They here?“ → „Me want join.“ → „Me serious. Me join Enclave.“ und ein
+einmaliger Sprache-Wurf −10 (`LVAR_Attempted_Lie`), bei Erfolg „Wait a minute, dummy…“ (`Node020`/`Node022` per
+`STAT_iq < 4`). Die erste Option erscheint aber erst mit `GVAR_SAN_FRAN_FLAGS` Bit 33554432; ohne sie zeigt er Brock
+nur „What this place?“, „Me look for Navarro…“, „You see metal bird…“ und „Me just look around.“ — wie im Skript.
+Das Bit setzt Matt von der Bruderschaft in San Francisco (`fcfmatt Node011`, Dumm-Zusage „What the hell. Me do.“).
+
+**AG121:** Beim ersten Versuch speicherte meine Schleife, während Chris' Begrüßung offen war. CE liest die
+Speichertasten nur in der Kartenschleife (`game.cc gameHandleKey`); im Dialog gibt es kein Speichern. Der Agent lehnt
+das Speichern jetzt bei jedem offenen Fenster ab. Im Browser geprüft (Chris' Dialog offen → Fehler). Den halben
+Spielstand habe ich gelöscht.
+
+## 78. San Francisco und Navarro mit INT 2: Bruderschaft, Rekrut, Pläne, FOB (2026-12-12)
+
+**San Francisco.** Die Küste vor Chinatown ist gesperrt; bei (518,1299) half nur erst Süden, dann Westen. Matt
+(`fcfmatt`) spricht Brock mit Namen an und hat einen vollständigen Dumm-Baum bis „What the hell. Me do.“
+(`Node011`: `GVAR_SAN_FRAN_BOS_QUEST` 3, Enklave-Bit in `GVAR_SAN_FRAN_FLAGS`). Mit den Plänen später „Me get
+plans.“ → +20 000 und +5000 XP, Level 9; die Bruderschaft macht den Tanker bereit.
+
+**Navarro (Chris).** Mit dem Bit zeigt Chris „You hear Enclave? They here?“ → „Me want join.“ → „Me serious. Me
+join Enclave.“, dann ein einmaliger Sprache-Wurf −10 (`LVAR_Attempted_Lie`). Beim 12. geladenen Versuch geschafft;
+die Antwort ist die IQ-<4-Zeile „Wait a minute, dummy…“ (`Node020`). `Node997`: „You conned Chris…“, +1500 XP,
+`MVAR_Replace` 1. Level 5 und 6 (Sprache 43).
+
+**Basis.** Die Torwache (`ccgguard`) zeigt „Me new. Me told you expect.“ nur mit `MVAR_Replace`; Passwort
+„Sheepshead.“, danach murmelt sie über „dumber jarheads“. Der Ausbilder (`ccdrill`) schickt zum Quartiermeister.
+Der sagt immer „I'm busy“: `ccqmstr Node007` setzt `LVAR_Suited_Up` 1 und prüft gleich danach auf 0. Das steht so
+im Original-Skript; die Unofficial-Patch-Fassung (`mods/upu/.../ccqmstr`) setzt es erst nach der Prüfung. DH2 ist
+hier Vanilla, kein DH2-Fehler. Die Advanced Power Armor liegt trotzdem frei im Spind (117,56).
+- Koch (`cccook`): „Where main base at?“ → `GVAR_NAVARRO_FOB` 1 und der Weg zum Kommandanten; „Where vertibird
+  plans?“ → Quincy.
+- Pläne: Techniker (`ccatech`) „Me look for vertibird plans“ (`MVAR_Plans`), Quincy (`ccquincy`) „Me told by tech…“
+  → „Uh, yeah.“ (`MVAR_Quincy_Allows_Plans`), Spind (73,68). Die +3500 XP kommen beim Verlassen der Basis.
+- Kommandant: Der Türwächter (`ccdrgrd`) hat für Dumme den Putztrupp („Shit. Me screw up…“ → `MVAR_Clean`), ganz
+  ohne Wurf; nur der IQ-4-Weg („call from base security“, Sprache −20) öffnet den Spind über `ccmandr Node003`.
+  Der Spind (`cicmdwch`) verlangt sonst Dietrich −75 und erwischt den Spieler, solange der Kommandant zusieht,
+  außer beim Schleichen mit Fertigkeit 60–129 und einem gelungenen Wurf −20; beim zweiten Erwischen Alarm.
+  Mit den Punkten aus Level 7–9 (Perk Thief, Schleichen 60, Dietrich 106) beim siebten Versuch offen (+25 XP),
+  Neuladen bei jedem Erwischen. Tanker-FOB im Gepäck.
+
+Agent-Notizen: Ein Perk-Fenster schluckt Klicks auf den Charakterbogen nicht, die Punkte werden beim Schließen aber
+verworfen, also erst das Perk wählen (zweiter Klick auf die gewählte Zeile = DONE). Schleichen per `key('1')`.
+Die Weltkarte zeigt nach der Ankunft noch die Eingänge der letzten Stadt, bis man `worldmapTarget` anklickt.
+Stand: Save `r3_70_fob` (Navarro, Level 9). Nächstes Ziel: NavCom-Teile aus Vault 13, dann der Tanker.
+
+## 79. Ölplattform mit INT 2: nur Sprechblasen, Mentats als Ausweg; AG122, CA210 (2026-12-12)
+
+**Plattform für Dumme (alle CE-treu, gegen die Lua-Skripte geprüft).** Die Enklave-Figuren haben je einen IQ<4-Zweig,
+und der zeigt nur eine Sprechblase:
+- Curling (`qccurlng`, APA, allein): `Node002`, Meldung 110 „Get out of my lab, trooper.“ aus 110–114.
+- Bird (`qcbird`): `Node025`, Meldung 189 aus 182–196.
+- Murray, Martin, Granite: ebenso, laut Skript nur Sprechblasen.
+- Frank (`qcfrank`): sperrt die Tür, zeigt `Node001` und wird feindlich.
+- Das Turmterminal (`qiturtrm use_p_proc`) zeigt unter `Needed_IQ` nur `Node002`. `Needed_IQ` ist 4 nur mit einem
+  Schleichen-Wurf −70 (`METARULE_SKILL_CHECK_TAG` bekommt hier den Objektzeiger und gibt bei CE wie bei DH2 0 zurück),
+  sonst 6.
+
+Präsident Richardson (`qhprzrch`, IQ ≤ 3) hat einen echten Dumm-Baum. In APA kommt „And who do you think you are
+barging into my office?“ → „Uh? / Nuh. / Bye-bye.“ (`giq_option(-3, …)`) → „Be a good mutant and stay put.
+Guards!“ → „OK. / Uh uh. Bye bye.“ → `NodeCallGuards` → leerer `Node999`, also kein Kampf (nur `NodeCombat` setzt
+`MVAR_Pres_Ordered`).
+
+**Mentats.** Eine Dosis gibt INT +2, PE +2, CH +1 für 24 Stunden (Proto pid 53), bis zu vier Dosen stapeln sich. Zwei
+Dosen stahl Brock: von einem Wissenschaftler in `encdet` und von einem Techniker in Navarro (Ebene 2, 105,79). Die
+Plattform ist eine Einbahnstraße (`encdock` hat nur den Ausgang nach `encfite`), also lud ich den Stand am Tanker
+neu, reiste nach Navarro und zurück. Mit INT 6 liefert `get_critter_stat(dude, STAT_iq)` 6: Frank spricht normal
+(`Node003`), das Terminal zeigt die Zeile für IQ < 7 (125) und den Passkey-Pfad (Hilfe → Liste → Presidential Passkey
+→ Counter Insurgency → `ENCLAVE_TURRET_HELP_PLAYER` 1).
+
+**Ablauf und Fallen.**
+- Die G.E.C.K.-Tür (`qigeckdr`) öffnet nur das G.E.C.K. selbst (`use_obj_on_p_proc`), nicht Sprengstoff. Sechs
+  Sprengversuche waren also vergeblich, einer mit kritischem Fallen-Fehlwurf (Verzögerung 0, 18 Schaden;
+  queue.cc `explosionFailureEventProcess`).
+- Den Schlüssel hält der Präsident laut Kartendaten in der Hand (`OBJECT_IN_LEFT_HAND`), das Steal-Fenster zeigt ihn
+  also nicht (CE `_gIsSteal`).
+- Ein Augenschuss plus Kick tötet ihn in der ersten Runde, aber zwei Sicherheitsroboter sahen den Angriff und griffen
+  an (HP 72 → 20). Lösung ohne Kampf: eine scharfe Ladung neben ihm, dann die Treppe nach `encrctr` (zündet beim
+  Verlassen, `_queue_explode_exit`), zurück und den Schlüssel von der Leiche nehmen.
+- Dabei fiel **CA210** auf: Der Kampf, den die Explosion anfordert, startete erst auf der neuen Karte. CE verwirft die
+  Anforderung beim Entladen der Skripte (`_scripts_clear_combat_requests`). Behoben und live geprüft.
+- Franks Dialog (`critter_p_proc`) verlangt `ENCLAVE_REACTOR` 1. Also erst das Terminal, dann der Reaktor. Vorher ist
+  der Weg `encpres` → `encgd` durch die Drucktür `QIBstDr2` zu (sie öffnet nach der Sprengung), es bleibt der Umweg
+  über `enctrp` und `encdet`.
+- Ladung bei (75,78), Treppe, Reaktor zerstört.
+
+**AG122.** Der Agent konnte nicht stehlen (`lootAll` = Take All, das es beim Stehlen nicht gibt); neu `steal(name)`.
+
+**Frank.** Die Türme schaffen je nach Würfeln 300–750 Schaden, dann sind sie zerstört. Frank hat 999 HP und
+DT 20 / DR 70 normal; vom Türeingang (80,96) war jeder Schuss Brocks blockiert. Granite (Speech −75 und −100)
+geht mit Speech 53 nicht.
+
+## 80. Frank, Ende und Credits; zweite Testabkürzung (2026-12-12)
+
+**Warum Brock Frank nicht schafft (CE-treu).**
+- Level 12, 65 HP, APA. Frank trifft ihn mit dem Plasmagewehr für 14–91 und tötet ihn in ein bis zwei Runden.
+- Granites Trupp (Team 192 wie Frank) greift Brock an, sobald er Frank beschießt. Das ist CE
+  `combat_ai.cc _ai_danger_source` / `aiFindAttackers`: wer einen Teamkameraden angreift, wird Ziel.
+- Ist der Turm tot, der den Trupp traf, nimmt `_ai_find_nearest_team` das nächste Mitglied des Turmteams, also
+  Brock.
+
+**Testabkürzung 2** (wie in 76, „das Ende ist wichtiger als ein ehrlicher Weg“, keine Spielcode-Änderung):
+- Ein M72 Gauss Rifle und fünf Schachteln 2mm EC (Save `r3_105_shortcut_gauss`, id 109). Es zeigte sich, dass
+  das allein nicht reicht.
+- Danach in Brocks erstem Zug Franks HP auf 1 gesetzt (`stats.setBase('HP', 1)`); die Türme hatten ihn erst auf
+  984. Ein Turm gab ihm den letzten Treffer, Brock schoss nicht (sonst greift der Trupp ihn an).
+- `destroy_p_proc` lief wie im Spiel: Leiche (`PID_FRANK_BODY`), `ENCLAVE_FRANK_DEAD` 1, und alle Ausgänge
+  auf Karte 136 (`set_exit_grids`).
+- Brock ging im Kampf zum Ausgang. `encfite map_exit_p_proc` setzte 2, rief `play_gmovie(11)` (ohne Filme) und
+  `endgame_slideshow` auf; `sfdock` setzte 3.
+
+**Ende.** Acht Dias. Die GVAR ist jeweils die, nach der `endgame.txt` das Dia wählt:
+
+| GVAR | Wert | Dia | Sprecher |
+|---|---|---|---|
+| 408 | 1 | Arroyo | `nar_ar1` |
+| 409 | 4 | Modoc | `nar_mo4` |
+| 410 | 4 | Den | `nar_de4` |
+| 411 | 2 | Vault City | `nar_vc2` |
+| 420 | 2 | NCR | `nar_ncr2` |
+| 421 | 2 | `eg_v1502` (Vault 15) | `nar_bv2` |
+| 423 | 3 | San Francisco | `nar_sf1c` |
+| 425 | 1 | San Francisco | `nar_sf3` |
+
+Danach liefen die Credits (`akiss`, `credits.txt`). Das Ende wurde erreicht: Dias, Credits.
+
+**Low-INT-Bilanz des Laufs (Brock, INT 2).**
+- Jede geprüfte Stelle verhielt sich wie die Skripte: `giq_option(-3)`-Zweige (Arroyo, Klamath, Den,
+  Navarro, der Präsident), IQ<4-Sprechblasen der Enklave, `get_critter_stat(dude, STAT_iq)` mit Drogenbonus
+  (Mentats → 6 öffnen Terminal und Franks Dialog).
+- `message_str`-Varianten und Talking Heads blieben bis auf die in früheren Einträgen behobenen Fehler unauffällig.
+- Neue Fehler auf der Plattform: CA210 und AG122, beide behoben.
+- Beobachtung ohne Änderung: Während der Dias steht `uiMode` auf `none`, die Karte darunter tickt weiter. CE
+  blockiert in `endgamePlaySlideshow` die ganze Spielschleife. Auf `sfdock` ohne Folgen; ein Kandidat für einen
+  eigenen Eintrag.

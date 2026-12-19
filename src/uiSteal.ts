@@ -49,6 +49,13 @@ import { drawLootBagViews, initLoot } from './uiLoot.js'
 import { dbg } from './logger.js'
 import { getMessage } from './util.js'
 
+// the open steal window's current lists (the open bag on a side, else its critter), for the agent's
+// `steal` (agentApi.ts), which names an item and hands its PID to the 'stMove' replay control
+let openStealLists: { thief: () => Obj[]; target: () => Obj[] } | null = null
+export function stealLists(): { thief: Obj[]; target: Obj[] } | null {
+    return openStealLists && { thief: openStealLists.thief(), target: openStealLists.target() }
+}
+
 /**
  * CE ref: inventory.cc:4505 inventoryOpenStealing(). Every drag from the
  * target's side to the thief's side rolls performSteal() (skill.cc:1031)
@@ -73,6 +80,7 @@ export function uiSteal(thief: Critter, target: Critter): void {
     const targetBags: Obj[] = []
     const thiefList = () => (thiefBags.length ? thiefBags[thiefBags.length - 1].inventory : thief.inventory)
     const targetList = () => (targetBags.length ? targetBags[targetBags.length - 1].inventory : target.inventory)
+    openStealLists = { thief: thiefList, target: targetList }
     // the action recorder's replay (actionLog.ts): a steal / plant attempt, Done
     setReplayControl('stMove', (e) => {
         const list = e.plant ? thiefList() : targetList()
@@ -153,6 +161,7 @@ export function uiSteal(thief: Critter, target: Critter): void {
             return
         }
         ended = true
+        openStealLists = null
         setReplayControl('stMove', null)
         setReplayControl('stDone', null)
 

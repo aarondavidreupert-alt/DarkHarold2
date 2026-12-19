@@ -28,6 +28,9 @@ import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
+import { activeBarter } from './uiBarter.js'
+import { stealLists } from './uiSteal.js'
+import { getReplayControl } from './actionLog.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
@@ -35,7 +38,6 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
-import { activeBarter } from './uiBarter.js'
 import { agentNotices, sellWarning, weaponsOf } from './agentWeapons.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
@@ -74,9 +76,11 @@ function dialogueOptions(): HTMLElement[] {
     return area ? (Array.from(area.children) as HTMLElement[]) : []
 }
 
+// CE object.cc _obj_intersects_with: a hidden object (OBJECT_HIDDEN, set_obj_visibility 1) is never under
+// the mouse, so the player can't talk to, use or attack it. The agent talked to a hidden Torr (AG120).
 function byUid(uid: number): Obj | null {
     const objs = globalState.gMap?.getObjects() ?? []
-    return objs.find((o: Obj) => o.uid === uid) ?? null
+    return objs.find((o: Obj) => o.uid === uid && o.visible !== false) ?? null
 }
 
 // The object as the mouse finds it: a hidden one (OBJECT_HIDDEN, DH2 `visible === false`) is never
@@ -1698,6 +1702,28 @@ function choose(i: number): Promise<Record<string, unknown>> {
     return act(() => opts[i].click())
 }
 
+/** In the steal window (uiSteal.ts): drag the target's item `name` to the thief, or with `plant` the thief's item
+ *  to the target, as the mouse does. This is the same attempt the action recorder replays: the amount box for a
+ *  stack (`popup`), then CE skillsPerformStealing. CE has no Take All while stealing (inventory.cc
+ *  _setup_inventory), so the agent had no way to steal (AG122). */
+function stealByName(name: string, plant = false): Promise<Record<string, unknown>> {
+    const lists = stealLists()
+    const control = getReplayControl('stMove')
+    if (!lists || !control) {
+        return Promise.resolve({ error: 'no steal window open' })
+    }
+    // the target's hand items and worn armor are not in the window (CE inventoryOpenLooting, _gIsSteal)
+    const item = (plant ? lists.thief : lists.target).find(
+        (o) => (o.name ?? '').toLowerCase() === name.toLowerCase() && (plant || ((o.flags ?? 0) & 0x7000000) === 0),
+    )
+    if (!item) {
+        return Promise.resolve({ error: `no ${name} to ${plant ? 'plant' : 'steal'}` })
+    }
+    return act(() => {
+        void control({ t: 'stMove', ip: item.pid, plant: plant || undefined })
+    })
+}
+
 function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
     const blocked = busy()
     if (blocked) {
@@ -1764,7 +1790,7 @@ async function listSaves(): Promise<{ id?: number; name: string; map: string; wh
 function save(name: string, slot = -1): Promise<number> {
     // CE main.cc mainLoop: once the dude is DAM_DEAD the same pass sets up the death ending and
     // quits to the death scene, so no save exists of a dead dude. A save during the death
-    // animation (combat already over) loaded a dead Ada (AG144)
+    // animation (combat already over) loaded a dead Ada (AG144, AG119)
     if (globalState.player?.dead) {
         return Promise.reject(new Error('cannot save: the player is dead (CE death scene)'))
     }
@@ -1781,12 +1807,12 @@ function save(name: string, slot = -1): Promise<number> {
     if (uiState.gameUIDisabled) {
         return Promise.reject(new Error('cannot save during a scripted scene (CE gameUiDisable): settle() first'))
     }
-    // CE game.cc gameHandleKey (Ctrl+S / F4) runs in the main loop only: a dialogue, a barter, a
-    // loot or inventory window runs its own loop. A save in a barter kept the merchant's stock in
-    // his script's hidden box (fcgunmer moves it there for the talk) and his tables' goods on him (AG147)
-    const busyModes: UIMode[] = [UIMode.dialogue, UIMode.barter, UIMode.loot, UIMode.inventory, UIMode.companionControl]
-    if (busyModes.includes(globalState.uiMode)) {
-        return Promise.reject(new Error(`cannot save in ${UIMode[globalState.uiMode]} (CE: main loop only)`))
+    // CE game.cc gameHandleKey is the only place the save keys (F4, F6) are read: a dialogue, barter, loot,
+    // inventory or other window runs its own input loop without them. The agent saved in the middle of a
+    // dialogue with Chris in Navarro (AG121); a save in a barter kept the merchant's stock in his script's
+    // hidden box (fcgunmer moves it there for the talk) and his tables' goods on him (AG147).
+    if (globalState.uiMode !== UIMode.none) {
+        return Promise.reject(new Error(`cannot save with a window open (${UIMode[globalState.uiMode]}) (CE)`))
     }
     return new Promise((r) => gameSave(name, slot, r))
 }
@@ -1997,8 +2023,10 @@ export function installAgentApi(): void {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'),
         lootDone: () => clickId('lootBoxDoneButton'),
-        steal: (slot: number) => lootDrag(slot),
-        plant: (slot: number) => lootDrag(slot, true),
+        // a slot (observe().loot order) drags like the mouse (AG148); a name goes through the replay path (AG122)
+        steal: (item: number | string, plant = false) =>
+            typeof item === 'number' ? lootDrag(item, plant) : stealByName(item, plant),
+        plant: (item: number | string) => (typeof item === 'number' ? lootDrag(item, true) : stealByName(item, true)),
         lootTake: (slot: number) => lootDrag(slot),
         clickId,
         popup,
@@ -2050,7 +2078,8 @@ export function installAgentApi(): void {
             const o = byUid(uid)
             return o ? describeObj(o) : null
         },
-        /** the open barter or companion-trade screen's trade logic (uiBarter/screen.ts BarterControl), else null */
+        /** the open barter or companion-trade screen's trade logic (uiBarter/screen.ts BarterControl), else null;
+         *  agent/README.md listed it, but it was only reachable as a module import (AG118, AG140) */
         get activeBarter() {
             const b = activeBarter
             if (!b) {
