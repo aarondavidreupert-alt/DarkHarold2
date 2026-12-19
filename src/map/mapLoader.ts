@@ -219,7 +219,7 @@ GameMap.prototype.loadMap = function (
     }
     if (Config.engine.doLoadScripts && this.name !== null && this.objects !== null) {
         if (this.mapScript?.map_exit_p_proc !== undefined) {
-            this.mapScript.self_obj = { _script: this.mapScript }
+            this.mapScript.self_obj = Scripting.mapScriptOwner(this.mapScript)
             this.mapScript.map_exit_p_proc()
         }
         globalScriptsMapProc('map_exit_p_proc') // CE scriptsExecMapUpdateScripts

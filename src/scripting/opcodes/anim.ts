@@ -271,8 +271,23 @@ export const animOpcodes = {
                 const fallAnim = (entry.anim >= 20 && entry.anim <= 35) || (entry.anim >= 48 && entry.anim <= 63)
                 if (!(obj.type === 'critter' && (prone || (fallAnim && !entry.reversed)))) {
                     obj.clearAnim()
+                } else {
+                    // The critter lies on its last frame, but the sequence is over: CE _anim_set_end
+                    // frees it, and animationIsBusy (anim_busy) counts running sequences only. The
+                    // callback left on kept anim_busy true for good and ran this end on every frame:
+                    // fcbadger's execution scene (ANIM_chunks_of_flesh) waits for anim_busy == 0 to
+                    // call game_ui_enable, and the input stayed off (known_bugs CA250).
+                    obj.animCallback = null
                 }
                 done()
+            }
+            // CE animation.cc _anim_animate adds its own sad next to a critter's running move
+            // (_anim_move): the walk goes on to its end and whatever waits for it (an AI turn)
+            // continues. DH2 plays one animation per critter, and replacing the walk dropped its
+            // continuation — a Temple of Trials trap's dodge (atsrtrp* Missile_Fired) on an ant
+            // walking at the player left the combat turn hanging (CA204). The walk keeps going.
+            if (obj.type === 'critter' && (obj as Critter).path) {
+                return done()
             }
             // anim=0 is ANIM_STAND — snap to idle rather than playing a cycle
             if (entry.anim === 0) {

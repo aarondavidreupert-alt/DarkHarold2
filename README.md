@@ -122,6 +122,7 @@ Pre-audited summaries of CE behaviour with DH2 gaps already identified. Trust th
 | 55 | [`wiki/code_quality.md`](wiki/code_quality.md) | Code quality vs modern standards (2026-10-27): type safety, import cycle, sync I/O, tests / CI, toolchain; phased fixing plan Q1–Q17 |
 | 56 | [`wiki/planning_archive.md`](wiki/planning_archive.md) | The early (spring 2026) planning documents, formerly `docs/planning/*.docx`, as text; superseded |
 | 57 | [`wiki/action_recorder.md`](wiki/action_recorder.md) | Action recorder (on by default), replays, save history, save sizes, save files, bug reports: user guide and file formats |
+| 59 | [`wiki/browser_import_plan.md`](wiki/browser_import_plan.md) | Browser import plan + prototype: the player's own .dat files converted in the browser into OPFS, served by a service worker (`import.html`); Pyodide vs TypeScript port, measured |
 | 58 | [`agent/README.md`](agent/README.md) | Agent interface (`window.dh2agent`): play the game from a script or an LLM agent, saves exported to disk |
 | 59 | [`wiki/dh1_plan.md`](wiki/dh1_plan.md) / [`wiki/fallout1.md`](wiki/fallout1.md) | DH1 (Fallout 1 on the DH2 engine, switchable rule sets): the plan, and every F1-vs-F2 difference checked against fallout1-ce (`raw/fallout1-ce`) |
 
@@ -357,8 +358,8 @@ Checks (node.js 22 or later; GitHub Actions runs the first five on every push an
 | `npm run checks` | every `npm run *check` below in one go: tsc once, then each check, one summary (`--only a,b`, `--skip a,b`, `--verbose`); a check without the game data counts as skipped. Local, like parity |
 | `npm run lint:ratchet` | ESLint over `src/`; fails only if errors or warnings rise above `tools/eslintBaseline.json` (`-- --update` lowers it) |
 | `npm test` | unit tests (`test/*.test.mjs`, `node --test`) of formula code against values from fallout2-ce |
-| `npm run smoke` | boots `play.html?<map>` headless (artemple, klamall, denbus1) and fails on page errors; `SMOKE_SYNC_XHR=1` counts blocking requests. Needs the game data |
-| `npm run storycrawl` | the AutoCrawler's story crawler on both script backends; fails unless VM = Lua (`--save` / `--compare` a stored run). Needs the game data |
+| `npm run smoke` | boots `play.html?<map>` headless (artemple, klamall, denbus1) and fails on page errors; `SMOKE_SYNC_XHR=1` counts blocking requests; `SMOKE_IMPORT=1` boots from a browser import only (service worker + OPFS, `wiki/browser_import_plan.md`). Needs the game data |
+| `npm run storycrawl` | the AutoCrawler's story crawler on both script backends; fails unless VM = Lua (`--save` / `--compare` a stored run); `STORY_IMPORT=1` crawls from a browser import only (VM, fails on blocking requests the service worker misses). Needs the game data |
 | `npm run autocheck` | gameplay invariants headless: save/load round trip on every map, GVAR watcher during the story crawler (counters below 0), barter conservation (`agent/README.md`). Needs the game data |
 | `npm run questcheck` | plays the ways through each quest headless (default Arroyo and Klamath, `--locations all` for every town, ~25 min): teleports to each step, sets the stats / items / variables it needs, forces and samples the skill rolls (`wiki/autocrawler.md` §11). Needs the game data with decompiled scripts |
 | `npm run skillcheck` | skill checks headless: every skill against CE's formula (stats, tags, traits, perks, difficulty, blindness), every drug's stat changes, First Aid / Doctor, and every way a script reacts to a skill or item used on its object — locks with the Skilldex and each lockpick, traps, repair, science … (rolls forced, flipped, then free dice; `wiki/autocrawler.md` §12). Needs the game data with decompiled scripts |

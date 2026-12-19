@@ -46,6 +46,9 @@ import type { combatOpcodes } from './scripting/opcodes/combat.js'
 import type { sfallOpcodes } from './scripting/opcodes/sfall.js'
 import type { fo1Opcodes } from './scripting/opcodes/fo1.js'
 import { dialogueExit, talk } from './scripting/events.js'
+import { isMapScriptOwner, mapScriptOwner } from './scripting/mapScriptOwner.js'
+export { isMapScriptOwner, mapScriptOwner }
+export type { MapScriptOwner } from './scripting/mapScriptOwner.js'
 export {
     getScriptMessage,
     speakScriptMessage,
@@ -323,9 +326,23 @@ export interface TimedEvent {
     cancelled?: boolean
 }
 
+// How often the map was left (counted after queueLeavingMap's clear procs ran). A fight that an
+// explosion asked for (objUse.ts, CE scriptsRequestCombat) is dropped when the map is left before
+// it starts: CE scripts.cc scriptRemove → _scripts_clear_combat_requests, as the old map's scripts
+// go. A charge set off by leaving (_queue_explode_exit) started a fight on the next map (CA210).
+export let mapLeaveCount = 0
+
 // CE queue.cc _queue_leaving_map (map.cc _map_save_in_game): every event type marked
 // for it is cleared, through its clear proc where it has one.
 export function queueLeavingMap(): void {
+    try {
+        queueLeavingMapEvents()
+    } finally {
+        mapLeaveCount += 1
+    }
+}
+
+function queueLeavingMapEvents(): void {
     for (const e of timeEventList.slice()) {
         if (e.leaveMap === 'keep') {
             continue
@@ -1126,7 +1143,7 @@ export function setDeferObjectStart(on: boolean): void {
 export function startMapScripts(mapScript: Script | null, spatials: Obj[], objects: Obj[]): void {
     deferObjectStart = false
     if (mapScript) {
-        initScript(mapScript, { _script: mapScript } as any)
+        initScript(mapScript, mapScriptOwner(mapScript) as any)
     }
     for (const spatial of spatials) {
         if (spatial._script) {
@@ -1437,7 +1454,7 @@ function updateMapScripts(mapScript: Script, objects: Obj[]) {
 
     if (mapScript) {
         if (mapScript.map_update_p_proc !== undefined) {
-            mapScript.self_obj = { _script: mapScript }
+            mapScript.self_obj = mapScriptOwner(mapScript)
             mapScript.map_update_p_proc()
         }
     }
@@ -1485,7 +1502,7 @@ function enterMapScripts(mapScript: Script, objects: Obj[], mapID: number, isFir
 
     if (mapScript && mapScript.map_enter_p_proc !== undefined) {
         info('calling map enter')
-        mapScript.self_obj = { _script: mapScript }
+        mapScript.self_obj = mapScriptOwner(mapScript)
         // fallout1-ce intextra.cc op_cur_map_index: the map being entered (map_get_index_number);
         // carenctr places the caravan by it
         mapScript.cur_map_index = currentMapID

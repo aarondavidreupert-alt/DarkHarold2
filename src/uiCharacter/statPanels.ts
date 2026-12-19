@@ -99,7 +99,17 @@ export interface StatPanelsInput {
     maxHp: number
     conditions: boolean[] // in CONDITIONS order
     stats: StatSet
+    // The worn armor's share of a derived stat (AC, DR Normal): CE adds it as a bonus stat, so
+    // characterEditorDrawDerivedStats' critterGetStat shows it (known_bugs CA251). None at creation.
+    armorBonus?: (stat: string) => number
     onInfo: (label: string, kind: 'condition' | 'derived') => void
+}
+
+// CE stat.cc gStatDescriptions: STAT_DAMAGE_RESISTANCE is clamped to 0..90 by critterGetStat.
+function derivedValue(input: StatPanelsInput, stat: string): number {
+    const bonus = input.armorBonus?.(stat) ?? 0
+    const value = input.stats.get(stat) + bonus
+    return stat === 'DR Normal' && bonus !== 0 ? Math.min(90, Math.max(0, value)) : value
 }
 
 // Draws both boxes into `layer`, an element positioned at the window's origin.
@@ -121,7 +131,7 @@ export function renderStatPanels(layer: HTMLElement, input: StatPanelsInput): vo
     for (const [id, fallback, stat, suffix] of DERIVED) {
         const onClick = () => input.onInfo(DERIVED_INFO_KEY[stat], 'derived')
         text(layer, msg(id, fallback), LABEL_X, y, CE_COLOR.green, onClick)
-        text(layer, `${input.stats.get(stat)}${suffix}`, VALUE_X, y, CE_COLOR.green, onClick)
+        text(layer, `${derivedValue(input, stat)}${suffix}`, VALUE_X, y, CE_COLOR.green, onClick)
         y += ROW_H
     }
 }

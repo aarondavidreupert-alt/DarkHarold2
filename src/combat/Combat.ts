@@ -56,7 +56,7 @@ import { explosionRingCritters } from './explosion.js'
 import { critterSetWhoHitMe } from './whoHitMe.js'
 import { isWithinPerception } from '../perception.js'
 import { type CriticalHitDescription } from '../criticalEffects/ceTables.js'
-import { CRITICAL_HIT_TABLES, PLAYER_CRITICAL_HIT_TABLE } from '../criticalEffects/table.js'
+import { criticalHitTables, PLAYER_CRITICAL_HIT_TABLE } from '../criticalEffects/table.js'
 import {
     combatStandup,
     critterIsProne,
@@ -181,7 +181,8 @@ export function criticalHitDescription(defender: Critter, location: number, effe
     if (defender.isPlayer) {
         return PLAYER_CRITICAL_HIT_TABLE[location][effect]
     }
-    const table = CRITICAL_HIT_TABLES[defender.killType ?? 0] ?? CRITICAL_HIT_TABLES[0]
+    const tables = criticalHitTables()
+    const table = tables[defender.killType ?? 0] ?? tables[0]
     return table[location][effect]
 }
 

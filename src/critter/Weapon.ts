@@ -96,7 +96,7 @@ const ENERGY_DAMAGE_TYPES = new Set(['Laser', 'Plasma', 'Electrical'])
 
 // CE item.cc weaponGetSkillForHitMode — the skill of one attack mode (primary or
 // secondary nibble of the proto's attackMode).
-function getWeaponSkillFromPro(weapon: WeaponObj, slot: 1 | 2 = 1): string {
+export function getWeaponSkillFromPro(weapon: WeaponObj, slot: 1 | 2 = 1): string {
     if (!weapon || !weapon.pro || !weapon.pro.extra) {
         return 'Unarmed'
     }

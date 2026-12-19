@@ -27,8 +27,8 @@ CHUNKSIZE = 4
 # heads + backgrnd: talking-head dialogue art (CE game_dialog.cc gameDialogRenderTalkingHead)
 SUBDIRS = ("inven", "tiles", "critters", "items", "scenery", "walls", "misc", "intrface", "skilldex", "heads", "backgrnd")
 def convertFRM(task):
-	(name, FRM, outpath, palette, exportImage) = task
-	return ('art/'+name, frmpixels.exportFRM(FRM, outpath, palette, exportImage))
+	(name, FRM, outpath, palette, exportImage, opaque) = task
+	return ('art/'+name, frmpixels.exportFRM(FRM, outpath, palette, exportImage, opaque))
 
 def convertFRX(task):
 	(name, images, outpath, palette, exportImage) = task
@@ -37,7 +37,8 @@ def convertFRX(task):
 # Pictures that ship their own palette: a <name>.pal next to <name>.frm. CE loads it
 # before showing them (endgame.cc:735 endgameEndingLoadPalette — art\intrface\<name>.pal
 # for the ending slides and panning scenes; main.cc:433 death.pal for the death screen;
-# game.cc:1217 helpscrn.pal). Everything else uses color.pal.
+# game.cc:1217 helpscrn.pal). Everything else uses color.pal. CE draws these pictures opaque
+# (blitBufferToBuffer), so their index 0 is a colour, not transparency (frmpixels opaque).
 def ownPalettes(dataDir, subdir):
 	pals = {}
 	for path in glob.glob("%s/art/%s/*.[pP][aA][lL]" % (dataDir, subdir)):
@@ -57,7 +58,8 @@ def getFRMTasks(palette, dataDir, outDir, exportImage=True):
 			name = '%s/%s' % (subdir, basename)
 			outpath = "%s/%s.png" % (outDir, name)
 
-			yield (name, FRM, outpath, pals.get(basename, palette), exportImage)
+			own = pals.get(basename)
+			yield (name, FRM, outpath, own or palette, exportImage, own is not None)
 
 def getFRXTasks(palette, dataDir, outDir, exportImage=True):
 	subdirFRMs = [glob.glob("%s/art/%s/*.fr0" % (dataDir, subdir)) for subdir in SUBDIRS]

@@ -221,8 +221,8 @@ let ambientIntensity = LIGHT_INTENSITY_MAX
 // set_light_level, cleared on every map load): underground and interior maps keep the level
 // their script sets — or full light — around the clock, as in CE.
 let clockLitMap = false
-export function markClockLitMap(): void {
-    clockLitMap = true
+export function markClockLitMap(on = true): void {
+    clockLitMap = on
 }
 // [dh2] day_night_cycle: while the Pip-Boy rests, the map behind it follows the curve alone. The
 // script's level (the ceiling) is only set again when the Pip-Boy closes (CE pipboyWindowFree →

@@ -635,19 +635,26 @@ export const critterOpcodes = {
                 amount = 0
             }
         }
+        // CE combat.cc _combat_turn waits for the turn's animations and goes on, ended or not: a
+        // critter whose own combat walk the goo ends gets its turn back after the hit reaction —
+        // DH2's AI turn waits for the walk's callback, which clearAnim dropped (CA242). A lethal
+        // hit keeps the walk, so critterKill ends the turn after the fall (diedOnOwnWalk, CA207).
+        const turnCombat = world.inCombat ? world.combat : null
+        const ownTurnWalk =
+            animate &&
+            !!obj.path &&
+            !obj.isPlayer &&
+            !!turnCombat &&
+            !turnCombat.inPlayerTurn &&
+            turnCombat.combatants[turnCombat.whoseTurn] === obj
+        const lethalHit = !obj.dead && amount >= obj.getStat('HP')
+        const walkCallback = ownTurnWalk && !lethalHit ? obj.animCallback : null
         // actionDamage: reg_anim_clear(defender) — the walk stops (the goo in the Toxic Caves
         // hits mid-step) so the hit animation plays; the punch sound "whc1xxx1"
-        // A combat turn's move (a trap's spatial on the way) keeps going after the hit: in CE
-        // register_clear → anim_set_end ends the sequence with combat_anim_finished, and the turn
-        // (combat.cc combat_turn_run) goes on once the hit or death animation is done. Cleared
-        // here, the move's continuation was lost and combat hung on the critter's turn. (Out of
-        // combat the rest of the sequence is dropped, as in CE.)
-        const resume =
-            animate && world.inCombat && (obj.anim === 'walk' || obj.anim === 'run') && obj.animCallback
-                ? obj.animCallback
-                : null
         if (animate) {
-            obj.clearAnim()
+            if (!(ownTurnWalk && lethalHit)) {
+                obj.clearAnim()
+            }
             services.audioEngine?.playSfxByName('whc1xxx1', obj)
         }
         // _report_dmg → _combat_display before _apply_damage: "You were hit for 2 hit points."
@@ -672,7 +679,7 @@ export const critterOpcodes = {
         hidden.type = 'misc'
         hidden.position = { ...obj.position }
         hidden.elevation = obj.elevation
-        critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, resume ?? undefined, {
+        critterDamage(obj, amount, this.self_obj as Critter, true, animate, damageType, walkCallback ?? undefined, {
             scriptDamage: true,
             procSource: hidden,
         })

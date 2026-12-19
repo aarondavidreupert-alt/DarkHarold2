@@ -361,7 +361,17 @@ export const objUseMethods = {
         const killer = (source ?? this) as Critter // explosive itself as killer when source is null
         const center = { x: this.position.x, y: this.position.y }
         const elevation = this.elevation ?? world.gMap?.currentElevation ?? 0
-        const blast = () => this.explosionBlast(killer, source as Critter | null, center, elevation, minDmg, maxDmg)
+        // CE actionExplode: gameUiDisable(1) before the blast, gameUiEnable() at the end of
+        // _report_explosion (and on its failure paths) — a script that disabled the UI before an
+        // explosion (cimine's game_ui_disable) gets it back this way (known_bugs CA342)
+        Scripting.setGameUiDisabled(true)
+        const blast = () => {
+            try {
+                this.explosionBlast(killer, source as Critter | null, center, elevation, minDmg, maxDmg)
+            } finally {
+                Scripting.setGameUiDisabled(false)
+            }
+        }
         if (!animate) {
             blast()
             return true
@@ -379,6 +389,7 @@ export const objUseMethods = {
         lazyLoadImage(explosion.art, () => {
             if (!world.gMap) {
                 objState.explosionStarted = -1
+                Scripting.setGameUiDisabled(false)
                 return
             }
             world.gMap.addObject(explosion)
@@ -479,11 +490,14 @@ export const objUseMethods = {
         if (anyDefender && source && !world.inCombat) {
             const attacker = anyDefender
             const defender = source
+            const leaves = Scripting.mapLeaveCount
             // CE: CombatStartData { attacker: the survivor, defender: the source, no bonuses }
             setTimeout(() => {
                 // CE main.cc mainLoop: a dead dude ends the game loop (death ending) before any
-                // further combat; DH2's deferred start found no player and threw (CA189)
-                if (world.inCombat || attacker.dead || world.player?.dead) {
+                // further combat; DH2's deferred start found no player and threw (CA189).
+                // CE scripts.cc _scripts_clear_combat_requests: leaving the map drops the request
+                // with the survivor's script (CA210)
+                if (world.inCombat || attacker.dead || world.player?.dead || Scripting.mapLeaveCount !== leaves) {
                     return
                 }
                 Combat.start(undefined, {

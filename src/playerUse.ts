@@ -23,6 +23,7 @@ import { world } from './state/world.js'
 import { uiState } from './state/uiState.js'
 import { view } from './state/view.js'
 import { services } from './state/services.js'
+import { assets } from './state/assets.js'
 import { dbg, dbgWarn } from './logger.js'
 import { Critter, Obj } from './object.js'
 import { getZoom } from './renderer.js'
@@ -235,9 +236,17 @@ export function playerUseSkill(skill: Skills, obj: Obj, performer?: Critter): vo
                 uiPort.uiSteal(world.player as Critter, target)
             } else if (obj.type === 'critter') {
                 uiPort.uiLoot(obj)
-            } else {
-                uiLog('There is nothing to steal.')
+            } else if (obj.type === 'item') {
+                // CE inventory.cc inventoryOpenStealing → inventoryOpenLooting (_gIsSteal is 0 for an
+                // item): a closed container (frame 0 of art with more than one frame) opens nothing,
+                // without a message; any other item gets the plain loot window (known_bugs CA341)
+                const frames = assets.imageInfo?.[obj.art]?.numFrames ?? 1
+                if (!(obj.isContainer && obj.frame === 0 && frames > 1)) {
+                    uiPort.uiLoot(obj)
+                }
             }
+            // CE actions.cc:1356 _action_use_skill_on: Steal on scenery, walls or misc is refused
+            // without a message
             return
         }
 

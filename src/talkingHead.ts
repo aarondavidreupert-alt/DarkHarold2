@@ -30,7 +30,7 @@ import { assets } from './state/assets.js'
 import { getCurrentMapInfo, getLstJson } from './data.js'
 import { lazyLoadImage } from './images.js'
 import { dbg } from './logger.js'
-import { getFileBinarySync, getRandomInt } from './util.js'
+import { getFileBinarySync, getRandomInt, prefetchAssets } from './util.js'
 import { assetUrl } from './modAssets.js'
 import { Config } from './config.js'
 
@@ -329,13 +329,17 @@ export function reactToOption(reaction: number): void {
 // file_name[8] + field_58[4]; version 1 (lipsReadV1): 20 int32s + 8 + 4 + 4 + 4 + 260 bytes
 // of names. Without a .lip (or with another version) CE still plays the speech, with no
 // lip sync.
+const lipsFile = (audioName: string) => `data/sound/speech/${headName}/${audioName.split('.')[0].toLowerCase()}.lip`
+/** Bumped by every startLips / endLips: a start whose .lip arrives after a newer one is dropped. */
+let lipsToken = 0
+
 function loadLips(audioName: string): Lips | null {
     const base = audioName.split('.')[0].toLowerCase()
     const audio = new Audio(assetUrl(`audio/speech/${headName}/${base}.mp3${AUDIO_ASSET_QUERY}`))
     const noLips = (): Lips => ({ phonemes: [0], markers: [], totalBytes: 0, audio })
     let dv: DataView
     try {
-        dv = getFileBinarySync(`data/sound/speech/${headName}/${base}.lip`)
+        dv = getFileBinarySync(lipsFile(audioName)) // prefetched by startLips
     } catch {
         return noLips()
     }
@@ -380,6 +384,17 @@ export function startLips(audioName: string | null): void {
     if (!Config.engine.soundsEnabled || !Config.engine.speechEnabled) {
         return
     } // [sound] sounds=0 / speech=0
+    // the .lip asynchronously first (the speech itself loads asynchronously too): under the browser
+    // import a synchronous request would miss the service worker (wiki/browser_import_plan.md)
+    const token = ++lipsToken
+    void prefetchAssets([lipsFile(audioName)]).then(() => {
+        if (token === lipsToken && isTalkingHeadActive()) {
+            playLips(audioName)
+        }
+    })
+}
+
+function playLips(audioName: string): void {
     const l = loadLips(audioName)
     if (!l) {
         return
@@ -397,6 +412,7 @@ export function startLips(audioName: string | null): void {
 
 // CE game_dialog.cc:853 gameDialogEndLips
 export function endLips(): void {
+    lipsToken++ // a start still waiting for its .lip does not play
     if (!lips) {
         return
     }

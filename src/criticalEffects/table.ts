@@ -58,16 +58,24 @@ function patchedTables(): CriticalHitDescription[][][] {
     return tables
 }
 
-export const CRITICAL_HIT_TABLES: CriticalHitDescription[][][] = patchedTables()
+type CriticalTables = readonly (readonly (readonly CriticalHitDescription[])[])[]
+let tables: CriticalTables | null = null
+
+/** The critical hit tables (CE criticalsInit), built on first use: ddraw.ini is read once the boot
+ *  has prefetched it (main.ts), not while the modules load — a synchronous request then would miss
+ *  the browser import's service worker (wiki/browser_import_plan.md). */
+export function criticalHitTables(): CriticalTables {
+    if (!tables) {
+        tables = patchedTables()
+    }
+    return tables
+}
 
 /** rules_combat=fo1 (src/rules/install.ts): fallout1-ce combat.cc crit_succ_eff is CE's base tables
  *  for the 15 kill types Fallout 1 has, without the sfall fixes criticalsInit applies (wiki/fallout1.md
  *  "Criticals"). */
 export function useUnpatchedCriticals(): void {
-    const base = BASE_TABLES.map((kt) =>
-        kt.map((loc) => loc.map((e) => e.slice() as unknown as CriticalHitDescription)),
-    )
-    CRITICAL_HIT_TABLES.splice(0, CRITICAL_HIT_TABLES.length, ...base)
+    tables = BASE_TABLES.map((kt) => kt.map((loc) => loc.map((e) => e.slice() as unknown as CriticalHitDescription)))
 }
 
 // Kept for init.ts: the tables are compiled in, nothing to load.

@@ -303,7 +303,7 @@ behaviour stays available from the console (`play.html#dev`) for comparison.
 So in CE an armed critter (and the dude after a map load) stands 5–8 px off until its first fidget ends
 with `_dude_stand(-1)`, and then moves. `[dh2] stand_offset=dh2` (default) keeps every critter standing
 still on its stand art at the `_dude_stand(-1)` offset (`critterAnimation.ts standAtStandOffset`), so
-nothing moves; `stand_offset=ce` keeps CE's values (known_bugs CA204).
+nothing moves; `stand_offset=ce` keeps CE's values (known_bugs CA391).
 
 `'dh2'` is the anchor-pinning `artOffset` from §4.2. It cancels the offsets the FRMs were
 drawn with, so a 10mm SMG holster draws about 8 px right of CE and snaps back on the next stand.

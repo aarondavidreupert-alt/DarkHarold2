@@ -138,6 +138,15 @@ let worldmapTimer: number = -1
 // the world map is open (start → stop): an encounter answered after it closed does not
 // restart the frame loop — it then ran on in the town map, walking and advancing the clock
 let running = false
+// an encounter is under way (runEncounter: the blinking icon, the question, the map prefetch).
+// CE wmWorldMapFunc blinks (wmBlinkRndEncounterIcon) and loads the encounter map
+// (mapLoadById) before it reads input again: a click on the world map, an area or a town map
+// entrance in between loaded that map, and the encounter was set up in it (known_bugs CA340)
+let encounterRunning = false
+/** True while an encounter is under way: the world map takes no travel or entry clicks. */
+export function isEncounterRunning(): boolean {
+    return encounterRunning
+}
 // CE wmGenData walking state — wmPartyInitWalking sets up a Bresenham line,
 // wmPartyWalkingStep advances it one pixel.
 const walk = {
@@ -931,11 +940,36 @@ function setTargetImage(url: string, isHotspot: boolean): void {
     $worldmapTarget!.classList.toggle('wmHotspotShape', isHotspot)
 }
 
+// DH2 (code_quality Q13, wiki/browser_import_plan.md): leaving the world map for a local map
+// fetches the map's files first (map/prefetch.ts), so loadMap reads none of them synchronously —
+// a synchronous request the browser import's service worker would not answer. Meanwhile the world
+// map stays open and ignores another exit; `load` then changes the state and loads the map.
+let exitPending = false
+
+/** Whether a world-map exit is fetching its map (uiWorldmap.ts enterAreaEntrance asks). */
+export function worldmapExitPending(): boolean {
+    return exitPending
+}
+
+export async function loadMapFromWorldmap(mapName: string, load: () => void): Promise<void> {
+    exitPending = true
+    try {
+        await prefetchMap(mapName)
+    } finally {
+        exitPending = false
+    }
+    load()
+    uiPort.uiCloseWorldMap()
+}
+
 // CE worldmap.cc wmWorldMapFunc, hotspot release: the town map only for an area already
 // visited (visitedState 2) that has town-map art (mapFid); otherwise the map of the first
 // open entrance (wmAreaFindFirstValidMap — entrance 0 is opened when none is) loads at its
-// map header's start (mapLoadById), and the area becomes visited.
-export function enterArea(area: Area): void {
+// map header's start (mapLoadById), and the area becomes visited. Resolves once loadMap ran.
+export async function enterArea(area: Area): Promise<void> {
+    if (exitPending || encounterRunning) {
+        return
+    }
     recordAction({ t: 'wmArea', id: area.id })
     if ((area.visitedState ?? 0) === 2 && area.mapArt) {
         uiPort.uiWorldMapShowArea(area)
@@ -949,15 +983,17 @@ export function enterArea(area: Area): void {
         entrance = area.entrances[0]
         entrance.state = true
     }
-    area.visitedState = 2
-    if (_isInCar) {
-        setIsInCar(false)
-        setCarAreaId(area.id)
-    }
-    dbg('worldmap', `[Worldmap] entering ${area.name} → ${entrance.mapName} (no town map)`)
-    setWorldmapEntryPending(true) // [dh2] worldmap_entry (map/worldmapEntry.ts)
-    world.gMap!.loadMap(entrance.mapName)
-    uiPort.uiCloseWorldMap()
+    const mapName = entrance.mapName
+    await loadMapFromWorldmap(mapName, () => {
+        area.visitedState = 2
+        if (_isInCar) {
+            setIsInCar(false)
+            setCarAreaId(area.id)
+        }
+        dbg('worldmap', `[Worldmap] entering ${area.name} → ${mapName} (no town map)`)
+        setWorldmapEntryPending(true) // [dh2] worldmap_entry (map/worldmapEntry.ts)
+        world.gMap!.loadMap(mapName)
+    })
 }
 
 // CE worldmap.cc wmMapMarkMapEntranceState(mapIdx, elevation, state): only a saved map
@@ -1075,12 +1111,12 @@ export function init(): void {
         if (area !== null) {
             setTargetImage('art/intrface/hotspot1.png', true)
             e.stopPropagation()
-            enterArea(area)
+            void enterArea(area)
         } else if (worldmapPlayer!.target === null) {
             setTargetImage('art/intrface/hotspot1.png', true)
             e.stopPropagation()
             markerClickHandled = true
-            enterWilderness()
+            void enterWilderness()
         }
     }
     $worldmapTarget!.onmouseleave = function () {
@@ -1283,21 +1319,25 @@ export function areaIdContainingMap(mapName: string): number {
 // CE ref: worldmap.cc:3141-3172 — clicking the party marker while stopped outside
 // every area enters map 0 (Desert Encounter 1, whatever the terrain). In the car the
 // party gets out; the car stays in the area containing that map (Area 26 "Random"),
-// whose map script places it.
-export function enterWilderness(): void {
+// whose map script places it. Resolves once loadMap ran.
+export async function enterWilderness(): Promise<void> {
+    if (exitPending || encounterRunning) {
+        return
+    }
     recordAction({ t: 'wmWild' })
     const mapName = lookupMapName(0)
     if (!mapName) {
         return
     }
-    dbg('worldmap', `[Worldmap] party marker outside any area → map 0 (${mapName})`)
-    if (_isInCar) {
-        setIsInCar(false)
-        _currentCarAreaId = areaIdContainingMap(mapName)
-        dbg('worldmap', `car parked at area ${_currentCarAreaId}`)
-    }
-    world.gMap!.loadMap(mapName)
-    uiPort.uiCloseWorldMap()
+    await loadMapFromWorldmap(mapName, () => {
+        dbg('worldmap', `[Worldmap] party marker outside any area → map 0 (${mapName})`)
+        if (_isInCar) {
+            setIsInCar(false)
+            _currentCarAreaId = areaIdContainingMap(mapName)
+            dbg('worldmap', `car parked at area ${_currentCarAreaId}`)
+        }
+        world.gMap!.loadMap(mapName)
+    })
 }
 
 // CE ref: worldmap.cc:3052-3082 — out of gas: travel stops, the party leaves the car,
@@ -1387,6 +1427,9 @@ export function revealAll(): void {
 }
 
 export function partyInitWalking(x: number, y: number): void {
+    if (encounterRunning) {
+        return
+    }
     recordAction({ t: 'wmWalk', x, y })
     if (instantTravel && worldmapPlayer) {
         worldmapPlayer.x = x
@@ -1529,6 +1572,15 @@ async function blinkEncounterIcon(special: boolean): Promise<void> {
 // first; in the car the car stays in the encounter map's area; the map is loaded and
 // the encounter set up there (wmSetupRandomEncounter).
 async function runEncounter(roll: EncounterRoll): Promise<void> {
+    encounterRunning = true
+    try {
+        await runEncounterSteps(roll)
+    } finally {
+        encounterRunning = false
+    }
+}
+
+async function runEncounterSteps(roll: EncounterRoll): Promise<void> {
     if (roll.blink) {
         await blinkEncounterIcon(roll.blink === 'special')
     }
@@ -1561,7 +1613,10 @@ async function runEncounter(roll: EncounterRoll): Promise<void> {
     // DH2 (code_quality Q13): the encounter map's files first, so loadMap reads them prefetched
     // (travel is already stopped; the timer is not rescheduled while this waits)
     await prefetchMap(mapName)
-    world.gMap!.loadMap(mapName, undefined, undefined, roll.forced ? undefined : () => setupRandomEncounter())
+    // the encounter is set up inside the map load, after the map script's map_enter_p_proc
+    // (CE map.cc mapLoad → wmSetupRandomEncounter; GameMap.doEnterNewMap, CA245)
+    world.gMap!.encounterSetup = roll.forced ? null : setupRandomEncounter
+    world.gMap!.loadMap(mapName)
     uiPort.uiCloseWorldMap()
 }
 
