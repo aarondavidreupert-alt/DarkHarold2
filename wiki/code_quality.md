@@ -181,7 +181,9 @@ locally, so before a release (or a merge that touches scripting, combat, maps or
 1. `npm run parity` — must print the luadiff baseline line (VM = Lua on every procedure).
 2. `npm run smoke` — the boot maps load without page errors (`SMOKE_SYNC_XHR=1` counts blocking requests).
 3. `npm run storycrawl` — both backends identical; `--compare` against the last saved run.
-4. `npm run checks` — every CE comparison script in one run; a failure lists its last lines.
+4. `npm run checks` — every CE comparison script in one run; a failure lists its last lines. It includes
+   `importcheck` (the browser import's TypeScript converters against the Python pipeline's output; needs the
+   install's `.dat` files as well as the extracted data, wiki/browser_import_plan.md).
 5. After a decompiler change: `decompile_scripts` must print no `script fix not applied` WARNING that the install's
    `.int` does not explain (wiki/lua_scripts.md "Script fixes").
 6. `[dh2] profile=ce` once: the game as CE plays it (src/uiOptions/ceProfile.ts).

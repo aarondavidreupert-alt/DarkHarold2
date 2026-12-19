@@ -75,19 +75,21 @@ function filtered(pixels: Uint8Array, rowBytes: number, height: number): Uint8Ar
     return raw
 }
 
-/** An 8-bit palette PNG; `palette` is 256 × RGB, index 0 transparent (Pillow transparency=0). */
+/** An 8-bit palette PNG; `palette` is 256 × RGB, index 0 transparent (Pillow transparency=0)
+ *  unless `opaque` (frmpixels.exportFRM opaque: saved without transparency, no tRNS chunk). */
 export async function writeIndexedPNG(
     width: number,
     height: number,
     pixels: Uint8Array,
     palette: Uint8Array,
+    opaque = false,
 ): Promise<Uint8Array> {
     const trns = new Uint8Array([0]) // index 0 alpha 0, every other index opaque
     return concat([
         SIGNATURE,
         header(width, height, 8, 3),
         chunk('PLTE', palette),
-        chunk('tRNS', trns),
+        ...(opaque ? [] : [chunk('tRNS', trns)]),
         chunk('IDAT', await deflate(filtered(pixels, width, height))),
         chunk('IEND', new Uint8Array(0)),
     ])
