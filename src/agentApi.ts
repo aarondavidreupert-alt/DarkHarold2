@@ -647,6 +647,11 @@ function lootDrag(slot: number, plant = false): Promise<Record<string, unknown>>
         img.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: x0, clientY: y0, bubbles: true }))
         window.dispatchEvent(new MouseEvent('mousemove', { clientX: x1, clientY: y1, bubbles: true }))
         window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: x1, clientY: y1, bubbles: true }))
+        // the browser follows a real release with a click on the common ancestor of the press and the
+        // release; the drag end waits for it (dragdrop.ts swallows it), else it eats the next click —
+        // the Move Items window's ALL button (AG170)
+        const common = img.closest('#lootBox') ?? document.body
+        common.dispatchEvent(new MouseEvent('click', { button: 0, clientX: x1, clientY: y1, bubbles: true }))
     })
 }
 

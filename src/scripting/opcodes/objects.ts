@@ -499,10 +499,14 @@ export const objectsOpcodes = {
         GameTime.setLightLevelOverride(level)
         // [dh2] day_night_cycle: the curve runs on maps whose script sets the light from the
         // clock (outdoors: the Lighting macro reads game_time_hour); a fixed level (a cave's
-        // set_light_level(50), an interior's none) stays as in CE all day
-        if (this._readHour && world.gMap?.mapScript === this) {
-            GameTime.markClockLitMap()
+        // set_light_level(50), an interior's none) stays as in CE all day. Each call decides anew
+        // from the clock reads since the last one: one map script lights several elevations
+        // (navarro.ssl: underground elevation 1 gets set_light_level(100) without reading the
+        // hour, the surface the Lighting curve), and an elevator ride is no map load (CA301).
+        if (world.gMap?.mapScript === this) {
+            GameTime.markClockLitMap(this._readHour)
         }
+        this._readHour = false
     },
     obj_set_light_level(this: Script, obj: Obj, intensity: number, distance: number) {
         // CE ref: interpreter_extra.cc:3071 opSetObjectLightLevel calls objectSetLight()
