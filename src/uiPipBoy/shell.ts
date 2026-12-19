@@ -32,6 +32,9 @@ import { showAlert } from '../uiDialog.js'
 import { mapCanRestHere } from '../data.js'
 import { setIndicatorBarHidden } from '../uiHud.js'
 import { gameMovieIsSeen, MOVIE_VSUIT } from '../gameMovie.js'
+import { isDh1 } from '../gameProfile.js'
+import * as Scripting from '../scripting.js'
+import { F1_GVAR_FIND_WATER_CHIP, F1_GVAR_VAULT_WATER } from '../fo1/pipboy.js'
 import type { Critter } from '../object.js'
 import {
     REST_UNTIL_HEALED,
@@ -116,9 +119,43 @@ function getGameDate(_ticks: number): { day: number; month: number; year: number
     return GameTime.getDate()
 }
 
+// DH1: fallout1-ce pipboy.cc pip_note / pip_days_left — until the water chip is home and while water is
+// left, the note (pip2.frm) at 32,83 with the days of Vault 13 water in notenums.frm digits (12 px),
+// written right to left from x 92, y 180, each digit 2 px lower (a '1' moves the next 6 px less left).
+function renderWaterNote(container: HTMLDivElement): void {
+    container.querySelector('#pipboyWaterNote')?.remove()
+    let days = Number(Scripting.getGlobalVar(F1_GVAR_VAULT_WATER) ?? 0)
+    if (Number(Scripting.getGlobalVar(F1_GVAR_FIND_WATER_CHIP) ?? 0) === 2 || days === 0) {
+        return
+    }
+    const note = document.createElement('div')
+    note.id = 'pipboyWaterNote'
+    note.style.cssText = `position: absolute; left: 32px; top: 83px; width: 148px; height: 227px;
+        background-image: url('${assetUrl('art/intrface/pip2.png')}'); pointer-events: none;`
+    let x = 92
+    let y = 180
+    while (days !== 0) {
+        const digit = document.createElement('div')
+        digit.style.cssText = `position: absolute; left: ${x - 32}px; top: ${y - 83}px; width: 12px; height: 13px;
+            background-image: url('${assetUrl('art/intrface/notenums.png')}');
+            background-position-x: -${12 * (days % 10)}px; image-rendering: pixelated;`
+        note.appendChild(digit)
+        if (days % 10 === 1) {
+            x += 6
+        }
+        days = Math.trunc(days / 10)
+        x -= 12
+        y += 2
+    }
+    container.appendChild(note)
+}
+
 function renderDateTimeBar(): void {
     if (!pipBoyContainer) {
         return
+    }
+    if (isDh1()) {
+        renderWaterNote(pipBoyContainer)
     }
 
     // Remove old bar if exists
@@ -544,7 +581,8 @@ export function renderTab(tab: PipBoyTab): void {
 export function openPipBoy(): void {
     // CE pipboy.cc pipboyOpen: not before the Vault Suit movie (wmMapPipboyActive) —
     // "You aren't wearing the pipboy!" (misc.msg 7000).
-    if (!gameMovieIsSeen(MOVIE_VSUIT) && !Config.engine.pipboyAvailableAtStart) {
+    // DH1: Fallout 1 has no such gate (fallout1-ce pipboy.cc pipboy_open)
+    if (!isDh1() && !gameMovieIsSeen(MOVIE_VSUIT) && !Config.engine.pipboyAvailableAtStart) {
         void showAlert(getMessage('misc', 7000) ?? "You aren't wearing the pipboy!")
         return
     }

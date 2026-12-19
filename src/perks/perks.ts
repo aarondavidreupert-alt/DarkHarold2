@@ -2,8 +2,17 @@
 // Perk requirement checking and application — split out of perks.ts per
 // wiki/ts-split-refactor.md → "Per-file split proposals" §11.
 
-import { CE_PERKS, CE_PERK_REQS, PERK_COUNT, perkApplyEffect, perkIdByName, perkNameById } from './cePerks.js'
-import { getFileJSON, getMessage } from '../util.js'
+import {
+    CE_PERKS,
+    CE_PERK_REQS,
+    PERK_COUNT,
+    perkApplyEffect,
+    perkDescriptionById,
+    perkIdByName,
+    perkNameById,
+} from './cePerks.js'
+import { fo1Rules } from '../rules/ruleSet.js'
+import { getFileJSON } from '../util.js'
 import { getGlobalVar } from '../globalVars.js'
 import { SKILL_NAMES } from '../skills.js'
 import type { Player } from '../player.js'
@@ -56,7 +65,8 @@ function makePerkDef(id: number): PerkDef | null {
     if (!name) {
         return null
     }
-    const known = PERKS.find((p) => p.name.toLowerCase() === name.toLowerCase())
+    // (Fallout 2's texts: not for Fallout 1's perks, rules_perks=fo1)
+    const known = fo1Rules('perks') ? undefined : PERKS.find((p) => p.name.toLowerCase() === name.toLowerCase())
     if (known) {
         return known
     }
@@ -67,7 +77,7 @@ function makePerkDef(id: number): PerkDef | null {
     return {
         id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
         name,
-        description: getMessage('perk', 1101 + id) ?? '',
+        description: perkDescriptionById(id),
         maxRanks: CE_PERKS[id].maxRank,
         minLevel: CE_PERK_REQS[id][0],
         img: frm ? 'art/skilldex/' + frm.split('.')[0].toLowerCase() + '.png' : undefined,

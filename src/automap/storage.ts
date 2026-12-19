@@ -19,6 +19,7 @@ limitations under the License.
 // "Per-file split proposals" §18.
 
 import { dbg, dbgWarn } from '../logger.js'
+import { gameStorageName } from '../gameProfile.js'
 import { seenData, objectSnapshots, dirtyTiles, dirtyObjects, ObjectSnapshotEntry } from './tracking.js'
 
 // Legacy localStorage keys — only used for the one-time migration.
@@ -43,7 +44,7 @@ function openDB(): Promise<IDBDatabase> {
         return Promise.resolve(_db)
     }
     return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION)
+        const req = indexedDB.open(gameStorageName(DB_NAME), DB_VERSION)
         req.onupgradeneeded = (e) => {
             const database = (e.target as IDBOpenDBRequest).result
             if (!database.objectStoreNames.contains(TILES_STORE)) {

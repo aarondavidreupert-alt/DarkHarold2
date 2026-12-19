@@ -28,6 +28,7 @@ import { uiState } from './state/uiState.js'
 import { getMapInfoById, mapIndexOf } from './data.js'
 import { services } from './state/services.js'
 import { assets } from './state/assets.js'
+import { gameStorageName } from './gameProfile.js'
 import { heart } from './heart.js'
 import { dbg, dbgWarn } from './logger.js'
 import type { EventLogEntry } from './eventlog.types.js'
@@ -51,6 +52,9 @@ import { uiLog } from './messageLog.js'
 import { scriptSetupDifferences, scriptSetupOf, type ScriptSetup } from './scriptSetup.js'
 import { gameReset } from './gameReset.js'
 import * as Worldmap from './worldmap.js'
+import { isDh1 } from './gameProfile.js'
+import type { F1WorldState } from './worldmap/fo1/rules.js'
+import { f1WorldLoad, f1WorldSave } from './worldmap/fo1/travel.js'
 import { beginMapFade, endMapFade } from './mapFade.js'
 import { deserializeSfallGlobals, serializeSfallGlobals } from './sfallGlobalScripts.js'
 import {
@@ -63,6 +67,7 @@ import { scheduleKnockoutEvent } from './combat/results.js'
 import { uiPort } from './uiPort.js'
 import { Combat, type SavedCombat } from './combat/Combat.js'
 import { gameErrorLog, type SavedErrorLog } from './errorLog.js'
+import { missingMapImage } from './map/missingImage.js'
 
 // Saving and loading support
 
@@ -140,6 +145,8 @@ export interface SaveGame {
     // Discovered worldmap areas (persists Set<number> across save/load).
     knownAreas?: number[]
     areaStates?: ReturnType<typeof Worldmap.serializeAreaStates>
+    // DH1: fallout1-ce worldmap.cc save_world_map (WorldGrid, TwnSelKnwFlag, first_visit_flag, ...)
+    f1World?: F1WorldState
 
     // CE ref: game_movie.cc gameMoviesSave — bitmask of triggered story movies.
     // Optional so older saves (without the field) load cleanly.
@@ -293,6 +300,7 @@ export function gatherSaveData(name: string): SaveGame {
         sfallGlobals: serializeSfallGlobals(), // CE loadsave.cc sfall_gl_vars_save
         knownAreas: [...world.knownAreas],
         areaStates: Worldmap.serializeAreaStates(),
+        f1World: isDh1() ? f1WorldSave() : undefined,
         seenMovies: [...world.seenMovies],
         automap: serializeAutomap(),
         kills: [...killCounts.entries()],
@@ -597,6 +605,9 @@ export function load(id: number): void {
                     Scripting.setMapVars(save.mvars)
                 }
 
+                // the scripts' startup code waits for runLoadGameProcs (CE scr_load_all_scripts),
+                // whatever the last map load left this switch at (the main menu's map left it on)
+                Scripting.setDeferObjectStart(true)
                 world.gMap!.deserialize(savedMap)
                 dbg('saveload', '[SaveLoad] Finished map deserialization')
 
@@ -652,6 +663,9 @@ export function load(id: number): void {
                     world.knownAreas = new Set(save.knownAreas)
                 }
                 Worldmap.deserializeAreaStates(save.areaStates)
+                if (isDh1()) {
+                    f1WorldLoad(save.f1World) // fallout1-ce worldmap.cc load_world_map
+                }
 
                 // Restore car state. CE ref: worldmap.h wmGenData.isInCar / wmGenData.carFuel /
                 // wmGenData.currentCarAreaId. Older saves lack these fields; default to no car.
@@ -935,10 +949,14 @@ export function load(id: number): void {
 
             for (const img of toLoad) {
                 ensureCycleMask(img)
-                heart.graphics.newImage(img + '.png', (r: HTMLImageElement) => {
-                    assets.images[img] = r
-                    assets.loadingAssetsLoaded++
-                })
+                heart.graphics.newImage(
+                    img + '.png',
+                    (r: HTMLImageElement) => {
+                        assets.images[img] = r
+                        assets.loadingAssetsLoaded++
+                    },
+                    () => missingMapImage(img),
+                )
             }
         }
     })
@@ -946,7 +964,7 @@ export function load(id: number): void {
 
 export function saveLoadInit(): void {
     // version 2 (2026-11-21): the save index store (saveMetaList)
-    const request = indexedDB.open('darkfo', 2)
+    const request = indexedDB.open(gameStorageName('darkfo'), 2)
 
     request.onupgradeneeded = function () {
         const db = request.result

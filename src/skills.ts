@@ -13,6 +13,15 @@
 // limitations under the License.
 
 import { Config } from './config.js'
+import { fo1Rules } from './rules/ruleSet.js'
+import {
+    F1_SKILL_MAX_VALUE,
+    F1_SKILL_TABLE,
+    f1PerkSkillModifier,
+    f1SkillCost,
+    f1SkillStatBonus,
+    f1TraitSkillModifier,
+} from './rules/fo1/skills.js'
 
 export enum Skills {
     None = 0,
@@ -40,7 +49,11 @@ export enum Skills {
 export const SKILL_COUNT = 18
 export const DEFAULT_TAGGED_SKILLS = 3
 export const MAX_TAGGED_SKILLS = 4 // 4th via Tag! perk
-export const SKILL_MAX_VALUE = 300
+const F2_SKILL_MAX_VALUE = 300
+/** The skill cap: CE skill.cc 300; rules_skills=fo1: fallout1-ce SKILL_LEVEL_MAX 200. */
+export function skillMaxValue(): number {
+    return fo1Rules('skills') ? F1_SKILL_MAX_VALUE : F2_SKILL_MAX_VALUE
+}
 
 // Ordered skill names matching the Skills enum (index 0 = SmallGuns = Skills.SmallGuns - 1)
 export const SKILL_NAMES: string[] = [
@@ -109,7 +122,7 @@ class Stat {
 // Skills
 // FO2-CE ref: skill.cc gSkillDescriptions[] — defaultValue, stat1, stat2, statModifier
 // Fallout 2 specific, FO1 uses its own, possibly extracting this to an outside file that is loaded in would thus make sense
-export const skillDependencies: { [name: string]: Skill } = {
+const F2_SKILLS: { [name: string]: Skill } = {
     'Small Guns': new Skill(5, [new Dependency('AGI', 4)]),
     'Big Guns': new Skill(0, [new Dependency('AGI', 2)]),
     'Energy Weapons': new Skill(0, [new Dependency('AGI', 2)]),
@@ -129,6 +142,42 @@ export const skillDependencies: { [name: string]: Skill } = {
     // FO2-CE ref: skill.cc — Gambling defaultValue is 0, not 5
     Gambling: new Skill(0, [new Dependency('LUK', 5)]),
     Outdoorsman: new Skill(0, [new Dependency('END', 2), new Dependency('INT', 2)]),
+}
+
+// rules_skills=fo1: fallout1-ce skill.cc skill_data (src/rules/fo1/skills.ts). The dependencies list
+// the stats for display; the value is skillStatBonus's (F1 halves the two stats' sum once).
+const F1_SKILLS: { [name: string]: Skill } = Object.fromEntries(
+    Object.entries(F1_SKILL_TABLE).map(([name, row]) => [
+        name,
+        new Skill(
+            row.start,
+            row.stats.map((st) => new Dependency(st, row.stats.length === 2 ? row.mod / 2 : row.mod)),
+        ),
+    ]),
+)
+
+/** The skills' default values and stats, by the rule set (rulesFor('skills')), read at each access. */
+export const skillDependencies: { readonly [name: string]: Skill } = {}
+for (const name of Object.keys(F2_SKILLS)) {
+    Object.defineProperty(skillDependencies, name, {
+        enumerable: true,
+        get: () => (fo1Rules('skills') ? F1_SKILLS : F2_SKILLS)[name],
+    })
+}
+
+/** The stats' part of a skill: CE skill.cc skillGetValue statModifier · (stat1 [+ stat2]); fallout1-ce
+ *  skill_level (stat1 + stat2) · mod / 2. */
+export function skillStatBonus(skill: string, stat: (name: string) => number): number {
+    if (fo1Rules('skills')) {
+        return f1SkillStatBonus(skill, stat)
+    }
+    let bonus = 0
+    for (const dep of F2_SKILLS[skill]?.dependencies ?? []) {
+        if (dep.statType) {
+            bonus += Math.floor(stat(dep.statType) * dep.multiplier)
+        }
+    }
+    return bonus
 }
 
 // Stats
@@ -225,7 +274,9 @@ statDependencies['One'] = new Stat(1, 1, 1, [])
 
 // FO2-CE ref: skill.cc skillsGetCost() — cost based on *effective* (computed) skill value
 export function skillImprovementCost(effectiveSkillValue: number): number {
-    // Fallout 2 specific, in FO1 it's always 1
+    if (fo1Rules('skills')) {
+        return f1SkillCost() // fallout1-ce skill_inc_point: always 1
+    }
     if (effectiveSkillValue >= 201) {
         return 6
     }
@@ -297,6 +348,9 @@ const PERK_SKILL_MODIFIERS: { [perk: string]: { [skill: string]: number } } = {
 }
 
 export function perkGetSkillModifier(perks: string[], skill: string, lightIntensity?: number): number {
+    if (fo1Rules('skills')) {
+        return f1PerkSkillModifier(perks, skill, lightIntensity) // fallout1-ce perk_adjust_skill
+    }
     let mod = 0
     for (const perk of new Set(perks)) {
         const entry = PERK_SKILL_MODIFIERS[perk]
@@ -349,6 +403,9 @@ const TRAIT_SKILL_MODIFIERS: { [trait: string]: { [skill: string]: number } } = 
 }
 
 export function traitGetSkillModifier(traits: string[], skill: string): number {
+    if (fo1Rules('skills')) {
+        return f1TraitSkillModifier(traits, skill) // fallout1-ce trait_adjust_skill
+    }
     let mod = 0
     for (const trait of traits) {
         const entry = TRAIT_SKILL_MODIFIERS[trait]

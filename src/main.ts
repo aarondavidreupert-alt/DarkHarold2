@@ -33,7 +33,9 @@ import { initLogScrollZones } from './messageLog.js'
 import { UIMode } from './uiMode.js'
 import { objUseItemOn } from './useItemOn.js'
 import { assetUrl, initModAssets, mergeModJSON, overrideStylesheets, setArtVersion } from './modAssets.js'
+import { gamePath, isDh1 } from './gameProfile.js'
 import { loadFallout2Cfg, loadModsOrder, loadPreferences, parseModList } from './uiOptions.js'
+import { installRuleTables } from './rules/install.js'
 import { showSplash } from './splash.js'
 import { isMainMenuReturn } from './mainMenuReturn.js'
 import { skipOpeningMoviesLevel } from './init.js'
@@ -356,9 +358,13 @@ window.onload = async function () {
     // localStorage write-back on top (FO2-CE ref: preferences.cc — preferenceLoad()).
     // mods/mods_order.txt first: fallout2.cfg's [dh2] mods= overrides it when set. Both are read
     // before any mod is active, so their plain paths are the ones to prefetch (fileCache.ts).
-    await prefetchAssets(['mods/mods_order.txt', 'fallout2.cfg'])
+    // DH1 (gameProfile.ts): games/dh1/fallout.cfg, the same keys (CE gconfig.cc: Fallout 1's
+    // file has fallout2.cfg's sections)
+    const cfgFile = isDh1() ? 'fallout.cfg' : 'fallout2.cfg'
+    await prefetchAssets(['mods/mods_order.txt', cfgFile])
     loadModsOrder()
-    loadFallout2Cfg()
+    loadFallout2Cfg(cfgFile)
+    installRuleTables() // the [dh1] rule sets' tables (src/rules/install.ts)
     loadPreferences()
     // play.html#script_backend=lua (or =vm) overrides fallout2.cfg for this page load; the
     // query string is taken by the ?mapname shortcut (init.ts)
@@ -395,7 +401,7 @@ window.onload = async function () {
     // data/scripts/obj_dude.lua, the player's script) runs the VM instead of asking
     // for a missing .lua before every .int.
     if (Config.scripting.backend === 'lua') {
-        const decompiled = await fetch('data/scripts/obj_dude.lua', { method: 'HEAD' }).then(
+        const decompiled = await fetch(assetUrl('data/scripts/obj_dude.lua'), { method: 'HEAD' }).then(
             (r) => r.ok,
             () => false,
         )
@@ -448,7 +454,7 @@ window.onload = async function () {
         try {
             // no-cache: revalidate, the browser's heuristic HTTP cache otherwise answers with
             // the stale Last-Modified of an older copy
-            const response = await fetch(path, { method: 'HEAD', cache: 'no-cache' })
+            const response = await fetch(gamePath(path), { method: 'HEAD', cache: 'no-cache' })
             return `${response.headers.get('Last-Modified') ?? ''}|${response.headers.get('Content-Length') ?? ''}`
         } catch {
             return ''

@@ -44,6 +44,7 @@ import type { animOpcodes } from './scripting/opcodes/anim.js'
 import type { dialogueOpcodes } from './scripting/opcodes/dialogue.js'
 import type { combatOpcodes } from './scripting/opcodes/combat.js'
 import type { sfallOpcodes } from './scripting/opcodes/sfall.js'
+import type { fo1Opcodes } from './scripting/opcodes/fo1.js'
 import { dialogueExit, talk } from './scripting/events.js'
 import { isMapScriptOwner, mapScriptOwner } from './scripting/mapScriptOwner.js'
 export { isMapScriptOwner, mapScriptOwner }
@@ -1374,7 +1375,7 @@ export function processMapTransition(waitForPrefetch = false): boolean {
 // CE scripts.cc gScriptsRequests / scriptsHandleRequests: what a script asks for — a
 // fight, the world map, an explosion, the endgame — happens from the game loop after the
 // script returned (with the dialogue over), in CE's order; the dialogue request between.
-type ScriptRequestKind = 'combat' | 'worldMap' | 'explosion' | 'endgame'
+type ScriptRequestKind = 'combat' | 'townMap' | 'worldMap' | 'explosion' | 'endgame'
 const scriptRequests = new Map<ScriptRequestKind, () => void>()
 export function requestScript(kind: ScriptRequestKind, run: () => void): void {
     scriptRequests.set(kind, run) // CE keeps one of each (the last request's data)
@@ -1412,6 +1413,7 @@ export function processScriptRequests(): void {
     } else {
         scriptRequests.delete('combat')
     } // in combat attack_setup / attack_complex only engage
+    runScriptRequest('townMap') // DH1: fallout1-ce scripts.cc, SCRIPT_REQUEST_TOWN_MAP first
     runScriptRequest('worldMap')
     runScriptRequest('explosion')
 }
@@ -1501,6 +1503,9 @@ function enterMapScripts(mapScript: Script, objects: Obj[], mapID: number, isFir
     if (mapScript && mapScript.map_enter_p_proc !== undefined) {
         info('calling map enter')
         mapScript.self_obj = mapScriptOwner(mapScript)
+        // fallout1-ce intextra.cc op_cur_map_index: the map being entered (map_get_index_number);
+        // carenctr places the caravan by it
+        mapScript.cur_map_index = currentMapID
         // CE map.cc mapLoad: scriptSetFixedParam(gMapSid, (gMapHeader.flags & 1) == 0) — 1 on
         // the first visit (the map not saved yet)
         mapScript.fixed_param = isFirstRun ? 1 : 0
@@ -1655,6 +1660,7 @@ type ScriptMethods = typeof coreOpcodes &
     typeof animOpcodes &
     typeof dialogueOpcodes &
     typeof combatOpcodes &
-    typeof sfallOpcodes
+    typeof sfallOpcodes &
+    typeof fo1Opcodes
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unsafe-declaration-merging
 export interface Script extends ScriptMethods {}

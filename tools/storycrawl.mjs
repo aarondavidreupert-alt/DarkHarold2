@@ -11,6 +11,7 @@
 // Recorder") on each backend instead of crawling, and fails when a replay diverges from it.
 //
 // Default maps: arvillag,klamall,kladwtwn,denbus1. Needs the extracted game data: local only.
+// --game dh1: DH1 (Fallout 1, games/dh1/, wiki/dh1_plan.md), default maps vault13,shadyw,junkent,hubdwntn.
 // Environment: STORY_PORT (default 8127), PARITY_PYTHON.
 //
 // STORY_IMPORT=1: the crawl from the browser import alone (wiki/browser_import_plan.md), with the server
@@ -40,7 +41,9 @@ const arg = (name) => {
     const i = process.argv.indexOf(name)
     return i >= 0 ? process.argv[i + 1] : null
 }
-const maps = (arg('--maps') || 'arvillag,klamall,kladwtwn,denbus1').split(',')
+const dh1 = arg('--game') === 'dh1'
+const gameHash = dh1 ? '&game=dh1' : ''
+const maps = (arg('--maps') || (dh1 ? 'vault13,shadyw,junkent,hubdwntn' : 'arvillag,klamall,kladwtwn,denbus1')).split(',')
 const saveTo = arg('--save')
 const compareWith = arg('--compare')
 const replayFile = arg('--replay')
@@ -95,7 +98,7 @@ async function crawl(base, backend) {
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.addInitScript(countSyncXhr)
-        await page.goto(`${base}play.html?${maps[0]}#script_backend=${backend}&dev`)
+        await page.goto(`${base}play.html?${maps[0]}#script_backend=${backend}&dev${gameHash}`)
         await page.waitForFunction(
             () =>
                 window.globalState &&
@@ -146,7 +149,9 @@ async function replay(base, backend, recording) {
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.addInitScript(countSyncXhr)
-        await page.goto(`${base}play.html?${recording.start?.currentMap ?? "arvillag"}#script_backend=${backend}&dev`)
+        await page.goto(
+            `${base}play.html?${recording.start?.currentMap ?? (dh1 ? 'v13ent' : 'arvillag')}#script_backend=${backend}&dev${gameHash}`,
+        )
         await page.waitForFunction(
             () =>
                 window.globalState &&

@@ -4,6 +4,7 @@
 // Methods of the Combat class, moved here verbatim and installed on its prototype by Combat.ts
 // (wiki/code_quality.md Q16).
 
+import { fo1Rules } from '../rules/ruleSet.js'
 import { Combat } from './Combat.js'
 import { Config } from '../config.js'
 import { Critter, Obj, cloneItem } from '../object.js'
@@ -36,6 +37,9 @@ import {
     defenderUnarmedNow,
     inventoryCopyOf,
 } from './Combat.js'
+
+// fallout1-ce proto_types.h PROTO_ID_STIMPACK, PROTO_ID_SUPER_STIMPACK (ai_check_drugs)
+const F1_AI_DRUG_PIDS = [40, 144]
 
 export const combatAiActionMethods = {
     // CE combat_ai.cc _ai_try_attack — one pass of its attempt loop. 'acting': an
@@ -75,7 +79,8 @@ export const combatAiActionMethods = {
         // safety (switching weapons if it would hurt a team-mate), and the attacker standing in
         // its own blast learns how far to step back (safeDistance)
         const safety = { safeDistance: 0 }
-        if (weapon && !st.safetyChecked) {
+        // (rules_combat=fo1: fallout1-ce ai_try_attack has no team-safety check)
+        if (weapon && !st.safetyChecked && !fo1Rules('combat')) {
             st.safetyChecked = true
             const mode: 'primary' | 'secondary' = weapon.usesSecondary?.() ? 'secondary' : 'primary'
             if (this.combatSafetyInvalidateWeapon(obj, wObj!, mode, target, true, safety)) {
@@ -155,6 +160,18 @@ export const combatAiActionMethods = {
                             return 'done'
                         }
                         return 'acting'
+                    }
+                    // rules_combat=fo1: fallout1-ce ai_move_closer — all the AP toward the target (none
+                    // when adjacent), else run from the dude (ai_run_away)
+                    if (fo1Rules('combat')) {
+                        restore()
+                        if (
+                            hexDistance(obj.position, target.position) > 1 &&
+                            this.aiMoveStepsCloser(obj, target, AP.getAvailableMoveAP(), true, again)
+                        ) {
+                            return 'acting'
+                        }
+                        return this.aiRunAway(obj, null, endTurn) ? 'acting' : 'done'
                     }
                     // Step along the path until the chance from a tile reaches min_to_hit.
                     const path = world.gMap!.recalcPath(obj.position, target.position, false, obj)
@@ -304,7 +321,9 @@ export const combatAiActionMethods = {
     // CE _ai_try_attack (weapon == nullptr) → _ai_switch_weapons: with nothing in hand
     // wield the best inventory weapon, else fetch one lying within reach.
     aiWieldOrRetrieve(this: Combat, obj: Critter, target: Critter, again: () => void): 'acting' | 'retry' | 'done' {
-        const wielded = this.aiWieldInventoryWeapon(obj, target, again)
+        // rules_combat=fo1: fallout1-ce combatai.cc ai_try_attack wields nothing first — it switches
+        // only an empty hand that cannot punch this target
+        const wielded = fo1Rules('combat') ? 'none' : this.aiWieldInventoryWeapon(obj, target, again)
         if (wielded !== 'none') {
             return wielded === 'animating' ? 'acting' : 'retry'
         }
@@ -442,6 +461,25 @@ export const combatAiActionMethods = {
         if ((obj.pro?.extra?.bodyType ?? 0) !== 0) {
             return false
         } // BODY_TYPE_BIPED
+        // rules_combat=fo1: fallout1-ce combatai.cc ai_check_drugs — below half the max HP, with 2 AP,
+        // a carried Stimpak or Super Stimpak, one after another; nothing else, nothing from the floor;
+        // only on a turn of its own (combat_ai without a target)
+        if (fo1Rules('combat')) {
+            if (this.gcsd && this.gcsd.attacker === obj) {
+                return false
+            }
+            const bloodied = Math.trunc(obj.getStat('Max HP') / 2)
+            if (obj.getStat('HP') >= bloodied || obj.AP!.getAvailableCombatAP() < 2) {
+                return false
+            }
+            const stim = obj.inventory.find((i) => i.subtype === 'drug' && F1_AI_DRUG_PIDS.includes(i.pid))
+            if (!stim) {
+                return false
+            }
+            st.drugUsed = true
+            this.aiUseDrug(obj, stim, again)
+            return true
+        }
         const packet = obj.ai!.packet
         const AP = obj.AP!
         let hpRatio = 50

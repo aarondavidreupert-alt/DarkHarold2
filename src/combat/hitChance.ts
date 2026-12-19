@@ -27,6 +27,8 @@ import { loadPRO } from '../pro.js'
 import * as GameTime from '../gametime.js'
 import { toTileNum } from '../tile.js'
 import { combatIsShotBlocked } from './lineOfFire.js'
+import { fo1Rules } from '../rules/ruleSet.js'
+import { f1HitRangeModifier } from '../rules/fo1/combat.js'
 
 // perk_defs.h weapon perks (proto `perk` field)
 const PERK_WEAPON_LONG_RANGE = 58
@@ -89,6 +91,17 @@ export function getHitDistanceModifier(
     useDistance = true,
 ): number {
     const weaponPerk = weapon?.pro?.extra?.perk
+    if (fo1Rules('combat')) {
+        // fallout1-ce combat.cc determine_to_hit_func (a penalty here: the negated modifier)
+        return -f1HitRangeModifier(
+            objectDistance(obj, from, target),
+            obj.getStat('PER'),
+            weaponPerk === PERK_WEAPON_LONG_RANGE,
+            obj.isPlayer ? obj.perks.filter((p) => p === 'Sharpshooter').length : 0,
+            !!obj.isBlinded,
+            useDistance,
+        )
+    }
     let perceptionBonusMult = 2
     let minEffectiveDist = 0
     if (weaponPerk === PERK_WEAPON_LONG_RANGE) {
@@ -205,7 +218,8 @@ export function getHitChance(
         if (isRanged) {
             distanceMod = getHitDistanceModifier(obj, target, weaponObj!, from, useDistance)
             toHit -= distanceMod
-            coverPenalty = useDistance ? accountForPartialCover(obj, target, from) : 0
+            // (fallout1-ce determine_to_hit_func counts the line of fire without the range too)
+            coverPenalty = useDistance || fo1Rules('combat') ? accountForPartialCover(obj, target, from) : 0
             toHit -= coverPenalty
         }
 
@@ -229,8 +243,9 @@ export function getHitChance(
         ammoACmod = getAmmoStats(weaponObj!).ACmod
     }
 
-    // Defender AC (+ ammo AC modifier), floored at 0.
-    const AC = Math.max(0, target.armorClass() + ammoACmod)
+    // Defender AC (+ ammo AC modifier), floored at 0. rules_combat=fo1: fallout1-ce
+    // determine_to_hit_func — the AC alone, no ammo modifier, no floor.
+    const AC = fo1Rules('combat') ? target.armorClass() : Math.max(0, target.armorClass() + ammoACmod)
     toHit -= AC
 
     // hit_location_penalty: full for ranged/throw, half (C truncation) otherwise.

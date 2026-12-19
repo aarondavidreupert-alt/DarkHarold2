@@ -18,6 +18,8 @@ limitations under the License.
 // bits of obj_types.h). DH2 keeps them in Critter.injuryFlags; the cripple / blind
 // booleans on Critter read and write the same bits.
 
+import { fo1Rules } from '../rules/ruleSet.js'
+import { F1_INVULNERABLE_PID } from '../rules/fo1/combat.js'
 import { world } from '../state/world.js'
 import * as Scripting from '../scripting.js'
 import { randomBetween } from '../random.js'
@@ -63,6 +65,13 @@ function protoFlags(c: Critter): number {
     return (c.pro?.extra?.flags ?? 0) >>> 0
 }
 
+/** CE: the CRITTER_INVULNERABLE proto flag; rules_combat=fo1: fallout1-ce combat.cc tests the pid
+ *  (16777224) in attack_crit_success / attack_crit_failure / check_for_death / set_new_results /
+ *  damage_object instead (Fallout 1's protos set no such flag). */
+export function critterIsInvulnerable(c: Critter): boolean {
+    return fo1Rules('combat') ? c.pid === F1_INVULNERABLE_PID : (protoFlags(c) & CRITTER_INVULNERABLE) !== 0
+}
+
 // CE critter.cc _critter_is_prone: knocked out or down.
 export function critterIsProne(c: Critter): boolean {
     return (results(c) & (DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN)) !== 0
@@ -99,7 +108,7 @@ export function attackFindInvalidFlags(critter: Critter | null, item: Obj | null
 // CE combat.cc _set_new_results: a knockout queues the wake-up event
 // (10 × (35 − 3 × END) ticks, sfall: one event at a time); the lasting bits are kept.
 export function setNewResults(c: Critter, flags: number): void {
-    if (c.type !== 'critter' || (protoFlags(c) & CRITTER_INVULNERABLE) !== 0) {
+    if (c.type !== 'critter' || critterIsInvulnerable(c)) {
         return
     }
     if ((flags & DAM_DEAD) !== 0) {

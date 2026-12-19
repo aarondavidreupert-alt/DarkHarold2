@@ -44,6 +44,8 @@ import {
 import { wmDebug } from './debugStats.js'
 import { drawHP } from '../hudRefresh.js'
 import { assetUrl } from '../modAssets.js'
+import { isDh1 } from '../gameProfile.js'
+import { f1MapTown, f1ScriptJump, f1WorldReset } from './fo1/travel.js'
 
 export const WORLDMAP_UNDISCOVERED = 0
 export const WORLDMAP_DISCOVERED = 1
@@ -841,6 +843,10 @@ export function deserializeAreaStates(data: { [id: string]: SavedArea } | undefi
 // area states back to city.txt, party back at Arroyo, no car (fuel CAR_FUEL_MAX, no
 // parking area) and the subtile fog of worldmap.txt.
 export function resetWorldmap(): void {
+    if (isDh1()) {
+        f1WorldReset() // fallout1-ce game.cc game_reset → init_world_map
+        return
+    }
     gameTimeIncRemainder = 0 // CE wmWorldMap_reset: gGameTimeIncRemainder = 0
     _isInCar = false
     _carFuel = CAR_FUEL_MAX
@@ -1018,6 +1024,13 @@ export function markMapEntranceState(mapName: string, elevation: number, state: 
 }
 
 export function init(): void {
+    // DH1: Fallout 1's world map is compiled into fallout1-ce worldmap.cc (no worldmap.txt /
+    // city.txt): src/worldmap/fo1/. fallout1-ce map.cc map_check_state: after a map change by
+    // exit grid, ladder or load_map the party walks to the new map's town (worldmap_script_jump)
+    if (isDh1()) {
+        Events.on('mapTransition', (mapID: number) => f1ScriptJump(f1MapTown(mapID)))
+        return
+    }
     // map.cc mapLoad → wmMapMarkVisited(gMapHeader.index) and
     // wmMapMarkMapEntranceState(gMapHeader.index, gElevation, 1): the town-map entrance
     // of the map the party reaches opens (exit grids and ladders land here too)

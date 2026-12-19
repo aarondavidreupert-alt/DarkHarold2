@@ -14,6 +14,7 @@
 import '../classParts.js'
 import globalState from '../globalState.js'
 import { parseIntFile } from '../intfile.js'
+import { assetUrl } from '../modAssets.js'
 import { Script } from '../scripting.js'
 import { BinaryReader } from '../util.js'
 import * as ScriptVMBridge from '../vmBridge.js'
@@ -511,8 +512,9 @@ export async function runLuaDiff(names: string[], seeds: number, log: (s: string
     await initLuaRuntime()
     const report: DiffReport = { scripts: 0, runs: 0, truncated: 0, failures: [], missing: [], vmErrors: 0, errors: {} }
     for (const name of names) {
-        const intResp = await fetch(`data/scripts/${name}.int`)
-        const luaResp = await fetch(`data/scripts/${name}.lua`)
+        // assetUrl: DH1's scripts are under games/dh1/ (gameProfile.ts), a mod's copy wins
+        const intResp = await fetch(assetUrl(`data/scripts/${name}.int`))
+        const luaResp = await fetch(assetUrl(`data/scripts/${name}.lua`))
         if (!intResp.ok || !luaResp.ok) {
             report.missing.push(name)
             continue

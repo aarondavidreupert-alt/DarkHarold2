@@ -18,6 +18,7 @@ import { Critter, Obj } from '../../object.js'
 import { Player } from '../../player.js'
 import { RollResult, getRandomInt, rollIsCritical, rollIsSuccess, hookRoll } from '../../util.js'
 import { SKILL_NAMES } from '../../skills.js'
+import { TRAITS_BY_ID } from '../../uiCharacter/descriptions.js' // (data only: trait.msg order)
 import { critterAdjustRadiation } from '../../radiation.js'
 import { dbg, dbgWarn } from '../../logger.js'
 import { fromTileNum } from '../../tile.js'
@@ -190,25 +191,8 @@ export const critterOpcodes = {
 
         if (traitType === 2) {
             // CRITTER_TRAIT_TRAIT — CE ref: interpreter_extra.cc:2600 opHasTrait
-            const TRAIT_NAMES: string[] = [
-                'Fast Metabolism',
-                'Bruiser',
-                'Small Frame',
-                'One Hander',
-                'Finesse',
-                'Kamikaze',
-                'Heavy Handed',
-                'Fast Shot',
-                'Bloody Mess',
-                'Jinxed',
-                'Good Natured',
-                'Chem Reliant',
-                'Chem Resistant',
-                'Sex Appeal',
-                'Skilled',
-                'Gifted',
-            ]
-            const traitName = TRAIT_NAMES[trait]
+            // (TRAITS_BY_ID: trait 13 is Night Person with rules_character=fo1)
+            const traitName = TRAITS_BY_ID[trait]
             if (!traitName) {
                 return 0
             }

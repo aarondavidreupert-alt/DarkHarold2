@@ -71,5 +71,12 @@ export function criticalHitTables(): CriticalTables {
     return tables
 }
 
+/** rules_combat=fo1 (src/rules/install.ts): fallout1-ce combat.cc crit_succ_eff is CE's base tables
+ *  for the 15 kill types Fallout 1 has, without the sfall fixes criticalsInit applies (wiki/fallout1.md
+ *  "Criticals"). */
+export function useUnpatchedCriticals(): void {
+    tables = BASE_TABLES.map((kt) => kt.map((loc) => loc.map((e) => e.slice() as unknown as CriticalHitDescription)))
+}
+
 // Kept for init.ts: the tables are compiled in, nothing to load.
 export function loadTable(): void {}

@@ -25,6 +25,9 @@ import {
     GAME_MOVIE_PAUSE_MUSIC,
     GAME_MOVIE_STOP_MUSIC,
     MOVIE_TIMEOUT,
+    F1_MOVIE_BOIL1,
+    F1_MOVIE_BOIL2,
+    F1_MOVIE_BOIL3,
 } from './gameMovie.js'
 import { checkRads } from './radiation.js'
 import { heart } from './heart.js'
@@ -48,6 +51,8 @@ import * as GameTime from './gametime.js'
 import { notifyMapReady } from './actionLog.js'
 import { Config } from './config.js'
 import { pollGameMode } from './sfallHooks.js'
+import { isDh1 } from './gameProfile.js'
+import { F1_GVAR_FIND_WATER_CHIP, F1_GVAR_VAULT_WATER, f1WaterMidnight } from './fo1/pipboy.js'
 import {
     globalScriptsProcessInput,
     globalScriptsProcessMain,
@@ -161,15 +166,42 @@ function queueMidnight(): void {
     processMidnightForDay(GameTime.getTotalDays())
     midnightDrift = now % 600
     midnightStamp = ++queueSeq
-    nextMapUpdateTick = now + 600
+    // fallout1-ce scripts.cc gtime_q_add: a map update only while a map is loaded (not on the
+    // world map, map_data.name cleared — DH1's leaveMapForWorldmap)
+    nextMapUpdateTick = mapLeftForWorldmap ? Infinity : now + 600
     mapUpdateStamp = ++queueSeq
 }
 
 // CE scripts.cc mapUpdateEventProcess: map_update_p_proc, the next one in 600 ticks
 function queueMapUpdate(): void {
-    nextMapUpdateTick = world.gameTickTime + 600
+    nextMapUpdateTick = mapLeftForWorldmap ? Infinity : world.gameTickTime + 600
     mapUpdateStamp = ++queueSeq
     world.gMap?.updateMap()
+}
+
+// DH1: the map was left for Fallout 1's world map. fallout1-ce worldmap.cc world_map calls
+// map.cc map_save_in_game(true): queue_leaving_map drops the map's events (its scripts' timers, the
+// map update, the drugs of critters not in the party), gtime_q_add queues a map update again 600
+// ticks ahead (map_data.name is still set), then map_data.name is cleared — so scripts.cc
+// scr_map_q_process runs that one update during the travel and queues no next one. Without this
+// the left map kept running on the world map: the Glow's map script added radiation on every
+// update, and a script timer due every second held the queue (one event time per travel step,
+// world_map) so RadAway, radiation and midnight never came. The next map load (loadMapPost)
+// restarts the schedule.
+let mapLeftForWorldmap = false
+Events.on('loadMapPost', () => {
+    mapLeftForWorldmap = false
+})
+
+/** DH1: fallout1-ce map.cc map_save_in_game(true) at world map entry, for the map update event. */
+export function leaveMapForWorldmap(): void {
+    if (mapLeftForWorldmap) {
+        return
+    }
+    mapLeftForWorldmap = true
+    Scripting.queueLeavingMap()
+    nextMapUpdateTick = world.gameTickTime + 600
+    mapUpdateStamp = ++queueSeq
 }
 
 /** CE gameTimeSetTime during a rest: the clock moves (back too), nothing fires. */
@@ -469,8 +501,9 @@ export function tickGame(): void {
     // CE ref: scripts.cc:368 gameTimeAddTicks — after 13 years endgameSetupDeathEnding(
     // TIMEOUT), which plays MOVIE_TIMEOUT (fade in / out, music paused), and
     // _game_user_wants_to_quit = 2: back to the main menu (no death scene). Checked every
-    // frame, so a jump (rest, world-map travel) is caught at once too.
-    if (world.gameTickTime >= 13 * GameTime.TICKS_PER_YEAR && !gameEndingTriggered) {
+    // frame, so a jump (rest, world-map travel) is caught at once too. DH1: Fallout 1 has no time
+    // limit (fallout1-ce scripts.cc inc_game_time only adds).
+    if (world.gameTickTime >= 13 * GameTime.TICKS_PER_YEAR && !gameEndingTriggered && !isDh1()) {
         gameEndingTriggered = true
         Endgame.setupDeathEnding(Endgame.DEATH_REASON_TIMEOUT)
         void gameMoviePlay(MOVIE_TIMEOUT, GAME_MOVIE_FADE_IN | GAME_MOVIE_FADE_OUT | GAME_MOVIE_PAUSE_MUSIC).then(() =>
@@ -612,6 +645,10 @@ export function tickGame(): void {
 // GVAR indices (0-based, game_vars.h): ENEMY_ARROYO=7, TOWN_REP_ARROYO=47, FALLOUT_2=494
 // City indices (worldmap.h City enum): CITY_ARROYO=0, CITY_DESTROYED_ARROYO=22
 export function scriptsCheckGameEvents(day: number): void {
+    if (isDh1()) {
+        f1WaterEvents()
+        return
+    }
     const gvars = Scripting.getGlobalVars()
     const MOVIE_AFAILED = 4
     const ARTIMER_MOVIE_BASE = 12 // MOVIE_ARTIMER1
@@ -672,6 +709,50 @@ export function scriptsCheckGameEvents(day: number): void {
         Worldmap.setAreaVisible(22, true)
         dbg('map', 'ARTIMER4: Arroyo → Destroyed Arroyo on worldmap')
     }
+}
+
+// DH1: fallout1-ce scripts.cc gtime_q_process — Fallout 1's midnight has no ARTIMER, only the Vault 13
+// water: a day less (src/fo1/pipboy.ts f1WaterMidnight), the boiling-vault movies at 100 and 50 days,
+// and at 0 BOIL3 and back to the main menu (game_user_wants_to_quit = 2). Called outside dialogue.
+function f1WaterEvents(): void {
+    const gvars = Scripting.getGlobalVars()
+    const r = f1WaterMidnight(
+        Number(gvars[F1_GVAR_VAULT_WATER] ?? 0),
+        Number(gvars[F1_GVAR_FIND_WATER_CHIP] ?? 0),
+        false,
+        world.seenMovies.has(F1_MOVIE_BOIL1),
+        world.seenMovies.has(F1_MOVIE_BOIL2),
+    )
+    gvars[F1_GVAR_VAULT_WATER] = r.water
+    Scripting.setGlobalVars(gvars)
+    if (!r.movie) {
+        return
+    }
+    const movie = r.movie === 'boil1' ? F1_MOVIE_BOIL1 : r.movie === 'boil2' ? F1_MOVIE_BOIL2 : F1_MOVIE_BOIL3
+    if (movie === F1_MOVIE_BOIL3) {
+        Events.emit('queueBail') // a movie stops queue processing (gtime_q_process returns 1)
+        void f1WaterDeath(GAME_MOVIE_FADE_IN | GAME_MOVIE_STOP_MUSIC)
+        return
+    }
+    if (world.seenMovies.has(movie)) {
+        return
+    }
+    dbg('map', `VAULT WATER: ${r.water} days left, movie ${r.movie}`)
+    Events.emit('queueBail') // a movie stops queue processing (gtime_q_process returns 1)
+    void gameMoviePlay(movie, GAME_MOVIE_FADE_IN | GAME_MOVIE_FADE_OUT | GAME_MOVIE_STOP_MUSIC)
+}
+
+/** DH1: the vault's water ran out — BOIL3, then the main menu (game_user_wants_to_quit), once:
+ *  the midnight event (scripts.cc script_chk_timed_events) and the world map's CheckEvents
+ *  (worldmap.cc, with its own movie flags) both end the game this way. */
+export async function f1WaterDeath(flags: number): Promise<void> {
+    if (gameEndingTriggered) {
+        return
+    }
+    gameEndingTriggered = true
+    dbg('map', 'VAULT WATER: the water ran out')
+    await gameMoviePlay(F1_MOVIE_BOIL3, flags)
+    returnToMainMenu()
 }
 
 // FO2-CE ref: radiation.cc radiationGetLevel

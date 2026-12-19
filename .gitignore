@@ -66,3 +66,6 @@ maps/
 
 # Exported agent saves (agent/server.py)
 agent_saves/
+
+# DH1: the pipeline's output from the user's Fallout 1 install (tools/setup.py --game dh1), game data
+games/

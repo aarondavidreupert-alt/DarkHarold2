@@ -19,7 +19,8 @@ import {
     skillDependencies,
     skillImprovementCost,
     statDependencies,
-    SKILL_MAX_VALUE,
+    skillMaxValue,
+    skillStatBonus,
     DEFAULT_TAGGED_SKILLS,
     MAX_TAGGED_SKILLS,
     perkGetSkillModifier,
@@ -27,6 +28,8 @@ import {
     skillGetGameDifficultyModifier,
 } from './skills.js'
 import { clamp } from './util.js'
+import { fo1Rules } from './rules/ruleSet.js'
+import { F1_STAT_LIMITS } from './rules/fo1/character.js'
 
 // Character Stats and Skills
 
@@ -126,13 +129,8 @@ export class SkillSet {
 
         const isPlayer = options?.isPlayer ?? false
 
-        // Stat bonus: sum of stat * multiplier for each dependency
-        let statBonus = 0
-        for (const dep of skillDep.dependencies) {
-            if (dep.statType) {
-                statBonus += Math.floor(stats.get(dep.statType) * dep.multiplier)
-            }
-        }
+        // Stat bonus (CE skillGetValue; rules_skills=fo1: fallout1-ce skill_level)
+        const statBonus = skillStatBonus(skill, (name) => stats.get(name))
 
         // investedPoints = raw base minus the startValue default
         const invested = base - skillDep.startValue
@@ -142,9 +140,12 @@ export class SkillSet {
         if (isPlayer && this.isTagged(skill)) {
             // Double the invested points
             value += invested
-            // +20 bonus, unless this is the Tag! perk's 4th slot
+            // +20 bonus, unless this is the Tag! perk's 4th slot (fallout1-ce skill_level: +20 on all four)
             const isTagPerk4thSlot =
-                (options?.hasTagPerk || this.hasTagPerk) && this.tagged.length >= 4 && this.tagged[3] === skill
+                !fo1Rules('skills') &&
+                (options?.hasTagPerk || this.hasTagPerk) &&
+                this.tagged.length >= 4 &&
+                this.tagged[3] === skill
             if (!isTagPerk4thSlot) {
                 value += 20
             }
@@ -162,8 +163,8 @@ export class SkillSet {
         }
 
         // FO2-CE ref: skill.cc — cap at 300
-        if (value > SKILL_MAX_VALUE) {
-            value = SKILL_MAX_VALUE
+        if (value > skillMaxValue()) {
+            value = skillMaxValue()
         }
 
         return value
@@ -178,7 +179,7 @@ export class SkillSet {
         const effectiveValue = this.get(skill, stats, options)
 
         // FO2-CE ref: skill.cc — cannot increment past SKILL_MAX_VALUE
-        if (effectiveValue >= SKILL_MAX_VALUE) {
+        if (effectiveValue >= skillMaxValue()) {
             return false
         }
 
@@ -347,6 +348,11 @@ export class StatSet {
         const statDep = statDependencies[stat]
         if (!statDep) {
             throw Error(`No dependencies for stat '${stat}'`)
+        }
+        // rules_character=fo1: fallout1-ce stat.cc stat_data's limits
+        const f1 = fo1Rules('character') ? F1_STAT_LIMITS[stat] : undefined
+        if (f1) {
+            return clamp(f1[0], f1[1], value)
         }
         return clamp(statDep.min, statDep.max, value)
     }

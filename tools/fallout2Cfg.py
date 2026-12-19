@@ -126,6 +126,9 @@ elevator_use=1
 walk_model=ce
 ; sprite offset across animation changes: ce (CE obj->x/y), dh2 (old anchor pinning)
 anim_offset_model=ce
+; standing critters: dh2 = an armed critter stands from the map load on where its first idle
+; animation ends (DH2), ce = CE: it moves a few pixels when its first idle animation ends
+stand_offset=dh2
 ; object draw order: ce (CE: by tile), ce-dh2 (CE + walls first on a tile), dh2 (old screen-space test)
 object_sort=ce-dh2
 ; mouse clicks: dh2 = a move-cursor click uses / attacks what is under it, an arrow-cursor

@@ -1,4 +1,5 @@
 import { dbg, dbgWarn } from './logger.js'
+import { gameStorageName } from './gameProfile.js'
 
 let db: IDBDatabase | null = null
 
@@ -41,7 +42,7 @@ export function get(key: string, callback: (value: any) => void): any {
 }
 
 export function init(callback?: () => void): void {
-    const request = indexedDB.open('darkfo-cache', 1)
+    const request = indexedDB.open(gameStorageName('darkfo-cache'), 1)
 
     request.onupgradeneeded = function () {
         const db = request.result

@@ -24,6 +24,7 @@ import { dbgWarn } from '../logger.js'
 import type { Critter } from '../object/Critter.js'
 import type { WeaponObj } from '../object/items.js'
 import type { Obj } from '../object/Obj.js'
+import { fo1Rules } from '../rules/ruleSet.js'
 
 const weaponAnims: { [weapon: string]: { [anim: string]: string } } = {
     punch: { idle: 'aa', attack: 'aq' },
@@ -378,7 +379,8 @@ export class Weapon {
                 ? 'unarmed'
                 : (['none', 'unarmed', 'unarmed', 'melee', 'melee', 'throw', 'ranged', 'ranged', 'ranged'][mode] ??
                   'none')
-            if (isItem && traits.includes('Fast Shot') && this.getMaximumRange(s) > 2) {
+            // (rules_combat=fo1: fallout1-ce item.cc item_w_mp_cost — every weapon attack)
+            if (isItem && traits.includes('Fast Shot') && (fo1Rules('combat') || this.getMaximumRange(s) > 2)) {
                 ap -= 1
             }
             if ((attackType === 'melee' || attackType === 'unarmed') && critter.hasPerk('Bonus HtH Attacks')) {
@@ -396,6 +398,10 @@ export class Weapon {
 
     // CE ref: item.cc:1640 weaponGetActionPointCost HIT_MODE_*_WEAPON_RELOAD branch
     getReloadAPCost(): number {
+        // rules_combat=fo1: fallout1-ce item.cc item_w_mp_cost — reloading always costs 2
+        if (fo1Rules('combat')) {
+            return 2
+        }
         if (this.weapon && this.weapon.pro && this.weapon.pro.extra) {
             if (this.weapon.pro.extra.perk === 65) {
                 return 1

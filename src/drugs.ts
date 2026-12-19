@@ -31,6 +31,9 @@ import {
     STAT_NAME_BY_ID,
 } from './statIds.js'
 import { getMessage, getRandomInt } from './util.js'
+import { perkDescriptionById } from './perks/cePerks.js'
+import { isDh1 } from './gameProfile.js'
+import { fo1Rules } from './rules/ruleSet.js'
 
 const PROTO_ID_JET = 259
 const PROTO_ID_JET_ANTIDOTE = 260
@@ -39,7 +42,7 @@ const PERK_FLOWER_CHILD_NAME = 'Flower Child'
 const BODY_TYPE_ROBOTIC = 2
 
 // CE item.cc:144 gDrugDescriptions — { drugPid, gvar, max concurrent doses (0 = unlimited) }
-const DRUG_DESCRIPTIONS: { pid: number; gvar: number; maxDoses: number }[] = [
+const F2_DRUG_DESCRIPTIONS: { pid: number; gvar: number; maxDoses: number }[] = [
     { pid: 106, gvar: 21, maxDoses: 0 }, // Nuka-Cola       GVAR_NUKA_COLA_ADDICT
     { pid: 87, gvar: 22, maxDoses: 4 }, // Buffout         GVAR_BUFF_OUT_ADDICT
     { pid: 53, gvar: 23, maxDoses: 4 }, // Mentats         GVAR_MENTATS_ADDICT
@@ -50,6 +53,24 @@ const DRUG_DESCRIPTIONS: { pid: number; gvar: number; maxDoses: number }[] = [
     { pid: PROTO_ID_JET, gvar: 296, maxDoses: 4 }, // Jet     GVAR_ADDICT_JET
     { pid: 304, gvar: 295, maxDoses: 0 }, // Tragic cards    GVAR_ADDICT_TRAGIC
 ]
+
+// DH1: fallout1-ce item.cc drug_pid / drug_gvar — the same drugs without Jet and Tragic, Fallout 1's
+// GVAR numbers (game_vars.h: GVAR_NUKA_COLA_ADDICT 189 … GVAR_ALCOHOL_ADDICT 194). No dose limit
+// (item_d_take_drug has no _drug_effect_allowed).
+const F1_DRUG_DESCRIPTIONS: { pid: number; gvar: number; maxDoses: number }[] = [
+    { pid: 106, gvar: 189, maxDoses: 0 }, // Nuka-Cola
+    { pid: 87, gvar: 190, maxDoses: 0 }, // Buffout
+    { pid: 53, gvar: 191, maxDoses: 0 }, // Mentats
+    { pid: 110, gvar: 192, maxDoses: 0 }, // Psycho
+    { pid: 48, gvar: 193, maxDoses: 0 }, // Rad-Away
+    { pid: 124, gvar: 194, maxDoses: 0 }, // Beer
+    { pid: 125, gvar: 194, maxDoses: 0 }, // Booze
+]
+
+/** The game's drugs and addiction GVARs (DH1: Fallout 1's numbers, the content's own) — read at each use. */
+function drugDescriptions(): { pid: number; gvar: number; maxDoses: number }[] {
+    return isDh1() ? F1_DRUG_DESCRIPTIONS : F2_DRUG_DESCRIPTIONS
+}
 
 // CE perk.cc gPerkDescriptions for the withdrawal perks: { stat, statModifier, primary-stat deltas[7] }.
 const WITHDRAWAL_PERKS: { [perk: number]: { stat: number; mod: number; special: number[] } } = {
@@ -78,14 +99,14 @@ function hasTrait(c: Critter, name: string): boolean {
 }
 
 function gvarForPid(pid: number): number {
-    return DRUG_DESCRIPTIONS.find((d) => d.pid === pid)?.gvar ?? -1
+    return drugDescriptions().find((d) => d.pid === pid)?.gvar ?? -1
 }
 
 // CE item.cc:3142 dudeIsAddicted — NOTE the CE loop returns on the first
 // matching entry, so dudeIsAddicted(-1) only ever looks at the Nuka-Cola GVAR.
 // Reproduced as-is (it decides when the ADDICT indicator clears).
 function dudeIsAddicted(pid: number): boolean {
-    for (const d of DRUG_DESCRIPTIONS) {
+    for (const d of drugDescriptions()) {
         if (pid === -1 || pid === d.pid) {
             return Scripting.getGlobalVar(d.gvar) !== 0
         }
@@ -241,7 +262,9 @@ function queuedDrugDoses(critter: Critter, pid: number): number {
 
 // CE item.cc:2721 _drug_effect_allowed
 function drugEffectAllowed(critter: Critter, pid: number): boolean {
-    const d = DRUG_DESCRIPTIONS.find((x) => x.pid === pid)
+    // rules_items=fo1: fallout1-ce item_d_take_drug has no dose limit (Fallout 2's Jet and Psycho
+    // tables do, with a Fallout 1 install too)
+    const d = (fo1Rules('items') ? F1_DRUG_DESCRIPTIONS : F2_DRUG_DESCRIPTIONS).find((x) => x.pid === pid)
     if (!d || d.maxDoses === 0) {
         return true
     }
@@ -341,7 +364,7 @@ function isPartyMember(critter: Critter): boolean {
 function performWithdrawalStart(critter: Critter, perk: number, pid: number): void {
     applyWithdrawalPerk(critter, perk, 1)
     if (isDude(critter)) {
-        const desc = getMessage('perk', 1101 + perk)
+        const desc = perkDescriptionById(perk)
         if (desc) {
             uiLog(desc)
         }

@@ -25,6 +25,22 @@ import {
     warn,
 } from '../../scripting.js'
 
+/** An option of message list -1 (gsay_option / giq_option(.., -1, ..)): CE game_dialog.cc
+ *  gameDialogRenderOptions (F1 gdialog.cc gdRenderOptions) gives it no text of its own and no bullet;
+ *  the first option reads "Go on" (proto.msg 655) for a dude of INT below 4, any other is blank.
+ *  The DH1 demo's translated sayOption("", proc) uses it (tools/int2lua.py SAY_TRANSLATED). */
+function addBlankOption(script: Script, target: (this: Script) => void, reaction: number): void {
+    const index = scriptingState.dialogueOptionProcs.length
+    if (index >= DIALOG_OPTION_ENTRIES_CAPACITY) {
+        return
+    } // CE: 30 at most
+    const msg = index === 0 && world.player!.getStat('INT') < 4 ? (getProtoMsg(655) ?? '') : ''
+    scriptingState.dialogueOptionProcs.push(target.bind(script))
+    scriptingState.dialogueOptionTexts.push(msg)
+    scriptingState.dialogueOptionReactions.push(reaction)
+    uiPort.uiAddDialogueOption(msg, index, reaction, false)
+}
+
 export const dialogueOpcodes = {
     gdialog_set_barter_mod(this: Script, mod: number) {
         // ref: fallout2-ce barter.cc, dialog.cc gDialogSetBarterMod
@@ -97,6 +113,10 @@ export const dialogueOpcodes = {
     },
     // CE ref: interpreter_extra.cc _op_gsay_option (0x811F) — option without an IQ test.
     gsay_option(this: Script, msgList: number, msgID: string | number, target: any, reaction: number) {
+        if (msgList === -1) {
+            addBlankOption(this, target, reaction)
+            return
+        }
         const msg = getScriptMessage(msgList, msgID)
         if (msg === null) {
             dbgWarn('script', 'gsay_option: msg is null')
@@ -215,7 +235,7 @@ export const dialogueOpcodes = {
     },
     giq_option(this: Script, iqTest: number, msgList: number, msgID: string | number, target: any, reaction: number) {
         log('giQ_Option', [iqTest, msgList, msgID, target, reaction])
-        const msg = getScriptMessage(msgList, msgID)
+        const msg = msgList === -1 ? '' : getScriptMessage(msgList, msgID)
         if (msg === null) {
             dbgWarn('script', 'giq_option: msg is null')
             return
@@ -228,6 +248,10 @@ export const dialogueOpcodes = {
         if ((iqTest > 0 && INT < iqTest) || (iqTest < 0 && INT > -iqTest)) {
             return
         } // not enough intelligence for this option
+        if (msgList === -1) {
+            addBlankOption(this, target, reaction)
+            return
+        }
         if (scriptingState.dialogueOptionProcs.length >= DIALOG_OPTION_ENTRIES_CAPACITY) {
             return
         } // CE: 30 at most

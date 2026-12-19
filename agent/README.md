@@ -62,7 +62,7 @@ frames it missed, up to the clock.
 | `clickId(id)` | click a DOM button by id (fallback for screens without a helper) |
 | `choose(i)` | pick dialogue option `i` |
 | `popup(label)` | answer the open popup box (`observe().popup`: text + buttons — `'YES'`, `'DONE'` …; the amount box by button id). While one is open, `walk`/`use`/`load` refuse, as the game blocks the map |
-| `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
+| `useSkill(name, uid?)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …); no uid: on the player (`'Sneak'`) |
 | `steal(name[, plant])` | In the steal window (after `useSkill('Steal', uid)`): take the target's item by name, or with `plant` give yours; one roll per item as a drag (CE has no Take All there). A stack asks for the amount (`popup`) |
 | `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end); refused while a screen is open (the called-shot window, a box), as for a player |
@@ -72,6 +72,34 @@ frames it missed, up to the clock.
 | `listSaves()`, `exportedSaves()` | saves in IndexedDB / on disk |
 | `importSave(file)` | read an exported save back into IndexedDB; returns its id |
 | `load(id)` | load a save (also from the main menu; waits for a background map load first) |
+| `checkup()` | the per-map review: level-up pending, weapons ranked by damage (and whether the best one is held), ammo left per gun and ammo no gun takes, armor worn vs. carried, healing items, caps, weight; `sell` lists spare weapons, unusable ammo and worse armor; `advice` says what to do |
+| `barter()`, `barterState()` | in a trader's dialogue: the Barter button; both inventories, both tables, `price` (what the merchant's table costs) and `offered` |
+| `barterPut(uid, n?)`, `barterOffer()`, `barterEnd()` | move an item (or `n` ≥ 1 of a stack, caps included) onto its owner's table or back (back: the uid on the table); Offer (`accepted`); Talk (back to the dialogue). Overpaying gives nothing back: even it out with the merchant's caps |
+| `lootAround(r, {containers})` | walk to every visible body within `r` hexes, Take All, Done; containers only with `containers: true` (in a shop or a home that is stealing) |
+| `endCombat()` | the End Combat button: a fight that goes on after the enemy died (bystanders still in the combat list) |
+| `flee()` | leave through the nearest world-map exit, also in combat (a random encounter's map edge), turn by turn |
+| `checkpoint(label, keep=4)` | a rotating save `cp_<label>`, keeping the last four |
+| `bestShot(uid)` | the shot to take: eyes only at ≥ 60 % (a missed eye shot wastes the turn), else the unaimed mode with the best chance |
+
+## Per-map routine
+
+Run `checkup()` on every new map (and after each fight that gave loot) and work through its `advice`
+before moving on:
+
+1. **Level-up** — open the character screen, spend the skill points on the combat skill of the weapon
+   you use, pick the perk.
+2. **Gear** — wield the best usable weapon, wear the best armor. For the level: leather armor (or a
+   leather jacket) from the start, metal or combat armor by mid-game; a pistol at first, then a rifle or
+   SMG once Small Guns is high.
+3. **Ammo** — keep at least three reloads for the main gun; buy its caliber at every trader.
+4. **Sell** — the `sell` list at the next trader (`talkTo`, `barter()`, `barterPut`, `barterOffer`), for
+   armor, ammo and stimpaks.
+5. **Healing** — out of combat always `rest('healed')`; stimpaks only when a fight is going wrong
+   (HP below about a third). Keep three or more.
+6. **Loot** — `lootAround()` after every fight, before leaving the map.
+7. **Fights** — `bestShot(uid)` for every attack; a group you cannot beat (many enemies, low HP, no
+   stimpaks): `flee()`. When the enemies are dead and combat goes on: `endCombat()`.
+8. **Saves** — `checkpoint(label)` before world-map travel, a map change and a risky dialogue.
 
 ## Fair play
 
@@ -104,12 +132,12 @@ npm run autocheck -- --checks saveload --maps artemple,denbus1 --json out.json
 npm run autocheck -- --checks gvars --gvar-saves 54_den_lara.json   # exported saves in agent_saves/
 ```
 
-| Check | What it does | Fails on |
-|-------|--------------|----------|
-| `saveload` | every map in `maps.txt` with a `maps/<name>.json` (or `--maps`): enter it, save, load, compare the state before the save with the state right after the load (frame loop paused in between) | player tile / rotation / elevation / HP, inventory counts, objects missing or new, alive ↔ dead. GVAR, MVAR and object-position changes are warnings: CE runs `map_enter_p_proc` on a load too |
-| `gvars` | the story crawler over `--gvar-maps` (default its own maps), then each `--gvar-saves` save (loaded, then crawled on its map), with a watcher on every `set_global_var` (script and entry procedure) | a `…_COUNT` / `…_COUNTER` / `…_KILLED` GVAR going below 0, and writes by the same script instance and procedure right after it (known_bugs AG8). Story states going back or skipping steps are warnings |
-| `barter` | trades with the nearest NPC on `--barter-map` (default `klamall`) through the barter screen's `BarterControl`: a gift, caps for caps, a refused offer, part of an ammo stack, … | player + merchant item and money totals changing across `offer()`, an accepted offer moving anything but the two tables, a refused one moving anything, an item in both inventories, a merchant's hand changing to a traded item |
-| `errors` | the error log each exported save carries (`agent_saves/`, or `--error-saves a.json,b.json`; no browser) | never: lists only |
+| Check      | What it does                                                                                                                                                                                        | Fails on                                                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `saveload` | every map in `maps.txt` with a `maps/<name>.json` (or `--maps`): enter it, save, load, compare the state before the save with the state right after the load (frame loop paused in between)         | player tile / rotation / elevation / HP, inventory counts, objects missing or new, alive ↔ dead. GVAR, MVAR and object-position changes are warnings: CE runs `map_enter_p_proc` on a load too                                   |
+| `gvars`    | the story crawler over `--gvar-maps` (default its own maps), then each `--gvar-saves` save (loaded, then crawled on its map), with a watcher on every `set_global_var` (script and entry procedure) | a `…_COUNT` / `…_COUNTER` / `…_KILLED` GVAR going below 0, and writes by the same script instance and procedure right after it (known_bugs AG8). Story states going back or skipping steps are warnings                          |
+| `barter`   | trades with the nearest NPC on `--barter-map` (default `klamall`) through the barter screen's `BarterControl`: a gift, caps for caps, a refused offer, part of an ammo stack, …                     | player + merchant item and money totals changing across `offer()`, an accepted offer moving anything but the two tables, a refused one moving anything, an item in both inventories, a merchant's hand changing to a traded item |
+| `errors`   | the error log each exported save carries (`agent_saves/`, or `--error-saves a.json,b.json`; no browser)                                                                                             | never: lists only                                                                                                                                                                                                                |
 
 After the checks the run lists the errors and warnings its games logged (`src/errorLog.ts`, one line
 per kind with a count; `--all-errors` for all, `--json` keeps them). They are listed, not failed.

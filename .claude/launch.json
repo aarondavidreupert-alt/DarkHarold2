@@ -52,6 +52,20 @@
         "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
       ],
       "port": 8127
+    },
+    {
+      "name": "dh1-agent",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "agent/server.py",
+        "--port",
+        "8125",
+        "--fallback",
+        "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/.claude/worktrees/fallout-1-integration-plan-91b292",
+        "--saves",
+        "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
+      ],
+      "port": 8125
     }
   ]
 }

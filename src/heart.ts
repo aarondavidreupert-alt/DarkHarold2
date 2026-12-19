@@ -89,14 +89,17 @@ class Graphics {
         heart._bg = { r: r, g: g, b: b }
     }
 
-    newImage(src: string, callback: (img: HTMLImageElement) => void) {
-        /* load an image */
-        /* XXX: does not handle errors */
+    newImage(src: string, callback: (img: HTMLImageElement) => void, onError?: () => void) {
+        /* load an image; onError runs instead of callback when it can't be loaded */
         const img = new Image()
         heart._imagesLoading.push(img)
         img.onload = function () {
             heart._imagesLoading.splice(heart._imagesLoading.indexOf(img), 1) /* remove img from the loading sequence */
             callback(img)
+        }
+        img.onerror = function () {
+            heart._imagesLoading.splice(heart._imagesLoading.indexOf(img), 1)
+            onError?.()
         }
         img.src = assetUrl(src)
     }

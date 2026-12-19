@@ -22,6 +22,7 @@ import { world } from './state/world.js'
 import { services } from './state/services.js'
 import { uiState } from './state/uiState.js'
 import { dbg } from './logger.js'
+import { isDh1 } from './gameProfile.js'
 import { itemIsHidden, Obj } from './object.js'
 import { UIMode } from './uiMode.js'
 import { uiGetAmount, uiSwapItem } from './uiBarter.js'
@@ -323,6 +324,10 @@ interface ScreenRect {
 }
 const LOOT_LEFT_SCREEN: ScreenRect = { left: 47, top: 35, width: 65, height: 99 }
 const LOOT_RIGHT_SCREEN: ScreenRect = { left: 420, top: 35, width: 69, height: 99 }
+// DH1: Fallout 1's loot.frm has the lists outside and the screens inside (fallout1-ce inventry.cc
+// INVENTORY_LOOT_LEFT / RIGHT_BODY_VIEW_X 176 / 297, Y 37; the body view 60 × 100)
+const F1_LOOT_LEFT_SCREEN: ScreenRect = { left: 176, top: 37, width: 60, height: 100 }
+const F1_LOOT_RIGHT_SCREEN: ScreenRect = { left: 297, top: 37, width: 60, height: 100 }
 
 // the loot (and steal) window's body views: CE INVENTORY_LOOT_LEFT / RIGHT_BODY_VIEW. CE
 // _display_body(target->fid, LOOT): the dude at (48, 39) facing south-west, frame 0; the
@@ -357,10 +362,14 @@ export function drawLootBagViews(leftBags: Obj[], rightBags: Obj[], redraw: () =
         renderBarterPortrait($b, who as any, lastFrame, undefined, true)
         return $b
     }
-    const leftBody = body('lootBoxLeftBody', LOOT_LEFT_SCREEN, left, false)
-    const rightBody = body('lootBoxRightBody', LOOT_RIGHT_SCREEN, right, true)
-    drawBagView($id('lootBox'), 'lootBoxLeftBag', LOOT_LEFT_SCREEN, leftBags, redraw, leftBody)
-    drawBagView($id('lootBox'), 'lootBoxRightBag', LOOT_RIGHT_SCREEN, rightBags, redraw, rightBody)
+    const [leftScreen, rightScreen] = isDh1()
+        ? [F1_LOOT_LEFT_SCREEN, F1_LOOT_RIGHT_SCREEN]
+        : [LOOT_LEFT_SCREEN, LOOT_RIGHT_SCREEN]
+    $id('lootBox').classList.toggle('fo1', isDh1()) // ui.css #lootBox.fo1: F1's layout
+    const leftBody = body('lootBoxLeftBody', leftScreen, left, false)
+    const rightBody = body('lootBoxRightBody', rightScreen, right, true)
+    drawBagView($id('lootBox'), 'lootBoxLeftBag', leftScreen, leftBags, redraw, leftBody)
+    drawBagView($id('lootBox'), 'lootBoxRightBag', rightScreen, rightBags, redraw, rightBody)
     updateLootScrollButtons() // the lists were just redrawn
 }
 

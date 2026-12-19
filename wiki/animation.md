@@ -297,6 +297,13 @@ behaviour stays available from the console (`play.html#dev`) for comparison.
 | Reverse frame | `-= delta(current frame)`, then step back | `_object_animate` |
 | Walk ended | `0` | `objectSetLocation` |
 | Action ends / stand | unarmed: `0`. Armed: `Σ take-out (Xc) frame deltas + stand (aa) directionOffsets[rot]` | `_dude_stand` |
+| Map load (dude) | `0` (an explicit fid: no take-out offset) | map.cc mapLoad / mapSetElevation `_dude_stand(gDude, rot, gDude->fid)` |
+| Map load (NPC) | the .map file's `obj->x/y` — `0` for every vanilla critter (DH2 never reads it) | object.cc `objectRead` |
+
+So in CE an armed critter (and the dude after a map load) stands 5–8 px off until its first fidget ends
+with `_dude_stand(-1)`, and then moves. `[dh2] stand_offset=dh2` (default) keeps every critter standing
+still on its stand art at the `_dude_stand(-1)` offset (`critterAnimation.ts standAtStandOffset`), so
+nothing moves; `stand_offset=ce` keeps CE's values (known_bugs CA391).
 
 `'dh2'` is the anchor-pinning `artOffset` from §4.2. It cancels the offsets the FRMs were
 drawn with, so a 10mm SMG holster draws about 8 px right of CE and snaps back on the next stand.

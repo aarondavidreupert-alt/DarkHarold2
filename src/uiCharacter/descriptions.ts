@@ -447,7 +447,7 @@ export function skillSubtitle(skill: string, defaultValue: number): string {
     return `${getMessage('editor', 137) ?? 'Base:'} ${defaultValue}% ${attributes}`.trimEnd()
 }
 // CE trait_defs.h Trait enum order (ids stored in .gcd files and used by scripts).
-export const TRAITS_BY_ID: readonly string[] = [
+export const TRAITS_BY_ID: string[] = [
     'Fast Metabolism',
     'Bruiser',
     'Small Frame',
@@ -465,3 +465,18 @@ export const TRAITS_BY_ID: readonly string[] = [
     'Skilled',
     'Gifted',
 ]
+
+/** rules_character=fo1 (src/rules/install.ts): fallout1-ce trait.h — trait 13 is Night Person where
+ *  Fallout 2 has Sex Appeal; its name and card text come from trait.msg (113 / 213), its picture is
+ *  skilldex FRM 68 (trait.cc trait_data). */
+export function useF1Traits(): void {
+    const i = TRAITS_BY_ID.indexOf('Sex Appeal')
+    if (i >= 0) {
+        TRAITS_BY_ID[i] = 'Night Person'
+    }
+    const j = TRAITS.indexOf('Sex Appeal')
+    if (j >= 0) {
+        TRAITS[j] = 'Night Person'
+    }
+    TRAIT_IMG['Night Person'] = 'art/skilldex/nightper.png'
+}

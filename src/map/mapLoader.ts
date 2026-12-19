@@ -30,8 +30,10 @@ import { world } from '../state/world.js'
 import { assets } from '../state/assets.js'
 import { heart } from '../heart.js'
 import { dbg, dbgWarn } from '../logger.js'
+import { missingMapImage } from './missingImage.js'
 import {
     createObjectWithPID,
+    dudeStandAtMapLoad,
     Critter,
     Obj,
     objectUnjamAll,
@@ -336,10 +338,14 @@ GameMap.prototype.loadMap = function (
         assets.loadingLoadedCallback = enterCached
         for (const img of toLoad) {
             ensureCycleMask(img)
-            heart.graphics.newImage(img + '.png', (r: HTMLImageElement) => {
-                assets.images[img] = r
-                assets.loadingAssetsLoaded++
-            })
+            heart.graphics.newImage(
+                img + '.png',
+                (r: HTMLImageElement) => {
+                    assets.images[img] = r
+                    assets.loadingAssetsLoaded++
+                },
+                () => missingMapImage(img),
+            )
         }
     } else {
         dbg('map', `[Main] Loading map ${mapName} from clean load`)
@@ -359,13 +365,17 @@ GameMap.prototype.loadNewMap = function (
         } // don't load more than once
         assets.loadingAssetsTotal++
         ensureCycleMask(file)
-        heart.graphics.newImage(file + '.png', (r: HTMLImageElement) => {
-            assets.images[file] = r
-            assets.loadingAssetsLoaded++
-            if (callback) {
-                callback(r)
-            }
-        })
+        heart.graphics.newImage(
+            file + '.png',
+            (r: HTMLImageElement) => {
+                assets.images[file] = r
+                assets.loadingAssetsLoaded++
+                if (callback) {
+                    callback(r)
+                }
+            },
+            () => missingMapImage(file),
+        )
     }
 
     this.name = mapName.toLowerCase()
@@ -385,8 +395,8 @@ GameMap.prototype.loadNewMap = function (
     this._isOutdoorCachedElevation = -1
     Scripting.reset(this.name)
 
-    // reset player animation status (to idle)
-    world.player!.clearAnim()
+    // reset player animation status (to idle) — CE mapLoad: _dude_stand(gDude, rotation, gDude->fid)
+    dudeStandAtMapLoad(world.player!)
 
     dbg('map', 'loading map ' + mapName)
 
@@ -437,7 +447,9 @@ GameMap.prototype.loadNewMap = function (
     }
 
     if (Config.engine.doLoadScripts) {
-        Scripting.init(mapName)
+        // the map's index for cur_map_index from the start (fallout1-ce intextra.cc
+        // op_cur_map_index reads map_get_index_number() live)
+        Scripting.init(mapName, this.mapID)
         // the scripts start in doEnterNewMap (CE scriptsExecStartProc); the map script's
         // startup code runs before its map_enter_p_proc, the first proc it gets
         Scripting.setDeferObjectStart(true)
@@ -475,7 +487,16 @@ GameMap.prototype.loadNewMap = function (
             // initialize spatial scripts
             this.spatials!.forEach((level: any) =>
                 level.forEach((spatial: Spatial) => {
-                    const script = Scripting.loadScript(spatial.script)
+                    // A missing .int leaves the spatial without a script, as for objects (Obj.loadScript):
+                    // CE scripts.cc exec_script_proc returns -1 when loadProgram fails ("script load
+                    // failed"), the map loads on. F1's junkdemo (Scrapheap) names demo scripts the full
+                    // game does not ship (ScoutC); an uncaught throw here stopped the map load.
+                    let script: Scripting.Script | null = null
+                    try {
+                        script = Scripting.loadScript(spatial.script)
+                    } catch (e) {
+                        dbgWarn('map', `load script failed for spatial ${spatial.script}:`, (e as Error).message)
+                    }
                     if (script === null) {
                         dbgWarn('map', 'load script failed for spatial ' + spatial.script)
                     } else {

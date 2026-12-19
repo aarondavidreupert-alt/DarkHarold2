@@ -19,10 +19,11 @@ import { IntFile } from './intfile.js'
 import type * as Scripting from './scripting.js'
 import { BinaryReader } from './util.js'
 import { dbg } from './logger.js'
-import { scriptProcNumber, STOPS_PROC_ON_SELF } from './scriptProcs.js'
+import { f1StartDispatchProcs, scriptProcNumber, STOPS_PROC_ON_SELF } from './scriptProcs.js'
 import { opMap, ScriptVM } from './vm.js'
 import * as GameTime from './gametime.js'
 import { BuiltinVarReader, setBuiltinVarReader, sslValue } from './lua/luaRuntime.js'
+import { isDh1 } from './gameProfile.js'
 
 // Bridge between Scripting API and the Scripting VM
 
@@ -472,8 +473,20 @@ let bridgeOpMap: { [opcode: number]: (this: GameScriptVM) => void } = {
     },
 }
 
-// update VM opMap with our bridgeOpMap
-Object.assign(opMap, bridgeOpMap)
+// DH1: the opcodes whose number means another function in Fallout 1 (fallout1-ce intextra.cc;
+// wiki/fallout1.md "Scripting"; the decompiler's F1_INTRINSICS in tools/int2lua.py)
+const F1_BRIDGE_OPS: { [opcode: number]: (this: GameScriptVM) => void } = {
+    0x80b2: bridged('reaction_roll', 3),
+    0x80cf: bridged('animate_jump', 0, false),
+    0x80e1: bridged('turn_off_objs_in_area', 4, false),
+    0x80e2: bridged('turn_on_objs_in_area', 4, false),
+    0x80e5: bridged('barter_offer', 3, false),
+    0x80e6: bridged('barter_asking', 3, false),
+    0x8109: bridged('town_map', 0, false),
+}
+
+// update VM opMap with our bridgeOpMap (the game is fixed for the page: gameProfile.ts)
+Object.assign(opMap, bridgeOpMap, isDh1() ? F1_BRIDGE_OPS : {})
 
 // define a game-oriented Script VM that has a ScriptProto instance (the caller makes it: this
 // module only imports the Script type, wiki/code_quality.md Q14)
@@ -496,19 +509,30 @@ export class GameScriptVM extends ScriptVM {
                 ;(<any>this.scriptObj)[lower] = (<any>this.scriptObj)[procName]
             }
         }
+        if (isDh1()) {
+            // fallout1-ce exec_script_proc: a missing procedure runs `start` with its action (SCR-11)
+            const names = Object.keys(this.intfile.procedures)
+            const start = names.find((p) => p.toLowerCase() === 'start')!
+            const procs = this.scriptObj as unknown as Record<string, () => void>
+            for (const missing of f1StartDispatchProcs(names)) {
+                procs[missing] = () => {
+                    this.engineCall(start, [], scriptProcNumber(missing))
+                }
+            }
+        }
     }
 
     // An engine entry into a procedure (CE scripts.cc scriptExecProc): the startup code runs
     // before the first proc (setDeferObjectStart); script->action = proc before the run,
     // script->source = 0 after it (not while the proc waits in a dialogue).
-    engineCall(procName: string, args: any[] = []): any {
+    engineCall(procName: string, args: any[] = [], action = scriptProcNumber(procName)): any {
         const so = this.scriptObj
         const entry = so._pendingEntry
         if (entry) {
             so._pendingEntry = undefined
             entry()
         }
-        so.action = scriptProcNumber(procName)
+        so.action = action
         const waiting = this.suspended.length
         const r = this.call(procName, args)
         if (this.suspended.length <= waiting) {

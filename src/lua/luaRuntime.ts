@@ -11,7 +11,8 @@
 // The interpreter is wasmoon (Lua 5.4 in WebAssembly, lib/wasmoon/, MIT),
 // loaded by play.html as the `wasmoon` global.
 
-import { scriptProcNumber, STOPS_PROC_ON_SELF } from '../scriptProcs.js'
+import { f1StartDispatchProcs, scriptProcNumber, STOPS_PROC_ON_SELF } from '../scriptProcs.js'
+import { isDh1 } from '../gameProfile.js'
 import { LUA_PRELUDE } from './prelude.js'
 import { dbg, dbgWarn } from '../logger.js'
 
@@ -178,8 +179,9 @@ export function attachLuaScript(script: LuaHostScript, name: string, source: str
     const id = nextScriptId++
     scriptIds.set(script, id)
     const procs: string[] = luaLoad(id, script, name, source)
-    for (const procName of Object.values(procs)) {
-        script[procName] = (...args: any[]) => {
+    const makeProc =
+        (procName: string, action: number) =>
+        (...args: any[]) => {
             // CE scriptExecProc: the startup code runs before the first proc (deferEntry)
             const entry = script._pendingEntry
             if (entry) {
@@ -188,17 +190,26 @@ export function attachLuaScript(script: LuaHostScript, name: string, source: str
             }
             // … script->action = proc before the run, script->source = 0 after it (not while
             // the proc waits in a dialogue)
-            script.action = scriptProcNumber(procName)
+            script.action = action
             const result = sslValue(luaCall(id, procName, ...args))
             if (!luaHasSuspended(id)) {
                 script.source_obj = 0
             }
             return result
         }
+    for (const procName of Object.values(procs)) {
+        script[procName] = makeProc(procName, scriptProcNumber(procName))
         // CE programFindProcedure compares names case-insensitively (Talk_P_Proc is talk_p_proc)
         const lower = procName.toLowerCase()
         if (lower !== procName && !procs.includes(lower)) {
             script[lower] = script[procName]
+        }
+    }
+    if (isDh1()) {
+        // fallout1-ce exec_script_proc: a missing procedure runs `start` with its action (SCR-11)
+        const start = procs.find((p) => p.toLowerCase() === 'start')!
+        for (const missing of f1StartDispatchProcs(procs)) {
+            script[missing] = makeProc(start, scriptProcNumber(missing))
         }
     }
     script._lua = {

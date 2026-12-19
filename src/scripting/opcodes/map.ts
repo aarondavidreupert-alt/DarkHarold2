@@ -5,7 +5,7 @@
 import type { Script } from '../../scripting.js'
 import { Critter, Obj, zsortObject } from '../../object.js'
 import * as Endgame from '../../endgame.js'
-import { SCRIPT_MOVIE_FLAGS, gameMoviePlay } from '../../gameMovie.js'
+import { scriptMovieFlags, gameMoviePlay } from '../../gameMovie.js'
 import * as Worldmap from '../../worldmap.js'
 import { arrayRemove } from '../../util.js'
 import { centerCamera } from '../../renderer.js'
@@ -17,9 +17,13 @@ import { hexDirectionTo, hexDistance, hexInDirection } from '../../geometry.js'
 import { lookupMapName, setMapMusicOverride } from '../../data.js'
 
 import { uiPort } from '../../uiPort.js'
+import { isDh1 } from '../../gameProfile.js'
+import { trackScene } from '../../sceneWait.js'
+import { F1_GVAR_LOAD_MAP_INDEX } from '../../worldmap/fo1/rules.js'
 import {
     currentMapID,
     inMapEnter,
+    isLoadingGame,
     info,
     isGameObject,
     isMapScriptOwner,
@@ -202,6 +206,24 @@ export const mapOpcodes = {
         // anywhere else the player moves now.
         if (inMapEnter) {
             scriptingState.overrideStartPos = { position: { x, y }, orientation: rotation, elevation }
+            // The rest of map_enter_p_proc already sees the dude there (CE obj_move_to_tile
+            // runs at once): Fallout 1's caravan maps (carenctr Place_Caravan) put the driver
+            // and the guards at tile_num / elevation(dude_obj) right after this call — on the
+            // header's start elevation they were out of reach of the player. A loaded game
+            // keeps its saved position (the loader ignores the override there).
+            const dude = world.player
+            const levels: Obj[][] | null = world.gMap?.objects ?? null
+            if (dude && levels?.[elevation] && !isLoadingGame()) {
+                if (dude.elevation !== elevation) {
+                    arrayRemove(levels[dude.elevation] ?? [], dude)
+                    if (!levels[elevation].includes(dude)) {
+                        levels[elevation].push(dude)
+                    }
+                    dude.elevation = elevation
+                }
+                dude.position = { x, y }
+                dude.orientation = rotation
+            }
             return
         }
         const player = world.player
@@ -223,12 +245,14 @@ export const mapOpcodes = {
         // CE mapSetTransition only records it: the main loop changes maps after the
         // script returns and any dialogue has closed (processMapTransition), not
         // in the middle of the running script
+        // (DH1: fallout1-ce intextra.cc op_load_map — Fallout 1's GVAR_LOAD_MAP_INDEX is 32)
+        const loadMapIndex = isDh1() ? F1_GVAR_LOAD_MAP_INDEX : 27
         if (typeof map === 'string') {
-            setGlobalVar(27, startLocation)
+            setGlobalVar(loadMapIndex, startLocation)
             scriptingState.pendingMapTransition = map.split('.')[0].toLowerCase()
             startTransitionPrefetch(scriptingState.pendingMapTransition)
         } else if (map >= 0) {
-            setGlobalVar(27, startLocation)
+            setGlobalVar(loadMapIndex, startLocation)
             scriptingState.pendingMapTransition = map
             startTransitionPrefetch(lookupMapName(map))
         }
@@ -279,7 +303,9 @@ export const mapOpcodes = {
         if (world.inCombat) {
             world.combat?.end()
         }
-        requestScript('worldMap', () => uiPort.uiWorldMap()) // CE scriptsRequestWorldMap
+        // CE scriptsRequestWorldMap. DH1: fallout1-ce scripts.cc SCRIPT_REQUEST_WORLD_MAP — the town map
+        // of our_town, then the world map
+        requestScript('worldMap', () => uiPort.uiWorldMap(isDh1()))
     },
     // CE opSetMapMusic (0x80E2) — worldmap.cc wmSetMapMusic: override maps.txt music.
     set_map_music(this: Script, mapIndex: number, music: string) {
@@ -295,13 +321,14 @@ export const mapOpcodes = {
         // modal uiMode, which pauses tickGame). CE blocks the script until the movie
         // ends; DH2's VM can't block, so the script continues behind the modal overlay.
         info('play_gmovie: movie ' + movieID)
-        void gameMoviePlay(movieID, SCRIPT_MOVIE_FLAGS[movieID] ?? 0)
+        // (tracked: a METARULE_SIGNAL_END_GAME after it waits for it, sceneWait.ts)
+        void trackScene(gameMoviePlay(movieID, scriptMovieFlags(movieID)))
     },
     endgame_slideshow(this: Script) {
         // CE: interpreter_extra.cc:opEndgameSlideshow (0x8146) → scriptsRequestEndgame
         info('endgame_slideshow: requested')
         requestScript('endgame', () => {
-            Endgame.playSlideshow().catch((e: unknown) => {
+            trackScene(Endgame.playSlideshow()).catch((e: unknown) => {
                 info('endgame_slideshow error: ' + String(e))
             })
         })
@@ -309,7 +336,7 @@ export const mapOpcodes = {
     endgame_movie(this: Script) {
         // CE: interpreter_extra.cc:opEndgameMovie (0x8148)
         info('endgame_movie: starting')
-        Endgame.playMovie().catch((e: unknown) => {
+        trackScene(Endgame.playMovie()).catch((e: unknown) => {
             info('endgame_movie error: ' + String(e))
         })
     },

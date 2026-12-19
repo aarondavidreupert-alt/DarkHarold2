@@ -26,9 +26,10 @@ import { showAlert, showConfirm, showInput } from '../uiDialog.js'
 import { assetUrl } from '../modAssets.js'
 import { printCharacterSheet } from './printSheet.js'
 import type { CreatorInitialState } from './creator.js'
+import { gameStorageName } from '../gameProfile.js'
 
 const msg = (id: number, fallback: string) => getMessage('editor', id) ?? fallback
-const STORE_KEY = 'dh2.premadeCharacters'
+const STORE_KEY = gameStorageName('dh2.premadeCharacters') // DH1: its own (gameProfile.ts)
 
 function readStore(): { [name: string]: CreatorInitialState } {
     try {

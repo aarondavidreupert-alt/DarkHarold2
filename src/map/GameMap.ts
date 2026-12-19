@@ -35,7 +35,7 @@ import { world } from '../state/world.js'
 import { services } from '../state/services.js'
 import * as Lightmap from '../lightmap.js'
 import { dbg, dbgWarn } from '../logger.js'
-import { Critter, deserializeObj, Obj, zsortMap } from '../object.js'
+import { Critter, deserializeObj, dudeStandAtMapLoad, Obj, zsortMap } from '../object.js'
 import { critterKill } from '../critter.js'
 import { centerCamera } from '../renderer.js'
 import { computeMapContentBounds, computeObjectContentBounds, computeScrollBlockerBounds } from '../render/camera.js'
@@ -297,7 +297,9 @@ export class GameMap {
         // too: a companion still walking its old path would walk it on the new map after
         // placeParty — to the old map's tiles, across the map from the player (CA154)
         for (const obj of world.gParty.getPartyMembersAndPlayer()) {
-            if (obj.type === 'critter') {
+            if (obj === world.player) {
+                dudeStandAtMapLoad(obj) // CE mapSetElevation: _dude_stand(gDude, rotation, gDude->fid)
+            } else if (obj.type === 'critter') {
                 ;(obj as Critter).clearAnim()
             }
         }
@@ -610,6 +612,11 @@ export class GameMap {
         // the player and the party moved after changeElevation's sort (override_map_start,
         // placeParty): draw order at their new tiles, else the walls between drew over them (CA65)
         zsortMap(this.objects)
+        if (overridenStartPos) {
+            // CE interpreter_extra.cc opOverrideMapStart: tileSetCenter(tile) — the view follows
+            // the moved dude (changeElevation centred it on the header's start)
+            centerCamera(world.player!.position)
+        }
 
         Scripting.startMapScripts(this.mapScript, this.spatials!.flat(), this.objects!.flat()!)
 

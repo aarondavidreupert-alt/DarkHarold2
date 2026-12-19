@@ -76,6 +76,7 @@ import {
     DAM_LOSE_TURN,
     DAM_ON_FIRE,
     DAM_RANDOM_HIT,
+    critterIsInvulnerable,
 } from './results.js'
 import { objectDistance, weaponAttackType } from './hitChance.js'
 import type { combatAttackMethods } from './combatAttack.js'
@@ -204,7 +205,7 @@ export function checkForDeath(c: Critter, damage: number, flags: number): number
     if (!c || c.type !== 'critter') {
         return flags
     }
-    if (((c.pro as any)?.extra?.flags ?? 0) & CRITTER_INVULNERABLE) {
+    if (critterIsInvulnerable(c)) {
         return flags
     }
     if (damage > 0 && c.getStat('HP') - damage <= 0) {

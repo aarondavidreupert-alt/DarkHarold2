@@ -306,10 +306,11 @@ export async function showCredits(overlay: HTMLDivElement, file = 'credits.txt',
 // CE main.cc showDeath: with the subtitles preference, the whole text/english/cuts/<name>.txt
 // (_mainDeathGrabTextFile: newlines read as spaces) word-wrapped to 560 px in one block on
 // black at the bottom of DEATH.FRM, white — no timing.
-export async function showDeathScreen(voiceBaseName: string, overlay: HTMLDivElement): Promise<void> {
+// showText false: Fallout 1's death scene (fallout1-ce main.cc main_death_scene) shows the picture only.
+export async function showDeathScreen(voiceBaseName: string, overlay: HTMLDivElement, showText = true): Promise<void> {
     const [canvas, ctx] = createSlideCanvas(overlay)
     await loadImageToCanvas(ctx, 'art/intrface/death.png')
-    if (Config.ui.subtitles) {
+    if (showText && Config.ui.subtitles) {
         let text = ''
         try {
             // CE main.cc _mainDeathGrabTextFile: newlines become spaces; _mainDeathWordWrap

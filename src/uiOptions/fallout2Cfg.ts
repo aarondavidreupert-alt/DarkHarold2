@@ -22,6 +22,7 @@ limitations under the License.
 // this and so takes precedence.
 
 import { applyProfile } from './ceProfile.js'
+import { applyDh1Rules } from '../rules/ruleSet.js'
 import { Config, DRAG_WINDOWS } from '../config.js'
 import { services } from '../state/services.js'
 import { dbg } from '../logger.js'
@@ -186,6 +187,11 @@ export function applyCfg(cfg: CfgSections): void {
     if (badKeys.length > 0) {
         dbg('load', `[fallout2.cfg] [keys] ignored: ${badKeys.join(', ')}`)
     }
+    // [dh1] (DH1's fallout.cfg): rules=fo1|fo2 and rules_<system>= (src/rules/ruleSet.ts)
+    if (cfg['dh1']) {
+        const rules = applyDh1Rules(cfg['dh1'])
+        dbg('load', `[fallout.cfg] [dh1] rules: ${JSON.stringify(rules)}`)
+    }
     //   profile=ce  every switch below that has a CE setting takes it; a key set here still wins
     //               (ceProfile.ts CE_PROFILE; default: none)
     const dh2 = applyProfile(cfg['dh2'] ?? {})
@@ -320,6 +326,11 @@ export function applyCfg(cfg: CfgSections): void {
     const os = dh2['object_sort']?.toLowerCase()
     if (os === 'ce' || os === 'ce-dh2' || os === 'dh2') {
         Config.engine.objectSort = os
+    }
+    //   stand_offset=dh2|ce           standing critters at their post-fidget offset (default) or CE's map / fid stand
+    const so = (dh2['stand_offset'] ?? '').trim().toLowerCase()
+    if (so === 'dh2' || so === 'ce') {
+        Config.engine.standOffset = so
     }
     //   anim_offset_model=ce|dh2      sprite offset across animations (console setAnimOffsetModel)
     const am = dh2['anim_offset_model']?.toLowerCase()
