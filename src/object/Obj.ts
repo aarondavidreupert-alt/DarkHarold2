@@ -166,8 +166,10 @@ export async function useExplosive(obj: Obj, source: Critter, fromInventory = fa
     // the one used: off a stack first (the rest stays where it is)
     let one = obj
     if ((obj.amount ?? 1) > 1) {
+        // CE item.cc itemRemove: a part of a stack leaves as a separate object (_obj_copy), with an id
+        // of its own — the armed one's queued explosion is saved under its uid
         obj.amount -= 1
-        one = cloneItem(obj)
+        one = giveNewUid(cloneItem(obj))
         one.amount = 1
     } else if (fromInventory && !inHand) {
         const i = source.inventory.indexOf(obj)
@@ -276,7 +278,7 @@ function takeOneFromOwner(obj: Obj, owner: Critter): Obj {
     const a = owner as any
     if ((obj.amount ?? 1) > 1) {
         obj.amount -= 1
-        const one = cloneItem(obj)
+        const one = giveNewUid(cloneItem(obj)) // CE itemRemove: a separate object (_obj_copy)
         one.amount = 1
         return one
     }

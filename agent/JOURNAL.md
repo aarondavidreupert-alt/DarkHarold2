@@ -668,3 +668,270 @@ Todesbildschirm blieb danach hängen (CA203), und der Agent lud darunter einen S
 Stimpaks und erbeuteter Munition lief gut, bis die Browserleiste neu startete: Ihr Speicher war gelöscht (IndexedDB weg,
 laut Dateizeiten 10.12. ~01:57) und mit ihm alle Spielstände nach dem Export 206. Weiterspielen eingestellt.
 Lehre: wichtige Stände mit `saveAndExport` sichern.
+
+# Zweiter Lauf (ab 2026-12-10)
+
+Charakter: **Claudia**, weiblich, 25. Kampfschwierigkeit: Normal.
+SPECIAL: ST 7 · PE 7 · EN 5 · CH 3 · IN 8 · AG 8 · LK 2 — Traits: Heavy Handed, Fast Metabolism.
+Tag-Skills: Melee Weapons, Sneak, Science. HP 32, AP 9. Absicht: andere Code-Pfade als im ersten Lauf
+(Nahkampf statt Pistole, Schleichen und Wissenschaft statt Sprache, Charisma 3, Glück 2).
+
+Exportierte Stände heißen `r2_<nr>_<ort>` (in `<Hauptcheckout>/agent_saves/`). Agent-Helfer (Kampf-Schleife,
+Hintergrund-Aufrufe für Abläufe über 45 s) liegen in `agent_saves/r2_helpers.js` des Worktrees (gitignored).
+Dev-Server diesmal auf Port 8125 (8124 war belegt), daher eigene IndexedDB.
+
+## 64 — Tempel der Prüfungen mit Fäusten und Stab, Nagors Hund
+
+Ebene 0: die verschlossene Tür (108,55) mit Lockpick 25 % beim ersten Versuch offen. Ebene 1: Plastiksprengstoff
+im Topf, angespitzter Stab daneben. Die versiegelte Tür (Szenerie bei 122,71) gesprengt; der Traps-Wurf misslang,
+der Sprengstoff ging früher hoch — ich stand schon weit genug weg. Cameron diesmal im waffenlosen Kampf statt per
+Sprache: beim ersten Versuch auf 1 HP geprügelt und tot (Vanilla: `actemvil` `combat_p_proc` beendet den Kampf nur,
+wenn *er* unter die Hälfte fällt), beim zweiten mit 6 HP gewonnen. Tempel bestanden: +300 XP (statt 600 im ersten
+Lauf mit Sprache). Ältester mit der Gegenfrage „wolltet ihr mich umbringen?“. Nagors Hund Smoke im Jagdgebiet
+gefunden (+100 XP).
+
+Fehler: CA204 — eine Riesenameise wich auf dem Weg zu mir einem Fallenpfeil aus und blieb dann mit 3 AP stehen,
+der Kampf hing. Das Fallenskript spielt `anim(source_obj, ANIM_dodge_anim)` auf die laufende Ameise; CE lässt
+die Ausweich-Animation neben dem Laufweg laufen (eigener Slot in `_anim_animate`), DH2 ersetzte den Lauf und
+verlor die Fortsetzung des KI-Zugs. Behoben.
+
+Agent-Notizen: `use(uid)` auf einen Gegner außer Reichweite startet zwar den Kampf, schlägt aber nicht — erst
+hinlaufen. `walk` auf das Feld eines Critters findet keinen Weg; die Sporenpflanzen am Dorfeingang stehen hinter
+Szenerie und sind nicht erreichbar (man geht außer Reichweite und beendet den Kampf). Die Weltkarte betritt eine
+Stadt über `mousedown`/`mouseup` auf `#worldmapTarget` (ein `click()` schickt die Gruppe zum Klickpunkt).
+
+## 65 — Klamath, Den, Sklavenlauf gescheitert, Umweg über Modoc
+
+Klamath: Whiskey Bobs Destille mit Feuerholz befeuert (+100 XP, 50 $), Torrs Brahmin-Skorpione (sieben auf
+einmal) auf Level 1 ausgelassen. Im Den Metzgers Sklavengilde beigetreten (anderer Weg als Lauf 1, der Vic mit
+Laras Geld freikaufte). Der erste Sklavenlauf (`dnslvrun`): ein Teil der Gefangenen wehrt sich
+(`GVAR_HOSTILE_SLAVE_COUNT`, Team 15) — einer mit Schrotflinte traf für 21 HP. Zweimal tot (einmal ohne Waffe, weil
+das Messer erst nach dem Speichern aufgehoben war, einmal mit Messer). Wer die Karte verlässt, macht Metzger
+feindlich (Vanilla). Den Lauf erst mit besserer Figur.
+
+Stattdessen nach Modoc (vor Vic, in Lauf 1 kam Modoc danach). Die Reise brachte Level 2 (Outdoorsman-XP).
+Skillpunkte über den Charakterbildschirm (21 Punkte, Nahkampf 70 → 106 %). Grisham bietet den Hundeauftrag beim
+Verabschieden an (`mcGrisha Node996`) und schickt einen nachts direkt auf die Weide: elf Wildhunde auf einmal —
+zweimal tot, ausgelassen. Jo erzählt bei „Was willst du für die Information?“ von der Geisterfarm.
+
+Auf dem Weg dorthin eine Enclave-Szene (`gammovie`: Wachen erschießen eine Farmerfamilie, Eingabe gesperrt bis zum
+Ende). Auf der Farm ein Vorschlaghammer und ein Seil in den Fußkisten-Raum. Die Leiter bei (121,75) ist der
+bewachte Ausgang der Slags: unten steht der Ausgangswächter (`mcSlgExt`) im einzigen Durchgang („Vegeir sagt, du
+darfst noch nicht gehen“) — Vanilla. Der Eingang ist der Teppich im Farmhaus (Spatial `mtRug` bei (57,81),
+`load_map(25, 777)`: Sturz, Agility-Wurf, 3 HP). Die Wachen (`mcSlgGrd`) bringen einen zu Vegeir; er gibt eine
+Botschaft für Modoc. Jo liest sie, will aber erst wissen, was mit Karl geschah (ein Monat Frist). Vegeir: die
+Leichen sind Attrappen aus Brahmin, Karl wurde nur verjagt, nach Westen. Auf dem Rückweg zum Den drei
+Zufallsbegegnungen (Radskorpione zweimal, vier Räuber — tot).
+
+Bugs: AG115 — `key('1')` schaltete Sneak nicht (die Skill-Hotkeys lesen `code`, das synthetische Ereignis hatte nur
+`key`). AG116 — `pickup` eines ~90 Felder entfernten Gegenstands antwortete ohne Fehler, obwohl die CE-Wegsuche
+(2000 Knoten) keinen Weg fand und der Gegenstand liegen blieb.
+
+Agent-Notizen: Der Charakterbildschirm arbeitet auf einer Kopie — Punkte über den „+“-Knopf (`onmousedown`) und
+„Done“ (Element bei 456/453), nicht über `player.skills`. Ist der Browser-Pane verdeckt (`hidden: true`), laufen
+NPC-Züge sehr langsam — `show_pane` hilft nur, solange das Fenster sichtbar ist. Gebiete ohne Stadtkarte
+(Geisterfarm) über `H.enter()`; die `.worldmapEntrance`-Liste kann von der letzten Stadt stehen geblieben sein.
+
+## 66 — Modoc-Frieden über die Attrappen, Vault City, Gecko, Cassidy
+
+Nach dem Tod bei den Räubern r2_26 neu geladen. Im Den gefunden: Karl (Ostseite, `mcKarl`) erzählt seine Geschichte,
+will aber erst heim, wenn Jo das Flag „Karl soll heimkommen“ setzt (`mcjo Node075`). Den Weg brauchte es diesmal
+nicht: Jo glaubt die Brahmin-Attrappen (Vegeirs Auskunft, Option „Die Leichen sind falsch“) — Friede mit den Slags,
++3500 XP, Level 3 (anderer Weg als Lauf 1, der über Karl ging). Perk Bonus HtH Damage (Nahkampfschaden 8), 22 Punkte
+First Aid (52 %). Die Wildhunde ein drittes Mal: der Vorschlaghammer kostet 4 AP, zwei Schläge pro Runde gegen elf
+Hunde — wieder auf 15 HP, endgültig ausgelassen.
+
+Sklavenlauf ein drittes Mal (Level 3): die sechs Feindseligen haben je 50 HP (Proto: 32 + 18 Bonus-HP, CE-korrekt)
+und Speere/Messer; tot. Metzger zahlt 100 $ pro gefangenem Sklaven (`dcmetzge`, `100 * GVAR_SLAVES_COUNT`) — ein Lauf
+würde Vic bezahlen, aber nicht mit dieser Figur. Vic vorerst zurückgestellt.
+
+Weiter nach Osten: Vault City (start_state On — beim Hinreisen entdeckt), Gecko. Unterwegs vier Begegnungen
+(Räuber mit Jagdgewehr und 10-mm-Pistole, Radskorpione, Sporenpflanzen), jedes Mal zum Kartenrand geflohen.
+Rasten geht auf der Weltkarte nicht („You cannot rest at this location!“, CE) — in Modoc geheilt. Gecko: Harold
+erzählt vom fehlenden Hydroelectric Magnetosphere Regulator; Lenny lehnt das Mitkommen ab. In Vault City
+schließt sich Cassidy an (Bar im Hof: über sein Herzleiden und seinen Frust zum Angebot „komm mit“), 80 HP,
+Sawed-Off Shotgun und Lederrüstung im Gepäck.
+
+Keine neuen Bugs in diesem Abschnitt. Geprüft und als CE-Verhalten abgelegt: die Slag-Leiter auf der Farm führt in
+den bewachten Ausgangsraum; Begleiter ziehen ihre Waffe erst im Kampf; Proto-HP mit Bonus.
+
+## 67. Vault City Innenstadt, Gecko-Reaktor, Weg nach Vault 15 (2026-12-10)
+
+Ohne Tagespass in die Innenstadt (`vctydwtn`): korrekt, die Torwachen (`VCGatGrd`) prüfen den Pass erst im Gespräch
+am inneren Tor. Skeeve verkauft nachts nichts; Rasten geht in der Innenstadt nicht, im Hof schon. Seine gefälschten
+Bürgerpapiere kosten 200 $ (ich hatte 197, Feilschen mit CH 3 scheitert). Offizieller Weg, anders als Lauf 1:
+Wallace erkennt den originalen Vault-Anzug und gibt sofort einen Tagespass. Die Wache verlangt, Alkohol abzulegen
+(Booze weggeworfen), durchsucht, öffnet das Tor per Skript und schließt es nach 10 s wieder. McClure schickt zu
+Randal, der den Hydro-Regler herausgibt.
+
+Gecko-Kraftwerk: Yellow Pass Key aus dem Spind, Festus. Er braucht zwei Speech-Würfe (Node958, Node956; mit
+Speech 15 je ~16 %), ein Fehlschlag macht ihn für immer unwillig (LVAR 4/5) — Original-Verhalten. Erster Anlauf
+verbrannt; dabei zwei eigene Helferfehler gefunden, keine Spielfehler: mein Optionsfilter wählte im Zweifel-Knoten
+„anderer Weg“, und `H.load` ignorierte die Ablehnung von `load()` im offenen Dialog (die API lehnt dort richtig ab),
+so dass 18 „Würfe“ nur denselben offenen Dialog lasen. Alternative probiert: das Kühlmittel-Panel (Repair-Wurf)
+steht im verstrahlten Reaktorkern (`geckpwpl` check_em: 10 Schaden + Strahlung pro Tick) — meine Wiederholschleife
+lief bis zum Tod. Neu geladen, mit Speichern vor Festus und Neuladen bei Fehlschlag: im 5. Versuch beide Würfe
+geschafft, +4250 XP, Level 4, 21 Punkte (kommen CE-treu erst beim Öffnen des Charakterbildschirms) in Speech (36).
+
+Weg nach Vault 15 (1284,1433): Die Berge südlich von Gecko sind voller Banden (6 Raider, 8–10 Hunde, Schurken mit
+Hunden), mit 44 HP zweimal gestorben. Gelöst mit einer Schleife: gefährliche Begegnung → Checkpoint laden, friedliche
+Begegnung → dort speichern. Ein weiterer Helferfehler: mehrere Saves gleichen Namens, `H.load` nahm den ältesten.
+
+**CA205** (vom User auf dem Bildschirm entdeckt): Nach Tausch mit Cassidy → „Talk“ → sofort Dialog beendet blieb
+die Tauschbox über der Karte stehen bzw. öffnete der Rückruf den Dialog wieder. Für Händler war der Fall schon
+abgefangen, für Begleiter nicht; jetzt gleich behandelt, und `uiEndDialogue` schließt alle Dialog-Panels.
+
+In Vault 15: Zeke weist Fremde ab; der Vault-Eingang ist offen.
+
+## 68. Vault 15, G.E.C.K. aus Vault 13, Arroyo zerstört, über Navarro nach San Francisco (2026-12-10)
+
+Vault 15: Dalia versperrt den Weg zur Siedlung, bis man Rebeccas Auftrag annimmt und sie darauf anspricht (vanilla).
+Phil mit Speech 57 überredet (die Option „falsche Spur“ macht ihn feindlich) → Schlüssel zur Hütte, Chrissy befreit
+(+2500 XP, Level 5). Zeke gibt die Keycard, die Wache im Vault per Speech-Wurf getäuscht, am Computer (Ebene 2) per
+Science Vault 13 auf die Karte gebracht. Vault 13 (+2000 XP): Gruthar will die Computer repariert haben (dafür fehlt
+das Sprachmodul); anders als Lauf 1 stattdessen den G.E.C.K.-Spind (Ebene 2, 101,102) geknackt — gespeichert vor
+dem Versuch, damit ein Verklemmen nicht alles verbaut.
+
+Rückweg nach Arroyo: Der Süden ist für Level 5 mit 52 HP tödlich (Todeskrallen, Mantis-Schwärme, Nightkin,
+Zentauren, „Abteilung der Armee des Meisters“ mit 95 Schaden auf einmal). Mehrmals gestorben; der Tod führt CE-treu
+zurück ins Hauptmenü (`returnToMainMenu`, Seite neu geladen), das brach jedes Mal meine Reiseschleife ab. Die
+Checkpoint-Schleife bekam drei Erweiterungen (alles Agent-Helfer, kein Spielcode): erkannte Begegnungen
+(Outdoorsman, CE `wmRndEncounterOccurred` YES/NO) mit NO umgehen, schwache Gruppen (Geckos, Ratten) bekämpfen,
+einen Checkpoint nur speichern, wenn alle Übrigen friedlich sind. Über die Nordroute (Broken Hills, Modoc, Den)
+kam ich an. Arroyo ist zerstört; Hakunin schickt mich der Enklave nach.
+
+Navarro: Chris' Tankstelle, aber ohne `GVAR_SAN_FRAN_FLAGS` gibt es keinen Rekrutenweg (wie Lauf 1). Mit Messer und
+ohne Rüstung zu schwach für den Lüftungsschacht, also zuerst nach San Francisco. Unterwegs meldete der User einen
+„Weltkarten-Bug, man kehrt immer wieder nach Navarro zurück“. Untersucht: Das war meine Schleife — ohne friedliche
+Begegnung blieb der Navarro-Save der letzte Checkpoint, und jeder Hinterhalt der Enklave-Patrouille (vanilla, 100 %)
+lud ihn neu. Die Etappe selbst lief normal. Danach hing die Gruppe bei (429,1171) fest: Gebirge in der Walk-Maske;
+`worldPosInvalid` ist Zeile für Zeile CE `worldmap.cc` `wmWorldPosInvalid`, und CE hält bei einem gesperrten Schritt
+ebenso an (`wmPartyWalkingStep`). Kein Bug. Neuer Helfer `WMPATH` sucht den Weg per Breitensuche auf der Maske
+(2 Pixel Abstand zur Kante) und gibt wenige gerade Wegpunkte zurück. In der Navarro-Zone wie in Lauf 1
+`encounter_rate` 5, danach wieder 100. Angekommen in Chinatown, Save `r2_64_sf`.
+
+## 69. Hubologen: CA206 (alle Kreaturen männlich), Beitritt (2026-12-10)
+
+Anders als Lauf 1 (Bruderschaft) soll der Rekrutenweg in Navarro über die Hubologen kommen: Harry (`fcrocman`)
+gibt den Auftrag für die Vertibird-Pläne (`GVAR_SAN_FRAN_ELRON_WHIRLY` 2), aber erst ab Hubologen-Rang 8.
+AHS-7 (`fcoz7`) schickt Neue zur Werbeshow von Juan Cruz und Vikki Goldman. Die Show blieb nach der ersten Zeile
+stehen, und beide redeten nicht. **CA206**: Das Skript sucht das Paar über `STAT_gender`; Vikki las 0, weil
+`tools/proto.py` Alter und Geschlecht als eigene Felder ablegt und `StatSet.fromPro` nur `baseStats` las — jede
+Kreatur war männlich (auch Untersuchen-Texte, Kampfmeldungen, alle Skript-Abfragen). Behoben nach CE `stat.cc`
+`critterGetStat` (Basis + Bonus), gespeicherte Kreaturen holen die Werte aus dem Proto. Danach lief die Show,
+Holodisk angesehen, bei AHS-7 „nicht jetzt“ → „doch beitreten“ (Node015 → Node014a): Rang 8 ohne Scan.
+Eigener Fehler beim Prüfen: Navigieren auf dieselbe URL mit anderem Hash lädt die Seite nicht neu — die alte
+`char.js` lief weiter; erst `location.reload()` brachte den Fix in den Browser.
+
+## 70. Navarro auf dem Hubologen-Weg, Plan und FOB, Treibstoff über Dave H.; CA207, CA208 (2026-12-11)
+
+Zurück in Navarro (RUN3, Navarro-Zone `encounter_rate` 5): Chris angesprochen wie ein Hubologe
+(`ccchris` Node008 → Node016, Falltür), ihn getötet, bevor er funken konnte (+500 EP, kein Alarm). Dabei hing der
+Kampf: Chris floh ins Minenfeld, eine Mine tötete ihn mitten im Gehen, und der Kampf blieb auf seinem Zug stehen.
+**CA207**: Die Sterbeanimation ersetzte das Gehen samt Rückruf (das Zugende der KI). CE `combat.cc _combat_turn` kehrt
+zurück, sobald die Animationen des Zugs vorbei sind, tot oder lebendig; `critterKill` beendet jetzt das Gehen und gibt
+den Zug nach dem Fallen weiter. Live geprüft auf dem Tanker: Cassidy mitten im Lauf getötet, 0,9 s später war ich dran.
+
+Die Wache vor der Basis (`ccgrdca`) greift an, sobald man Begleiter hat (CE zählt auch wartende), also Cassidy unten
+an der Leiter warten lassen. Spinde beim Quartiermeister: Advanced Power Armor (RK 38), Plasmagewehr, Kampfschrotflinte.
+FOB anders als Lauf 1: Der Koch (`cccook`, Ebene 2) erzählt von der Hauptbasis und dem Tanker-Passkey
+(`GVAR_NAVARRO_FOB` 1); mit APA, allein und ohne Alarm lässt der Türwächter (`ccdrgrd` Node007, Rede −20, beim ersten
+Versuch) „die Sicherheit“ zum Kommandanten, der Spind (73,84) geht auf: Tanker-FOB, +3500 EP. Vertibird-Pläne:
+Techniker (`ccatech`) fragen setzt `MVAR_Plans` trotz Abfuhr; Quincy auf „ein Techniker hat mich geschickt“ → „ja,
+Raul“ (Node009, `MVAR_Quincy_Allows_Plans`) — mein erster Versuch wählte per Textfilter das „Nein, nicht Raul“ und
+löste beim Spind den Basisalarm aus, neu geladen. Pläne aus dem Spind (+3500 EP), kein Alarm.
+
+Auf dem Rückweg zur Falltür kletterte ich nicht hoch: **CA208**. Die Leiter wird von ihrem SO-Nachbarfeld aus erklommen;
+dort stand Cassidy, der Weg dorthin kam nie an, der Aufstieg begann nie, ohne Meldung. CE
+`animation.cc animateMoveObjectToTile` endet einen Weg zu einem besetzten Feld einen Schritt davor, und
+`_action_climb_ladder`'s `_is_next_to` lässt den Aufstieg zu, wenn man neben der Leiter steht. Behoben und mit Cassidy
+auf dem Feld geprüft.
+
+San Francisco: Das Stadtzentrum liegt auf gesperrten Pixeln (Küste); `WMPATH` landete am Rand einer Sperrfläche, zwei
+gerade Etappen halfen. Harry bekam die Pläne (`ELRON_WHIRLY` 8, +5000 EP) und will Treibstoff. Hubologen-Weg statt der
+Shi oder Badger (Lauf 1): Dave H. (`fcdaveh`, Shuttle) gesteht seine Schwärmerei für Vikki (`GVAR_SAN_FRAN_DAVE` 1),
+Vikki und Juan lachen ihn aus (4), auf dem Tanker setzt der Status-Terminal auf Ebene 2 Bit 1, dann zurück zu Dave:
+„Sie haben dich ausgelacht“ → „Rache?“ → „Hack die Shi und leite Treibstoff zum Tanker“: `GVAR_SAN_FRAN_TANKER` 9.
+
+Level-up: Der Charakterbildschirm vergab CE-treu (`editorUpdateLevel`) 63 aufgesparte Punkte: Dietrich 55, Arzt 35,
+Nahkampf 120, Perk Bonus HtH Damage (Rang 2). Mein erster Versuch rief die „+“-Handler direkt auf und stapelte 14
+„nicht genug Punkte“-Boxen (in der echten Oberfläche blockiert die Box den nächsten Klick), danach war der Bildschirm
+weg, uiMode aber 12 — Artefakt meines Eingriffs, neu geladen. Arzt an mir selbst heilte den Augenschaden. Lao (Chinatown)
+hatte keine Dietriche; ohne Werkzeug gilt für den NavCom-Spind in Vault 13 Dietrich −20, also 35 %.
+Stand: Save `r2_92_healed` (Shuttle), Level 8, FOB im Gepäck, Tanker 9 (Status + Treibstoff). Nächstes Ziel: NavCom-Teile
+aus Vault 13, dann FOB- und NavCom-Terminal auf dem Tanker.
+
+## 71. NavCom aus Vault 13, Tanker fahrbereit, Abfahrt zur Ölplattform (2026-12-11)
+
+Reise SF → Vault 13 ohne Zwischenfall (RUN3). Der NavCom-Spind (`OILocker`, Ebene 2 der Karte) ging mit Dietrich 55
+ohne Werkzeug (−20) beim ersten Versuch auf (an derselben Stelle liegt ein leeres zweites Objekt: nach pid suchen).
+Zurück zum Tanker. Dort zuerst eingekauft: Die Händlerin (`fctnkmer`) handelt nur 8–21 Uhr, also bis zum Morgen
+geruht; Stimpaks gab es beim zweiten Händler (`fctnkgmr`): 5 Stück gegen 10mm-MP, Kampfschrotflinte und Kleinkram,
+dazu 400 $ zurück. Cassidy wartet an Deck.
+
+Ebene 1 (Aliens, Zentauren, Floater, alle greifen auf Sicht an und wandern zufällig, solange man auf ihrer Ebene ist —
+`fcmonst` critter_p_proc): Neuer Helfer `DASH` läuft im Kampf pro Zug so weit die AP reichen, mit eigener Breitensuche,
+wenn `recalcPath` die 90 Felder nicht schafft, Stimpak unter 30 HP, Zugende, wenn ein Schritt nicht vorankommt.
+FOB-Terminal → Bit 2 (+2000 EP, Level 9); die FOB-Tür ist rein skriptgesteuert (`fsfobdor`: offen, solange
+`MVAR_Fobbed` 1; „Benutzen“ tut nichts, CE-treu). Sofort die Leiter hoch, solange die Monster noch draußen waren —
+sie erstarren, wenn man die Ebene verlässt. NavCom eingebaut: `GVAR_SAN_FRAN_TANKER` 15. Zurück über Ebene 1 zur
+Westleiter: zweimal in einem Engpass eingekesselt (drei Tough Aliens, Floater mit 175 HP auf dem Leiterfeld), neu
+geladen; beim dritten Mal ohne Treffer durch. Ablegen geht nur am Terminal auf Ebene 2 („Go.“ → `encdock`), das
+NavCom-Terminal an Deck zeigt nur den Status (`fstnkcmp` prüft die Kachel 13916).
+
+Level 8 und 9 über den Charakterbildschirm: Dietrich 55, Arzt 35, Nahkampf 136, Bonus HtH Damage Rang 3. Zweimal
+eigene Fehler beim Steuern: „+“-Handler am offenen Perk-Dialog vorbei geklickt (der blockiert in der echten
+Oberfläche den Bildschirm; die Perk-Wahl lädt die Kopie dann korrekt neu) und Kosten über 125 % unterschätzt (3 Punkte
+je Schritt). Kein Spielfehler.
+Stand: Save `r2_109_encdock` (exportiert), Ölplattform-Dock, HP 64, 5 Stimpaks, Cassidy dabei.
+
+## 72. Ölplattform anders als Lauf 1: Reaktor gesprengt, nur Geschütztürme gegen Frank, Endsequenz; CA209, AG117 (2026-12-11)
+
+**Fehlstart und Umweg.** Zuerst mit Cassidy an Bord abgelegt: In `encgd` schossen die Türme sofort (Cassidy tot, ich
+47 Schaden). Ich hielt das für fehlende Powerrüstung (Inventarliste ohne getragene Rüstung, mein Fehler) und reiste
+vergeblich zurück nach Navarro. Der wahre Grund steht in `qcturret` `Security_Check`: Partygröße > 1 löst den Angriff
+aus. Cassidys „warte hier“ ruft `party_remove` (vccasidy), zählt also weder in CE noch in DH2. Also allein gefahren
+(Cassidy wartet auf dem Tanker), APA getragen, keine Türme. Für den Weg Chinatown → Navarro senkte ich
+`encounter_rate` auf 20 % (nur die Durchreise; die Rückfahrt fiel weg).
+
+**Sprengstoff statt Tom Murray.** Zwei Spinde in `encgd` (59,61 / 59,70) halten je zwei Plastiksprengstoffe. Weiter
+über `encdet` → `enctrp` (Elektroboden −6 je Schritt, G.E.C.K.-Tür gesprengt) → `encpres` → `encrctr`. `qireactr`
+reagiert auf Explosionsschaden (`damage_p_proc`, Typ 6) mit `ENCLAVE_REACTOR` 1 und 10 000 EP. Zwei Tode vorher:
+- Beim ersten Versuch lag die Ladung an meinen Füßen, weil `useItem` den Weg über die Handleiste nahm. **AG117**:
+  Laut Doku ist es das „Benutzen“ im Inventar; jetzt bleibt die scharfe Ladung dort, bis man sie ablegt. Zwei
+  Wissenschaftler im Explosionsradius wurden feindlich (CE `_protinstTestDroppedExplosive`), die Wachen töteten mich.
+- Dabei aufgefallen, **CA209**: Die scharfe Ladung hatte dieselbe uid wie der Stapel. CE `itemRemove` macht aus dem
+  Rest ein eigenes Objekt (`_obj_copy`); gespeicherte Timer hängen an der uid. Behoben und live geprüft.
+- Zweiter Versuch: Die Ladung (75,78) lag außerhalb des Prüfradius, aber mein Fallen-Wurf misslang, sie zündete früh
+  (CE halbiert die Zeit) und traf eine Wache: wieder Kampf und Tod.
+
+Lösung: 90 s Timer, ablegen und sofort die Karte verlassen. Beim Verlassen zündet eine tickende Ladung sofort und
+ohne Animation (CE `queue.cc _queue_explode_exit`). Der Reaktor war zerstört, ohne dass ein Kampf entstand. Level 12:
+Schleichen 133, Perk Action Boy.
+
+**Präsident.** Schleichend neben ihn, mit „A“ den Kampf beginnen (`attack` gilt nur im Kampf), zwei gezielte
+Vorschlaghammerhiebe auf die Augen (95 % Treffer, 62 % Krit.). Wer ihn nicht im ersten Zug tötet, hat alle gegen sich
+(wie Lauf 1): einmal floh er mit 10 HP. Beim dritten Versuch starb er im ersten Zug, und der Kampf ließ sich beenden.
+Schlüssel genommen.
+
+**Frank ohne Granite.** Granites Sprachproben (−75/−100) sind mit Sprache 57 unmöglich; Frank hat gegen Explosion
+und Plasma SR 20 / RW 70, Sprengstoff und Plasmagewehr nützen also nichts. Über `encgd` nach `encfite`, schleichend
+(Schleichen 133: Frank sieht nur 12 Felder) zum Turmterminal (119,105). Der Schlüsselweg führt über „Hilfe“ →
+Benutzerliste → „Presidential Passkey“ → Counter Insurgency (`ENCLAVE_TURRET_HELP_PLAYER` 1).
+Die sieben Türme (Schwere Doppel-Minigun 16–24 gegen SR 20, fast nur Krits) schafften je nach Würfeln 353 bis 747
+Schaden. Weil der Aktionsrekorder vor jeder Aktion neu würfelt (Seed = Spielstand + Aktionsnummer), bringt dieselbe
+Aktionsfolge nach dem Laden denselben Kampf. Ich variierte die Zahl der Schritte vor dem Terminal: Der sechste Versuch
+(k = 5) tötete Frank. Im Kampf ruht der Countdown (Kartenskripte laufen nicht). Ausgang → `sfdock` → Endbilder und
+Abspann, Spiel beendet. Save `r2_128_frank_dead` (exportiert).
+
+Fehlerprotokoll am Ende: nur Bekanntes (Skript-MOD durch 0, fehlende SFX, `forceEnd`-Stapel vom Kampfende-Knopf) und
+23× die Debug-Warnung `drainRemovalQueue: object not found`.
+
+**Zweiter Lauf, Bilanz.** Andere Wege als Lauf 1:
+- Navarro über die Hubologen
+- FOB über Koch und Türwache
+- Treibstoff über Dave H.
+- Reaktor gesprengt statt Tom Murray
+- Frank nur mit den Geschütztürmen statt mit Granite
+
+Behoben in diesem Lauf (laut `wiki/known_bugs.md`, Einträge vom 10./11.12.): CA203–CA209, AG114–AG117.
