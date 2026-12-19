@@ -66,12 +66,17 @@ limit 90 → 25. Tests, lint, parity, smoke and storycrawl unchanged.
 Re-measured 2026-12-08 (`SMOKE_SYNC_XHR=1 npm run smoke`, same on `main`): artemple 1, klamall 3, **denbus1 6**
 (was 3: three more `data/scripts/*` — scripts a script spawns later — and one `lut/lst/*`, from `map/prefetch.ts`
 reading a proto's script name). Not a regression of the audit branch; worth a look when Q13 is next touched.
+2026-12-19 (the browser import, `wiki/browser_import_plan.md`): **0 / 0 / 2** — `ddraw.ini`, every
+`lut/lst/art_*.json`, the scripts' dialog `.msg` and the scripts a map script creates objects with
+(`create_object_sid`, `.int` only) are prefetched; the 2 left are the car's `.lua` scripts on denbus1.
 
 World-map map entries (Q13, 2026-12-08): a town map fetches its entrances' maps while it is shown
 (`uiWorldmap.ts uiWorldMapShowArea`), and a random encounter waits for its map's files before `loadMap`
-(`Worldmap.ts runEncounter`). Still synchronous, on purpose: an area without a town map and the wilderness
-(`enterArea`, `enterWilderness`) — the action recorder's replay calls them and needs the map loaded on return —
-plus the two Q13 leftovers by design (scripts a script spawns later, dialogue `.msg` on first talk).
+(`Worldmap.ts runEncounter`). An area without a town map, the wilderness and a town map's entrance
+(`enterArea`, `enterWilderness`, `uiWorldmap.ts enterAreaEntrance`) fetch the map first since 2026-12-19
+(`Worldmap.ts loadMapFromWorldmap`; they resolve once `loadMap` ran, and the action recorder's replay awaits
+them). The two Q13 leftovers by design (scripts a script spawns later, dialogue `.msg` on first talk) are
+prefetched since then too where `map/prefetch.ts` can name them (`wiki/browser_import_plan.md`).
 
 ## Scorecard (as assessed before the pass)
 
@@ -176,7 +181,9 @@ locally, so before a release (or a merge that touches scripting, combat, maps or
 1. `npm run parity` — must print the luadiff baseline line (VM = Lua on every procedure).
 2. `npm run smoke` — the boot maps load without page errors (`SMOKE_SYNC_XHR=1` counts blocking requests).
 3. `npm run storycrawl` — both backends identical; `--compare` against the last saved run.
-4. `npm run checks` — every CE comparison script in one run; a failure lists its last lines.
+4. `npm run checks` — every CE comparison script in one run; a failure lists its last lines. It includes
+   `importcheck` (the browser import's TypeScript converters against the Python pipeline's output; needs the
+   install's `.dat` files as well as the extracted data, wiki/browser_import_plan.md).
 5. After a decompiler change: `decompile_scripts` must print no `script fix not applied` WARNING that the install's
    `.int` does not explain (wiki/lua_scripts.md "Script fixes").
 6. `[dh2] profile=ce` once: the game as CE plays it (src/uiOptions/ceProfile.ts).

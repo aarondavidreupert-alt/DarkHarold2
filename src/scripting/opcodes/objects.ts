@@ -23,6 +23,7 @@ import {
     destroy,
     info,
     isGameObject,
+    isMapScriptOwner,
     isSpatial,
     loadingGame,
     log,
@@ -36,8 +37,9 @@ export const DUDE_PID = 0x1000000
 let lastObjName = '<Critter>'
 export const objectsOpcodes = {
     elevation(this: Script, obj: Obj) {
-        // CE ref: interpreter_extra.cc:2285 opGetObjectElevation — returns obj->elevation
-        if (isSpatial(obj) || isGameObject(obj)) {
+        // CE ref: interpreter_extra.cc:2285 opGetObjectElevation — returns obj->elevation; a map
+        // script's self_obj is its hidden owner on elevation 0 (CE map.cc mapLoad, mapScriptOwner)
+        if (isSpatial(obj) || isGameObject(obj) || isMapScriptOwner(obj)) {
             return obj.elevation
         } else {
             warn('elevation: not an object: ' + obj)

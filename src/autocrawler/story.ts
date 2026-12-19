@@ -21,6 +21,7 @@
 // earlier ones did, as a player re-talking would — the same on both backends.
 
 import { isCombatActive } from '../combat.js'
+import { prefetchMap } from '../map/prefetch.js'
 import { Config } from '../config.js'
 import * as GameTime from '../gametime.js'
 import { START_TICKS } from '../gametime.js'
@@ -654,6 +655,9 @@ async function loadMapQuietly(name: string): Promise<boolean> {
         resetLabels()
         return true
     }
+    // the map's files first, as a map change in the game does (scripting.ts, Worldmap.ts): no
+    // synchronous request per file — which the browser import's service worker would not answer
+    await prefetchMap(name)
     pin(`load:${name}`)
     map.loadMap(name)
     return (await finishLoad(`loaded:${name}`)) && map.name === name

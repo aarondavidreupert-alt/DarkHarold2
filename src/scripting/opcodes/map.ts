@@ -22,6 +22,7 @@ import {
     inMapEnter,
     info,
     isGameObject,
+    isMapScriptOwner,
     isSpatial,
     log,
     requestScript,
@@ -52,7 +53,8 @@ export const mapOpcodes = {
         return hexDistance(fromTileNum(a), fromTileNum(b))
     },
     tile_num(this: Script, obj: Obj) {
-        if (!isSpatial(obj) && !isGameObject(obj)) {
+        // CE opGetObjectTile: obj->tile — a map script's hidden owner stands on tile 1 (mapScriptOwner)
+        if (!isSpatial(obj) && !isGameObject(obj) && !isMapScriptOwner(obj)) {
             warn('tile_num: not a game object: ' + obj, undefined, this)
             return null
         }

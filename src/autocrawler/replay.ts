@@ -589,19 +589,19 @@ export async function runReplay(rec: Recording, options: ReplayOptions = {}): Pr
             case 'wmArea': {
                 const area = world.mapAreas?.[e.id as number]
                 if (area) {
-                    enterArea(area)
+                    await enterArea(area) // resolves once the map is loaded
                 } else {
                     diverge(i, e.t, 'area', e.id, null)
                 }
                 break
             }
             case 'wmWild':
-                enterWilderness()
+                await enterWilderness()
                 break
             case 'wmEnter': {
                 const area = world.mapAreas?.[e.id as number]
                 if (area) {
-                    enterAreaEntrance(area, e.en as number)
+                    await enterAreaEntrance(area, e.en as number)
                 } else {
                     diverge(i, e.t, 'area', e.id, null)
                 }
