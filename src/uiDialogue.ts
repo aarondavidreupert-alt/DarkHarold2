@@ -231,7 +231,13 @@ export function uiEndDialogue() {
     stopTalkingHead() // CE _gdialogExitFromScript: head window + music
 
     $id('dialogueContainer').style.visibility = 'hidden'
-    $id('dialogueBox').style.visibility = 'hidden'
+    // CE _gdialogExitFromScript destroys every dialogue window: a trade or companion panel still
+    // sliding out (its own visibility 'visible' outlives the container's 'hidden') stayed on the
+    // map, in front of the next clicks (CA205)
+    for (const id of DIALOGUE_PANEL_IDS) {
+        $id(id).style.visibility = 'hidden'
+    }
+    $id('barterBox').style.pointerEvents = 'none' // (uiBarterMode / uiCompanionTrade set it back)
     $id('dialogueBoxReply').innerHTML = ''
     $id('dialogueBarterButton').style.display = 'none'
     $id('dialogueCombatControlButton').style.display = 'none'
@@ -286,8 +292,17 @@ export function uiSetSupplementaryMessage(reply: string) {
  * persistent background window (gGameDialogBackgroundWindow), confirmed via
  * game_dialog.cc:3217,3371,3811 all reading from the same background buffer.
  */
-export function uiSwapDialoguePanel($hide: HTMLElement | null, $show: HTMLElement, after?: () => void): void {
+export function uiSwapDialoguePanel(
+    $hide: HTMLElement | null,
+    $show: HTMLElement,
+    after?: () => void,
+    stillWanted?: () => boolean,
+): void {
     const doShow = () => {
+        // the dialogue ended while $hide slid out: nothing comes back over the map (CA205)
+        if (stillWanted && !stillWanted()) {
+            return
+        }
         $show.style.display = ''
         $show.style.visibility = 'visible'
         uiAnimateBox($show, 480, 290, after)

@@ -80,7 +80,15 @@ function uiEndCompanionTrade(companion: Critter): void {
     const $barterBox = $id('barterBox')
     $barterBox.style.pointerEvents = 'none'
     uiState.uiMode = UIMode.dialogue
-    uiSwapDialoguePanel($barterBox, $id('dialogueBox'), () => Scripting.reenterDialogue())
+    // As uiEndBarterMode: the dialogue can end while the panel slides out (an option of the old
+    // list clicked — the agent): then neither the dialogue panel nor talk_p_proc comes back over
+    // the map (CA205). CE _gdialogExitFromScript destroys every dialogue window.
+    uiSwapDialoguePanel(
+        $barterBox,
+        $id('dialogueBox'),
+        () => Scripting.reenterDialogue(),
+        () => uiState.uiMode === UIMode.dialogue,
+    )
 }
 
 export function uiCompanionTrade(companion: Critter): void {
