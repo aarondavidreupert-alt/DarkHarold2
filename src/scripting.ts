@@ -45,6 +45,9 @@ import type { dialogueOpcodes } from './scripting/opcodes/dialogue.js'
 import type { combatOpcodes } from './scripting/opcodes/combat.js'
 import type { sfallOpcodes } from './scripting/opcodes/sfall.js'
 import { dialogueExit, talk } from './scripting/events.js'
+import { isMapScriptOwner, mapScriptOwner } from './scripting/mapScriptOwner.js'
+export { isMapScriptOwner, mapScriptOwner }
+export type { MapScriptOwner } from './scripting/mapScriptOwner.js'
 export {
     getScriptMessage,
     speakScriptMessage,
@@ -1125,7 +1128,7 @@ export function setDeferObjectStart(on: boolean): void {
 export function startMapScripts(mapScript: Script | null, spatials: Obj[], objects: Obj[]): void {
     deferObjectStart = false
     if (mapScript) {
-        initScript(mapScript, { _script: mapScript } as any)
+        initScript(mapScript, mapScriptOwner(mapScript) as any)
     }
     for (const spatial of spatials) {
         if (spatial._script) {
@@ -1435,7 +1438,7 @@ function updateMapScripts(mapScript: Script, objects: Obj[]) {
 
     if (mapScript) {
         if (mapScript.map_update_p_proc !== undefined) {
-            mapScript.self_obj = { _script: mapScript }
+            mapScript.self_obj = mapScriptOwner(mapScript)
             mapScript.map_update_p_proc()
         }
     }
@@ -1483,7 +1486,7 @@ function enterMapScripts(mapScript: Script, objects: Obj[], mapID: number, isFir
 
     if (mapScript && mapScript.map_enter_p_proc !== undefined) {
         info('calling map enter')
-        mapScript.self_obj = { _script: mapScript }
+        mapScript.self_obj = mapScriptOwner(mapScript)
         // CE map.cc mapLoad: scriptSetFixedParam(gMapSid, (gMapHeader.flags & 1) == 0) — 1 on
         // the first visit (the map not saved yet)
         mapScript.fixed_param = isFirstRun ? 1 : 0

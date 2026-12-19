@@ -17,7 +17,7 @@ limitations under the License.
 // Camera / zoom / screen-coord helpers split out of renderer.ts.
 // See wiki/ts-split-refactor.md → "Per-file split proposals" §16.
 
-import { hexFromScreen, hexNeighbors, hexToScreen, Point } from '../geometry.js'
+import { hexFromScreen, hexToScreen, Point } from '../geometry.js'
 import { world } from '../state/world.js'
 import { view } from '../state/view.js'
 import { Obj } from '../object.js'
@@ -25,6 +25,7 @@ import { Config } from '../config.js'
 import { tileToScreen, TILE_WIDTH, TILE_HEIGHT } from '../tile.js'
 import { dbg } from '../logger.js'
 import { frameDue } from '../frameClock.js'
+import { Area, Box, blockerAreas, blockerGroups, chooseRing } from './scrollAreas.js'
 
 // Sprite half-extents added to each object's screen position so the bbox
 // covers the full art footprint, not just the anchor point.
@@ -361,82 +362,8 @@ export function computeScrollBlockerBounds(objects: Obj[]): void {
             _blockerHexes.add(pos.x + pos.y * 200)
         }
     }
-    _blockerGroups = []
-    const seen = new Set<number>()
-    for (const start of _blockerHexes) {
-        if (seen.has(start)) {
-            continue
-        }
-        seen.add(start)
-        const g = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
-        const stack = [start]
-        while (stack.length) {
-            const k = stack.pop() as number
-            const hx = k % 200,
-                hy = (k / 200) | 0
-            const p = hexToScreen(hx, hy)
-            g.minX = Math.min(g.minX, p.x)
-            g.maxX = Math.max(g.maxX, p.x)
-            g.minY = Math.min(g.minY, p.y)
-            g.maxY = Math.max(g.maxY, p.y)
-            for (let dy = -2; dy <= 2; dy++) {
-                for (let dx = -2; dx <= 2; dx++) {
-                    const nx = hx + dx,
-                        ny = hy + dy
-                    if (nx < 0 || nx >= 200 || ny < 0 || ny >= 200) {
-                        continue
-                    }
-                    const n = nx + ny * 200
-                    if (_blockerHexes.has(n) && !seen.has(n)) {
-                        seen.add(n)
-                        stack.push(n)
-                    }
-                }
-            }
-        }
-        _blockerGroups.push(g)
-    }
-
-    // The areas the view centre can reach: the free hexes split by the blockers
-    // (hex neighbours), each with the bbox of its hex centres. An area touching the
-    // grid's edge is open (no closed ring around it).
-    _hexArea = new Int32Array(40000).fill(-1)
-    _areas = []
-    if (_blockerHexes.size > 0) {
-        for (let start = 0; start < 40000; start++) {
-            if (_hexArea[start] !== -1 || _blockerHexes.has(start)) {
-                continue
-            }
-            const id = _areas.length
-            const a = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, open: false }
-            _hexArea[start] = id
-            const stack = [start]
-            while (stack.length) {
-                const k = stack.pop() as number
-                const hx = k % 200,
-                    hy = (k / 200) | 0
-                if (hx === 0 || hx === 199 || hy === 0 || hy === 199) {
-                    a.open = true
-                }
-                const p = hexToScreen(hx, hy)
-                a.minX = Math.min(a.minX, p.x)
-                a.maxX = Math.max(a.maxX, p.x)
-                a.minY = Math.min(a.minY, p.y)
-                a.maxY = Math.max(a.maxY, p.y)
-                for (const n of hexNeighbors({ x: hx, y: hy })) {
-                    if (n.x < 0 || n.x >= 200 || n.y < 0 || n.y >= 200) {
-                        continue
-                    }
-                    const nk = n.x + n.y * 200
-                    if (_hexArea[nk] === -1 && !_blockerHexes.has(nk)) {
-                        _hexArea[nk] = id
-                        stack.push(nk)
-                    }
-                }
-            }
-            _areas.push(a)
-        }
-    }
+    _blockerGroups = blockerGroups(_blockerHexes)
+    ;({ hexArea: _hexArea, areas: _areas } = blockerAreas(_blockerHexes))
     _ceCentre = null // the next centerCamera (elevation change, map load) sets it
     _lastCentreArea = -1
     _ringBounds = undefined // chosen again for this elevation (scrollRingBounds)
@@ -494,17 +421,18 @@ export function walkBorderBounds(): typeof CE_CENTER_BOUNDS | null {
 
 // Blocker hexes (x + y*200) and blocker groups' world bboxes on this elevation.
 let _blockerHexes: Set<number> = new Set()
-let _blockerGroups: { minX: number; maxX: number; minY: number; maxY: number }[] = []
+let _blockerGroups: Box[] = []
 // The reachable areas (computeScrollBlockerBounds): area index per hex (-1 = blocker
 // or no blockers on this elevation) and each area's hex-centre bbox.
 let _hexArea: Int32Array = new Int32Array(0)
-let _areas: { minX: number; maxX: number; minY: number; maxY: number; open: boolean }[] = []
+let _areas: Area[] = []
 
 // [dh2] scroll_bounds=ce: where the view centre can go. The hex centres of the area
 // the player stands in, when a ring closes it (CE's centre tile can be any of them,
 // and the original view reaches 320×190 px past it — getActiveScrollBarBounds);
-// else the bbox of the blocker groups around the player (whose bbox holds the
-// player), else of all of them; null without blockers.
+// else the ring inside the blocker groups around the player; on an elevation with no
+// closed ring (sides with gaps at the corners: Chinatown) the bbox of all blocker
+// groups (render/scrollAreas.ts chooseRing); null without blockers.
 // Chosen once per elevation, on the first call after computeScrollBlockerBounds (the
 // centerCamera on the player that follows it), so the border stays where it is while
 // the player walks — blockers don't block walking, and a blocker hex is in no area.
@@ -512,7 +440,7 @@ let _areas: { minX: number; maxX: number; minY: number; maxY: number; open: bool
 // Chosen again only when the player stands inside another closed area (an exit grid or
 // script put them there): not on a blocker hex or in the open area outside the ring.
 let _ringBounds: typeof CE_CENTER_BOUNDS | null | undefined = undefined
-let _ringArea: (typeof _areas)[number] | null = null
+let _ringArea: Area | null = null
 
 export function scrollRingBounds(): typeof CE_CENTER_BOUNDS | null {
     const pl = world.player
@@ -529,80 +457,12 @@ export function scrollRingBounds(): typeof CE_CENTER_BOUNDS | null {
     return _ringBounds
 }
 
-// The closed area at or next to `pos` (a blocker hex: its neighbours, up to 3 hexes out).
-function closedAreaNear(pos: Point): (typeof _areas)[number] | null {
-    let ring: Point[] = [pos]
-    const seen = new Set<number>([pos.x + pos.y * 200])
-    for (let r = 0; r <= 3; r++) {
-        for (const h of ring) {
-            const id = _hexArea[h.x + h.y * 200]
-            if (id >= 0 && !_areas[id].open) {
-                return _areas[id]
-            }
-        }
-        const next: Point[] = []
-        for (const h of ring) {
-            for (const n of hexNeighbors(h)) {
-                const k = n.x + n.y * 200
-                if (n.x < 0 || n.x >= 200 || n.y < 0 || n.y >= 200 || seen.has(k)) {
-                    continue
-                }
-                seen.add(k)
-                next.push(n)
-            }
-        }
-        ring = next
-    }
-    return null
-}
-
+// The closed area / blocker groups for the player's hex (render/scrollAreas.ts chooseRing).
 function chooseRingBounds(): typeof CE_CENTER_BOUNDS | null {
-    _ringArea = null
-    if (_blockerGroups.length === 0) {
-        return null
-    }
     const pl = world.player
-    if (pl && pl.position && _hexArea.length === 40000) {
-        const a = closedAreaNear(pl.position)
-        if (a) {
-            _ringArea = a
-            return { minX: a.minX, maxX: a.maxX, minY: a.minY, maxY: a.maxY }
-        }
-    }
-    const p = world.player
-    let groups = _blockerGroups
-    if (p && p.position) {
-        const s = hexToScreen(p.position.x, p.position.y)
-        const around = _blockerGroups.filter((g) => s.x >= g.minX && s.x <= g.maxX && s.y >= g.minY && s.y <= g.maxY)
-        if (around.length) {
-            groups = around
-        }
-    }
-    const box = {
-        minX: Math.min(...groups.map((g) => g.minX)),
-        maxX: Math.max(...groups.map((g) => g.maxX)),
-        minY: Math.min(...groups.map((g) => g.minY)),
-        maxY: Math.max(...groups.map((g) => g.maxY)),
-    }
-    // The player outside every closed area (between the ring and the exit grids, where a load
-    // or an exit can put them): the largest closed area inside these blockers — the ring's
-    // inside, which CE's view centre cannot leave (tileSetCenter stops at the blockers). The
-    // blockers' own bbox is a hex wider and showed the exit grids past the black border after
-    // a load on an encounter map; it stays only for a map with no closed area there.
-    let best: (typeof _areas)[number] | null = null
-    for (const a of _areas) {
-        if (a.open || a.minX < box.minX || a.maxX > box.maxX || a.minY < box.minY || a.maxY > box.maxY) {
-            continue
-        }
-        if (!best || (a.maxX - a.minX) * (a.maxY - a.minY) > (best.maxX - best.minX) * (best.maxY - best.minY)) {
-            best = a
-        }
-    }
-    if (best) {
-        _ringArea = best
-        return { minX: best.minX, maxX: best.maxX, minY: best.minY, maxY: best.maxY }
-    }
-    return box
+    const r = chooseRing(_blockerGroups, _hexArea, _areas, pl && pl.position ? pl.position : null)
+    _ringArea = r ? r.area : null
+    return r ? r.box : null
 }
 
 // Scan the floor tilemap for the interior playfield bbox and store the bar

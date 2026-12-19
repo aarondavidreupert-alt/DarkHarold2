@@ -7,17 +7,34 @@
 //
 // Needs the extracted game data, so it is a local script, not in GitHub CI (like tools/parity.mjs).
 // Environment: SMOKE_PORT (default 8126), PARITY_PYTHON, SMOKE_SCREENSHOT_DIR (writes <map>.png).
+//
+// SMOKE_IMPORT=1 boots the maps from the browser import alone (wiki/browser_import_plan.md): the server
+// and the Playwright profile of tools/importProfile.mjs (IMPORT_SRC, IMPORT_PROFILE, IMPORT_PORT; the
+// first run imports the install, ~10 min headless; SMOKE_IMPORT=fresh imports again). It also checks the
+// play.html guard: no data → the message; a hard reload → one reload, then the boot. Any synchronous
+// request for a game file fails the map, as the service worker never sees it (Chromium).
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import {
+    checkImportSrc,
+    countSyncXhr,
+    ensureImport,
+    importPort,
+    launchImportProfile as launchProfile,
+    missedSyncXhr,
+    startImportServer,
+} from './importProfile.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const port = Number(process.env.SMOKE_PORT || 8126)
+const importMode = process.env.SMOKE_IMPORT
+const port = Number(process.env.SMOKE_PORT || (importMode ? importPort : 8126))
 const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['artemple', 'klamall', 'denbus1']
 const shotDir = process.env.SMOKE_SCREENSHOT_DIR
-
-if (!existsSync(root + 'maps')) {
+if (importMode) {
+    checkImportSrc('smoke')
+} else if (!existsSync(root + 'maps')) {
     console.error('smoke: no maps/ in the project root. Extract the game data first (see README.md).')
     process.exit(2)
 }
@@ -50,13 +67,39 @@ async function waitForServer(base) {
     throw new Error(`smoke: http.server did not answer on port ${port}`)
 }
 
+const browserArgs = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
+
 async function launchBrowser() {
-    const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
     try {
-        return await chromium.launch({ headless: true, args })
+        return await chromium.launch({ headless: true, args: browserArgs })
     } catch {
-        return await chromium.launch({ headless: true, args, channel: 'chrome' })
+        return await chromium.launch({ headless: true, args: browserArgs, channel: 'chrome' })
     }
+}
+
+/** SMOKE_IMPORT: the guard without data, then the import into the profile (once, or again for
+ *  SMOKE_IMPORT=fresh). Returns the problems found. */
+async function prepareImport(base) {
+    const problems = []
+    // a profile without the import: play.html must say so instead of booting (src/dataGuard.ts)
+    const bare = await launchBrowser()
+    try {
+        const page = await bare.newPage()
+        await page.goto(base + 'play.html', { timeout: 60000 })
+        await page.waitForSelector('#noGameData', { timeout: 15000 })
+        console.log('ok   guard: no game data → the message linking to import.html')
+    } catch (e) {
+        problems.push('guard without data: ' + e.message.split('\n')[0])
+    } finally {
+        await withTimeout(bare.close(), 10000, 'browser.close').catch(() => {})
+    }
+
+    try {
+        await ensureImport(base, browserArgs, importMode === 'fresh')
+    } catch (e) {
+        problems.push('import: ' + e.message)
+    }
+    return problems
 }
 
 /** Reject after `ms`: page.evaluate has no timeout of its own, and a busy page never answers. */
@@ -67,16 +110,23 @@ function withTimeout(promise, ms, what) {
     })]).finally(() => clearTimeout(timer))
 }
 
-const server = await startServer()
+const server = importMode ? await startImportServer(root, port) : await startServer()
 let browser
 let failed = 0
 try {
     const base = `http://127.0.0.1:${port}/`
     await waitForServer(base)
+    if (importMode) {
+        const problems = await prepareImport(base)
+        if (problems.length) {
+            for (const p of problems) console.log('FAIL ' + p)
+            throw new Error('smoke: the import setup failed')
+        }
+    }
     for (const map of maps) {
         if (browser) await withTimeout(browser.close(), 10000, 'browser.close').catch(() => {})
-        browser = await launchBrowser()
-        const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+        browser = importMode ? await launchProfile(browserArgs) : await launchBrowser()
+        const page = importMode ? browser.pages()[0] || (await browser.newPage()) : await browser.newPage({ viewport: { width: 800, height: 600 } })
         const problems = []
         page.on('pageerror', (e) => problems.push('page error: ' + (e.stack || e.message)))
         const missing = []
@@ -88,22 +138,24 @@ try {
             if (r.status() === 404) missing.push(r.url().slice(base.length))
         })
         // count synchronous XHRs (wiki/code_quality.md Q13: they freeze the page while they wait)
-        await page.addInitScript(() => {
-            const open = XMLHttpRequest.prototype.open
-            window.__syncXhr = []
-            XMLHttpRequest.prototype.open = function (method, url, async, ...rest) {
-                if (async === false) window.__syncXhr.push(String(url))
-                return open.call(this, method, url, async === undefined ? true : async, ...rest)
-            }
-        })
+        await page.addInitScript(countSyncXhr)
         const started = Date.now()
         await page.goto(`${base}play.html?${map}`, { timeout: 60000 }).catch((e) => problems.push('goto: ' + e.message))
+        const booted = () => page.waitForFunction(
+            () => window.globalState && window.globalState.gMap && window.globalState.player &&
+                !window.globalState.isLoading && !window.globalState.isInitializing,
+            null, { timeout: 120000, polling: 250 })
         let state = 'timeout'
         try {
-            await page.waitForFunction(
-                () => window.globalState && window.globalState.gMap && window.globalState.player &&
-                    !window.globalState.isLoading && !window.globalState.isInitializing,
-                null, { timeout: 120000, polling: 250 })
+            if (importMode && map === maps[0]) {
+                // a hard reload (Ctrl+Shift+R) bypasses the service worker: the guard reloads once
+                await booted()
+                const cdp = await browser.newCDPSession(page)
+                await cdp.send('Page.reload', { ignoreCache: true })
+                await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60000 })
+                console.log('ok   guard: hard reload → reloaded under the service worker')
+            }
+            await booted()
             state = 'loaded'
             // let the game loop run: scripts' map_enter / critter_p_proc, timed events, rendering
             await page.waitForTimeout(4000)
@@ -113,8 +165,15 @@ try {
         const info = await withTimeout(page.evaluate(() => {
             const g = window.globalState
             return g && g.gMap ? { map: g.gMap.name, objects: g.gMap.getObjects().length, tick: g.gameTickTime,
-                syncXhr: window.__syncXhr.length } : null
+                syncXhr: window.__syncXhr.length, sw: !!navigator.serviceWorker?.controller } : null
         }), 15000, 'reading the game state').catch((e) => { problems.push(e.message); return null })
+        if (importMode && info) {
+            // the service worker never sees a synchronous request (Chromium): each one of a game file failed
+            const missed = await missedSyncXhr(page)
+            info.syncXhrMissed = missed.length
+            for (const u of missed) problems.push('synchronous request the service worker does not answer: ' + u)
+            if (!info.sw) problems.push('play.html is not controlled by the service worker')
+        }
         if (shotDir) {
             await withTimeout(page.screenshot({ path: `${shotDir}/${map}.png` }), 30000, 'screenshot')
                 .catch((e) => console.log('  (no screenshot: ' + e.message.split('\n')[0] + ')'))
