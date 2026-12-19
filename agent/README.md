@@ -63,6 +63,7 @@ frames it missed, up to the clock.
 | `choose(i)` | pick dialogue option `i` |
 | `popup(label)` | answer the open popup box (`observe().popup`: text + buttons — `'YES'`, `'DONE'` …; the amount box by button id). While one is open, `walk`/`use`/`load` refuse, as the game blocks the map |
 | `useSkill(name, uid)` | Skilldex skill on an object (`'Lockpick'`, `'First Aid'` …) |
+| `steal(name[, plant])` | In the steal window (after `useSkill('Steal', uid)`): take the target's item by name, or with `plant` give yours; one roll per item as a drag (CE has no Take All there). A stack asks for the amount (`popup`) |
 | `key(k, {ctrl, shift})` | a key press from the focused element (reaches the open screen's keys and the hotkeys): `'a'` starts combat, `'Enter'` ends it, `' '` ends the turn … |
 | `endTurn()` | end the player's turn and wait for it to come back (or combat to end); refused while a screen is open (the called-shot window, a box), as for a player |
 | `lastSettle()` | timing of the last action's wait: ms, polls, why it ended (`still`, `screen`, `endgame`, `stalled`, `timeout`), `caughtUp` (frames the agent stepped because the window's frame loop ran slow) |
