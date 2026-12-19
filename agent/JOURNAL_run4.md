@@ -854,6 +854,38 @@ Genau so, wie es passiert ist (Zeiten UTC, 2026-12-15):
 Nicht geklärt, wann genau zwischen Schritt 3 und 6 der Zustand umsprang (keine Überwachung lief). Die Wiederholung
 derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, city2) blieb sauber.
 
+### 31c. Ursache von 31b: der Reisehelfer lud einen alten `r4_trav` (kein Spielfehler)
+
+Geklärt am 2026-12-15 aus der IndexedDB (`darkfo`, Origin `localhost:8125`) und dem Reiseprotokoll
+`localStorage.dh2_r4_tlog`:
+- Das Protokoll hat für die Brücke die Zeile `rndbridg {"bad":true,"hp":400,"names":"Robed Figure","n":1}` und danach
+  weder „fled to world map“ noch eine Kampfzeile. `TRAVEL2` (`agent_saves/r4_travel2.js`) wertet jede Karte mit
+  Critter außerhalb von Team 0 und Spielerteam als Begegnung; die Robed Figure hat 400 HP, mehr als `TRAVEL_HP`
+  (Vorgabe 220, nur `BOOT` setzt 480) → „bad“. `TOWM()` schlug fehl (rndbridg: „no reachable exit“), also lief der
+  Zweig `if (b.bad && b.n > 0) { … await dh2agent.load('r4_trav') … }`.
+- `dh2agent.load(name)` nimmt den neuesten Save dieses Namens (höchste id). Auf dieser Reise war noch **kein**
+  `r4_trav` geschrieben worden (`TRAVEL2` speichert erst nach einer friedlichen Begegnung oder in einer Stadt, nicht
+  beim Start auf der Weltkarte). Der neueste war **id 435, broken2, 2026-12-14 18:16 UTC** — vom verworfenen Zweig
+  aus §27, also vor dem Neustart ab `r4_r4_332_transaction_pre` (§28).
+- id 435 enthält genau den Befund aus 31b: GVAR 169/286/343 = 0, Area 8 nicht in `knownAreas`, Munition 10mm AP 4 /
+  10mm JHP 1 / .44 JHP 1. `r4_416` (id 483) hat 169 = 2, 286 = 3, 343 = 1, Area 8 bekannt, 10mm JHP 7 / .44 JHP 11.
+  Danach schrieb der Helfer in broken2 id 484 und 485 (`r4_trav`, 04:01:23 / 04:01:40) mit dem alten Stand, und
+  `agent_saves/r4_trav.json` wurde damit überschrieben. Die XP der Brücke (+5000) waren echt, gingen aber mit dem Laden
+  verloren.
+- Der `AUTOSAVE` (desert1, 04:04:28) und die Brücke (`ecbridge`, rndbridg) sind unschuldig; die Seite wurde nicht neu
+  geladen, DH2 hat nichts falsch gemacht. Deshalb kein CA-Eintrag.
+
+**So muss der Helfer geändert werden:**
+1. Zu Beginn von `TRAVEL2` einen eigenen Checkpoint anlegen (auf der lokalen Karte vor `TOWM`, wie der Kommentar zu
+   `TRAVEL` es schon verlangt) und dessen **id** merken (`saveAndExport` liefert `{ id }`); nur diese id (bzw. die id
+   des zuletzt in *dieser* Reise geschriebenen Checkpoints) laden, nie `load('r4_trav')` über den Namen.
+2. Gibt es keinen Checkpoint dieser Reise, nicht laden, sondern mit `{ ok: false, stuck }` zurückkehren.
+3. Nach jedem Laden prüfen, dass Karte und Zeit zum erwarteten Checkpoint passen (`listSaves()` → `map`, `when`).
+4. Nicht feindliche Einzelfiguren (Robed Figure, Händler, Reisende) nicht als „bad“ werten: nur Critter, die
+   angreifen (`inCombat` oder `whoHitMe`), oder die Grenze `TRAVEL_HP` nur auf Feinde im Kampf anwenden.
+Allgemein: Checkpoint-Namen pro Reise oder pro Zweig eindeutig machen (z. B. `r4_trav_<save-id des Starts>`), denn
+ein Name gilt für alle Zweige in derselben IndexedDB.
+
 ## 32. Bohrinsel, zweiter Anlauf: Tanker-Brücke, Puzzle-Raum, Richardson (2026-12-15)
 
 - Brücke des Tankers: Ebene 0 → Leiter (124,85) → Ebene 1 → Treppe 155954 (83,105) → Ebene 0 (Westseite) → Treppe
@@ -881,3 +913,154 @@ derselben Strecke ab `r4_416` (andere Begegnungen: mountn4, mountn1, mountn2, ci
 
 Neueste Spielstände: `r4_438_geck_door` (enctrp hinter der G.E.C.K.-Tür, volle HP), `r4_440_before_richardson`,
 `r4_441_dual_ready` (Waffen in beiden Händen, vor dem Kampf).
+
+## 33. Reaktor aus, Richardson in Runde 1 (2026-12-15)
+
+- Der Server dh2-agent-4 (Port 8125) lief nicht mehr. Neu gestartet über die Startkonfiguration `dh2-agent-4`, neuer Tab.
+- **Puzzle-Türen (§32), Nachtrag:** Laut Hauptsitzung ist das ein Engine-Fehler. Das Kartenskript `enctrp` sperrt die
+  Türen in `map_enter_p_proc`, in DH2 bleiben sie offen. Eine andere Sitzung untersucht das; hier nicht behoben.
+- **Murray zuerst** (ab `r4_441`): Reaktortreppe 285703 → encrctr, Murray (118,109). Kette: „I'll wear my armor…“ →
+  „Go ahead. Make my day.“ → „I need to shut down your atomic reactor.“ → „Yes, I am…“ (Node008a; der erste Versuch
+  scheiterte, der zweite gelang) → Node009 „I don't care about that…“ → Node011 „Yeah, whatever…“ → Node013 (435 = 1,
+  Countdown, +12500 XP) → „You did the right thing…“. Gespeichert als `r4_443_reactor_off`, Stufe 17: +20 Small Guns
+  (155 → 165 %), `r4_444_l17`.
+- Zurück in encpres (Treppe 288259) bei (86,73), `r4_445_pres_ready`, Countdown etwa 7 Minuten.
+  - Gezielt auf die Augen mit der P90c (4 AP, 64 % kritisch) macht mit 10mm AP nur 7–13 Schaden: zu wenig.
+  - Feuerstoß (26–30) + Eagle einzeln (21) reicht nicht.
+  - **Feuerstoß + Eagle gezielt auf den Kopf (5 AP, 44 % kritisch)** tötete Richardson in Runde 1 an seinem Platz
+    (84,68), im zweiten Versuch dieser Art.
+- Danach hing die Seite: Im ausgeblendeten Browser-Bereich wird sie so stark gedrosselt, dass der Kampf mit 11 Gegnern
+  nicht mehr antwortete. Die Konsole zeigte nur den normalen Countdown, keinen Fehler. Der Stand nach Richardsons Tod
+  ist nicht gespeichert. **Weiter ab `r4_445_pres_ready`** mit `TRYR2` (Feuerstoß, dann Eagle auf den Kopf;
+  wiederholen, bis er in Runde 1 fällt), dann Schlüssel aus der Leiche, Turm-Terminal auf encfite (119,105), Frank
+  und Abspann. Den Browser-Bereich dabei sichtbar halten.
+
+### 33a. Schlüssel geholt, Flucht gescheitert
+
+- Die gedrosselte Seite hatte doch weitergearbeitet: Ada stand an Richardsons Leiche und nahm den **Presidential
+  Access Key** (PID 495). Speichern im Kampf ging nicht (kein `r4_446`).
+- Flucht 1: Treppe 287857 nach encgd (Karte 131), 91 Felder Weg. Nach zwei Gegnerrunden hatte Ada 65 HP, in der dritten
+  starb sie. **Auffällig (möglicher DH2-Fehler, nicht untersucht):** Mit 0 HP lief die tote Ada danach noch etwa
+  40 Felder (81,75 → 112,131), benutzte die Treppe und kam in encgd an (`player.dead = true`, Modus none). Erst später
+  ging es ins Hauptmenü. In CE endet das Spiel mit dem Tod des Spielers sofort.
+- Flucht 2 (wieder ab `r4_445`, Richardson beim dritten `TRYR2` gefallen, Schlüssel genommen): Reaktortreppe 285703,
+  39 Felder, aber der Weg führt an den Sicherheitsrobotern (90,75 / 93,74) vorbei. Ada starb unterwegs.
+- Hinweis zur Agent-API: `use(uid)` auf ein weit entferntes Objekt bewegt die Spielfigur im Kampf nicht. Man muss
+  mit `walk` in Teilstrecken laufen.
+- Ergebnis: Mit Adas Ausrüstung (0 Stimpaks, nur .44 und 12 Schuss 10mm) ist das Turm-Terminal von hier aus nicht
+  erreichbar. Nötig wären Stimpaks, Granaten und mehr 10mm JHP aus SF, also ein Spielstand vor dem Tanker, oder ein
+  anderer Weg (Granite, Speech 112 % gegen −75).
+
+## 34. Mit Stimpaks zurück zur Bohrinsel: dritter Fluchtversuch (2026-12-16)
+
+- Ab `r4_429_sf_ammo` (0 $): auf dem Tanker an Jenna (FCTnkMer, 88,102) 2 RadAway und 2 Booze für 377 $ verkauft.
+  Jenna hat keine Stimpaks. Bei FCTnkGmr (89,81) gibt es 3 Stimpaks (392 $ pro Stück) und 6 Super Stimpaks.
+  Dafür gingen die Desert Eagle und die ganze .44-Munition weg. Ergebnis: 6 Stimpaks, 567 $ (`r4_450_tanker_stims`).
+  Achtung: Der Verkauf legt auch die P90c aus der Hand ins Inventar, vor dem Kampf `wield`.
+- **Tanker ohne Aliens:** Vom Startpunkt (101,139) direkt zur Westtreppe 154193 (58,106), 82 Felder, nach Ebene 2
+  und zum Brückenrechner. Auf Ebene 1 muss Ada nicht.
+- Auf encfite gab es diesmal die 15000 XP; Stufe 16, Perk Bonus Rate of Fire, Small Guns 175 %. UIDs ändern sich bei
+  jedem Laden: Treppen jetzt nach `extra.destinationMap` suchen (128 encdet, 134 enctrp, 132 encpres, 133 encrctr,
+  131 encgd), Türen nach Position.
+- encpres (`r4_456_pres_ready`, P90c voll, 24 + 168 Schuss): **zwei Feuerstöße + Einzelschuss** töteten Richardson in
+  Runde 1 (dritter Versuch). Runde 2: Schlüssel genommen (107 HP). Dann zur Reaktortreppe, 34 Felder.
+  Stimpak (2 AP) und Laufen in derselben Runde: Ada kam nur 5 Felder weit. Pro Gegnerrunde etwa 21 Schaden von
+  Robotern und Bird. Ada starb vor der Treppe.
+- **Bewertung:** Sobald Richardson tot ist, kostet jeder Weg aus encpres zu viel. Nächster sinnvoller Versuch: in
+  Runde 2/3 zuerst Vizepräsident Bird (55 HP) und den Sekretär (55 HP) mit Feuerstößen erledigen, die Roboter
+  (120 HP) danach, statt zu fliehen. Oder Richardson von einer Stelle aus angreifen, an der die Roboter nicht vorbei
+  müssen. Alternativ Granite (§19).
+
+## 35. Kampf in encpres und Granite (2026-12-16)
+
+- **Durchkämpfen in encpres** (ab `r4_456_pres_ready`, Helfer jetzt in `agent_saves/r4_encpres.js`): Richardson fiel
+  zweimal in Runde 1 (Feuerstoß-Kritischer bzw. zwei Feuerstöße). Bird und der Sekretär starben in den nächsten Runden.
+  Danach rückten 3 Wachen (je 200 HP) und 2 Roboter (je 120 HP) an. Ada starb in beiden Versuchen.
+  Zwei Fehler im Helfer: `combat.whoseTurn` ist ein Index, kein Objekt (`observe().combat.playerTurn` nehmen), und
+  direkt nach `endTurn` ist `playerTurn` noch kurz gesetzt.
+- **Granite** (Rückfall nach zwei Fehlschlägen): ab `r4_444_l17` (Zweig mit Speech 112 %, Reaktor aus, Richardson lebt,
+  encpres friedlich) → Treppe nach encgd (131) → encfite, Ada bei (67,97) neben Sgt. Granite (`r4_461_granite`).
+  Dialog: „get back to my people“ → „Who's that?“ → „Sounds like bad news“ → „not a mutant“ → „hard time getting
+  past“ → „Pity me?“ (Node011a, Speech −75; sonst Node013a, −100) → Node012 „Unless you help me get past Horrigan“
+  → Node015: **432 = 1, +1500 XP** (`r4_462_granite_joined`).
+  - Fallstrick beim Wiederholen: Bleibt nach einem Fehlversuch der Dialog offen (Node014), tut `load()` nichts, und
+    jeder weitere „Versuch“ ist derselbe alte Dialog. Erst schließen, dann laden. Der Wurf selbst ist in Ordnung
+    (skillRoll Speech −75 bei 112 %: 115 von 300 Erfolge).
+- **Blockiert:** Granites Trupp und Ada stehen westlich der Tür `QIEndDor` (80,96), Frank östlich bei (110,90). Die
+  Tür ist gesperrt. Ihr Skript (qienddor) hält sie nur geschlossen; entsperren muss sie das Kartenskript von encfite.
+  Das ist der Fehler, den die Hauptsitzung als CA390 auf einem eigenen Zweig behoben hat (Kartenskripte bekommen
+  CEs verstecktes Besitzerobjekt). Wie verlangt nicht umgangen. Der Granite-Weg zum Abspann geht auf diesem Zweig
+  erst nach dem Merge von CA390.
+
+### 35a. Korrektur: QIEndDor ist kein CA390-Fehler; Schleichen gelingt, Frank nicht
+
+- **Korrektur zu §35:** Die Tür `QIEndDor` (80,96, Tile 19280) ist in der Karte unverschlossen. Frank verschließt sie
+  selbst: `qcfrank` `talk_p_proc` ruft `obj_close` + `obj_lock` auf 19280 auf, sobald er spricht, und
+  `critter_p_proc` startet dieses Gespräch, sobald `obj_can_see_obj(Frank, dude)` wahr ist (Reaktor aus). Nichts
+  entsperrt sie wieder; das ist Vanilla. CA390 betrifft nur die zweite Tür (16719), die `encfite` nach Franks Tod
+  öffnet. In `r4_462` hatte Frank Ada schon gesehen.
+- **Schleichen:** ab `r4_461_granite` Sneak an (`useSkill('sneak', player.uid)`). Bei Sneak 25 % braucht es ein paar
+  An/Aus-Versuche, bis `sneakWorking` gilt. `dh2agent.canSee(x,y,frankUid)` zeigt die Lage: Ohne wirkendes Sneak sieht
+  Frank den ganzen Gang hinter der Tür, mit wirkendem Sneak nur noch die Kacheln nahe bei ihm. Granite-Dialog
+  unter Sneak (gelingt), dann zu Fuß nach (86,100): Tür offen und unverschlossen, Granite und 3 Trupps östlich der Tür
+  (`r4_463_granite_sneak`, `r4_464_inside_door`).
+- **Kampf:** Frank (999 HP) eröffnet mit einem Treffer, Ada 112 → 33 HP. Die 7 Geschütztürme (je 75 HP) kämpfen
+  für Frank, weil `GVAR_ENCLAVE_TURRET_HELP_PLAYER` (578) nicht gesetzt ist. Das Terminal `QITurTrm` (119,105) setzt
+  ihn nur mit dem Präsidenten-Passkey (`Node021a` → `Node022`), und den hat nur, wer Richardson tötet.
+  In diesem Zweig lebt Richardson. Nach 5 Runden: Frank 640 HP, Granite tot, ein Trupp mit 4 HP, P90c leer
+  (12 Schuss, keine Stimpaks in diesem Zweig). Abgebrochen.
+- **Die zwei Zweige schließen sich aus:** Speech 112 (Granite) gibt es nur im Zweig ab `r4_444`. Passkey, 6 Stimpaks
+  und 168 Schuss gibt es nur im Zweig ab `r4_456`, nach Richardsons Tod. Aus encpres ist Ada dort nicht
+  herausgekommen. Ein gangbarer Weg wäre ein neuer Zweig ab `r4_443_reactor_off` mit Einkauf in San Francisco
+  (Munition, Stimpaks) und dann Granite. Den Passkey bräuchte es trotzdem.
+
+## 36. Letzter Anlauf: Sprengstoff für Richardson (2026-12-16)
+
+- **Neuer Zweig ab `r4_429_sf_ammo`** (Chinatown, 0 $). Der von der Hauptsitzung vorgeschlagene Start `r4_443` ging
+  nicht: Dort läuft der Reaktor-Countdown schon. Plastiksprengstoff kostet bei Mai Da Chiang 2802 $. Getauscht gegen
+  Desert Eagle, alle .44-Munition, 2 RadAway, 2 Booze, Xander-Wurzel, leeren Jet-Kanister, 1 Stimpak und 3 Packungen
+  10mm AP (Angebotswert 2869). Rest: 2 Stimpaks, 120 Schuss 10mm AP (`r4_470_sf_c4`).
+  Mai Das Ware liegt auf dem Tisch `FIGunTbl`. Benutzen oder Steal auf den Tisch startet nur seinen Dialog
+  (figuntbl `use_p_proc` → Timer → `dialogue_system_enter`), Stehlen geht so nicht.
+- Weltkarte → Tanker-Eingang → Westtreppe → Brücke „Go.“ (kein Alien). Stufe 15: 20 Punkte Speech 82 → 112 %
+  (`r4_471_tanker_speech`). encdock → encfite (+15000 XP, Stufe 16: 20 Punkte Steal 20 → 40 %, `r4_474`) → encdet →
+  enctrp: mittlere Türspalte von Hand, 16 HP Bodenschaden, G.E.C.K.-Tür (`r4_475`) → encpres (`r4_476`).
+  APA als Verkleidung: niemand griff an.
+- **Richardson** (84,68, 55 HP, hält den Präsidenten-Schlüssel in der Hand). Ada neben ihm (`r4_477_next_to_richardson`).
+  Er spricht Ada an; mit „I'm lost … Goodbye“ endet das Gespräch friedlich.
+  - Schärfen (60 s) und Unterschieben im Stehlfenster gelang beim ersten Wurf (Steal 40 %, kein Kampf, +10 XP). Dann
+    jedes Mal „Due to your inept handling, the explosive detonates prematurely“ (Traps 17 %: misc.msg 4000, CE
+    `_obj_use_explosive`: halbe Zeit). Es gab aber **keine Explosion**: Die Ladung (pid 209) blieb in Richardsons
+    Inventar, er behielt 55 HP.
+  - **CA343** (run 6, 6985e2e3: Gegenstände wurden beim Tausch zwischen Inventaren kopiert) per Cherry-pick
+    übernommen (`9e8cc49d`). Danach dasselbe Bild: Das Zeitereignis `explosion` hängt an einem Objekt mit derselben
+    uid 117861, das **niemand trägt** (`timeEventList`: nicht in Adas, nicht in Richardsons Inventar, nicht auf der
+    Karte). Es gibt also noch einen zweiten Kopierweg zwischen `useItem` (Schärfen, CE inventory.cc
+    itemRemove/itemAdd) und dem Unterschieben. Nach einem `load()` lagen außerdem noch Ereignisse vom alten Stand in
+    der Liste. Nicht weiter verfolgt, **Folgeaufgabe**.
+  - Gegenprobe: geschärft auf den Boden neben Richardson gelegt (`drop`), weggegangen. Die Ladung ging vorzeitig los,
+    Richardson behielt 7 HP, und der ganze Raum ging in den Kampf. Das ist dieselbe Lage wie in §33a/§34, aus der
+    Ada nie herauskam.
+- **Lauf beendet**, auf Wunsch der Hauptsitzung nach diesem letzten Anlauf.
+
+## 37. Schlussbilanz Lauf 4
+
+**46 von 110 Quests erledigt** (Stand `r4_428_made_man`; die Bohrinsel bringt keine weitere Quest aus quests.txt,
+nur den Abspann). Den Abspann hat Ada in diesem Lauf nicht erreicht. Er war in einem früheren Zweig schon einmal
+erreicht (`r4_262`ff., §26).
+
+Zwei Zeitlinien auf der Bohrinsel, beide festgefahren:
+
+| Zweig | Start | hat | gescheitert an |
+|---|---|---|---|
+| A „Kampf“ | `r4_450` (Small Guns 175 %) | 6 Stimpaks, 168 Schuss, Passkey nach Richardsons Tod in Runde 1 | encpres feindlich: 5 Wachen (je 200 HP), 2 Roboter; drei Fluchten und zwei Durchkämpf-Versuche tödlich |
+| B „Granite“ | `r4_444` (Speech 112 %) | Granite schließt sich an, Schleichen an Frank vorbei | ohne Passkey kämpfen Franks 7 Türme für ihn; Frank 999 HP, Granite tot, Munition leer |
+| C „Sprengstoff“ | `r4_429` → `r4_477` | Speech 112, Steal 40, APA, Sprengstoff untergeschoben | die untergeschobene Ladung explodiert nicht (Engine), gedroppt reicht sie nicht für Richardson |
+
+Was einen Sieg bräuchte: den zweiten Kopierweg beim Schärfen beheben (dann Zweig C ab `r4_477`: Ladung
+unterschieben, Schlüssel vom Boden, Granite, Schleichen, Turm-Terminal, Frank), oder mehr Traps vor dem Schärfen.
+
+Gefundene Engine-Themen dieses Laufs (alle im Journal oben): der zweite Kopierweg beim Schärfen (§36, offen), ein toter
+Spieler lief noch ~40 Felder und wechselte die Karte (§33a, offen), Puzzle-Türen ohne Lock-Bit (CA390, anderswo behoben),
+übernommen: CA343 (`9e8cc49d`). Agent-Fallstricke: offener Dialog blockiert `load()`, `combat.whoseTurn` ist ein Index,
+der Charakterbildschirm-Helfer brach mit Escape ab (§31a).

@@ -411,7 +411,14 @@ export const combatAiTurnMethods = {
                 }
             }
         }
-        const st: AiTurnState = obj._aiTurn
+        const st: AiTurnState | undefined = obj._aiTurn
+        if (!st) {
+            // An action's callback after the combat ended (combatOver clears the turn state — the
+            // dude died during this critter's attack): CE's _combat_ai runs in one go and never
+            // resumes after _combat_over, so there is no turn left to continue (known_bugs CA300)
+            dbg('ai', `[AI] ${actorName(obj)}: turn callback after the combat ended — ignored`)
+            return
+        }
         if (AP.getAvailableMoveAP() <= 0) {
             return this.nextTurn()
         }

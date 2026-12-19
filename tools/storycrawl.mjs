@@ -12,14 +12,30 @@
 //
 // Default maps: arvillag,klamall,kladwtwn,denbus1. Needs the extracted game data: local only.
 // Environment: STORY_PORT (default 8127), PARITY_PYTHON.
+//
+// STORY_IMPORT=1: the crawl from the browser import alone (wiki/browser_import_plan.md), with the server
+// and Playwright profile of tools/importProfile.mjs (STORY_IMPORT=fresh imports again). The VM only (an
+// import has no .lua); fails on page errors and on every synchronous request for a game file (the
+// service worker never sees one). --compare a pipeline run (--save, without STORY_IMPORT) checks that
+// the import gives the same VM traces.
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import {
+    checkImportSrc,
+    countSyncXhr,
+    ensureImport,
+    importPort,
+    launchImportProfile,
+    missedSyncXhr,
+    startImportServer,
+} from './importProfile.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const port = Number(process.env.STORY_PORT || 8127)
+const importMode = process.env.STORY_IMPORT
+const port = Number(process.env.STORY_PORT || (importMode ? importPort : 8127))
 const arg = (name) => {
     const i = process.argv.indexOf(name)
     return i >= 0 ? process.argv[i + 1] : null
@@ -58,12 +74,10 @@ async function waitForServer(base) {
     throw new Error(`storycrawl: http.server did not answer on port ${port}`)
 }
 
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']
+
 async function launchBrowser() {
-    const args = [
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--autoplay-policy=no-user-gesture-required',
-    ]
+    if (importMode) return await launchImportProfile(args)
     try {
         return await chromium.launch({ headless: true, args })
     } catch {
@@ -75,9 +89,12 @@ async function launchBrowser() {
 async function crawl(base, backend) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+        const page = importMode
+            ? browser.pages()[0] || (await browser.newPage())
+            : await browser.newPage({ viewport: { width: 800, height: 600 } })
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
+        await page.addInitScript(countSyncXhr)
         await page.goto(`${base}play.html?${maps[0]}#script_backend=${backend}&dev`)
         await page.waitForFunction(
             () =>
@@ -98,7 +115,8 @@ async function crawl(base, backend) {
         }, maps)
         if (!report) throw new Error(`storycrawl (${backend}): runStoryCrawler returned nothing`)
         if (report.backend !== backend) throw new Error(`storycrawl: asked for ${backend}, ran ${report.backend}`)
-        return { traces: Object.fromEntries(report.maps.map((m) => [m.map, m.trace])), errors }
+        const missed = importMode ? await missedSyncXhr(page) : []
+        return { traces: Object.fromEntries(report.maps.map((m) => [m.map, m.trace])), errors, missed }
     } finally {
         await browser.close()
     }
@@ -122,9 +140,12 @@ let inconclusive = 0
 async function replay(base, backend, recording) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+        const page = importMode
+            ? browser.pages()[0] || (await browser.newPage())
+            : await browser.newPage({ viewport: { width: 800, height: 600 } })
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
+        await page.addInitScript(countSyncXhr)
         await page.goto(`${base}play.html?${recording.start?.currentMap ?? "arvillag"}#script_backend=${backend}&dev`)
         await page.waitForFunction(
             () =>
@@ -143,7 +164,7 @@ async function replay(base, backend, recording) {
             },
             { rec: recording, stop: process.argv.includes('--stop') },
         )
-        return { report, errors }
+        return { report, errors, missed: importMode ? await missedSyncXhr(page) : [] }
     } finally {
         await browser.close()
     }
@@ -155,23 +176,27 @@ function firstDiff(a, b) {
     return null
 }
 
-const server = await startServer()
+if (importMode) checkImportSrc('storycrawl')
+const server = importMode ? await startImportServer(root, port) : await startServer()
 let failed = false
 try {
     const base = `http://127.0.0.1:${port}/`
     await waitForServer(base)
+    if (importMode) await ensureImport(base, args, importMode === 'fresh')
     if (replayFile) {
         const raw = readFileSync(replayFile)
         const recording = JSON.parse((raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw).toString('utf8'))
         for (const backend of backends) {
             const started = Date.now()
-            const { report, errors } = await replay(base, backend, recording)
-            const n = report.divergences.length
+            const { report, errors, missed } = await replay(base, backend, recording)
+            const n = report.divergences.length + missed.length
             console.log(
                 `${n ? 'FAIL' : 'ok  '} replay (${backend}): ${report.replayed}/${report.entries} entries, ` +
                     `${n} divergences, ${errors.length} page errors, ${Math.round((Date.now() - started) / 1000)} s` +
-                    (report.stopped ? `, stopped: ${report.stopped}` : ''),
+                    (report.stopped ? `, stopped: ${report.stopped}` : '') +
+                    (importMode ? `, ${missed.length} synchronous requests the service worker does not answer` : ''),
             )
+            for (const u of missed.slice(0, 10)) console.log('  missed: ' + u)
             for (const d of report.divergences.slice(0, 10))
                 console.log(
                     `  #${d.i} ${d.t}: ${d.what} recorded ${JSON.stringify(d.recorded)} replayed ${JSON.stringify(d.replayed)}`,
@@ -181,7 +206,8 @@ try {
         throw null // done: skip the crawl
     }
     const runs = {}
-    for (const backend of ['vm', 'lua']) {
+    const crawled = importMode ? ['vm'] : ['vm', 'lua']
+    for (const backend of crawled) {
         const started = Date.now()
         runs[backend] = await crawl(base, backend)
         const steps = Object.values(runs[backend].traces).reduce((s, t) => s + t.length, 0)
@@ -189,8 +215,22 @@ try {
             `${backend}: ${Object.keys(runs[backend].traces).length} maps, ${steps} trace lines, ` +
                 `${Math.round((Date.now() - started) / 1000)} s, ${runs[backend].errors.length} page errors`,
         )
+        for (const e of runs[backend].errors.slice(0, 10)) console.log('  page error: ' + e.split('\n')[0])
+        if (importMode) {
+            const missed = runs[backend].missed
+            console.log(`${missed.length ? 'FAIL' : 'ok  '} ${missed.length} synchronous requests the service worker does not answer`)
+            const byFolder = {}
+            for (const u of missed) {
+                const k = u.split('?')[0].replace(/[^/]+$/, '*')
+                byFolder[k] ??= new Set()
+                byFolder[k].add(u.split('?')[0])
+            }
+            for (const [k, files] of Object.entries(byFolder))
+                console.log(`  ${k}: ${missed.filter((u) => u.split('?')[0].startsWith(k.slice(0, -1))).length} requests, ${files.size} files (${[...files].slice(0, 4).map((f) => f.slice(f.lastIndexOf('/') + 1)).join(', ')}${files.size > 4 ? ', …' : ''})`)
+            if (missed.length || runs[backend].errors.length) failed = true
+        }
     }
-    for (const map of maps) {
+    for (const map of importMode ? [] : maps) {
         const vm = runs.vm.traces[map]
         const lua = runs.lua.traces[map]
         if (!vm || !lua) {
@@ -213,7 +253,7 @@ try {
     }
     if (compareWith) {
         const old = JSON.parse(readFileSync(compareWith, 'utf8'))
-        for (const backend of ['vm', 'lua']) {
+        for (const backend of crawled) {
             for (const map of maps) {
                 const d = firstDiff(old[backend]?.[map] ?? [], runs[backend].traces[map] ?? [])
                 if (d && isTimingNoise(d)) {
@@ -233,7 +273,7 @@ try {
         }
     }
     if (saveTo) {
-        writeFileSync(saveTo, JSON.stringify({ vm: runs.vm.traces, lua: runs.lua.traces }))
+        writeFileSync(saveTo, JSON.stringify(Object.fromEntries(crawled.map((b) => [b, runs[b].traces]))))
         console.log(`traces saved to ${saveTo}`)
     }
 } catch (e) {

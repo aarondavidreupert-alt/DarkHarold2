@@ -934,12 +934,34 @@ function setTargetImage(url: string, isHotspot: boolean): void {
     $worldmapTarget!.classList.toggle('wmHotspotShape', isHotspot)
 }
 
+// DH2 (code_quality Q13, wiki/browser_import_plan.md): leaving the world map for a local map
+// fetches the map's files first (map/prefetch.ts), so loadMap reads none of them synchronously —
+// a synchronous request the browser import's service worker would not answer. Meanwhile the world
+// map stays open and ignores another exit; `load` then changes the state and loads the map.
+let exitPending = false
+
+/** Whether a world-map exit is fetching its map (uiWorldmap.ts enterAreaEntrance asks). */
+export function worldmapExitPending(): boolean {
+    return exitPending
+}
+
+export async function loadMapFromWorldmap(mapName: string, load: () => void): Promise<void> {
+    exitPending = true
+    try {
+        await prefetchMap(mapName)
+    } finally {
+        exitPending = false
+    }
+    load()
+    uiPort.uiCloseWorldMap()
+}
+
 // CE worldmap.cc wmWorldMapFunc, hotspot release: the town map only for an area already
 // visited (visitedState 2) that has town-map art (mapFid); otherwise the map of the first
 // open entrance (wmAreaFindFirstValidMap — entrance 0 is opened when none is) loads at its
-// map header's start (mapLoadById), and the area becomes visited.
-export function enterArea(area: Area): void {
-    if (encounterRunning) {
+// map header's start (mapLoadById), and the area becomes visited. Resolves once loadMap ran.
+export async function enterArea(area: Area): Promise<void> {
+    if (exitPending || encounterRunning) {
         return
     }
     recordAction({ t: 'wmArea', id: area.id })
@@ -955,15 +977,17 @@ export function enterArea(area: Area): void {
         entrance = area.entrances[0]
         entrance.state = true
     }
-    area.visitedState = 2
-    if (_isInCar) {
-        setIsInCar(false)
-        setCarAreaId(area.id)
-    }
-    dbg('worldmap', `[Worldmap] entering ${area.name} → ${entrance.mapName} (no town map)`)
-    setWorldmapEntryPending(true) // [dh2] worldmap_entry (map/worldmapEntry.ts)
-    world.gMap!.loadMap(entrance.mapName)
-    uiPort.uiCloseWorldMap()
+    const mapName = entrance.mapName
+    await loadMapFromWorldmap(mapName, () => {
+        area.visitedState = 2
+        if (_isInCar) {
+            setIsInCar(false)
+            setCarAreaId(area.id)
+        }
+        dbg('worldmap', `[Worldmap] entering ${area.name} → ${mapName} (no town map)`)
+        setWorldmapEntryPending(true) // [dh2] worldmap_entry (map/worldmapEntry.ts)
+        world.gMap!.loadMap(mapName)
+    })
 }
 
 // CE worldmap.cc wmMapMarkMapEntranceState(mapIdx, elevation, state): only a saved map
@@ -1074,12 +1098,12 @@ export function init(): void {
         if (area !== null) {
             setTargetImage('art/intrface/hotspot1.png', true)
             e.stopPropagation()
-            enterArea(area)
+            void enterArea(area)
         } else if (worldmapPlayer!.target === null) {
             setTargetImage('art/intrface/hotspot1.png', true)
             e.stopPropagation()
             markerClickHandled = true
-            enterWilderness()
+            void enterWilderness()
         }
     }
     $worldmapTarget!.onmouseleave = function () {
@@ -1282,9 +1306,9 @@ export function areaIdContainingMap(mapName: string): number {
 // CE ref: worldmap.cc:3141-3172 — clicking the party marker while stopped outside
 // every area enters map 0 (Desert Encounter 1, whatever the terrain). In the car the
 // party gets out; the car stays in the area containing that map (Area 26 "Random"),
-// whose map script places it.
-export function enterWilderness(): void {
-    if (encounterRunning) {
+// whose map script places it. Resolves once loadMap ran.
+export async function enterWilderness(): Promise<void> {
+    if (exitPending || encounterRunning) {
         return
     }
     recordAction({ t: 'wmWild' })
@@ -1292,14 +1316,15 @@ export function enterWilderness(): void {
     if (!mapName) {
         return
     }
-    dbg('worldmap', `[Worldmap] party marker outside any area → map 0 (${mapName})`)
-    if (_isInCar) {
-        setIsInCar(false)
-        _currentCarAreaId = areaIdContainingMap(mapName)
-        dbg('worldmap', `car parked at area ${_currentCarAreaId}`)
-    }
-    world.gMap!.loadMap(mapName)
-    uiPort.uiCloseWorldMap()
+    await loadMapFromWorldmap(mapName, () => {
+        dbg('worldmap', `[Worldmap] party marker outside any area → map 0 (${mapName})`)
+        if (_isInCar) {
+            setIsInCar(false)
+            _currentCarAreaId = areaIdContainingMap(mapName)
+            dbg('worldmap', `car parked at area ${_currentCarAreaId}`)
+        }
+        world.gMap!.loadMap(mapName)
+    })
 }
 
 // CE ref: worldmap.cc:3052-3082 — out of gas: travel stops, the party leaves the car,

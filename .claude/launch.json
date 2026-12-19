@@ -40,18 +40,18 @@
       "port": 8125
     },
     {
-      "name": "dh2-agent-6",
+      "name": "dh2-agent-5",
       "runtimeExecutable": "python",
       "runtimeArgs": [
         "agent/server.py",
         "--port",
-        "8129",
+        "8127",
         "--fallback",
         "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2",
         "--saves",
         "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
       ],
-      "port": 8129
+      "port": 8127
     }
   ]
 }

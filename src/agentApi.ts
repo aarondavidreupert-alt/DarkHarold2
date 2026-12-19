@@ -28,6 +28,8 @@ import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
+import { stealLists } from './uiSteal.js'
+import { getReplayControl } from './actionLog.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
@@ -76,9 +78,11 @@ function dialogueOptions(): HTMLElement[] {
     return area ? (Array.from(area.children) as HTMLElement[]) : []
 }
 
+// CE object.cc _obj_intersects_with: a hidden object (OBJECT_HIDDEN, set_obj_visibility 1) is never under
+// the mouse, so the player can't talk to, use or attack it. The agent talked to a hidden Torr (AG120).
 function byUid(uid: number): Obj | null {
     const objs = globalState.gMap?.getObjects() ?? []
-    return objs.find((o: Obj) => o.uid === uid) ?? null
+    return objs.find((o: Obj) => o.uid === uid && o.visible !== false) ?? null
 }
 
 // The object as the mouse finds it: a hidden one (OBJECT_HIDDEN, DH2 `visible === false`) is never
@@ -643,6 +647,11 @@ function lootDrag(slot: number, plant = false): Promise<Record<string, unknown>>
         img.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: x0, clientY: y0, bubbles: true }))
         window.dispatchEvent(new MouseEvent('mousemove', { clientX: x1, clientY: y1, bubbles: true }))
         window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: x1, clientY: y1, bubbles: true }))
+        // the browser follows a real release with a click on the common ancestor of the press and the
+        // release; the drag end waits for it (dragdrop.ts swallows it), else it eats the next click —
+        // the Move Items window's ALL button (AG170)
+        const common = img.closest('#lootBox') ?? document.body
+        common.dispatchEvent(new MouseEvent('click', { button: 0, clientX: x1, clientY: y1, bubbles: true }))
     })
 }
 
@@ -1727,6 +1736,28 @@ function choose(i: number): Promise<Record<string, unknown>> {
     return act(() => opts[i].click())
 }
 
+/** In the steal window (uiSteal.ts): drag the target's item `name` to the thief, or with `plant` the thief's item
+ *  to the target, as the mouse does. This is the same attempt the action recorder replays: the amount box for a
+ *  stack (`popup`), then CE skillsPerformStealing. CE has no Take All while stealing (inventory.cc
+ *  _setup_inventory), so the agent had no way to steal (AG122). */
+function steal(name: string, plant = false): Promise<Record<string, unknown>> {
+    const lists = stealLists()
+    const control = getReplayControl('stMove')
+    if (!lists || !control) {
+        return Promise.resolve({ error: 'no steal window open' })
+    }
+    // the target's hand items and worn armor are not in the window (CE inventoryOpenLooting, _gIsSteal)
+    const item = (plant ? lists.thief : lists.target).find(
+        (o) => (o.name ?? '').toLowerCase() === name.toLowerCase() && (plant || ((o.flags ?? 0) & 0x7000000) === 0),
+    )
+    if (!item) {
+        return Promise.resolve({ error: `no ${name} to ${plant ? 'plant' : 'steal'}` })
+    }
+    return act(() => {
+        void control({ t: 'stMove', ip: item.pid, plant: plant || undefined })
+    })
+}
+
 function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
     const blocked = busy()
     if (blocked) {
@@ -1800,6 +1831,11 @@ function save(name: string, slot = -1): Promise<number> {
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
+    // CE main.cc mainLoop: the dude's death ends the game (showDeath, back to the main menu) — there is
+    // no save after it. The agent saved during the death scene, and the save loaded a dead player (AG119).
+    if (globalState.player?.dead) {
+        return Promise.reject(new Error('cannot save: the player is dead (CE)'))
+    }
     // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
     // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {
@@ -1810,12 +1846,11 @@ function save(name: string, slot = -1): Promise<number> {
     if (uiState.gameUIDisabled) {
         return Promise.reject(new Error('cannot save during a scripted scene (CE gameUiDisable): settle() first'))
     }
-    // CE game.cc gameHandleKey (Ctrl+S / F4) runs in the main loop only: a dialogue, a barter, a
-    // loot or inventory window runs its own loop. A save in a barter kept the merchant's stock in
-    // his script's hidden box (fcgunmer moves it there for the talk) and his tables' goods on him (AG147)
-    const busyModes: UIMode[] = [UIMode.dialogue, UIMode.barter, UIMode.loot, UIMode.inventory, UIMode.companionControl]
-    if (busyModes.includes(globalState.uiMode)) {
-        return Promise.reject(new Error(`cannot save in ${UIMode[globalState.uiMode]} (CE: main loop only)`))
+    // CE game.cc gameHandleKey is the only place the save keys (F4, F6) are read: a dialogue, barter, loot,
+    // inventory or other window runs its own input loop without them. The agent saved in the middle of a
+    // dialogue with Chris in Navarro (AG121).
+    if (globalState.uiMode !== UIMode.none) {
+        return Promise.reject(new Error(`cannot save with a window open (${UIMode[globalState.uiMode]}) (CE)`))
     }
     return new Promise((r) => gameSave(name, slot, r))
 }
@@ -2026,7 +2061,9 @@ export function installAgentApi(): void {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'),
         lootDone: () => clickId('lootBoxDoneButton'),
-        steal: (slot: number) => lootDrag(slot),
+        // steal(slot) from run 4 (AG148) and steal(name[, plant]) from run 3 (AG122) share the name
+        steal: (what: number | string, plant = false) =>
+            typeof what === 'number' ? lootDrag(what) : steal(what, plant),
         plant: (slot: number) => lootDrag(slot, true),
         lootTake: (slot: number) => lootDrag(slot),
         pickPerk: (name: string) => pickPerk(name),

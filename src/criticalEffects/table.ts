@@ -58,7 +58,18 @@ function patchedTables(): CriticalHitDescription[][][] {
     return tables
 }
 
-export const CRITICAL_HIT_TABLES: readonly (readonly (readonly CriticalHitDescription[])[])[] = patchedTables()
+type CriticalTables = readonly (readonly (readonly CriticalHitDescription[])[])[]
+let tables: CriticalTables | null = null
+
+/** The critical hit tables (CE criticalsInit), built on first use: ddraw.ini is read once the boot
+ *  has prefetched it (main.ts), not while the modules load — a synchronous request then would miss
+ *  the browser import's service worker (wiki/browser_import_plan.md). */
+export function criticalHitTables(): CriticalTables {
+    if (!tables) {
+        tables = patchedTables()
+    }
+    return tables
+}
 
 // Kept for init.ts: the tables are compiled in, nothing to load.
 export function loadTable(): void {}

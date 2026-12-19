@@ -21,9 +21,11 @@ DarkHarold2 is a semi-faithful browser recreation of Fallout 2, forked from the 
 - `npm run parity` — `tools/luadiff.html` in headless Chromium (Playwright); must print the luadiff baseline line.
   Needs the extracted game data: local only, not in CI
 - `npm run smoke` / `npm run storycrawl` — headless game boot (page errors, `SMOKE_SYNC_XHR=1` counts blocking
-  requests) and the story crawler on both backends (VM = Lua, `--compare` a saved run). Local only, like parity
+  requests; `SMOKE_IMPORT=1` / `STORY_IMPORT=1` run from a browser import only) and the story crawler on both backends (VM = Lua, `--compare` a saved run). Local only, like parity
 - `npm run checks` — every `*check` script in one run, one summary (local, needs the game data). Before a release:
   `wiki/code_quality.md` → "Release checklist" (parity, smoke, storycrawl, checks)
+- `npm run importcheck -- [<install> [<reference>]]` — the browser import (`src/import/`) run in Node on the install
+  and diffed against the Python pipeline's output, per stage (part of `checks`; local only, like parity)
 - `npm run format` (Prettier, checked in CI), `npm run cycles` (import cycles; CI: largest ≤ 25 modules; game logic calls UI windows through `uiPort`, never by import)
 - CI (`.github/workflows/ci.yml`): build (0 errors, `strict`), import-cycle ratchet, Prettier, lint ratchet, `npm test`.
   Everything else (play testing, story crawler) is manual in the browser
