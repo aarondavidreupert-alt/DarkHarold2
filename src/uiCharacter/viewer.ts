@@ -692,6 +692,8 @@ export function showCharacterScreen() {
             maxHp: newStatSet.get('Max HP'),
             conditions: CONDITIONS.map(([, active]) => active()),
             stats: newStatSet,
+            armorBonus: (stat) =>
+                stat === 'AC' ? player.getArmorAC() : stat === 'DR Normal' ? player.getArmorDR('Normal') : 0,
             onInfo: (label, kind) =>
                 kind === 'condition'
                     ? showInfoCard(conditionTitle(label), CONDITION_TEXTS[label] ?? label, CONDITION_IMG[label])

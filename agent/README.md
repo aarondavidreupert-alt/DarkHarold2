@@ -40,6 +40,8 @@ frames it missed, up to the clock.
 | `examine(uid)` | the action menu's Look: the description goes to the log (scripts may roll Perception or advance a quest there) |
 | `lootAll()`, `lootDone()` | in the loot screen: take everything / close it |
 | `steal(slot)`, `plant(slot)`, `lootTake(slot)` (a number) | drag the `slot`-th item (`observe().loot` order) to the other side, as the mouse does: in the steal window (no Take All, as CE) a steal or plant attempt with its Steal roll; in a loot window one item |
+| `pickPerk(name)` | pick a perk in the perk dialog, which covers the character screen when it opens with a free perk (`observe().perkDialog` lists the names); skill points can be spent only after the pick |
+| `loadout(uid?)`, `prices(re?)` | equipment at a glance: armour with AC and DT / DR per damage type, both hands (an empty hand as its unarmed move), every weapon ranked, ammo per type with the guns that take it, healing items, money, weight and `warnings` (no armour, fewer than 3 healing items, fewer than 3 bursts, no free hand, heavy); `'party'` = everyone. `prices()` lists what merchants charged per piece, recorded each time `activeBarter` is read — check it before a trip |
 | `elevator(level, mapID?)` | ride the elevator on this elevation: walks onto its spatial (through its door), presses the button of that elevation (or another map's floor); `error` lists the `floors` when there is none |
 | `push(uid)` | the action menu's Push: the critter steps one hex aside (companions, most NPCs). `goto` pushes whoever blocks its way |
 | `useItemOn(item, target)` | use an inventory item on an object (a key on a door): the use crosshair, then a click on the target |
@@ -51,7 +53,7 @@ frames it missed, up to the clock.
 | `hitChances(uid)` | in combat: to-hit and crit chance of every mode against that critter, aimed modes per location with the target's own location names (CE `calledShotSelectHitLocation`); `bad` is why the attack would be refused now (`outOfRange`, `notEnoughAp`, `noAmmo` …) |
 | `attack(uid, {hand, mode, region})` | swap to the hand (hand button), cycle the item button to the mode, click the critter, pick the location in the called-shot window; omitted = current hand / mode, region `torso` |
 | `rest(until)` | the Pip-Boy's rest: `'healed'`, `'party'`, `'morning'`, `'noon'`, `'evening'`, `'midnight'`, `'10m'`, `'30m'` or 1–6 hours; refused where CE refuses (enemies near, combat); `interrupted` when an encounter or event stops it |
-| `talkTo(uid)` | walk to a critter and talk (`goto` + `use`), stops at the dialogue |
+| `talkTo(uid)` | talk to a critter: from where you stand under 9 hexes with a free line (CE `actionTalk`), else `goto` + `use`; stops at the dialogue |
 | `leaveMap(toMap?)` | walk to the nearest exit grid (to the world map, or the one leading to map `toMap`) |
 | `screenshot(name)` | write the current view to `agent/shots/<name>.jpg` |
 | `errors(all?)` | the game's error log (`src/errorLog.ts`, kept in each save): the kinds new or more frequent since the last call, worst first (`all`: every kind); check it after each stretch of play. Errors thrown by code you evaluate yourself (innermost frame `<anonymous>`) are not logged |
@@ -82,6 +84,12 @@ internals. The minimap uses the blocking data the pathfinder uses — the walls 
 Saves are ordinary IndexedDB records (origin `localhost:8124`), exported as JSON (a few MB each: every
 visited map is in it). To continue elsewhere: start the server, `await dh2agent.importSave('<file>.json')`,
 then `dh2agent.load(id)`. Saving in combat is refused, as in CE.
+
+`load(name)` loads the newest save of that name in the whole database, whatever branch of the game it came
+from. A helper that reuses one checkpoint name (`trav`, `cp`) and reloads it by name can load a save from an
+abandoned branch when the current trip has not written one yet (agent run 4, journal §31c: quest GVARs, known
+areas, XP and inventory jumped back a day). Keep the id `save()` / `saveAndExport()` returns and load that id;
+write the checkpoint before the trip starts.
 
 ## Automated checks (`npm run autocheck`)
 

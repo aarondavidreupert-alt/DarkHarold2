@@ -215,6 +215,10 @@ function uiEndBarterMode() {
 }
 
 let barterMerchant: Critter | null = null
+/** the merchant of the open barter screen, else null (agent price catalog, agentLoadout.ts) */
+export function barterMerchantNow(): Critter | null {
+    return barterMerchant
+}
 
 export function uiBarterMode(merchant: Critter) {
     uiState.uiMode = UIMode.barter
