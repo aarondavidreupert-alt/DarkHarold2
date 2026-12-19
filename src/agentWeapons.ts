@@ -328,7 +328,10 @@ export function weakestHeld(): { who: string; name: string; score: number } | nu
     if (!p) {
         return null
     }
-    const fighters: Critter[] = [p, ...(globalState.gParty?.getPartyMembers() ?? []).filter((m: Critter) => !m.dead)]
+    const fighters: Critter[] = [
+        p,
+        ...(globalState.gParty?.getPartyMembers() ?? []).filter((m: Critter) => m.type === 'critter' && !m.dead),
+    ]
     let low: { who: string; name: string; score: number } | null = null
     for (const c of fighters) {
         const s = scoreHeld(c)
@@ -372,7 +375,8 @@ export function agentNotices(): string[] {
     }
     out.push(...fighterNotices(p, p.name))
     for (const m of globalState.gParty?.getPartyMembers() ?? []) {
-        if (!(m as Critter).dead) {
+        // the car's trunk travels in the party too: no stats, no weapon (AG152)
+        if (m.type === 'critter' && !(m as Critter).dead) {
             out.push(...fighterNotices(m as Critter, (m as Critter).name))
         }
     }

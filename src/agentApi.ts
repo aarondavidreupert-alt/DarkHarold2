@@ -28,6 +28,8 @@ import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
+import { stealLists } from './uiSteal.js'
+import { getReplayControl } from './actionLog.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
 import { performObjectAction } from './uiContextMenu.js'
 import { elevatorFloors } from './uiElevator.js'
@@ -35,7 +37,9 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
-import { activeBarter } from './uiBarter.js'
+import { restHealableParty } from './rest.js'
+import { activeBarter, barterMerchantNow } from './uiBarter.js'
+import { loadoutOf, partyLoadout, priceCatalog, recordPrices } from './agentLoadout.js'
 import { agentNotices, sellWarning, weaponsOf } from './agentWeapons.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
@@ -74,9 +78,11 @@ function dialogueOptions(): HTMLElement[] {
     return area ? (Array.from(area.children) as HTMLElement[]) : []
 }
 
+// CE object.cc _obj_intersects_with: a hidden object (OBJECT_HIDDEN, set_obj_visibility 1) is never under
+// the mouse, so the player can't talk to, use or attack it. The agent talked to a hidden Torr (AG120).
 function byUid(uid: number): Obj | null {
     const objs = globalState.gMap?.getObjects() ?? []
-    return objs.find((o: Obj) => o.uid === uid) ?? null
+    return objs.find((o: Obj) => o.uid === uid && o.visible !== false) ?? null
 }
 
 // The object as the mouse finds it: a hidden one (OBJECT_HIDDEN, DH2 `visible === false`) is never
@@ -250,6 +256,12 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
         loading: !!globalState.isLoading,
         inCombat: !!globalState.inCombat,
     }
+    // the perk dialog covers the character screen (CE characterEditorShow runs perkDialogShow at once when the
+    // screen opens with a free perk): skill points wait for the pick — pickPerk(name) (AG149)
+    const perkRows = document.querySelectorAll<HTMLElement>('#perk-modal-overlay [data-perk]')
+    if (perkRows.length) {
+        out.perkDialog = [...perkRows].map((r) => r.dataset.perk)
+    }
     if (!p || !globalState.gMap) {
         return out
     }
@@ -297,18 +309,22 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
             null,
     }
     // the party members: a companion out of rounds fights with its fists (CE ai: no reload
-    // without ammo), and its health decides when to rest
+    // without ammo), and its health decides when to rest. The car's trunk travels in the
+    // party too (CE party_member.cc: the members are any objects; the critter ones are
+    // checked by PID_TYPE == OBJ_TYPE_CRITTER) — it has no stats, so it is left out (AG152)
     const onMap = globalState.gMap.getObjects() as Obj[]
-    out.party = (globalState.gParty?.getPartyMembers() ?? []).map((m: Critter) => ({
-        uid: m.uid,
-        name: m.name,
-        hp: m.getStat('HP'),
-        maxHp: m.getStat('Max HP'),
-        dead: !!m.dead,
-        weapon: m.equippedWeapon?.name ?? 'unarmed',
-        ammo: weaponAmmoInfo(m, m.equippedWeapon),
-        here: onMap.includes(m),
-    }))
+    out.party = (globalState.gParty?.getPartyMembers() ?? [])
+        .filter((m: Obj) => m.type === 'critter')
+        .map((m: Critter) => ({
+            uid: m.uid,
+            name: m.name,
+            hp: m.getStat('HP'),
+            maxHp: m.getStat('Max HP'),
+            dead: !!m.dead,
+            weapon: m.equippedWeapon?.name ?? 'unarmed',
+            ammo: weaponAmmoInfo(m, m.equippedWeapon),
+            here: onMap.includes(m),
+        }))
     if (globalState.inCombat && globalState.combat) {
         const c = globalState.combat
         out.combat = {
@@ -593,6 +609,21 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     // every action reports how its wait ended: 'still' (the player stands), 'screen' (a
     // screen or box waits for input) or 'timeout' (something still runs)
     return { ...observe(), settled: { why, ms: lastSettle.ms, ...(stalled ? { stalled } : {}) } }
+}
+
+/** Pick a perk in the open perk dialog: a click on the line, then on the selected line again, which is DONE
+ *  (CE character_editor.cc perkDialogHandleInput; uiCharacter/perkModal.ts). AG149. */
+function pickPerk(name: string): Promise<Record<string, unknown>> {
+    const row = [...document.querySelectorAll<HTMLElement>('#perk-modal-overlay [data-perk]')].find(
+        (r) => r.dataset.perk === name,
+    )
+    if (!row) {
+        return Promise.resolve({ error: `no perk ${name} in the perk dialog`, ...observe() })
+    }
+    return act(() => {
+        row.click()
+        row.click()
+    })
 }
 
 /** Drag the `slot`-th item image of the loot / steal window (`observe().loot` order) to the other side, as the
@@ -1457,12 +1488,7 @@ async function rest(until: string | number = 'party'): Promise<Record<string, un
     }
     let option = typeof until === 'number' ? (until >= 1 && until <= 6 ? until + 1 : -1) : (REST_OPTIONS[until] ?? -1)
     // the alarm clock lists "until the party is healed" only with a hurt party member
-    if (
-        option === 13 &&
-        !(globalState.gParty?.getPartyMembers() ?? []).some(
-            (m: Critter) => !m.dead && m.getStat('HP') < m.getStat('Max HP'),
-        )
-    ) {
+    if (option === 13 && !restHealableParty().some((m: Critter) => m.getStat('HP') < m.getStat('Max HP'))) {
         option = 12
     }
     if (option < 0) {
@@ -1597,8 +1623,20 @@ async function leaveMap(toMap?: number): Promise<Record<string, unknown>> {
 /** Walk up to a critter and talk to it; refuses when combat starts on the way (use() would then
  *  attack). */
 async function talkTo(uid: number): Promise<Record<string, unknown>> {
-    if (!onScreen(uid)) {
+    const o = onScreen(uid)
+    if (!o) {
         return { error: `no object ${uid} on screen` }
+    }
+    // CE actions.cc actionTalk: out of combat the dude talks from where he stands when the critter is
+    // under 9 hexes and the line to it is free (else he runs up first). The game's own click does that
+    // (playerUse → approachToTalk), so try it before the agent's goto: a walk-up first loses that
+    // time (AG151: Granite on the oil rig's deck, the turret countdown started the fight on the way)
+    const p = globalState.player
+    if (!globalState.inCombat && p && o.position && hexDistance(p.position, o.position) < 9) {
+        const r = await use(uid)
+        if (globalState.uiMode === UIMode.dialogue || globalState.inCombat) {
+            return r
+        }
     }
     const g = await goto(uid)
     if (globalState.inCombat) {
@@ -1698,6 +1736,28 @@ function choose(i: number): Promise<Record<string, unknown>> {
     return act(() => opts[i].click())
 }
 
+/** In the steal window (uiSteal.ts): drag the target's item `name` to the thief, or with `plant` the thief's item
+ *  to the target, as the mouse does. This is the same attempt the action recorder replays: the amount box for a
+ *  stack (`popup`), then CE skillsPerformStealing. CE has no Take All while stealing (inventory.cc
+ *  _setup_inventory), so the agent had no way to steal (AG122). */
+function steal(name: string, plant = false): Promise<Record<string, unknown>> {
+    const lists = stealLists()
+    const control = getReplayControl('stMove')
+    if (!lists || !control) {
+        return Promise.resolve({ error: 'no steal window open' })
+    }
+    // the target's hand items and worn armor are not in the window (CE inventoryOpenLooting, _gIsSteal)
+    const item = (plant ? lists.thief : lists.target).find(
+        (o) => (o.name ?? '').toLowerCase() === name.toLowerCase() && (plant || ((o.flags ?? 0) & 0x7000000) === 0),
+    )
+    if (!item) {
+        return Promise.resolve({ error: `no ${name} to ${plant ? 'plant' : 'steal'}` })
+    }
+    return act(() => {
+        void control({ t: 'stMove', ip: item.pid, plant: plant || undefined })
+    })
+}
+
 function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> {
     const blocked = busy()
     if (blocked) {
@@ -1771,6 +1831,11 @@ function save(name: string, slot = -1): Promise<number> {
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
+    // CE main.cc mainLoop: the dude's death ends the game (showDeath, back to the main menu) — there is
+    // no save after it. The agent saved during the death scene, and the save loaded a dead player (AG119).
+    if (globalState.player?.dead) {
+        return Promise.reject(new Error('cannot save: the player is dead (CE)'))
+    }
     // CE worldmap.cc wmWorldMapFunc's input loop has no save key: a save from the world map
     // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {
@@ -1781,12 +1846,11 @@ function save(name: string, slot = -1): Promise<number> {
     if (uiState.gameUIDisabled) {
         return Promise.reject(new Error('cannot save during a scripted scene (CE gameUiDisable): settle() first'))
     }
-    // CE game.cc gameHandleKey (Ctrl+S / F4) runs in the main loop only: a dialogue, a barter, a
-    // loot or inventory window runs its own loop. A save in a barter kept the merchant's stock in
-    // his script's hidden box (fcgunmer moves it there for the talk) and his tables' goods on him (AG147)
-    const busyModes: UIMode[] = [UIMode.dialogue, UIMode.barter, UIMode.loot, UIMode.inventory, UIMode.companionControl]
-    if (busyModes.includes(globalState.uiMode)) {
-        return Promise.reject(new Error(`cannot save in ${UIMode[globalState.uiMode]} (CE: main loop only)`))
+    // CE game.cc gameHandleKey is the only place the save keys (F4, F6) are read: a dialogue, barter, loot,
+    // inventory or other window runs its own input loop without them. The agent saved in the middle of a
+    // dialogue with Chris in Navarro (AG121).
+    if (globalState.uiMode !== UIMode.none) {
+        return Promise.reject(new Error(`cannot save with a window open (${UIMode[globalState.uiMode]}) (CE)`))
     }
     return new Promise((r) => gameSave(name, slot, r))
 }
@@ -1997,9 +2061,12 @@ export function installAgentApi(): void {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'),
         lootDone: () => clickId('lootBoxDoneButton'),
-        steal: (slot: number) => lootDrag(slot),
+        // steal(slot) from run 4 (AG148) and steal(name[, plant]) from run 3 (AG122) share the name
+        steal: (what: number | string, plant = false) =>
+            typeof what === 'number' ? lootDrag(what) : steal(what, plant),
         plant: (slot: number) => lootDrag(slot, true),
         lootTake: (slot: number) => lootDrag(slot),
+        pickPerk: (name: string) => pickPerk(name),
         clickId,
         popup,
         useItem,
@@ -2056,6 +2123,11 @@ export function installAgentApi(): void {
             if (!b) {
                 return null
             }
+            // the merchant's prices go into the catalog each time an agent looks at the trade (AG150)
+            const merchant = barterMerchantNow()
+            if (merchant) {
+                recordPrices(merchant, b.merchantInventory())
+            }
             // put() of a weapon onto the player's table that beats one in use returns the warning
             // (AG146): the sale stays allowed
             return {
@@ -2066,6 +2138,22 @@ export function installAgentApi(): void {
                 },
             }
         },
+        /** the equipment of the player (or the party member `uid`; 'party' = everyone): armour with
+         *  DT / DR, both hands, weapons, ammo per type, healing, money, weight and warnings
+         *  (agentLoadout.ts, AG150) */
+        loadout: (uid?: number | 'party') => {
+            if (uid === 'party') {
+                return partyLoadout()
+            }
+            const p = globalState.player
+            const c =
+                uid === undefined || uid === null
+                    ? p
+                    : (globalState.gParty?.getPartyMembers() ?? []).find((m: Critter) => m.uid === uid)
+            return c ? loadoutOf(c) : { error: `no party member ${uid}` }
+        },
+        /** the merchants' prices seen in trades so far (a regex filters item names), cheapest first */
+        prices: (re?: RegExp | string) => priceCatalog(typeof re === 'string' ? new RegExp(re, 'i') : re),
         /** every weapon of the player (or the party member `uid`), best first, with skill, damage,
          *  AP per mode, range, rounds and a rough damage-per-AP score (agentWeapons.ts, AG146) */
         weapons: (uid?: number, opts: { target?: number } = {}) => {

@@ -18,5 +18,5 @@ limitations under the License.
 // "Per-file split proposals" §21.
 
 export { uiGetAmount, uiSwapItem } from './uiBarter/swap.js'
-export { activeBarter, uiBarterMode } from './uiBarter/screen.js'
+export { activeBarter, barterMerchantNow, uiBarterMode } from './uiBarter/screen.js'
 export type { BarterControl } from './uiBarter/screen.js'

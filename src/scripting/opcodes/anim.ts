@@ -271,6 +271,13 @@ export const animOpcodes = {
                 const fallAnim = (entry.anim >= 20 && entry.anim <= 35) || (entry.anim >= 48 && entry.anim <= 63)
                 if (!(obj.type === 'critter' && (prone || (fallAnim && !entry.reversed)))) {
                     obj.clearAnim()
+                } else {
+                    // The critter lies on its last frame, but the sequence is over: CE _anim_set_end
+                    // frees it, and animationIsBusy (anim_busy) counts running sequences only. The
+                    // callback left on kept anim_busy true for good and ran this end on every frame:
+                    // fcbadger's execution scene (ANIM_chunks_of_flesh) waits for anim_busy == 0 to
+                    // call game_ui_enable, and the input stayed off (known_bugs CA250).
+                    obj.animCallback = null
                 }
                 done()
             }

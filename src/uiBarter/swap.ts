@@ -487,8 +487,11 @@ function _uiAddItem(items: Obj[], item: Obj, count: number) {
         }
     }
 
-    // no existing item, add new inventory object
-    items.push(item.clone().setAmount(count))
+    // no stack to join: the object itself goes in (CE item.cc itemAdd stores the moved Object
+    // — `items[length].item = itemToAdd`), so its uid, script and queued events (an armed
+    // explosive's timer, CE queue.cc _queue_do_explosion_ objectGetOwner) move with it (CA343).
+    // A partial move passes a fresh clone (uiSwapItem), which goes in as it is.
+    items.push(item.setAmount(count))
 }
 
 export function uiSwapItem(a: Obj[], item: Obj, b: Obj[], amount: number) {
@@ -509,12 +512,16 @@ export function uiSwapItem(a: Obj[], item: Obj, b: Obj[], amount: number) {
         throw new Error('item (' + item + ') does not exist in a')
     }
 
-    if (amount < item.amount) {
+    // CE item.cc itemRemove takes the amount from the stack in the inventory itself: the object
+    // found in a, not the one passed in — an equal copy (the agent's real money while the barter
+    // table holds a copy) kept its amount and the sale created money (AG153)
+    const src = a[idx]
+    if (amount < src.amount) {
         // deduct amount from a and give amount to b; CE itemRemove: the moved boxes take
         // the top ammo box, the ones left are full
-        const moved = item.clone()
-        item.amount -= amount
-        ammoSplitOff(item, moved)
+        const moved = src.clone()
+        src.amount -= amount
+        ammoSplitOff(src, moved)
         _uiAddItem(b, moved, amount)
         return
     }
@@ -526,5 +533,5 @@ export function uiSwapItem(a: Obj[], item: Obj, b: Obj[], amount: number) {
     // add the item to b — the whole stack, never more: CE inventory.cc inventoryQuantitySelect caps
     // the amount at the stack and item.cc itemRemove refuses more than it holds (an agent's
     // put(money, 1284) with $1037 created $247)
-    _uiAddItem(b, item, item.amount)
+    _uiAddItem(b, src, src.amount)
 }
