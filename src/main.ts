@@ -53,6 +53,7 @@ import {
     registerBugReportCommands,
 } from './devConsole.js'
 import { initWaitCursor } from './waitCursor.js'
+import { checkGameData } from './dataGuard.js'
 import { installErrorCapture, setErrorLogContext } from './errorLog.js'
 import { world } from './state/world.js'
 import './autocrawler.js'
@@ -100,6 +101,16 @@ function bootFiles(backend: string): string[] {
         'proto_misc',
         'art_items',
         'art_intrface',
+        // lookupArt (pro.ts) of every object type the first map has: under the browser import a
+        // synchronous request for them would miss the service worker (wiki/browser_import_plan.md)
+        'art_critters',
+        'art_scenery',
+        'art_walls',
+        'art_tiles',
+        'art_misc',
+        'art_inven',
+        'art_heads',
+        'art_backgrnd',
         'sound_sfx_sndlist',
         'scripts',
     ]
@@ -114,6 +125,25 @@ function bootFiles(backend: string): string[] {
         'map',
         'misc',
         'intrface',
+        // read on first use (barter, the character screen, Pip-Boy, combat, examine): under the
+        // browser import a synchronous request would miss the service worker (browser_import_plan.md)
+        'inventry',
+        'editor',
+        'proto',
+        'pipboy',
+        'stat',
+        'skill',
+        'trait',
+        'item',
+        'combat',
+        'combatai',
+        'quests',
+        'lsgame',
+        'custom',
+        'pro_scen',
+        'pro_wall',
+        'pro_misc',
+        'pro_tile',
     ]
     return [
         ...lst.map((n) => `lut/lst/${n}.json`),
@@ -131,6 +161,11 @@ function bootFiles(backend: string): string[] {
 }
 
 window.onload = async function () {
+    // no game data (neither the pipeline's nor a browser import), or an import the service
+    // worker does not serve yet (a hard reload): a message or one reload instead of the boot
+    if (!(await checkGameData())) {
+        return
+    }
     globalState.isInitializing = true
 
     services.$fpsOverlay = document.getElementById('fpsOverlay')
@@ -341,10 +376,15 @@ window.onload = async function () {
     // known, so each key is fetched as assetUrl resolves it): no blocking request for them
     const backendAtBoot = Config.scripting.backend
     const prefetch = prefetchAssets(bootFiles(backendAtBoot))
+    // sfall settings (sfallIni.ts; SkipOpeningMovies is read below): the pipeline copies the
+    // install's ddraw.ini, the browser import does not — prefetched either way (a 404 is kept
+    // too), so no synchronous request, which the import's service worker would not answer
+    const prefetchIni = prefetchAssets(['data/ddraw.ini'])
     // the art/ files' version (modAssets.ts setArtVersion): every sprite URL changes when the
     // pipeline re-exports the art, so no stale sheet comes from the browser cache
     setArtVersion(await fileStamp('art/imageMap.json'))
     overrideStylesheets() // ui.css url()s and play.html <img>s: mod copies and the art version
+    await prefetchIni
     // CE gameInitWithOptions → showSplash while the game loads — not for a ?map / ?crawl
     // start, a return to the main menu, or SkipOpeningMovies=2
     if (!location.search && !isMainMenuReturn() && skipOpeningMoviesLevel() < 2) {

@@ -28,7 +28,7 @@ import { world } from './state/world.js'
 import { uiState } from './state/uiState.js'
 import { services } from './state/services.js'
 import { dbg, dbgWarn } from './logger.js'
-import { getFileText, parseIni } from './util.js'
+import { getFileText, parseIni, prefetchAssets } from './util.js'
 import { assetUrl } from './modAssets.js'
 import * as Events from './events.js'
 
@@ -278,234 +278,249 @@ export function gameMoviePlay(movie: number, flags: number): Promise<void> {
     }
     dbg('script', `[Movie] playing ${name}.mve (flags 0x${flags.toString(16)})`)
 
-    playing = new Promise<void>((resolve) => {
-        const audio = services.audioEngine as any
-        const musicEl: HTMLAudioElement | undefined = audio?.musicAudio
-        const musicWasPlaying = !!musicEl && !musicEl.paused
-        const prevUiMode = uiState.uiMode
-        const fadeLayer = makeFadeLayer()
+    // the side files first (loadSubtitles, loadEffects, loadFps read them synchronously): under the
+    // browser import a synchronous request would miss the service worker (wiki/browser_import_plan.md)
+    const sideFiles = [`art/cuts/${name}.json`]
+    if (Config.ui.subtitles && MOVIES_WITH_SUBTITLES.has(name)) {
+        sideFiles.push(`data/text/english/cuts/${name}.sve`)
+    }
+    if (MOVIES_WITH_EFFECTS.has(name)) {
+        sideFiles.push(`data/art/cuts/${name}.cfg`)
+    }
+    playing = prefetchAssets(sideFiles).then(
+        () =>
+            new Promise<void>((resolve) => {
+                const audio = services.audioEngine as any
+                const musicEl: HTMLAudioElement | undefined = audio?.musicAudio
+                const musicWasPlaying = !!musicEl && !musicEl.paused
+                const prevUiMode = uiState.uiMode
+                const fadeLayer = makeFadeLayer()
 
-        const screen = document.createElement('div')
-        screen.id = 'gameMovieScreen' // ui.css: no cursor during a movie
-        Object.assign(screen.style, {
-            position: 'fixed',
-            inset: '0',
-            background: '#000',
-            zIndex: '10000',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'none',
-        })
-        const box = document.createElement('div')
-        Object.assign(box.style, {
-            position: 'relative',
-            width: MOVIE_W + 'px',
-            height: MOVIE_H + 'px',
-            background: '#000',
-            overflow: 'hidden',
-        })
-        const video = document.createElement('video')
-        video.src = assetUrl(`art/cuts/${name}.webm`)
-        video.preload = 'auto'
-        video.playsInline = true
-        // No browser chrome on the movie: Chrome otherwise overlays its own cast /
-        // picture-in-picture buttons on <video>, and those layers could linger after
-        // the element was removed (until the next repaint, e.g. a tab switch).
-        video.controls = false
-        video.disablePictureInPicture = true
-        ;(video as any).disableRemotePlayback = true
-        video.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback')
-        Object.assign(video.style, {
-            position: 'absolute',
-            left: '0',
-            width: MOVIE_W + 'px',
-            top: '80px',
-            height: '320px',
-        })
-        const sub = document.createElement('div')
-        // CE movie.cc:629 — subtitle strip centered between the movie's bottom and 480.
-        Object.assign(sub.style, {
-            position: 'absolute',
-            left: '0',
-            width: MOVIE_W + 'px',
-            top: '408px',
-            textAlign: 'center',
-            color: '#fcfcfc',
-            font: '12px monospace',
-            textShadow: '1px 1px 0 #000',
-        })
-        const fx = document.createElement('div') // moviefx colour fades over the movie
-        Object.assign(fx.style, { position: 'absolute', inset: '0', opacity: '0', pointerEvents: 'none' })
-        box.append(video, fx, sub)
-        screen.appendChild(box)
+                const screen = document.createElement('div')
+                screen.id = 'gameMovieScreen' // ui.css: no cursor during a movie
+                Object.assign(screen.style, {
+                    position: 'fixed',
+                    inset: '0',
+                    background: '#000',
+                    zIndex: '10000',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'none',
+                })
+                const box = document.createElement('div')
+                Object.assign(box.style, {
+                    position: 'relative',
+                    width: MOVIE_W + 'px',
+                    height: MOVIE_H + 'px',
+                    background: '#000',
+                    overflow: 'hidden',
+                })
+                const video = document.createElement('video')
+                video.src = assetUrl(`art/cuts/${name}.webm`)
+                video.preload = 'auto'
+                video.playsInline = true
+                // No browser chrome on the movie: Chrome otherwise overlays its own cast /
+                // picture-in-picture buttons on <video>, and those layers could linger after
+                // the element was removed (until the next repaint, e.g. a tab switch).
+                video.controls = false
+                video.disablePictureInPicture = true
+                ;(video as any).disableRemotePlayback = true
+                video.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback')
+                Object.assign(video.style, {
+                    position: 'absolute',
+                    left: '0',
+                    width: MOVIE_W + 'px',
+                    top: '80px',
+                    height: '320px',
+                })
+                const sub = document.createElement('div')
+                // CE movie.cc:629 — subtitle strip centered between the movie's bottom and 480.
+                Object.assign(sub.style, {
+                    position: 'absolute',
+                    left: '0',
+                    width: MOVIE_W + 'px',
+                    top: '408px',
+                    textAlign: 'center',
+                    color: '#fcfcfc',
+                    font: '12px monospace',
+                    textShadow: '1px 1px 0 #000',
+                })
+                const fx = document.createElement('div') // moviefx colour fades over the movie
+                Object.assign(fx.style, { position: 'absolute', inset: '0', opacity: '0', pointerEvents: 'none' })
+                box.append(video, fx, sub)
+                screen.appendChild(box)
 
-        // CE: subtitles only when the preference is on AND the .sve exists.
-        const subtitles = Config.ui.subtitles ? loadSubtitles(name) : []
-        const effects = loadEffects(name)
-        const fps = loadFps(name)
-        let subIdx = 0
-        let finished = false
+                // CE: subtitles only when the preference is on AND the .sve exists.
+                const subtitles = Config.ui.subtitles ? loadSubtitles(name) : []
+                const effects = loadEffects(name)
+                const fps = loadFps(name)
+                let subIdx = 0
+                let finished = false
 
-        // CE movie.cc movieStop/_movieClose: stop, release the stream, close the window
-        // — in that order, every exit path (end, skip, error) through this one place.
-        let resumeListener: (() => void) | null = null
-        const finish = async () => {
-            if (finished) {
-                return
-            }
-            finished = true
-            video.removeEventListener('timeupdate', update)
-            video.pause()
-            video.removeAttribute('src') // release the media pipeline (and its overlay layers)
-            video.load()
-            document.removeEventListener('keydown', onInput, true)
-            screen.removeEventListener('mouseup', onInput, true)
-            if (resumeListener) {
-                document.removeEventListener('keydown', resumeListener, true)
-                screen.removeEventListener('mousedown', resumeListener)
-            }
-            world.seenMovies.add(movie) // CE gGameMoviesSeen[movie] = 1
-            // CE interpreter_extra.cc:4625 — the vault-suit movie changes the dude's look.
-            if (movie === MOVIE_VSUIT) {
-                world.player?.updateNativeLook()
-            }
-            if (flags & GAME_MOVIE_FADE_OUT) {
-                fadeLayer.style.opacity = '1'
-            }
-            screen.remove()
-            uiState.uiMode = prevUiMode
-            if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) {
-                musicEl!.play().catch(() => {})
-            }
-            if (flags & GAME_MOVIE_FADE_OUT) {
-                await fadeTo(fadeLayer, 0)
-            }
-            if (flags & GAME_MOVIE_FADE_IN && !(flags & GAME_MOVIE_FADE_OUT)) {
-                // CE gGameMovieFaded: the palette stays black until gameMovieFadeOut (the
-                // next map load) — e.g. DERRICK's FADE_IN-only flags
-                fadeLayer.style.opacity = '1'
-                fadedLayer?.remove()
-                fadedLayer = fadeLayer
-            } else {
-                fadeLayer.remove()
-            }
-            playing = null
-            resolve()
-        }
-        let awaitingGesture = false
-        const onInput = (e: Event) => {
-            e.preventDefault()
-            e.stopPropagation()
-            if (awaitingGesture) {
-                return
-            } // this click/key only starts playback
-            void finish()
-        }
-
-        const update = () => {
-            if (finished) {
-                return
-            }
-            const frame = Math.floor(video.currentTime * fps)
-            while (subIdx < subtitles.length && frame >= subtitles[subIdx].frame) {
-                sub.textContent = subtitles[subIdx].text
-                subIdx++
-            }
-            // moviefx: fade in = from colour to clear, fade out = clear to colour, over fade_steps frames.
-            let alpha = 0
-            for (const ef of effects) {
-                if (frame < ef.frame) {
-                    continue
-                }
-                const t = ef.steps > 0 ? Math.min(1, (frame - ef.frame) / ef.steps) : 1
-                alpha = ef.type === 'in' ? 1 - t : t
-                fx.style.background = `rgb(${ef.color.map((c) => Math.round((c * 255) / 63)).join(',')})`
-            }
-            fx.style.opacity = String(alpha)
-        }
-        // rAF for smooth fades; timeupdate as well so subtitles advance even when
-        // rAF is throttled (background tab).
-        const tick = () => {
-            if (!finished) {
-                update()
-                requestAnimationFrame(tick)
-            }
-        }
-        video.addEventListener('timeupdate', update)
-
-        video.addEventListener('ended', () => void finish())
-        video.addEventListener('error', () => {
-            if (finished) {
-                return
-            } // the teardown's own src removal
-            dbgWarn('script', `[Movie] art/cuts/${name}.webm unavailable — run the export_movies pipeline stage`)
-            void finish()
-        })
-
-        const start = async () => {
-            if (flags & GAME_MOVIE_STOP_MUSIC) {
-                audio?.stopMusic?.()
-            } else if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) {
-                musicEl!.pause()
-            }
-            if (flags & GAME_MOVIE_FADE_IN) {
-                await fadeTo(fadeLayer, 1)
-            }
-            // An error during the fade-in may already have finished the movie; don't
-            // put its window up afterwards (it would never be removed).
-            if (finished) {
-                return
-            }
-            // a movie brings its own palette: the black left by an earlier FADE_IN-only movie goes
-            if (fadedLayer) {
-                fadedLayer.remove()
-                fadedLayer = null
-            }
-            document.body.appendChild(screen)
-            fadeLayer.style.opacity = '0'
-            uiState.uiMode = UIMode.movie // modal: pauses tickGame (CE isoDisable)
-            document.addEventListener('keydown', onInput, true)
-            screen.addEventListener('mouseup', onInput, true)
-            // CE gameMoviesInit / backgroundSoundSetVolume → movieSetVolume: the music volume
-            // × 0.94 (under the master mix), nothing when the music is off
-            const musicOn = Config.engine.soundsEnabled && Config.engine.musicEnabled
-            video.volume = musicOn
-                ? Math.max(0, Math.min(1, (audio?.musicVolume ?? 1) * 0.94 * (audio?.masterVolume ?? 1)))
-                : 0
-            try {
-                await video.play()
-            } catch {
-                // Autoplay with sound needs a user gesture — wait for one click/key.
-                awaitingGesture = true
-                sub.textContent = '[click to play]'
-                const resume = () => {
-                    if (resumeListener) {
-                        document.removeEventListener('keydown', resumeListener, true)
-                        screen.removeEventListener('mousedown', resumeListener)
-                        resumeListener = null
-                    }
+                // CE movie.cc movieStop/_movieClose: stop, release the stream, close the window
+                // — in that order, every exit path (end, skip, error) through this one place.
+                let resumeListener: (() => void) | null = null
+                const finish = async () => {
                     if (finished) {
                         return
                     }
-                    sub.textContent = ''
-                    video.play().catch((): void => void finish())
+                    finished = true
+                    video.removeEventListener('timeupdate', update)
+                    video.pause()
+                    video.removeAttribute('src') // release the media pipeline (and its overlay layers)
+                    video.load()
+                    document.removeEventListener('keydown', onInput, true)
+                    screen.removeEventListener('mouseup', onInput, true)
+                    if (resumeListener) {
+                        document.removeEventListener('keydown', resumeListener, true)
+                        screen.removeEventListener('mousedown', resumeListener)
+                    }
+                    world.seenMovies.add(movie) // CE gGameMoviesSeen[movie] = 1
+                    // CE interpreter_extra.cc:4625 — the vault-suit movie changes the dude's look.
+                    if (movie === MOVIE_VSUIT) {
+                        world.player?.updateNativeLook()
+                    }
+                    if (flags & GAME_MOVIE_FADE_OUT) {
+                        fadeLayer.style.opacity = '1'
+                    }
+                    screen.remove()
+                    uiState.uiMode = prevUiMode
+                    if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) {
+                        musicEl!.play().catch(() => {})
+                    }
+                    if (flags & GAME_MOVIE_FADE_OUT) {
+                        await fadeTo(fadeLayer, 0)
+                    }
+                    if (flags & GAME_MOVIE_FADE_IN && !(flags & GAME_MOVIE_FADE_OUT)) {
+                        // CE gGameMovieFaded: the palette stays black until gameMovieFadeOut (the
+                        // next map load) — e.g. DERRICK's FADE_IN-only flags
+                        fadeLayer.style.opacity = '1'
+                        fadedLayer?.remove()
+                        fadedLayer = fadeLayer
+                    } else {
+                        fadeLayer.remove()
+                    }
+                    playing = null
+                    resolve()
                 }
-                // The click that starts playback must not also skip the movie: its
-                // mouseup (or the key's own keydown) is swallowed, input counts again after.
-                const armSkip = () =>
-                    setTimeout(() => {
-                        awaitingGesture = false
-                    }, 0)
-                screen.addEventListener('mouseup', armSkip, { once: true, capture: true })
-                document.addEventListener('keyup', armSkip, { once: true, capture: true })
-                resumeListener = resume
-                screen.addEventListener('mousedown', resume)
-                document.addEventListener('keydown', resume, true)
-            }
-            requestAnimationFrame(tick)
-        }
-        void start()
-    })
+                let awaitingGesture = false
+                const onInput = (e: Event) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    if (awaitingGesture) {
+                        return
+                    } // this click/key only starts playback
+                    void finish()
+                }
+
+                const update = () => {
+                    if (finished) {
+                        return
+                    }
+                    const frame = Math.floor(video.currentTime * fps)
+                    while (subIdx < subtitles.length && frame >= subtitles[subIdx].frame) {
+                        sub.textContent = subtitles[subIdx].text
+                        subIdx++
+                    }
+                    // moviefx: fade in = from colour to clear, fade out = clear to colour, over fade_steps frames.
+                    let alpha = 0
+                    for (const ef of effects) {
+                        if (frame < ef.frame) {
+                            continue
+                        }
+                        const t = ef.steps > 0 ? Math.min(1, (frame - ef.frame) / ef.steps) : 1
+                        alpha = ef.type === 'in' ? 1 - t : t
+                        fx.style.background = `rgb(${ef.color.map((c) => Math.round((c * 255) / 63)).join(',')})`
+                    }
+                    fx.style.opacity = String(alpha)
+                }
+                // rAF for smooth fades; timeupdate as well so subtitles advance even when
+                // rAF is throttled (background tab).
+                const tick = () => {
+                    if (!finished) {
+                        update()
+                        requestAnimationFrame(tick)
+                    }
+                }
+                video.addEventListener('timeupdate', update)
+
+                video.addEventListener('ended', () => void finish())
+                video.addEventListener('error', () => {
+                    if (finished) {
+                        return
+                    } // the teardown's own src removal
+                    dbgWarn(
+                        'script',
+                        `[Movie] art/cuts/${name}.webm unavailable — run the export_movies pipeline stage`,
+                    )
+                    void finish()
+                })
+
+                const start = async () => {
+                    if (flags & GAME_MOVIE_STOP_MUSIC) {
+                        audio?.stopMusic?.()
+                    } else if (flags & GAME_MOVIE_PAUSE_MUSIC && musicWasPlaying) {
+                        musicEl!.pause()
+                    }
+                    if (flags & GAME_MOVIE_FADE_IN) {
+                        await fadeTo(fadeLayer, 1)
+                    }
+                    // An error during the fade-in may already have finished the movie; don't
+                    // put its window up afterwards (it would never be removed).
+                    if (finished) {
+                        return
+                    }
+                    // a movie brings its own palette: the black left by an earlier FADE_IN-only movie goes
+                    if (fadedLayer) {
+                        fadedLayer.remove()
+                        fadedLayer = null
+                    }
+                    document.body.appendChild(screen)
+                    fadeLayer.style.opacity = '0'
+                    uiState.uiMode = UIMode.movie // modal: pauses tickGame (CE isoDisable)
+                    document.addEventListener('keydown', onInput, true)
+                    screen.addEventListener('mouseup', onInput, true)
+                    // CE gameMoviesInit / backgroundSoundSetVolume → movieSetVolume: the music volume
+                    // × 0.94 (under the master mix), nothing when the music is off
+                    const musicOn = Config.engine.soundsEnabled && Config.engine.musicEnabled
+                    video.volume = musicOn
+                        ? Math.max(0, Math.min(1, (audio?.musicVolume ?? 1) * 0.94 * (audio?.masterVolume ?? 1)))
+                        : 0
+                    try {
+                        await video.play()
+                    } catch {
+                        // Autoplay with sound needs a user gesture — wait for one click/key.
+                        awaitingGesture = true
+                        sub.textContent = '[click to play]'
+                        const resume = () => {
+                            if (resumeListener) {
+                                document.removeEventListener('keydown', resumeListener, true)
+                                screen.removeEventListener('mousedown', resumeListener)
+                                resumeListener = null
+                            }
+                            if (finished) {
+                                return
+                            }
+                            sub.textContent = ''
+                            video.play().catch((): void => void finish())
+                        }
+                        // The click that starts playback must not also skip the movie: its
+                        // mouseup (or the key's own keydown) is swallowed, input counts again after.
+                        const armSkip = () =>
+                            setTimeout(() => {
+                                awaitingGesture = false
+                            }, 0)
+                        screen.addEventListener('mouseup', armSkip, { once: true, capture: true })
+                        document.addEventListener('keyup', armSkip, { once: true, capture: true })
+                        resumeListener = resume
+                        screen.addEventListener('mousedown', resume)
+                        document.addEventListener('keydown', resume, true)
+                    }
+                    requestAnimationFrame(tick)
+                }
+                void start()
+            }),
+    )
     return playing
 }

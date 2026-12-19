@@ -36,7 +36,9 @@ function archiveRank(name: string): number {
 
 /** A dropped file at `path` (relative to what was dropped) → an archive, a loose data file,
  *  or nothing. The install's data/ folder lies over the archives (CE: the data folder is
- *  searched first); its sound/music folder is copied as setup.py copy_music does. */
+ *  searched first); its sound/music folder is copied as setup.py copy_music does, and sfall's
+ *  ddraw.ini (the install folder's, not one in data/ or mods/) into data/ as setup.py
+ *  extract_dats does (sfallIni.ts reads data/ddraw.ini). */
 function classify(path: string, file: File): void {
     const p = path.replace(/\\/g, '/').toLowerCase()
     const base = p.slice(p.lastIndexOf('/') + 1)
@@ -47,6 +49,11 @@ function classify(path: string, file: File): void {
         if (!picked.archives.some((a) => a.name.toLowerCase() === base)) {
             picked.archives.push(file)
         }
+        return
+    }
+    if (base === 'ddraw.ini' && !/(?:^|\/)(?:data|mods)\//.test(p)) {
+        picked.loose = picked.loose.filter((l) => l.name !== 'ddraw.ini')
+        picked.loose.push({ name: 'ddraw.ini', file })
         return
     }
     const music = /(?:^|\/)sound\/music\/([^/]+\.acm)$/.exec(p)

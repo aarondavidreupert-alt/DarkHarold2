@@ -179,16 +179,98 @@ Limits of the service worker way:
   asynchronously first (`fileCache.ts prefetchAssets`, `map/prefetch.ts`, code_quality Q13); in the
   test the only blocking request was `data/scripts/obj_dude.int` after the Lua → VM fallback
   (the boot prefetch had asked for the `.lua`). Fixed in `main.ts` (the `.int` is prefetched when the
-  backend falls back). Any other synchronous read would fail under the import: `npm run smoke` with
-  `SMOKE_SYNC_XHR=1` counting **0** blocking requests is the condition — worth a CI-style check
-  per map (`storycrawl`) before the import ships.
-- A hard reload (Shift+F5) bypasses the worker for that load. The engine then sees the plain
-  server. A one-line check in `play.html` (`navigator.serviceWorker.controller` missing while an
-  import exists → `location.reload()`) closes that; not done in the prototype.
-- The first visit of `play.html` must come after the worker is installed (it is, once
-  `import.html` ran; `clients.claim()` takes over open pages).
+  backend falls back). Any other synchronous read would fail under the import. **Done
+  (2026-12-19):** `SMOKE_IMPORT=1 npm run smoke` (below) fails a map on every synchronous request for
+  a game file; a CI-style check per map (`storycrawl`) is still worth it before the import ships.
+- A hard reload (Ctrl+Shift+R) bypasses the worker for that load, and the first visit after an
+  import may come before the worker controls the page. **Done (2026-12-19):** the `play.html` guard
+  (`src/dataGuard.ts`, first thing in `main.ts window.onload`) — see "The play.html guard" below.
 - Private browsing / storage eviction: the page asks `navigator.storage.persist()`. Quota is
   ample (Chrome: 6.4 GB in the test profile; the import needs ~0.5 GB, ~0.8 GB with music).
+
+**The play.html guard** (`src/dataGuard.ts`, 2026-12-19). Before any asset load (only the static
+`<img>`s and `ui.css` of `play.html` come earlier):
+- page controlled by the worker → one `HEAD art/imageMap.json` (the worker answers from the import,
+  else the network) → boot; a 404 → the message below;
+- not controlled → the same `HEAD` and, beside it, an OPFS look-up of `dh2import/import.json`. An
+  import exists → register / await the worker (10 s at most), set the sessionStorage flag
+  `dh2.importReload`, reload once (a controlled load clears the flag; a second uncontrolled one with
+  the flag set does not reload again: no loop). No import, but the pipeline's `art/imageMap.json` →
+  boot as before (one `HEAD` more than before);
+- no data at all → a full-page message linking to `import.html` and naming `tools/setup.py`; no boot.
+
+**Smoke test of an import-only setup** (`SMOKE_IMPORT=1 npm run smoke`, 2026-12-19). `tools/importProfile.mjs`
+serves the project without `art/`, `proto/`, `maps/`, `data/`, `audio/`, `mods/`, `fallout2.cfg` and the
+generated `lut/` files (the git-tracked `lut/` stay). The import lives in a persistent Playwright profile
+(`IMPORT_PROFILE`, default `<tmp>/dh2-smoke-import`; OPFS is per origin, so the scripts share one port,
+`IMPORT_PORT`, default 8131). It is made once by picking the install folder (`IMPORT_SRC`, default the
+Steam folder) in import.html's folder input, as a player does, and reused; `SMOKE_IMPORT=fresh` deletes
+the profile and imports again (after a change to `src/import/`). Checks: a profile without the import
+shows the guard's message; the first map survives a hard reload (CDP `Page.reload ignoreCache`); each
+map boots under the worker with 0 page errors and 0 synchronous requests for a game file (they would
+miss the worker).
+
+**Story crawl under the import** (`STORY_IMPORT=1 npm run storycrawl`, 2026-12-19): the same server and
+profile, the VM only (an import has no `.lua`); fails on page errors and on every synchronous request
+for a game file, listed by folder. `--compare` a pipeline run (`--save`) checks that the import plays the
+same story.
+
+The synchronous reads it found, each fixed by a prefetch (2026-12-19):
+- `data/ddraw.ini` (`sfallIni.ts`): `criticalEffects/table.ts` built its tables while the modules
+  loaded — now on first use (`criticalHitTables()`); `main.ts` prefetches the file before the
+  `SkipOpeningMovies` check (an install without sfall has no `ddraw.ini`: a kept 404, CE's defaults).
+  The import copies the install folder's `ddraw.ini` to `data/ddraw.ini` as `setup.py` does
+  (`page.ts classify`: a loose file, written by `copy_raw`; 2026-12-19);
+- `data/scripts/scripts.lst` (`data.ts lookupScriptName`): read from `lut/lst/scripts.json`, the same
+  lines, prefetched at boot; the import keeps no `.lst` but `art/inven/inven.lst`;
+- `lut/lst/art_*.json` (`pro.ts lookupArt`): every art list in `bootFiles`, not only items / intrface;
+- `data/text/english/dialog/<script>.msg` (`loadMessageFile`, a script's first `message_str`):
+  `map/prefetch.ts` fetches the .msg of every script it fetches (a script without one: a 404 there);
+- scripts the map's scripts create objects with (`create_object_sid` with a constant sid: the car
+  and its trunk on `denbus1`): `map/prefetch.ts` scans the prefetched `.int`s (op `0x80b7` after a
+  constant push) and fetches those scripts and their .msg too. Not for the `.lua` backend, which the
+  import does not have.
+
+Found by the story crawl (arvillag, klamall, kladwtwn, denbus1), each fixed without a synchronous
+request (2026-12-19):
+- `data/text/english/game/inventry.msg` and the other game texts read on first use (barter, the
+  character screen, Pip-Boy, combat, examine — `pro_scen` / `pro_wall` / `pro_misc` / `pro_tile` names
+  the scenery): all in `bootFiles` (the crawl stopped at the first barter);
+- other scripts' messages (`message_str(SCRIPT_GENERIC, …)`, the door and container texts; 526
+  requests in one crawl, a failed load is not kept): the `.int` scan also takes `message_str` (op
+  `0x8105` after two constant pushes) and prefetches those `.msg`, for the created scripts too;
+- the talking heads' `data/sound/speech/<head>/*.lip` (`talkingHead.ts startLips`): fetched
+  asynchronously, then the speech and lip sync start (the speech's `Audio` loads asynchronously
+  anyway); a newer line or `endLips` meanwhile drops the start;
+- the movie side files (`art/cuts/<name>.json`, `data/art/cuts/<name>.cfg`, the `.sve` subtitles —
+  `vsuit` in arvillag): `gameMoviePlay` fetches them before it builds the player;
+- the crawler itself loaded each map without the prefetch the game's map changes do
+  (`autocrawler/story.ts loadMapQuietly` → `prefetchMap` now).
+
+Result (Steam install picked as a folder; 19 418 files, 777 MB, 575 s headless): smoke — artemple,
+klamall, denbus1 `ok`, `syncXhr` 0 each, the hard-reload and no-data checks `ok`; storycrawl — 4 maps,
+6922 trace lines, 0 page errors, 0 synchronous requests. With the pipeline's data
+(`SMOKE_SYNC_XHR=1 npm run smoke`): synchronous requests 0 / 0 / 2 (were 1 / 3 / 6 on 2026-12-08, the
+2 are the car's `.lua` scripts). Story traces: the pipeline crawl of this branch is the same as the
+base commit's (VM and Lua; kladwtwn inconclusive, the crawler's dialogue timing), and the import's VM
+traces the same as the pipeline's for klamall and denbus1 (arvillag, kladwtwn inconclusive the same way,
+as VM against Lua on the pipeline).
+World-map exits (2026-12-19): `enterArea` (an area without a town map), `enterWilderness` and a town
+map's entrance (`uiWorldmap.ts enterAreaEntrance`) called `loadMap` straight away, so every file of the
+map was a synchronous request. They now go through `Worldmap.ts loadMapFromWorldmap`: the map's files
+first (`prefetchMap`), then the state changes and `loadMap`; the world map stays open meanwhile and
+ignores a second exit. They return a promise that resolves once `loadMap` ran, and the action
+recorder's replay awaits it (the reason they had stayed synchronous, code_quality Q13). `prefetchMap`
+also takes the map script from the map JSON (`script`, as `mapLoader.ts`): the random desert maps run
+`rnddsrt`, not `desert1`. Checked under the import with each exit driven in the page (Klamath without
+its town map → kladwtwn, the wilderness → desert1, the Den's entrance 0 → denbus1): 0 synchronous
+requests, 0 page errors. A recording of the three replays (`STORY_IMPORT=1 npm run storycrawl --
+--replay … --backends vm`) with each map loaded in order and 0 synchronous requests; its other
+divergences only say the test recording did not open the world map first (a recording made in play
+does, by walking onto an exit grid).
+
+Still synchronous, and so failing under the import when they happen: a script a script creates with a
+computed sid or from its proto, and a `.msg` read with a computed list number.
 
 **Alternative: a resolver in `assetUrl()`** (`blob:` URLs from OPFS). Rejected: `assetUrl` is
 synchronous while OPFS is async, so every asset would need a pre-built path → blob URL table
@@ -216,7 +298,8 @@ none of that.
 |---|---|
 | Parallel image stage (N workers) + batched OPFS writes | 0.5 day |
 | `npm run importcheck` (TS vs Python output on the install; local like `parity`) | 0.5 day (the agent check scripts exist) |
-| `play.html` guard for a hard reload; link to `import.html` from the main menu when nothing is installed | 0.5 day |
+| `play.html` guard for a hard reload; link to `import.html` from the main menu when nothing is installed | **done** 2026-12-19 (`src/dataGuard.ts`: the message links to `import.html` instead of booting) |
+| `npm run smoke` against an import-only setup (0 page errors, 0 synchronous requests that miss the worker) | **done** 2026-12-19 (`SMOKE_IMPORT=1`) |
 | Mods (`build_mods`: a mod `.dat` → `mods/<name>/` + manifest) | 1 day |
 | DH1 / `dh1demo` output layout and profile switch on the import page | 1–2 days (after the DH1 branch lands) |
 | Movies (MVE → WebM) and speech (ACM → MP3/WAV): WebCodecs `AudioEncoder`/`VideoEncoder` + an MVE decoder port | 3–5 days (optional; speech as WAV is easy: `audio.ts` already decodes ACM) |
