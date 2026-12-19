@@ -136,6 +136,15 @@ let worldmapTimer: number = -1
 // the world map is open (start → stop): an encounter answered after it closed does not
 // restart the frame loop — it then ran on in the town map, walking and advancing the clock
 let running = false
+// an encounter is under way (runEncounter: the blinking icon, the question, the map prefetch).
+// CE wmWorldMapFunc blinks (wmBlinkRndEncounterIcon) and loads the encounter map
+// (mapLoadById) before it reads input again: a click on the world map, an area or a town map
+// entrance in between loaded that map, and the encounter was set up in it (known_bugs CA340)
+let encounterRunning = false
+/** True while an encounter is under way: the world map takes no travel or entry clicks. */
+export function isEncounterRunning(): boolean {
+    return encounterRunning
+}
 // CE wmGenData walking state — wmPartyInitWalking sets up a Bresenham line,
 // wmPartyWalkingStep advances it one pixel.
 const walk = {
@@ -952,7 +961,7 @@ export async function loadMapFromWorldmap(mapName: string, load: () => void): Pr
 // open entrance (wmAreaFindFirstValidMap — entrance 0 is opened when none is) loads at its
 // map header's start (mapLoadById), and the area becomes visited. Resolves once loadMap ran.
 export async function enterArea(area: Area): Promise<void> {
-    if (exitPending) {
+    if (exitPending || encounterRunning) {
         return
     }
     recordAction({ t: 'wmArea', id: area.id })
@@ -1299,7 +1308,7 @@ export function areaIdContainingMap(mapName: string): number {
 // party gets out; the car stays in the area containing that map (Area 26 "Random"),
 // whose map script places it. Resolves once loadMap ran.
 export async function enterWilderness(): Promise<void> {
-    if (exitPending) {
+    if (exitPending || encounterRunning) {
         return
     }
     recordAction({ t: 'wmWild' })
@@ -1405,6 +1414,9 @@ export function revealAll(): void {
 }
 
 export function partyInitWalking(x: number, y: number): void {
+    if (encounterRunning) {
+        return
+    }
     recordAction({ t: 'wmWalk', x, y })
     if (instantTravel && worldmapPlayer) {
         worldmapPlayer.x = x
@@ -1547,6 +1559,15 @@ async function blinkEncounterIcon(special: boolean): Promise<void> {
 // first; in the car the car stays in the encounter map's area; the map is loaded and
 // the encounter set up there (wmSetupRandomEncounter).
 async function runEncounter(roll: EncounterRoll): Promise<void> {
+    encounterRunning = true
+    try {
+        await runEncounterSteps(roll)
+    } finally {
+        encounterRunning = false
+    }
+}
+
+async function runEncounterSteps(roll: EncounterRoll): Promise<void> {
     if (roll.blink) {
         await blinkEncounterIcon(roll.blink === 'special')
     }

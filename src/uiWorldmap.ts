@@ -191,7 +191,8 @@ export function uiWorldMapShowArea(area: Area) {
  *  started that while it was shown). */
 export async function enterAreaEntrance(area: Area, index: number): Promise<void> {
     const entrance = area.entrances[index]
-    if (!entrance || Worldmap.worldmapExitPending()) {
+    // an encounter under way loads its own map first (CE wmWorldMapFunc, known_bugs CA340)
+    if (!entrance || Worldmap.isEncounterRunning() || Worldmap.worldmapExitPending()) {
         return
     }
     recordAction({ t: 'wmEnter', id: area.id, en: index })
