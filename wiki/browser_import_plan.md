@@ -218,7 +218,9 @@ same story.
 The synchronous reads it found, each fixed by a prefetch (2026-12-19):
 - `data/ddraw.ini` (`sfallIni.ts`): `criticalEffects/table.ts` built its tables while the modules
   loaded — now on first use (`criticalHitTables()`); `main.ts` prefetches the file before the
-  `SkipOpeningMovies` check (the import has no `ddraw.ini`: a kept 404, CE's defaults);
+  `SkipOpeningMovies` check (an install without sfall has no `ddraw.ini`: a kept 404, CE's defaults).
+  The import copies the install folder's `ddraw.ini` to `data/ddraw.ini` as `setup.py` does
+  (`page.ts classify`: a loose file, written by `copy_raw`; 2026-12-19);
 - `data/scripts/scripts.lst` (`data.ts lookupScriptName`): read from `lut/lst/scripts.json`, the same
   lines, prefetched at boot; the import keeps no `.lst` but `art/inven/inven.lst`;
 - `lut/lst/art_*.json` (`pro.ts lookupArt`): every art list in `bootFiles`, not only items / intrface;
