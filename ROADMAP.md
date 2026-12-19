@@ -10,8 +10,8 @@ Current estimate: **~99% complete** (was ~98% at 2026-10-07). The 2026-10-18 aud
 travel loop and random encounters (C55), CE `skillUse` (C59), the game-load script procs and
 `is_loading_game` (C61), translucency and the character-screen folders (C57), map aging (C52), the perk
 table checks (C51), float text (C56) and ambient sfx (C58), and fixed spatial ranges after a load (C60).
-An opcode scan finds a handler for every opcode the shipped scripts use. The last ~1% is a full
-playthrough plus the approximations in README → "Known approximations".
+An opcode scan finds a handler for every opcode the shipped scripts use. The last ~1% was a full
+playthrough — since 2026-12-10 six agent runs reached the ending (#90, #96–#102) — plus the approximations in README → "Known approximations".
 
 Previous: **2026-10-07** (branch `100percent`: every row in `wiki/known_bugs.md` closed or documented as won't-fix/approximation) — **~98% complete** (was ~94% at 2026-10-06). The 2026-10-06/07 sprint ported the
 formerly deferred systems: movies (S15), talking heads/speech (P4), radiation, drugs/addiction, CE RNG,

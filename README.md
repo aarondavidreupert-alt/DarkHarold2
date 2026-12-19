@@ -16,8 +16,8 @@ Every gap tracked in [`wiki/known_bugs.md`](wiki/known_bugs.md) before 2026-10-2
 the systems previously deferred: movies, talking heads and speech, radiation, drugs and addiction, party level-ups,
 the car, and line of fire. The 2026-10-18 audit re-checked every wiki doc against CE and the code and ported what
 still differed (worldmap travel and random encounters, skill use, game-load script procs, translucency, …). The
-remaining share is verification and a few documented approximations: there has been
-no full end-to-end playthrough yet, and a handful of places still simplify CE (listed under "Known approximations"
+remaining share is verification and a few documented approximations: since 2026-12-10 the agent (`dh2agent`) has
+played the game to the ending six times (agent/JOURNAL.md: new paths, INT 2, the evil route, a sneak run), and a handful of places still simplify CE (listed under "Known approximations"
 below). The 2026-10-24 function-by-function CE parity audit
 ([`wiki/CE_PARITY_AUDIT.md`](wiki/CE_PARITY_AUDIT.md)) found 1780 CE function rows, 835 of them matching, and opened
 23 HIGH groups (known_bugs §33) plus ~150 MED findings; all 23 HIGH groups were fixed the same day (script opcodes,
@@ -227,7 +227,7 @@ the wiki tracker is the source of truth.
 - **Skill use** — no black palette fade around First Aid / Doctor / Repair (cosmetic).
 - **Browser limits** — preferences can't be written back to `fallout2.cfg` (CI5, localStorage instead); mouse sensitivity is stored but the browser owns pointer speed.
 - **Script fixes** — the decompiled Lua repairs a Black Isle script bug where the sources make the intent clear (so far three: Redding's caravan guards are given their rifle as caps, L7; Vault City's Greeting Office clerks appear after a rest on that map, L19; Gecko's Hank no longer takes a crowbar for the reactor part, L20); a deliberate deviation from the shipped scripts and CE, marked in the generated Lua, listed in [`wiki/lua_scripts.md`](wiki/lua_scripts.md) → "Script fixes", off with `[dh2] script_fixes=0`.
-- **Not playthrough-verified** — systems were checked individually in the browser; a full main-quest run hasn't been done.
+- **Playthrough-verified by the agent only** — six agent runs reached the ending (agent/JOURNAL.md); no full human playthrough has been recorded yet.
 
 ---
 
