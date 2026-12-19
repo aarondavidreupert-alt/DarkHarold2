@@ -282,13 +282,24 @@ export function getLstJson(lst: string, id: number): any {
     return lstJsonFiles[lst]![id] ?? null
 }
 
+/** data/scripts/scripts.lst, one entry per line (convertLST.py → lut/lst/scripts.json, prefetched at
+ *  boot by main.ts bootFiles): the .json, not the .lst, which the browser import does not keep and a
+ *  synchronous request for it would miss the import's service worker (wiki/browser_import_plan.md). */
+let scriptsLst: string[] | null = null
+function scriptsLstLines(): string[] {
+    if (!scriptsLst) {
+        scriptsLst = (getFileJSON('lut/lst/scripts.json') as string[] | null) ?? []
+    }
+    return scriptsLst
+}
+
 /** The 1-based script number of a script name (scripts.lst line + 1; lookupScriptName's
  *  inverse), or 0. sfall get_script (CE op_get_script: obj->scriptIndex + 1). */
 let scriptIndexByName: Map<string, number> | null = null
 export function scriptNumberOf(name: string): number {
     if (!scriptIndexByName) {
         scriptIndexByName = new Map()
-        const list: string[] = getFileJSON('lut/lst/scripts.json') ?? []
+        const list = scriptsLstLines()
         list.forEach((line, i) => {
             const n = String(line).split('.')[0].trim().toLowerCase()
             if (n && !scriptIndexByName!.has(n)) {
@@ -305,7 +316,7 @@ let localVarsByName: Map<string, number> | null = null
 export function scriptLocalVarsCount(name: string): number | null {
     if (!localVarsByName) {
         localVarsByName = new Map()
-        const list: string[] = getFileJSON('lut/lst/scripts.json') ?? []
+        const list = scriptsLstLines()
         for (const line of list) {
             const n = String(line).split('.')[0].trim().toLowerCase()
             const m = /local_vars\s*=\s*(\d+)/i.exec(String(line))
@@ -319,7 +330,7 @@ export function scriptLocalVarsCount(name: string): number | null {
 
 export function lookupScriptName(scriptID: number): string {
     dbg('script', 'SID: ' + scriptID)
-    const lookupName = getLstId('scripts/scripts', scriptID - 1)
+    const lookupName = scriptsLstLines()[scriptID - 1] ?? null
     if (lookupName === null) {
         throw Error('lookupScriptName: failed to look up script name')
     }
