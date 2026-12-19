@@ -39,6 +39,28 @@ def convertMusicDir(inDir, outDir):
             continue
         write_wav(outpath, samples, rate, max(1, channels))
 
+# The 1997 Fallout demo (Falldemo.dat, wiki/dh1_plan.md "DH1 demo") has no ACMs: its sound
+# effects are raw unsigned 8-bit mono (.snd: 0x80 is silence) and its music raw signed 16-bit
+# little-endian mono (.mus: neighbouring 16-bit samples are twice as close as samples two
+# apart, so not interleaved stereo). Neither has a header; 22050 Hz is the rate of Fallout 1's
+# ACMs (an inference: the files carry no rate).
+DEMO_RATE = 22050
+
+def convertRawDir(inDir, outDir, pattern, kind):
+    import numpy as np
+    os.makedirs(outDir, exist_ok=True)
+    paths = glob.glob(os.path.join(inDir, pattern))
+    for i, path in enumerate(paths):
+        basename = os.path.splitext(os.path.basename(path))[0]
+        progress.step(i, len(paths), kind + "/" + basename)
+        with open(path, "rb") as f:
+            raw = f.read()
+        if pattern.endswith("[Ss][Nn][Dd]"):
+            samples = (np.frombuffer(raw, dtype=np.uint8).astype(np.int16) - 128) * 256
+        else:
+            samples = np.frombuffer(raw[:len(raw) // 2 * 2], dtype="<i2")
+        write_wav(os.path.join(outDir, basename.lower() + ".wav"), samples, DEMO_RATE, 1)
+
 def main():
 	if not os.path.exists("data/sound/sfx"):
 		print("need SFX/")
@@ -46,6 +68,8 @@ def main():
 
 	convertSfxDir("data/sound/sfx", "audio/sfx")
 	convertMusicDir("data/sound/music", "audio/music")
+	convertRawDir("data/sound/sfx", "audio/sfx", "*.[Ss][Nn][Dd]", "sfx")  # the demo's (see DEMO_RATE)
+	convertRawDir("data/sound/music", "audio/music", "*.[Mm][Uu][Ss]", "music")
 
 	print("done!")
 

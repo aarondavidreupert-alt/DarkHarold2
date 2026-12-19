@@ -22,6 +22,7 @@ import sys, os, struct, json
 from typing import Any, Dict
 
 FO1_MODE = None # global
+MAP_VERSION = None # global: the header's version (parseMap)
 DATA_DIR = None # global
 SCRIPT_TYPES = ["s_system", "s_spatial", "s_time", "s_item", "s_critter"]
 
@@ -138,6 +139,8 @@ def parseMapScripts(f, scriptLst: list[bytes]):
                 scriptID = readU32(f)
                 unk3 = readU32(f)
                 f.read(4 * 11) # unknown
+                if MAP_VERSION == 16:
+                    f.read(4 * 10) # the demo's longer entry (see parseMap)
 
                 pidID = pid & 0xffff
 
@@ -323,7 +326,9 @@ def parseObject(f, lstFiles: dict[str, list[bytes]]):
 
     f.read(4) # unknown
     mapPID = readU32(f)
-    scriptID = read32(f)
+    # fallout1-ce object.cc obj_read_obj: field_80, the scripts.lst index. A version-16 map (the
+    # demo, see parseMap) has no such word: the object runs the script its sid names all the same
+    scriptID = read32(f) if MAP_VERSION != 16 else -1
     numInventory = readU32(f)
     # CE proto.cc objectDataRead: inventory capacity, the (meaningless) items pointer,
     # then for non-critters data.flags (CONTAINER_FLAG_LOCKED 0x02000000 / OBJ_JAMMED
@@ -499,7 +504,15 @@ def parseMap(f: BufferedReader, lstFiles: dict[str, list[bytes]]):
     global FO1_MODE
 
     version = readU32(f)
-    if version == 19:
+    # 16: the 1997 Fallout demo's junkdemo.map (Falldemo.dat). fallout1-ce map.cc map_load
+    # takes only 19, so the layout comes from the file: the header, tiles and objects read as
+    # 19's, but each script entry is 10 words (40 bytes) longer, after the 11 words 19 also
+    # has (parseMapScripts). Checked on junkdemo: every block's check count matches, the
+    # objects then read to the end of the file, and the spatials and the 1945 objects match
+    # the full game's version-19 junkdemo.map (wiki/dh1_plan.md "DH1 demo").
+    global MAP_VERSION
+    MAP_VERSION = version
+    if version in (16, 19):
         namedVersion = "FO1"
         FO1_MODE = True
     elif version == 20:

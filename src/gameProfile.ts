@@ -9,19 +9,16 @@
 // (gameStorageName), so DH1's saves, caches and automaps never mix with DH2's.
 //
 // DH1 demo (dh1demo, play.html#game=dh1demo): the 1997 Fallout demo (Scrapheap, Max Stone) as a game
-// of its own: Fallout 1's rules (isDh1), its own saves and storage, DH1's converted data with the
-// demo's own files over it - games/dh1demo/manifest.json lists them, laid over games/dh1/ like a
-// mod (modAssets.ts initModAssets, overlayRoot). tools/setup.py --game dh1demo builds it.
+// of its own: Fallout 1's rules (isDh1), its own saves and storage, and its own data in
+// games/dh1demo/, converted from Falldemo.dat alone (tools/setup.py --game dh1demo): it needs no
+// full game.
 //
 // No game or DOM imports: loaded by the unit tests in Node (location is absent there: DH2).
 
 export type GameId = 'dh2' | 'dh1' | 'dh1demo'
 
 /** The folder of each game's converted data, '' = the project root. */
-export const GAME_ROOTS: { readonly [id in GameId]: string } = { dh2: '', dh1: 'games/dh1/', dh1demo: 'games/dh1/' }
-
-/** A game's own files over its GAME_ROOTS data (with a manifest.json as a mod folder has), or null. */
-const OVERLAY_ROOTS: { readonly [id in GameId]: string | null } = { dh2: null, dh1: null, dh1demo: 'games/dh1demo/' }
+export const GAME_ROOTS: { readonly [id in GameId]: string } = { dh2: '', dh1: 'games/dh1/', dh1demo: 'games/dh1demo/' }
 
 /** play.html#game=dh1 (also #dev&game=dh1): DH1; #game=dh1demo: the DH1 demo; anything else DH2. */
 export function gameFromHash(hash: string): GameId {
@@ -39,11 +36,6 @@ export function game(): GameId {
 /** Fallout 1's game: DH1 or the DH1 demo, which plays by the same rules. */
 export function isDh1(): boolean {
     return current === 'dh1' || current === 'dh1demo'
-}
-
-/** The current game's own folder over its data (OVERLAY_ROOTS), or null. */
-export function overlayRoot(): string | null {
-    return OVERLAY_ROOTS[current]
 }
 
 /** For the unit tests: run as another game. */

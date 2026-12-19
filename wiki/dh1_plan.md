@@ -313,20 +313,38 @@ threw`. `--scripts a,b|all [--seeds N]` runs other scripts without a baseline: a
   that script, as objects already did (CE scripts.cc exec_script_proc: loadProgram fails → -1). Fixed for
   both games (2026-12-16). In DH1 the demo's NPCs stand without their scripts; the DH1 demo has them.
 
-## DH1 demo (2026-12-15)
+## DH1 demo (2026-12-15; on its own 2026-12-19)
 
 The 1997 Fallout demo (Scrapheap, one map) as a game of its own: `play.html#game=dh1demo`.
 
-- Build: `pipenv run python tools/setup.py <the demo's folder> --game dh1demo` after DH1 (`--game dh1`). The
-  folder holds `Falldemo.dat` (DAT1). `setup.py build_dh1demo` writes `games/dh1demo/`: the demo's scripts,
-  dialogue (`text/dialog/` → `text/english/dialog/`) and premade characters where the full game lacks them or
-  has another version (22 scripts, 17 .msg, 7 premade files), their Lua, and `manifest.json`.
-- Engine: `src/gameProfile.ts` — `dh1demo` has DH1's data root, Fallout 1's rules (`isDh1()`), its own saves
-  and storage (`gameStorageName`) and the start map junkdemo; its own folder (`OVERLAY_ROOTS`) lies over DH1's
-  data like a mod (`modAssets.ts initModAssets`, below every mod).
-- The map: the demo's `junkdemo.map` is map version 16 (neither CE nor fomap.py reads it). The full game's
-  master.dat ships the same map as version 19 (the same spatials and 1945 objects), which DH1 already converts.
-  scripts.lst stays the full game's: the map's script indices are its.
+- Build: `python tools/setup.py <the demo's folder> --game dh1demo`. The folder holds `Falldemo.dat` (DAT1); the
+  full game is not needed (2026-12-19). setup.py runs DH1's stages on it into `games/dh1demo/`: art, protos,
+  maps, sounds, music, fonts, palette, text (`text/game` and `text/dialog` → `text/english/`, fallout1-ce
+  `message.cc message_make_path`), lists, `vault13.gam`, the premade characters and the 22 scripts with their
+  Lua. Skipped: the world map (the demo has none) and speech (none in the DAT).
+- Engine: `src/gameProfile.ts` — `dh1demo` has its own data root `games/dh1demo/`, Fallout 1's rules
+  (`isDh1()`), its own saves and storage (`gameStorageName`) and the start map junkdemo. The earlier overlay
+  over DH1's data (2026-12-15, `OVERLAY_ROOTS`, a manifest laid in `modAssets.ts`) is gone: the demo's
+  scripts.lst, protos and map belong together, and the demo's map is now read itself.
+- The demo's formats are older than what fallout1-ce reads; each was found from the files, checked against the
+  full game's file of the same name:
+  - `junkdemo.map`, map version 16 (`tools/fomap.py`): the header, tiles and spatials read as 19's; each map
+    script entry is 10 words longer (after the 11 words 19 also has), and each object lacks 19's `field_80`
+    (the scripts.lst index after `sid`, `object.cc obj_read_obj`). Every block's check count matches and the
+    objects read to the end of the file. Compared with the full game's version-19 junkdemo: the same tiles,
+    the same 4 spatials, 1945 objects at the same positions. 922 objects lack the flat flag (0x08) that the
+    full game's map sets; their protos do not set it either, so the demo's objects keep the map's flags.
+  - Protos (`tools/proto.py DEMO`): items and scenery have no sound byte after their common fields; critters end
+    after `bodyType` (no XP value, no kill type); drugs are 9 words, read as three (stat, amount) pairs, the
+    last three words 0 in every demo drug (an inference: the demo's Stimpak is (35, 12), HP +12).
+  - Premade characters (`src/premade.ts parseGcd`, 412 bytes): the critter data ends after `bodyType`, then the
+    name, three tagged skills and two traits; no fourth tag slot, no character points.
+  - Sounds (`tools/convertAudio.py convertRawDir`): no ACM; `.snd` effects are raw unsigned 8-bit mono, `.mus`
+    music raw 16-bit little-endian mono, at 22050 Hz (Fallout 1's ACM rate; the files carry none).
+- Missing from the demo: `scrname.msg` and `worldmap.msg`. `src/data.ts loadMessage` reads a missing message
+  file as empty, with a warning (fallout1-ce `critter_init` would stop): the critters keep their proto names.
+  Some interface art (`barter`, `invmaup`, `ebut_out`, `gaj000`) and a few SFX (`ib1p1xx1`, `icombat1`,
+  `iciboxx1`) are not in the DAT either: not drawn, not played.
 - Dialogue: ten demo scripts talk through the interpreter library's own dialogue (`sayStart`, `sayReply`,
   `sayOption`, … — fallout1-ce `int/intlib.cc`, `int/dialog.cc`, whose `dialogReply` / `dialogMessage` /
   `dialogGo` CE leaves unfinished). They use it as the game dialogue is used (a procedure per reply, IQ tests
@@ -335,11 +353,12 @@ The 1997 Fallout demo (Scrapheap, one map) as a game of its own: `play.html#game
   option of message list -1, as CE `game_dialog.cc gameDialogRenderOptions` draws one: "Go on" (proto.msg
   655) when first and INT < 4, else a blank line (`dialogue.ts addBlankOption`).
 - `DEMO_INTRINSICS`: the demo's compiler knew `critter_damage` with two arguments (democomp.int).
-- Checked: all 22 demo scripts decompile; the 937 F1 and 1440 F2 Lua files that decompiled before are unchanged byte for
-  byte, eight more F1 scripts decompile (barstow, dumar, guard, guardemo, initiate, lorrian, ration, sammy2;
-  barstow and dumar are in the F2 install too); `npm run dh1check` passes.
-- Open: the demo's own art, protos and `text/game` messages are not taken (the full game's are used); the
-  demo's start (its premade Max Stone and the character selector) is not checked against the demo's exe.
+- Checked (2026-12-19, `games/dh1` moved away): the build from `Falldemo.dat` alone reads every proto, the map
+  and all 23 scripts (Lua); in the browser the main menu, the character selector with the demo's premade, the
+  map, a dialogue (Lex, four nodes) and a fight (a hit, the turns, the end of combat) work. With `games/dh1`
+  back, DH1's junkdemo converts as before and `npm run dh1check` passes.
+- Open: the demo's start is not checked against the demo's exe (the main menu and the character selector are
+  DH1's); the sample rate of its sounds is inferred.
 
 **Story run** (2026-12-15, `agent/JOURNAL_DH1.md`)
 

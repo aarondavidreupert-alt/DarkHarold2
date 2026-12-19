@@ -17,7 +17,7 @@ DarkHarold2 is a semi-faithful browser recreation of Fallout 2, forked from the 
 - `pipenv run python tools/setup.py /path/to/Fallout/ --game dh1` — DH1 (Fallout 1, `wiki/dh1_plan.md`): a Fallout 1
   install converted into `games/dh1/` (`tools/dat1.py`), played at `play.html#game=dh1`; `parity`, `smoke`,
   `storycrawl` take `--game dh1`, `npm run dh1check` runs the three. `--game dh1demo` on the 1997 demo's folder
-  (Falldemo.dat) builds `games/dh1demo/` over DH1's data, played at `play.html#game=dh1demo`
+  (Falldemo.dat) builds `games/dh1demo/` from it alone (no full game needed), played at `play.html#game=dh1demo`
 - `npm test` — unit tests (`test/*.test.mjs`, `node --test` on the compiled `js/`; pretest runs tsc). Expected
   values come from CE (cite file + function in each test), never from running the TS. A module a test imports
   must load in Node: keep `globalState.ts`, `logger.ts` and the formula modules free of game / DOM imports

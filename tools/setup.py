@@ -75,95 +75,19 @@ GAME = "dh2"
 GAME_ROOTS = {"dh2": ".", "dh1": os.path.join("games", "dh1"), "dh1demo": os.path.join("games", "dh1demo")}
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# The DH1 demo (--game dh1demo, wiki/dh1_plan.md "DH1 demo"): the 1997 Fallout demo's own files
-# (Falldemo.dat: Scrapheap's scripts and dialogue, the demo's premade characters), laid over DH1's
-# converted data like a mod folder (games/dh1demo/manifest.json, src/gameProfile.ts OVERLAY_ROOTS).
-# Only the kinds below are taken, and only a file the full game lacks or has in another version:
-# the art, protos and the rest are the full game's. The demo's junkdemo.map is map version 16,
-# which neither CE nor fomap.py reads; the full game's master.dat has the same map as version 19
-# (the same spatials and objects), which DH1 already converted.
+# The DH1 demo (--game dh1demo, wiki/dh1_plan.md "DH1 demo"): the 1997 Fallout demo's folder.
+# Its Falldemo.dat holds a whole small game (art, protos, sounds, text, scripts, the one map
+# junkdemo.map), so it runs DH1's stages on its own into games/dh1demo/, without the full game.
 DEMO_DAT = "Falldemo.dat"
-DEMO_KINDS = (  # (the folder in Falldemo.dat, its place in DH1's data/)
-	("scripts", "scripts"),
-	("text/dialog", "text/english/dialog"),
-	("premade", "premade"),
-)
+DH1_GAMES = ("dh1", "dh1demo")  # the Fallout 1 games: DH1's stages and rules
 
-def build_dh1demo():
-	"""--game dh1demo: SRC_DIR holds Falldemo.dat (the demo's folder); DH1 must be built first."""
-	dh1 = os.path.join(REPO_ROOT, GAME_ROOTS["dh1"])
-	dat = next((os.path.join(SRC_DIR, f) for f in os.listdir(SRC_DIR) if f.lower() == DEMO_DAT.lower()), None)
-	if dat is None:
-		error("%s holds no %s (the 1997 Fallout demo's folder)." % (SRC_DIR, DEMO_DAT))
-	if not os.path.isdir(os.path.join(dh1, "data", "scripts")) or not os.path.exists(os.path.join(dh1, "maps", "junkdemo.json")):
-		error("Build DH1 first (setup.py <Fallout 1 install> --game dh1): the demo is laid over its data.")
-	import shutil, tempfile
-	tmp = tempfile.mkdtemp(prefix="dh1demo_")
-	try:
-		info("Extracting %s..." % DEMO_DAT)
-		info("  %d files" % len(dat1.dumpFiles(dat, tmp)))
-		def find_dir(rel):  # DAT1 keeps the names' case as the archive spells them
-			d = tmp
-			for part in rel.split("/"):
-				hit = next((e for e in os.listdir(d) if e.lower() == part), None) if os.path.isdir(d) else None
-				if hit is None:
-					return None
-				d = os.path.join(d, hit)
-			return d
-		if os.path.isdir("data"):
-			shutil.rmtree("data")
-		files = []
-		for src_rel, dst_rel in DEMO_KINDS:
-			src = find_dir(src_rel)
-			if src is None:
-				warn("  %s has no %s/" % (DEMO_DAT, src_rel))
-				continue
-			taken = 0
-			for name in sorted(os.listdir(src)):
-				lower = name.lower()
-				if src_rel == "scripts" and lower == "scripts.lst":
-					continue  # the map's script indices are the full game's list (the junkdemo map is its copy)
-				with open(os.path.join(src, name), "rb") as fh:
-					data = fh.read()
-				full = os.path.join(dh1, "data", *dst_rel.split("/"), lower)
-				if os.path.exists(full):
-					with open(full, "rb") as fh:
-						if fh.read() == data:
-							continue  # DH1 has the same file
-				out = os.path.join("data", *dst_rel.split("/"), lower)
-				os.makedirs(os.path.dirname(out), exist_ok=True)
-				with open(out, "wb") as fh:
-					fh.write(data)
-				files.append("data/%s/%s" % (dst_rel, lower))
-				taken += 1
-			info("  %s: %d files of the demo's own" % (dst_rel, taken))
-	finally:
-		shutil.rmtree(tmp, ignore_errors=True)
-	# the demo's scripts to Lua, as decompile_scripts does for DH1
-	import int2lua
-	done = failed = 0
-	for rel in [f for f in files if f.endswith(".int")]:
-		try:
-			# the variable names and message texts: the demo's own files first, then DH1's
-			text = int2lua.decompile_file(rel, [], base=[os.path.join(dh1, "data")], game="dh1demo")
-		except Exception as e:
-			failed += 1
-			info("  %s stays bytecode: %s" % (os.path.basename(rel), e))
-			continue
-		lua = rel[:-4] + ".lua"
-		with open(lua, "w", encoding="utf-8", newline="\n") as fh:
-			fh.write(text)
-		files.append(lua)
-		done += 1
-	info("Decompiled %d demo scripts to Lua (%d left as .int)" % (done, failed))
-	with open("manifest.json", "w", encoding="utf-8", newline="\n") as fh:
-		json.dump({"name": "dh1demo", "source": DEMO_DAT, "files": sorted(files)}, fh, indent=1)
-	info("Wrote manifest.json: %d files over DH1's data; play at play.html#game=dh1demo" % len(files))
-	return True
+def demo_dat():
+	"""Falldemo.dat in SRC_DIR, the name in any case, or None."""
+	return next((os.path.join(SRC_DIR, f) for f in os.listdir(SRC_DIR) if f.lower() == DEMO_DAT.lower()), None)
 
 def dh1_skips(stage, why):
 	"""A stage DH1 does not run (yet): said once, never silently."""
-	if GAME == "dh1":
+	if GAME in DH1_GAMES:
 		info("Skipping %s for DH1: %s" % (stage, why))
 		return True
 	return False
@@ -194,6 +118,10 @@ def setup_check():
 
 	if not os.path.exists(SRC_DIR):
 		error("Installation directory (%s) does not exist." % SRC_DIR)
+	if GAME == "dh1demo":
+		if demo_dat() is None:
+			error("%s holds no %s (the 1997 Fallout demo's folder)." % (SRC_DIR, DEMO_DAT))
+		return True
 	if not (install_file_exists("master.dat") and install_file_exists("critter.dat")):
 		error("Installation directory does not contain master.dat or critter.dat, please ensure they exist.")
 	with open(os.path.join(SRC_DIR, "master.dat"), "rb") as f:
@@ -266,7 +194,7 @@ def install_music_dirs():
 	from fallout2.cfg (default sound/music, outside data/ and the DATs); Fallout 1 from
 	fallout.cfg (fallout1-ce gsound.cc gsound_init; Steam: data\\sound\\music)."""
 	paths = []
-	cfg = os.path.join(SRC_DIR, "fallout.cfg" if GAME == "dh1" else "fallout2.cfg")
+	cfg = os.path.join(SRC_DIR, "fallout.cfg" if GAME in DH1_GAMES else "fallout2.cfg")
 	if os.path.isfile(cfg):
 		section = None
 		with open(cfg, encoding="latin-1") as f:
@@ -322,7 +250,20 @@ def extract_dats(overwrite=True):
 		with open(path, "rb") as f:
 			dat2.dumpFiles(f, "data")
 
-	if not NO_EXTRACT_DAT and GAME == "dh1":
+	if not NO_EXTRACT_DAT and GAME == "dh1demo":
+		info("Extracting %s..." % DEMO_DAT)
+		info("  %d files" % len(dat1.dumpFiles(demo_dat(), "data")))
+		# the demo keeps its text in text/game and text/dialog; the game reads them from
+		# text/<language>/ (fallout1-ce message.cc message_make_path: text\english\...)
+		text = os.path.join("data", "text")
+		lang = os.path.join(text, "english")
+		for sub in ("game", "dialog"):
+			if os.path.isdir(os.path.join(text, sub)):
+				os.makedirs(lang, exist_ok=True)
+				if os.path.isdir(os.path.join(lang, sub)):
+					shutil.rmtree(os.path.join(lang, sub))
+				os.rename(os.path.join(text, sub), os.path.join(lang, sub))
+	elif not NO_EXTRACT_DAT and GAME == "dh1":
 		# DAT1 (tools/dat1.py). Only the DATs: Fallout 1 also loads loose files from data\\
 		# first (fallout.cfg master_patches), but an install's loose folder may be a broken
 		# extraction (wiki/fallout1.md "The install"); copy_music below takes the music
@@ -666,7 +607,10 @@ def export_images(overwrite=True):
 	return True
 
 def stitch_worldmap(overwrite=True):
-	if GAME == "dh1":
+	if GAME == "dh1demo":
+		info("Skipping stitch_worldmap for the DH1 demo: it has no world map (its one map is junkdemo)")
+		return True
+	if GAME in DH1_GAMES:
 		return worldmap_dh1(overwrite)
 	# art/intrface/wrldmp00-19.png (export_images) -> art/worldmap.png, the world map
 	# play.html shows (tools/stitchWorldmap.py; CE worldmap.cc draws the same 20 tiles)
@@ -739,7 +683,8 @@ def export_pros(overwrite=True):
 	info("Converting prototypes (PROs), please wait while this runs.")
 
 	# Fallout 1 critter PROs end before damageType (fallout1-ce critter.cc critter_read_data)
-	exportPRO.proto.FO1 = GAME == "dh1"
+	exportPRO.proto.FO1 = GAME in DH1_GAMES
+	exportPRO.proto.DEMO = GAME == "dh1demo"  # the demo's older proto layout (proto.py DEMO)
 	exportPRO.extractPROs(os.path.join("data", "proto"), "proto")
 
 	return True
@@ -794,7 +739,7 @@ def convert_lsts(overwrite=True):
 
 	info("Converting LST files to pre-baked JSON arrays...")
 	try:
-		if GAME == "dh1":
+		if GAME in DH1_GAMES:
 			convertLST.convert_lsts("data", os.path.join("lut", "lst"))
 			sfx_list_dh1()
 		else:
@@ -814,6 +759,7 @@ def sfx_list_dh1():
 	if os.path.exists(os.path.join("data", "sound", "sfx", "sndlist.lst")):
 		return  # an install that has one: convertLST converted it
 	files = sorted(glob.glob(os.path.join("data", "sound", "sfx", "*.acm"))) or \
+		sorted(glob.glob(os.path.join("data", "sound", "sfx", "*.snd"))) or \
 		sorted(glob.glob(os.path.join("audio", "sfx", "*.wav")))
 	lookup = {}
 	for f in files:
@@ -842,7 +788,7 @@ def convert_gam_vars(overwrite=True):
 		return True
 	info("Converting global and map variables (.gam -> JSON)...")
 	try:
-		parse_gam.convert_gam("data", "data" if GAME == "dh1" else None)
+		parse_gam.convert_gam("data", "data" if GAME in DH1_GAMES else None)
 	except Exception:
 		traceback.print_exc()
 		warn("Error converting .gam files (see traceback above). Will continue setup.")
@@ -961,7 +907,7 @@ def _typescript_version(path):
 	return data.get("version")
 
 def compile_ts(overwrite=True):
-	if GAME == "dh1":  # the engine is shared: compile it in the project root
+	if GAME in DH1_GAMES:  # the engine is shared: compile it in the project root
 		here = os.getcwd()
 		os.chdir(REPO_ROOT)
 		try:
@@ -1096,7 +1042,7 @@ def main():
 	parser.add_argument("install_dir", help="Path to the Fallout 2 installation directory")
 	parser.add_argument("--game", choices=sorted(GAME_ROOTS), default="dh2",
 		help="dh2: a Fallout 2 install (default). dh1: a Fallout 1 install, written to games/dh1/ (wiki/dh1_plan.md). "
-		     "dh1demo: the 1997 Fallout demo's folder (Falldemo.dat), written to games/dh1demo/ over DH1's data")
+		     "dh1demo: the 1997 Fallout demo's folder (Falldemo.dat), written to games/dh1demo/ (needs no full game)")
 	parser.add_argument("--no-extract-dat", action="store_true", help="Skip extracting master.dat/critter.dat (use existing data/)")
 	parser.add_argument("--no-export-images", action="store_true", help="Skip FRM-to-PNG image export")
 	parser.add_argument("--no-mods", action="store_true",
@@ -1140,11 +1086,6 @@ def main():
 		os.chdir(root)
 		os.environ["PATH"] = REPO_ROOT + os.pathsep + os.environ.get("PATH", "")
 		info("Writing %s to %s" % (GAME.upper(), root))
-
-	if GAME == "dh1demo":
-		progress.busy("building the DH1 demo")
-		build_dh1demo()
-		return
 
 	# the GUI's progress bars: one step per stage, plus deleting the originals
 	count = len(selected) + (1 if args.delete_originals else 0)

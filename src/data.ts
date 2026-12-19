@@ -17,7 +17,7 @@ limitations under the License.
 import { getFileJSON, getFileText, parseIni } from './util.js'
 import { world } from './state/world.js'
 import { assets } from './state/assets.js'
-import { dbg } from './logger.js'
+import { dbg, dbgWarn } from './logger.js'
 import { Point } from './geometry.js'
 import { lookupInterfaceArt } from './pro.js'
 import { CE_ELEVATORS, Elevator } from './ceElevators.js'
@@ -245,7 +245,17 @@ export function parseMsgFile(src: string, fileName = ''): MsgEntry[] {
 
 export function loadMessage(name: string) {
     name = name.toLowerCase()
-    const msg = getFileText('data/text/english/game/' + name + '.msg')
+    let msg: string
+    try {
+        msg = getFileText('data/text/english/game/' + name + '.msg')
+    } catch (e) {
+        // A game without the file (the 1997 demo has no scrname.msg or worldmap.msg): its
+        // messages read as missing (getMessage null; a critter keeps its proto name), where
+        // fallout1-ce critter.cc critter_init would stop the game. Said once, never silently.
+        dbgWarn('load', `${name}.msg: ${e}; its messages read as missing`)
+        assets.messageFiles[name] ??= {}
+        return
+    }
     if (assets.messageFiles[name] === undefined) {
         assets.messageFiles[name] = {}
     }

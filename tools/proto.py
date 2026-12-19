@@ -18,6 +18,15 @@ limitations under the License.
 
 # Fallout 1 mode
 FO1 = False
+# The 1997 Fallout demo's protos (Falldemo.dat, wiki/dh1_plan.md "DH1 demo"), an older layout
+# that fallout1-ce does not read: items and scenery have no sound byte after their common fields,
+# and critters end after bodyType (no XP value, no kill type). Found by comparing the demo's
+# files with the full game's of the same pid; every demo proto then reads to its end. Also FO1.
+DEMO = False
+
+def readSoundID(f):
+	"""The one-byte sound id (CE proto.cc protoRead soundId); absent in the demo's protos."""
+	return 0 if DEMO else ord(f.read(1))
 
 from io import BufferedReader
 import sys, os, struct, json
@@ -66,7 +75,7 @@ def readScenery(f):
 	obj["scriptPID"] = read32(f)
 	obj["subType"] = read32(f)
 	obj["materialID"] = read32(f)
-	obj["soundID"] = ord(f.read(1))
+	obj["soundID"] = readSoundID(f)
 
 	if obj["subType"] == SCENERY_DOOR:
 		obj["walkthroughFlag"] = read32(f)
@@ -141,7 +150,7 @@ def readItem(f: BufferedReader):
 	weight = read32(f)
 	cost = read32(f)
 	invFRM = read32(f)
-	soundID = ord(f.read(1))
+	soundID = readSoundID(f)
 
 	obj["itemFlags"] = flagsExt[0]
 	obj["actionFlags"] = flagsExt[1]
@@ -193,6 +202,23 @@ def readItem(f: BufferedReader):
 		obj["perk"] = read32(f)
 		obj["maleFID"] = read32(f)
 		obj["femaleFID"] = read32(f)
+	elif objSubType == SUBTYPE_DRUG and DEMO:
+		# The demo's drugs are 9 words, not 17. Read as three (stat, amount) pairs, the
+		# immediate effects; the last three words are 0 in every demo drug and stay unread.
+		# No delayed effects, no addiction (the full game's fields read as none). An inference
+		# from the files: the demo's Stimpak is (35, 12), its HP +12; the full game's heals
+		# a random 10-20 (stat0 -2). See wiki/dh1_plan.md "DH1 demo".
+		for i in range(3):
+			obj["stat%d" % i] = read32(f)
+			obj["amount%d" % i] = read32(f)
+		for i in range(3):
+			read32(f)
+		none = {"duration": 0, "amount0": 0, "amount1": 0, "amount2": 0}
+		obj["firstDelayed"] = dict(none)
+		obj["secondDelayed"] = dict(none)
+		obj["addictionRate"] = 0
+		obj["addictionEffect"] = -1
+		obj["addictionOnset"] = 0
 	elif objSubType == SUBTYPE_DRUG:
 		obj["stat0"] = read32(f)
 		obj["stat1"] = read32(f)
@@ -274,6 +300,11 @@ def readCritter(f):
 	obj["skills"] = readCritterSkills(f)
 
 	obj["bodyType"] = read32(f)
+	if DEMO:  # the demo's critters end here (see DEMO): no XP for a kill, the kill type of none
+		obj["XPValue"] = 0
+		obj["killType"] = -1
+		obj["damageType"] = None
+		return obj
 	obj["XPValue"] = read32(f)
 	obj["killType"] = read32(f)
 

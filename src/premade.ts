@@ -20,7 +20,7 @@ limitations under the License.
 
 import { SKILLS, STATS, TRAITS_BY_ID } from './uiCharacter.js'
 import { getFileBinarySync, getFileText } from './util.js'
-import { isDh1 } from './gameProfile.js'
+import { game, isDh1 } from './gameProfile.js'
 
 // CE character_selector.cc:97 — file stem and face FRM (intrface.lst index).
 export const PREMADE_CHARACTERS: ReadonlyArray<{ file: string; face: string }> = [
@@ -64,8 +64,14 @@ export function parseGcd(view: DataView): PremadeCharacter {
     o += SAVEABLE_STAT_COUNT * 4 // bonusStats
     o += SKILL_COUNT * 4 // skills (no invested points in premades)
     // bodyType, experience, killType, damageType — DH1: Fallout 1's critter data ends before
-    // damageType (fallout1-ce critter.cc critter_read_data, pc_load_data: a 428-byte .gcd)
-    o += (isDh1() ? 3 : 4) * 4
+    // damageType (fallout1-ce critter.cc critter_read_data, pc_load_data: a 428-byte .gcd).
+    // The 1997 demo's 412-byte .gcd is older: its critter data ends after bodyType (as its
+    // protos, tools/proto.py DEMO), then the name, three tagged skills and two traits, with no
+    // fourth tag slot and no character points. Found by comparing each demo .gcd with the full
+    // game's of the same name: the names match, the tags and traits are the same lists but for
+    // the fourth tag slot (-1 in the full game) and the points (0 there).
+    const demo = game() === 'dh1demo'
+    o += (demo ? 1 : isDh1() ? 3 : 4) * 4
 
     let name = ''
     for (let i = 0; i < DUDE_NAME_MAX_LENGTH; i++) {
@@ -78,7 +84,7 @@ export function parseGcd(view: DataView): PremadeCharacter {
     o += DUDE_NAME_MAX_LENGTH
 
     const tagged: string[] = []
-    for (let i = 0; i < NUM_TAGGED_SKILLS; i++) {
+    for (let i = 0; i < (demo ? NUM_TAGGED_SKILLS - 1 : NUM_TAGGED_SKILLS); i++) {
         const id = i32()
         if (id >= 0 && SKILLS[id]) {
             tagged.push(SKILLS[id])
@@ -91,7 +97,7 @@ export function parseGcd(view: DataView): PremadeCharacter {
             traits.push(TRAITS_BY_ID[id])
         }
     }
-    const characterPoints = i32()
+    const characterPoints = demo ? 0 : i32()
 
     const special: { [stat: string]: number } = {}
     STATS.forEach((s, i) => {
