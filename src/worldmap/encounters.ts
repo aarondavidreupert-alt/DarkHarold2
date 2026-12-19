@@ -27,6 +27,7 @@ import { world } from '../state/world.js'
 import { invenWield } from '../inventoryWield.js'
 import { dbg } from '../logger.js'
 import { pathfinderFindPath } from '../map/pathfinder.js'
+import { requestScript } from '../scripting.js'
 import { Critter, createObjectWithPID, Obj } from '../object.js'
 import { fromTileNum, toTileNum } from '../tile.js'
 import { uiLog } from '../messageLog.js'
@@ -398,8 +399,9 @@ function rndEncounterPick(square: Square): void {
     }
 }
 
-// CE wmSetupRandomEncounter — runs once the encounter map is loaded (map.cc mapLoad,
-// after map_enter_p_proc). The encounter fields are cleared afterwards, as the worldmap
+// CE wmSetupRandomEncounter — runs inside the encounter map's load (map.cc mapLoad,
+// after the map script's map_enter_p_proc, before the other scripts' start and map_enter;
+// GameMap.doEnterNewMap). The encounter fields are cleared afterwards, as the worldmap
 // does when it closes.
 export function setupRandomEncounter(): void {
     const mapId = encounterMapId
@@ -447,21 +449,27 @@ export function setupRandomEncounter(): void {
             if (entry.subEntries.length === 2 && Config.engine.doCombat === true) {
                 prevCritter.whoHitMe = critter
                 critter.whoHitMe = prevCritter
-                Combat.start(
-                    prevCritter,
-                    {
-                        attacker: prevCritter,
-                        defender: critter,
-                        actionPointsBonus: 0,
-                        accuracyBonus: 0,
-                        damageBonus: 0,
-                        minDamage: 0,
-                        maxDamage: 500,
-                        overrideAttackResults: false,
-                        attackerResults: 0,
-                        targetResults: 0,
-                    },
-                    [critter, prevCritter],
+                // CE _scripts_request_combat_locked: the fight starts from the game loop
+                // (scriptsHandleRequests), after the critters' map_enter_p_proc gave them their
+                // teams — _caiTeamCombatInit pairs the two groups by team then (CA245)
+                const [a, d] = [prevCritter, critter]
+                requestScript('combat', () =>
+                    Combat.start(
+                        a,
+                        {
+                            attacker: a,
+                            defender: d,
+                            actionPointsBonus: 0,
+                            accuracyBonus: 0,
+                            damageBonus: 0,
+                            minDamage: 0,
+                            maxDamage: 500,
+                            overrideAttackResults: false,
+                            attackerResults: 0,
+                            targetResults: 0,
+                        },
+                        [d, a],
+                    ),
                 )
             }
         }

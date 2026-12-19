@@ -33,6 +33,8 @@ import {
 
 /** The dude's PID (CE object.cc objectCreateWithFidPid(&gDude, dudeFid, 0x1000000)). */
 export const DUDE_PID = 0x1000000
+// CE interpreter_extra.cc _strName (0x504B0C _aCritter): what obj_name pushes for a NULL object
+let lastObjName = '<Critter>'
 export const objectsOpcodes = {
     elevation(this: Script, obj: Obj) {
         // CE ref: interpreter_extra.cc:2285 opGetObjectElevation — returns obj->elevation; a map
@@ -275,7 +277,15 @@ export const objectsOpcodes = {
 
         return obj
     },
+    // CE interpreter_extra.cc opGetObjectName: a NULL object (e.g. source_obj in combat_p_proc, which
+    // combat.cc _combat_attack_hit runs with scriptSetObjects(sid, nullptr, defender)) reports the
+    // error and pushes the static _strName — the last name read, "<Critter>" at first
     obj_name(this: Script, obj: Obj) {
+        if (!isGameObject(obj)) {
+            warn('obj_name: obj is NULL')
+            return lastObjName
+        }
+        lastObjName = obj.name
         return obj.name
     },
     // CE interpreter_extra.cc opGetItemType: itemGetType for an item, −1 otherwise; the

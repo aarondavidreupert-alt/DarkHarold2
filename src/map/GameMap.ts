@@ -98,6 +98,9 @@ export class GameMap {
 
     mapObj: any = null
     mapID!: number
+    // CE map.cc mapLoad: the random encounter set up (wmSetupRandomEncounter) once the map
+    // script's map_enter_p_proc has run — doEnterNewMap runs it there, then clears it
+    encounterSetup: (() => void) | null = null
 
     // Cached isOutdoor() result for the current map+elevation.
     // Reset whenever we (re)load a map or change elevation.
@@ -134,6 +137,11 @@ export class GameMap {
 
     removeObject(obj: Obj): void {
         this._removalQueue.push(obj)
+    }
+
+    /** Destroyed this tick (destroy_object), still waiting in the removal queue. */
+    isBeingRemoved(obj: Obj): boolean {
+        return this._removalQueue.includes(obj)
     }
 
     // Drain the deferred removal queue. Called once per heartbeat tick from main.ts
@@ -528,13 +536,12 @@ export class GameMap {
         }
         Scripting.setLoadingGame(true)
         try {
-            for (const level of this.objects!) {
-                for (const obj of level.slice()) {
-                    if (obj._script) {
-                        Scripting.initScript(obj._script, obj)
-                    }
-                }
-            }
+            // CE mapLoad: the map script's program loads (its start) at its map_enter_p_proc, before
+            // scriptsExecStartProc starts the rest — list by list, the map script's first. Started
+            // after the objects, the map script's start undid what theirs exported: sfchina's start
+            // set i_gun_merchant back to -1 after Mai Da Chiang's start, and his tables opened as
+            // containers after every load (CA247)
+            Scripting.startMapScripts(this.mapScript, this.spatials!.flat(), this.objects!.flat())
             // CE loadsave.cc _master_load_list: _SlotMap2Game (the map with its map_enter_p_proc,
             // where override_map_start moves the dude) runs before _obj_load_dude, which puts the
             // dude back on the saved tile and rotation (object.cc). So a map script's
@@ -589,6 +596,14 @@ export class GameMap {
                 )
             }
         }
+
+        // CE map.cc mapLoad: a random encounter is set up right after the map script's
+        // map_enter_p_proc (wmSetupRandomEncounter), before the dude is placed and before every
+        // other script's start and map_enter_p_proc (scriptsExecStartProc, scriptsExecMapEnterProc):
+        // the encounter's critters get theirs (team, AI packet) like the map's own (CA245)
+        const encounterSetup = this.encounterSetup
+        this.encounterSetup = null
+        encounterSetup?.()
 
         // place party again, so if the map script overrided the start position we're in the right place
         this.placeParty()
@@ -1025,6 +1040,13 @@ export class GameMap {
         this.mapID = byName >= 0 ? byName : obj.mapID
         this.numLevels = obj.numLevels
         this.mapObj = obj.mapObj
+        // No map script is current while the saved one loads, so it is its own map script
+        // (Scripting.loadScript) and its startup code's exports land on it, not on the map
+        // script current before the load: CE frees the old programs and their exported
+        // variables first (scripts.cc _scr_remove_all_force → _exportClearAllVariables), and
+        // the new map program's opExportVariable (interpreter.cc, export.cc
+        // externalVariableCreate) makes each one again, 0 (CA254).
+        Scripting.setMapScript(null)
         this.mapScript = obj.mapScript ? Scripting.deserializeScript(obj.mapScript) : null
         // The restored map script is the current one before the objects' scripts load: they (and
         // the map script itself) took the map script current at that moment — the map just left —

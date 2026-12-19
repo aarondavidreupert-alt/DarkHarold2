@@ -24,6 +24,20 @@
         "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
       ],
       "port": 8124
+    },
+    {
+      "name": "dh2-agent-4",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "agent/server.py",
+        "--port",
+        "8125",
+        "--fallback",
+        "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2",
+        "--saves",
+        "C:/Users/aaron/OneDrive/Dokumente/GitHub/DarkHarold2/agent_saves"
+      ],
+      "port": 8125
     }
   ]
 }

@@ -252,7 +252,9 @@ export function uiSteal(thief: Critter, target: Critter): void {
         } // only target -> thief drags are steal attempts
         const idx = parseInt(data.slice(1))
         const item = targetList()[idx]
-        if (item === undefined) {
+        // CE inventoryOpenLooting (_gIsSteal) takes the target's hand items and worn armor out of the
+        // inventory for the whole session: drawInventory does not show them, and no drop may reach them (CA249)
+        if (item === undefined || (!targetBags.length && ((item.flags ?? 0) & 0x7000000) !== 0)) {
             return
         }
         attemptSteal(item)

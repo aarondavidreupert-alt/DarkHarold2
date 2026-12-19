@@ -28,7 +28,6 @@ import { Skills, SKILL_NAMES } from './skills.js'
 import { UIMode } from './uiMode.js'
 import { uiState } from './state/uiState.js'
 import { hideMainMenu } from './uiMainMenu.js'
-import { activeBarter } from './uiBarter.js'
 import { stealLists } from './uiSteal.js'
 import { getReplayControl } from './actionLog.js'
 import { setGameMovieSkipAll } from './gameMovie.js'
@@ -38,6 +37,10 @@ import { invenWield, invenUnwield, scriptHand } from './inventoryWield.js'
 import { ammoGetCapacity, ammoGetQuantity, ammoStackRounds, weaponCanBeReloadedWith } from './weaponAmmo.js'
 import { uiDrawWeapon } from './hudRefresh.js'
 import { agentRest } from './uiPipBoy.js'
+import { restHealableParty } from './rest.js'
+import { activeBarter, barterMerchantNow } from './uiBarter.js'
+import { loadoutOf, partyLoadout, priceCatalog, recordPrices } from './agentLoadout.js'
+import { agentNotices, sellWarning, weaponsOf } from './agentWeapons.js'
 import { uiPort } from './uiPort.js'
 import { gameErrorLog, isExpected } from './errorLog.js'
 import { unarmedActions, unarmedSelectedAction, unarmedAPCost } from './unarmed.js'
@@ -80,6 +83,14 @@ function dialogueOptions(): HTMLElement[] {
 function byUid(uid: number): Obj | null {
     const objs = globalState.gMap?.getObjects() ?? []
     return objs.find((o: Obj) => o.uid === uid && o.visible !== false) ?? null
+}
+
+// The object as the mouse finds it: a hidden one (OBJECT_HIDDEN, DH2 `visible === false`) is never
+// under the cursor (CE object.cc _obj_intersects_with), so the player can't use, talk to, look at,
+// attack or pick it up (AG143: talkTo reached Vault 15's Chrissy while her map_enter_p_proc hid her)
+function onScreen(uid: number): Obj | null {
+    const o = byUid(uid)
+    return o && o.visible !== false ? o : null
 }
 
 function healthWord(c: Critter): string | undefined {
@@ -237,10 +248,19 @@ function canSee(x?: number, y?: number, uid?: number): Record<string, unknown> {
 
 function observe(opts: { radius?: number; log?: number } = {}): Record<string, unknown> {
     const p = globalState.player
+    // notices first: the urgent hints (a level-up, a better or empty weapon, a sale of a good
+    // gun) an agent overlooked deep in the answer (AG145, AG146; agentWeapons.ts)
     const out: Record<string, unknown> = {
+        notices: p && globalState.gMap ? agentNotices() : [],
         mode: modeName(),
         loading: !!globalState.isLoading,
         inCombat: !!globalState.inCombat,
+    }
+    // the perk dialog covers the character screen (CE characterEditorShow runs perkDialogShow at once when the
+    // screen opens with a free perk): skill points wait for the pick — pickPerk(name) (AG149)
+    const perkRows = document.querySelectorAll<HTMLElement>('#perk-modal-overlay [data-perk]')
+    if (perkRows.length) {
+        out.perkDialog = [...perkRows].map((r) => r.dataset.perk)
     }
     if (!p || !globalState.gMap) {
         return out
@@ -289,18 +309,22 @@ function observe(opts: { radius?: number; log?: number } = {}): Record<string, u
             null,
     }
     // the party members: a companion out of rounds fights with its fists (CE ai: no reload
-    // without ammo), and its health decides when to rest
+    // without ammo), and its health decides when to rest. The car's trunk travels in the
+    // party too (CE party_member.cc: the members are any objects; the critter ones are
+    // checked by PID_TYPE == OBJ_TYPE_CRITTER) — it has no stats, so it is left out (AG152)
     const onMap = globalState.gMap.getObjects() as Obj[]
-    out.party = (globalState.gParty?.getPartyMembers() ?? []).map((m: Critter) => ({
-        uid: m.uid,
-        name: m.name,
-        hp: m.getStat('HP'),
-        maxHp: m.getStat('Max HP'),
-        dead: !!m.dead,
-        weapon: m.equippedWeapon?.name ?? 'unarmed',
-        ammo: weaponAmmoInfo(m, m.equippedWeapon),
-        here: onMap.includes(m),
-    }))
+    out.party = (globalState.gParty?.getPartyMembers() ?? [])
+        .filter((m: Obj) => m.type === 'critter')
+        .map((m: Critter) => ({
+            uid: m.uid,
+            name: m.name,
+            hp: m.getStat('HP'),
+            maxHp: m.getStat('Max HP'),
+            dead: !!m.dead,
+            weapon: m.equippedWeapon?.name ?? 'unarmed',
+            ammo: weaponAmmoInfo(m, m.equippedWeapon),
+            here: onMap.includes(m),
+        }))
     if (globalState.inCombat && globalState.combat) {
         const c = globalState.combat
         out.combat = {
@@ -587,6 +611,45 @@ async function settle(timeoutMs = 15000): Promise<Record<string, unknown>> {
     return { ...observe(), settled: { why, ms: lastSettle.ms, ...(stalled ? { stalled } : {}) } }
 }
 
+/** Pick a perk in the open perk dialog: a click on the line, then on the selected line again, which is DONE
+ *  (CE character_editor.cc perkDialogHandleInput; uiCharacter/perkModal.ts). AG149. */
+function pickPerk(name: string): Promise<Record<string, unknown>> {
+    const row = [...document.querySelectorAll<HTMLElement>('#perk-modal-overlay [data-perk]')].find(
+        (r) => r.dataset.perk === name,
+    )
+    if (!row) {
+        return Promise.resolve({ error: `no perk ${name} in the perk dialog`, ...observe() })
+    }
+    return act(() => {
+        row.click()
+        row.click()
+    })
+}
+
+/** Drag the `slot`-th item image of the loot / steal window (`observe().loot` order) to the other side, as the
+ *  mouse does (uiInventory/dragdrop.ts makeDraggable). In the steal window (uiSteal.ts, CE inventory.cc
+ *  inventoryOpenStealing: no 'Take All', drag only) a drag from the target is a steal attempt, `plant` drags one of
+ *  the thief's items to the target; both roll Steal (CE skill.cc skillsPerformStealing). AG148. */
+function lootDrag(slot: number, plant = false): Promise<Record<string, unknown>> {
+    const from = document.getElementById(plant ? 'lootBoxLeft' : 'lootBoxRight')
+    const to = document.getElementById(plant ? 'lootBoxRight' : 'lootBoxLeft')
+    const img = from?.querySelectorAll('img')[slot]
+    if (globalState.uiMode !== UIMode.loot || !img || !to) {
+        return Promise.resolve({ error: `no loot slot ${slot}`, ...observe() })
+    }
+    return act(() => {
+        const a = img.getBoundingClientRect()
+        const b = to.getBoundingClientRect()
+        const x0 = a.left + a.width / 2
+        const y0 = a.top + a.height / 2
+        const x1 = b.left + b.width / 2
+        const y1 = b.top + b.height / 2
+        img.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: x0, clientY: y0, bubbles: true }))
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x1, clientY: y1, bubbles: true }))
+        window.dispatchEvent(new MouseEvent('mouseup', { button: 0, clientX: x1, clientY: y1, bubbles: true }))
+    })
+}
+
 function act(fn: () => void, timeoutMs?: number): Promise<Record<string, unknown>> {
     try {
         fn()
@@ -771,7 +834,7 @@ function minimap(radius = 12): {
 
 /** Use / talk to / open / pick up / (in combat) attack the object with this uid. */
 function use(uid: number): Promise<Record<string, unknown>> {
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o) {
         return Promise.resolve({ error: `no object ${uid}` })
     }
@@ -779,7 +842,32 @@ function use(uid: number): Promise<Record<string, unknown>> {
     if (b) {
         return Promise.resolve(b)
     }
-    return act(() => playerUse(o))
+    // CE gmouse.cc → actionUseObject: the dude walks there on the game's own path finder, which
+    // gives up past 2000 nodes (pathfinder.cc) — a far click then does nothing at all. Tell the
+    // agent so instead of answering as if the use happened (AG142).
+    const p = globalState.player!
+    const before = { x: p.position.x, y: p.position.y, mode: globalState.uiMode, open: o.open, log: uiLogLength() }
+    return act(() => playerUse(o)).then((r) => {
+        const now = globalState.player?.position
+        const unchanged =
+            !!now &&
+            now.x === before.x &&
+            now.y === before.y &&
+            globalState.uiMode === before.mode &&
+            o.open === before.open &&
+            uiLogLength() === before.log
+        if (unchanged && o.position && hexDistance(now!, o.position) > 1) {
+            return {
+                error: 'nothing happened: the game path finder found no way there (too far, CE gives up past 2000 nodes) — goto(uid) first',
+                ...r,
+            }
+        }
+        return r
+    })
+}
+
+function uiLogLength(): number {
+    return document.getElementById('displayLog')?.childElementCount ?? 0
 }
 
 // The agent's route planner: a breadth-first search over the whole elevation on the blocking
@@ -891,6 +979,38 @@ function route(a: number, b?: number): Record<string, unknown> {
 /** Walk to a hex or next to an object along route(): long walks in stretches the game's path
  *  finder takes, closed doors opened on the way. Stops at a locked door (`blockedBy`), when a
  *  dialogue, combat or another map interrupts, or when the walk stops getting closer. */
+// goto's combat turn (AG141): one walk along the planned route, as far as the move AP reach
+async function combatStretch(a: number, b?: number): Promise<Record<string, unknown>> {
+    const p = globalState.player!
+    if (!globalState.combat?.inPlayerTurn) {
+        return { error: 'in combat and not your turn: endTurn() / wait', ...observe() }
+    }
+    const t = routeTarget(a, b) as { to: Point; obj: Obj | null }
+    const r = planRoute(t.to, true) ?? planRoute(t.to)
+    if (!r) {
+        return { error: 'no route', ...observe() }
+    }
+    const last = t.obj ? r.path.length - 2 : r.path.length - 1
+    const ap = p.AP?.getAvailableMoveAP() ?? 0
+    const door = r.doors.find((d) => !d.open && d.step <= last)
+    const end = Math.min(last, ap, door ? door.step - 1 : last)
+    if (end <= 0) {
+        return {
+            error: ap <= 0 ? 'in combat: no move AP left — endTurn()' : 'in combat: no step possible',
+            ...observe(),
+        }
+    }
+    const here = { ...p.position }
+    const w = r.path[end]
+    await walk(w.x, w.y)
+    const now = globalState.player!.position
+    if (now.x === here.x && now.y === here.y) {
+        return { error: 'in combat: the walk did not start (blocked)', ...observe() }
+    }
+    const arrived = t.obj ? hexDistance(now, t.to) <= 1 : now.x === t.to.x && now.y === t.to.y
+    return { stopped: 'combat', walked: hexDistance(here, now), arrived, ...observe() }
+}
+
 async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<string, unknown>> {
     const t0 = routeTarget(a, b)
     if ('error' in t0) {
@@ -927,7 +1047,13 @@ async function goto(a: number, b?: number, maxStretches = 40): Promise<Record<st
             return blocked
         }
         if (globalState.inCombat) {
-            return { stopped: 'combat', ...observe() }
+            // AG141: in combat a goto said nothing and stood still. A player's combat move is one
+            // walk paid with move AP (CE combat: gmouse.cc → _dude_move): walk along the route as far
+            // as the AP go, once, and say how far it got
+            if (i > 0) {
+                return { stopped: 'combat', ...observe() }
+            }
+            return combatStretch(a, b)
         }
         if (`${globalState.gMap?.name}/${globalState.currentElevation}` !== map0) {
             return { stopped: 'map changed', ...observe() }
@@ -1083,7 +1209,7 @@ function push(uid: number): Promise<Record<string, unknown>> {
     if (blocked) {
         return Promise.resolve(blocked)
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o || o.type !== 'critter') {
         return Promise.resolve({ error: `no critter ${uid}` })
     }
@@ -1099,7 +1225,7 @@ function useItemOn(itemUid: number, targetUid: number): Promise<Record<string, u
         return Promise.resolve(blocked)
     }
     const item = invItem(itemUid)
-    const target = byUid(targetUid)
+    const target = onScreen(targetUid)
     if (!item || !target) {
         return Promise.resolve({ error: !item ? `no inventory item ${itemUid}` : `no object ${targetUid}` })
     }
@@ -1251,7 +1377,7 @@ function attackModes(): AttackMode[] {
  *  refused now (out of range, AP, no ammo — CE _combat_check_bad_shot), else 'ok'. */
 function hitChances(uid: number): Record<string, unknown> {
     const p = globalState.player
-    const t = byUid(uid)
+    const t = onScreen(uid)
     if (!p || !t || t.type !== 'critter') {
         return { error: `no critter ${uid}` }
     }
@@ -1294,7 +1420,7 @@ async function attack(
     if (b) {
         return b
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o || o.type !== 'critter') {
         return { error: `no critter ${uid}` }
     }
@@ -1357,12 +1483,7 @@ async function rest(until: string | number = 'party'): Promise<Record<string, un
     }
     let option = typeof until === 'number' ? (until >= 1 && until <= 6 ? until + 1 : -1) : (REST_OPTIONS[until] ?? -1)
     // the alarm clock lists "until the party is healed" only with a hurt party member
-    if (
-        option === 13 &&
-        !(globalState.gParty?.getPartyMembers() ?? []).some(
-            (m: Critter) => !m.dead && m.getStat('HP') < m.getStat('Max HP'),
-        )
-    ) {
+    if (option === 13 && !restHealableParty().some((m: Critter) => m.getStat('HP') < m.getStat('Max HP'))) {
         option = 12
     }
     if (option < 0) {
@@ -1497,6 +1618,21 @@ async function leaveMap(toMap?: number): Promise<Record<string, unknown>> {
 /** Walk up to a critter and talk to it; refuses when combat starts on the way (use() would then
  *  attack). */
 async function talkTo(uid: number): Promise<Record<string, unknown>> {
+    const o = onScreen(uid)
+    if (!o) {
+        return { error: `no object ${uid} on screen` }
+    }
+    // CE actions.cc actionTalk: out of combat the dude talks from where he stands when the critter is
+    // under 9 hexes and the line to it is free (else he runs up first). The game's own click does that
+    // (playerUse → approachToTalk), so try it before the agent's goto: a walk-up first loses that
+    // time (AG151: Granite on the oil rig's deck, the turret countdown started the fight on the way)
+    const p = globalState.player
+    if (!globalState.inCombat && p && o.position && hexDistance(p.position, o.position) < 9) {
+        const r = await use(uid)
+        if (globalState.uiMode === UIMode.dialogue || globalState.inCombat) {
+            return r
+        }
+    }
     const g = await goto(uid)
     if (globalState.inCombat) {
         return { error: 'combat started on the way', goto: g.error ?? null, ...observe() }
@@ -1560,7 +1696,7 @@ function pickup(uid: number): Promise<Record<string, unknown>> {
     if (blocked) {
         return Promise.resolve(blocked)
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o || o.type !== 'item') {
         return Promise.resolve({ error: `no item ${uid}` })
     }
@@ -1580,7 +1716,7 @@ function examine(uid: number): Promise<Record<string, unknown>> {
     if (blocked) {
         return Promise.resolve(blocked)
     }
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (!o) {
         return Promise.resolve({ error: `no object ${uid}` })
     }
@@ -1623,7 +1759,7 @@ function useSkill(skill: string, uid: number): Promise<Record<string, unknown>> 
         return Promise.resolve(blocked)
     }
     const idx = SKILL_NAMES.findIndex((s: string) => s.toLowerCase() === skill.toLowerCase())
-    const o = byUid(uid)
+    const o = onScreen(uid)
     if (idx < 0) {
         return Promise.resolve({ error: `unknown skill ${skill}; one of ${SKILL_NAMES.join(', ')}` })
     }
@@ -1681,6 +1817,12 @@ async function listSaves(): Promise<{ id?: number; name: string; map: string; wh
 }
 
 function save(name: string, slot = -1): Promise<number> {
+    // CE main.cc mainLoop: once the dude is DAM_DEAD the same pass sets up the death ending and
+    // quits to the death scene, so no save exists of a dead dude. A save during the death
+    // animation (combat already over) loaded a dead Ada (AG144)
+    if (globalState.player?.dead) {
+        return Promise.reject(new Error('cannot save: the player is dead (CE death scene)'))
+    }
     if (globalState.inCombat) {
         return Promise.reject(new Error('cannot save in combat (CE)'))
     }
@@ -1693,6 +1835,11 @@ function save(name: string, slot = -1): Promise<number> {
     // loaded on the last local map, with the party far away on the world map (AG98)
     if (globalState.uiMode === UIMode.worldMap) {
         return Promise.reject(new Error('cannot save on the world map (CE)'))
+    }
+    // CE game.cc gameUiDisable (a scripted scene) turns the keyboard and the interface bar off:
+    // no save menu. A save made then stored the disabled input, and its load stranded it (CA246)
+    if (uiState.gameUIDisabled) {
+        return Promise.reject(new Error('cannot save during a scripted scene (CE gameUiDisable): settle() first'))
     }
     // CE game.cc gameHandleKey is the only place the save keys (F4, F6) are read: a dialogue, barter, loot,
     // inventory or other window runs its own input loop without them. The agent saved in the middle of a
@@ -1909,6 +2056,12 @@ export function installAgentApi(): void {
         skipMovies: (on = true) => setGameMovieSkipAll(on),
         lootAll: () => clickId('lootBoxTakeAllButton'),
         lootDone: () => clickId('lootBoxDoneButton'),
+        // steal(slot) from run 4 (AG148) and steal(name[, plant]) from run 3 (AG122) share the name
+        steal: (what: number | string, plant = false) =>
+            typeof what === 'number' ? lootDrag(what) : steal(what, plant),
+        plant: (slot: number) => lootDrag(slot, true),
+        lootTake: (slot: number) => lootDrag(slot),
+        pickPerk: (name: string) => pickPerk(name),
         clickId,
         popup,
         useItem,
@@ -1935,11 +2088,6 @@ export function installAgentApi(): void {
         stats,
         settle,
         lastSettle: () => lastSettle,
-        // The open barter or companion-trade screen's control (uiBarter/screen.ts), null when none is
-        // open. agent/README.md lists it as an API entry; it was only reachable as a module import (AG118).
-        get activeBarter() {
-            return activeBarter
-        },
         walk,
         route,
         goto,
@@ -1950,7 +2098,6 @@ export function installAgentApi(): void {
         examine,
         choose,
         useSkill,
-        steal,
         key,
         endTurn,
         listSaves,
@@ -1965,8 +2112,60 @@ export function installAgentApi(): void {
             const o = byUid(uid)
             return o ? describeObj(o) : null
         },
+        /** the open barter or companion-trade screen's trade logic (uiBarter/screen.ts BarterControl), else null */
+        get activeBarter() {
+            const b = activeBarter
+            if (!b) {
+                return null
+            }
+            // the merchant's prices go into the catalog each time an agent looks at the trade (AG150)
+            const merchant = barterMerchantNow()
+            if (merchant) {
+                recordPrices(merchant, b.merchantInventory())
+            }
+            // put() of a weapon onto the player's table that beats one in use returns the warning
+            // (AG146): the sale stays allowed
+            return {
+                ...b,
+                put: (side: 'player' | 'merchant', item: Obj, amount: number) => {
+                    b.put(side, item, amount)
+                    return side === 'player' && b.quote() > 0 ? sellWarning(item) : null
+                },
+            }
+        },
+        /** the equipment of the player (or the party member `uid`; 'party' = everyone): armour with
+         *  DT / DR, both hands, weapons, ammo per type, healing, money, weight and warnings
+         *  (agentLoadout.ts, AG150) */
+        loadout: (uid?: number | 'party') => {
+            if (uid === 'party') {
+                return partyLoadout()
+            }
+            const p = globalState.player
+            const c =
+                uid === undefined || uid === null
+                    ? p
+                    : (globalState.gParty?.getPartyMembers() ?? []).find((m: Critter) => m.uid === uid)
+            return c ? loadoutOf(c) : { error: `no party member ${uid}` }
+        },
+        /** the merchants' prices seen in trades so far (a regex filters item names), cheapest first */
+        prices: (re?: RegExp | string) => priceCatalog(typeof re === 'string' ? new RegExp(re, 'i') : re),
+        /** every weapon of the player (or the party member `uid`), best first, with skill, damage,
+         *  AP per mode, range, rounds and a rough damage-per-AP score (agentWeapons.ts, AG146) */
+        weapons: (uid?: number, opts: { target?: number } = {}) => {
+            const p = globalState.player
+            const c =
+                uid === undefined || uid === null
+                    ? p
+                    : (globalState.gParty?.getPartyMembers() ?? []).find((m: Critter) => m.uid === uid)
+            // target: score against that critter's DT / DR for each weapon's damage type
+            const t = opts.target === undefined ? undefined : (byUid(opts.target) as Critter | null)
+            if (opts.target !== undefined && (!t || t.type !== 'critter')) {
+                return { error: `no critter ${opts.target}` }
+            }
+            return c ? weaponsOf(c, t ?? undefined) : { error: `no party member ${uid}` }
+        },
         help: () =>
-            'observe({radius,log}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
+            'observe({radius,log}) — its notices come first; weapons(uid?,{target}) canSee(x,y,uid?) minimap(r) inventory() stats() walk(x,y,{run}) use(uid) pickup(uid) choose(i) popup(label) useSkill(name,uid) ' +
             'errors(all?) wield(uid or name) unwield(hand) reload() attackModes() hitChances(uid) attack(uid,{hand,mode,region}) rest(until) screenshot(name) leaveMap(toMap?) talkTo(uid) worldTravel(x,y) — observe() lists the party and the rounds; ' +
             'key(k,{ctrl,shift}) endTurn() save(name) saveAndExport(name) listSaves() exportSave(id) ' +
             'exportedSaves() importSave(file) load(id or name) — actions return a promise of observe() after the game settles',
